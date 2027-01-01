@@ -3,16 +3,22 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
-import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
 import { WorkspaceUserPermissionsDrawer } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceUserPermissionsDrawer";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
-import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
+import type { User } from "$/models/User/User";
+import type {
+  MembershipId,
+  UserProfileId,
+  WorkspaceMemberProfile,
+} from "$/models/User/UserProfile.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
 type SaveParams = Readonly<{
@@ -83,6 +89,22 @@ vi.mock("@/utils/notifications/notify", () => {
 
 const { GlobalEditor, GlobalViewer } = Permissions.RolesMatrix.Builtins;
 
+const AMARA: WorkspaceMemberProfile = {
+  profileId: "profile" as UserProfileId,
+  membershipId: "membership" as MembershipId,
+  userId: "member" as User.Id,
+  workspaceId: "workspace" as Workspace.Id,
+  email: "amara@example.test",
+  fullName: "Amara Kamau",
+  displayName: "Amara",
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+  roleGroupId: null,
+  roleGroupName: null,
+  roleGroupIsBuiltin: null,
+  tags: [],
+};
+
 let stored: { roleMatrix: UserAppRolesMatrix; userGroupIds: readonly string[] };
 
 /** The list of members next to the drawer, with one member to edit. */
@@ -93,13 +115,11 @@ function MemberList(): JSX.Element {
       <button
         onClick={() => {
           setMember({
-            userId: "member",
-            membershipId: "membership",
-            displayName: "Amara",
+            ...AMARA,
             tags: stored.userGroupIds.map((id) => {
               return { id, name: id, color: "" };
             }),
-          } as WorkspaceMemberProfile);
+          });
         }}
       >
         Edit Amara
@@ -117,27 +137,20 @@ function MemberList(): JSX.Element {
   );
 }
 
-/** Shows what the signed-in person, Amara, may do with maps. */
-function OwnMapsRole(): JSX.Element {
-  const [roles] = useUserAppRoles();
-  return <p>Your maps role: {roles?.gis}</p>;
-}
-
 /** Uses the cache rules of the app, without its wait before a retry. */
-function _renderMemberList(ui: JSX.Element = <MemberList />): void {
+function _makeQueryClient(): QueryClient {
   const { queries } = AvaQueryClient.getDefaultOptions();
-  const queryClient = new QueryClient({
+  return new QueryClient({
     defaultOptions: { queries: { ...queries, retryDelay: 1 } },
   });
-  render(ui, {
-    wrapper: ({ children }: { children: ReactNode }) => {
-      return (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
-    },
-  });
+}
+
+function _renderMemberList(queryClient = _makeQueryClient()): void {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemberList />
+    </QueryClientProvider>,
+  );
 }
 
 function _openDrawer(): void {
@@ -148,15 +161,15 @@ function _getSaveButton(): Promise<HTMLElement> {
   return screen.findByRole("button", { name: "Save changes" });
 }
 
-async function _closeDrawer(): Promise<void> {
-  fireEvent.keyDown(await _getSaveButton(), { key: "Escape" });
-  await _waitUntilClosed();
-}
-
 async function _waitUntilClosed(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
+}
+
+async function _closeDrawer(): Promise<void> {
+  fireEvent.keyDown(await _getSaveButton(), { key: "Escape" });
+  await _waitUntilClosed();
 }
 
 async function _addGroupWest(): Promise<void> {
@@ -205,20 +218,27 @@ describe("WorkspaceUserPermissionsDrawer", () => {
   });
 
   it("applies a new role at once when people edit their own access", async () => {
-    _renderMemberList(
-      <>
-        <OwnMapsRole />
-        <MemberList />
-      </>,
-    );
-    await screen.findByText("Your maps role: viewer");
+    const queryClient = _makeQueryClient();
+    const { result: ownRoles } = renderHook(useUserAppRoles, {
+      wrapper: ({ children }: { children: ReactNode }) => {
+        return createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          children,
+        );
+      },
+    });
+    await waitFor(() => {
+      expect(ownRoles.current[0]).toEqual(GlobalViewer);
+    });
+    _renderMemberList(queryClient);
     _openDrawer();
     fireEvent.click(await screen.findByRole("radio", { name: "Global Editor" }));
     fireEvent.click(await _getSaveButton());
 
-    expect(
-      await screen.findByText("Your maps role: editor"),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(ownRoles.current[0]).toEqual(GlobalEditor);
+    });
   });
 
   it("offers no editing until the role is read again", async () => {

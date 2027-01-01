@@ -109,6 +109,20 @@ export async function getUserGroupMembershipsFromWorkspace({
   return data ?? [];
 }
 
+/** Reads the IDs of the groups that a member has in one workspace. */
+async function _getUserGroupIdsOfMember(
+  options: Readonly<{
+    dbClient: AvaSupabaseDBClient;
+    workspaceId: Workspace.Id;
+    userId: User.Id;
+  }>,
+): Promise<string[]> {
+  const memberships = await getUserGroupMembershipsFromWorkspace(options);
+  return memberships.map((membership) => {
+    return membership.user_groups.id;
+  });
+}
+
 /**
  * Gives a member exactly these user groups within one workspace. A group they
  * already have keeps its stored entry, because the time of that entry says
@@ -126,13 +140,10 @@ export async function saveUserGroupMemberships({
   userId: User.Id;
   userGroupIds: readonly string[];
 }>): Promise<void> {
-  const storedMemberships = await getUserGroupMembershipsFromWorkspace({
+  const storedGroupIds = await _getUserGroupIdsOfMember({
     dbClient,
     workspaceId,
     userId,
-  });
-  const storedGroupIds = storedMemberships.map((membership) => {
-    return membership.user_groups.id;
   });
   const removedGroupIds = storedGroupIds.filter((id) => {
     return !userGroupIds.includes(id);

@@ -53,7 +53,11 @@ function _isMatch(row: Row, [path, filter]: readonly [string, string]) {
 }
 
 /** Stores new rows, unless one repeats a person's entry for a group. */
-function _insertRows(name: string, rows: readonly Row[]): Response {
+function _insertRows(options: {
+  name: string;
+  rows: readonly Row[];
+}): Response {
+  const { name, rows } = options;
   const stored = tables[name] ?? [];
   const isDuplicate =
     name === "user_group_memberships" &&
@@ -112,7 +116,7 @@ async function _fetchFromTables(
       return !matches.includes(row);
     });
   } else if (init?.method === "POST") {
-    return _insertRows(name, [body as Row | Row[]].flat());
+    return _insertRows({ name, rows: [body as Row | Row[]].flat() });
   }
   return Response.json(
     init?.method === undefined || init.method === "GET"
