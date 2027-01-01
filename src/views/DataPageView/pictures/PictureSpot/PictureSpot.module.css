@@ -1,0 +1,54 @@
+.pictureSpotButton {
+  align-items: center;
+  background: var(--mantine-color-neutral-1);
+  border: 1px dashed var(--ava-border-default);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 4px;
+  inline-size: 100%;
+  justify-content: center;
+  min-block-size: 180px;
+}
+
+[data-page-column] .pictureSpotButton {
+  min-block-size: 120px;
+}
+
+.pictureSpotButton:disabled {
+  cursor: not-allowed;
+}
+
+[data-drop-on-spot] .pictureSpotButton {
+  border-color: var(--mantine-color-primary-6);
+}
+
+.pictureSpotHint {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+[data-lone-drawing] .pictureSpot {
+  block-size: 100%;
+}
+
+[data-lone-drawing] .pictureSpotButton {
+  block-size: 100%;
+}
+
+.pictureSpotError {
+  color: var(--mantine-color-error);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pictureSpotRetry {
+  background: transparent;
+  border: 0;
+  color: var(--mantine-color-neutral-7);
+  cursor: pointer;
+}

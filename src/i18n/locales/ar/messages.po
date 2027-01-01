@@ -408,6 +408,12 @@ msgstr "أحرف كبيرة"
 msgid "Skip to map tools"
 msgstr "الانتقال إلى أدوات الخريطة"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
+msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
+msgstr "{count, plural, zero {الاحتفاظ بإصداراتك؟} one {الاحتفاظ بإصدارك؟} two "
+"{الاحتفاظ بإصداريك؟} few {الاحتفاظ بإصداراتك الـ#؟} many {الاحتفاظ "
+"بإصداراتك الـ#؟} other {الاحتفاظ بإصداراتك الـ#؟}}"
+
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
 msgstr "إعادة {redoKeys}"
@@ -864,6 +870,10 @@ msgstr "إنشاء حساب"
 msgid "No layer can be filtered by this buffer."
 msgstr "لا يمكن تصفية أي طبقة حسب هذا النطاق."
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
+msgid "Text under the picture"
+msgstr "النص أسفل الصورة"
+
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/ViewsMenu.tsx
 msgid "Views"
 msgstr "العروض"
@@ -1135,6 +1145,12 @@ msgstr "تصدير PDF معلق"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Group"
 msgstr "+ مجموعة"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotPreview/PictureSpotPreview.tsx
+msgid "Adding picture"
+msgstr "جارٍ إضافة الصورة"
 
 #: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesButton.tsx
 msgid "More"
@@ -2363,6 +2379,12 @@ msgstr "{totalCount, plural, one {تمت قراءة {readLabel} من # مجمو�
 msgid "{fieldName} per week"
 msgstr "{fieldName} لكل أسبوع"
 
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "لم نتمكن من تأكيد إنشاء النسخة. أبقِ علامة التبويب هذه مفتوحة وتحقق من "
+"قائمة لوحات المعلومات في علامة تبويب أخرى قبل المحاولة مجددًا."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "الحد الأدنى للمحور X"
@@ -2591,9 +2613,17 @@ msgstr "فشل الإنشاء"
 msgid "Ask the map's owner to share the map and its data with you."
 msgstr "اطلب من مالك الخريطة مشاركة الخريطة وبياناتها معك."
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "The picture itself was not copied. Choose it again."
+msgstr "لم تُنسخ الصورة نفسها. اخترها مرة أخرى."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/usePeriodTableCaption.ts
 msgid "{fieldName} per month"
 msgstr "{fieldName} لكل شهر"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar. You can read it."
+msgstr "أُنشئت هذه الصفحة بإصدار أحدث من Avandar. يمكنك قراءتها."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is 0, 0"
@@ -3180,6 +3210,10 @@ msgid "These datasets could not be fully deleted. Their data may already be "
 msgstr "تعذّر حذف مجموعات البيانات هذه بالكامل. ربما تكون بياناتها قد اختفت "
 "بالفعل. راجعها في مصادر البيانات واحذفها مرة أخرى: {incompleteList}"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Open the original"
+msgstr "فتح النسخة الأصلية"
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3322,6 +3356,10 @@ msgstr "قراءة قيم {datasetName} على هذا الجهاز"
 msgid "Buffer around a layer"
 msgstr "نطاق حول طبقة"
 
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
+msgid "Your version from {time} is still here."
+msgstr "لا يزال إصدارك من {time} موجودًا هنا."
+
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
@@ -3410,6 +3448,10 @@ msgstr "ضع النص فوق الخرائط والمخططات"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "أفهم أن هذا يغيّر {datasetName} لمساحة العمل بأكملها"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+msgid "Keep them as copies"
+msgstr "الاحتفاظ بها كنسخ"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Data it can read"
@@ -3851,6 +3893,10 @@ msgstr "طبّقه على مجموعة بيانات لشرح قيمها ووصف
 msgid "Map settings decide what each map publishes from this dataset."
 msgstr "تحدّد إعدادات الخريطة ما تنشره كل خريطة من مجموعة البيانات هذه."
 
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
+msgid "Your last changes are not saved."
+msgstr "لم تُحفظ تغييراتك الأخيرة."
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationOperationSelect.tsx
@@ -3999,6 +4045,14 @@ msgid "We could not confirm the uninstall. Check the plugin list, then try "
 "again."
 msgstr "تعذّر علينا تأكيد إلغاء التثبيت. راجع قائمة المكوّنات الإضافية ثم حاول "
 "مرة أخرى."
+
+#. placeholder {0}: actions.count
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "{0, plural, one {If you leave now, it will not be on the page.} other "
+"{If you leave now, they will not be on the page.}}"
+msgstr "{0, plural, one {إذا غادرت الآن، فلن تظهر الصورة في الصفحة.} two {إذا "
+"غادرت الآن، فلن تظهر الصورتان في الصفحة.} other {إذا غادرت الآن، فلن "
+"تظهر هذه الصور في الصفحة.}}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/ValueLabelInput.tsx
 msgid "Target value for {code}"
@@ -4190,6 +4244,10 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 msgstr "لقد شاركت لوحة المعلومات الأولى مع مساحة عملك. ويمكن لأي شخص فيها فتحها "
 "متى احتاج إليها."
 
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
+msgid "Someone else changed this page"
+msgstr "غيّر شخص آخر هذه الصفحة"
+
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "لم يعد بإمكانك قراءة {dictionaryName}، لذا لم تتم إعادة تطبيقه."
@@ -4197,6 +4255,10 @@ msgstr "لم يعد بإمكانك قراءة {dictionaryName}، لذا لم ت�
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
 msgstr "تعكس مجموعة البيانات هذه الآن المحتوى الحالي للجدول."
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar."
+msgstr "أُنشئت هذه الصفحة بإصدار أحدث من Avandar."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusSection.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusesSection.tsx
@@ -4593,13 +4655,6 @@ msgstr "استخدم مستكشف البيانات لتحليل مجموعات �
 msgid "Case"
 msgstr "الحالة"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page can't be opened because its saved copy can't be read. Nothing "
-"in it was changed. Email {SUPPORT_EMAIL} for help with it."
-msgstr "تعذّر فتح هذه الصفحة لأنه لا يمكن قراءة النسخة المحفوظة منها. لم يتغير "
-"أي شيء فيها. راسل {SUPPORT_EMAIL} عبر البريد الإلكتروني للحصول على "
-"المساعدة بشأنها."
-
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -4835,6 +4890,12 @@ msgstr "استيراد البيانات"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "تنازلي"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
+"before trying again."
+msgstr "تعذّر علينا تأكيد إنشاء لوحة المعلومات الخاصة بك. تحقّق من قائمة لوحات "
+"المعلومات قبل المحاولة مرة أخرى."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
@@ -5088,6 +5149,11 @@ msgstr "لا تتطابق أي أنواع حالات أو مجموعات بيا�
 msgid "Grid"
 msgstr "شبكة"
 
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Nothing was deleted. To delete a chart, map or picture, select it by "
+"itself."
+msgstr "لم يُحذف شيء. لحذف مخطط أو خريطة أو صورة، حدّد العنصر وحده."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "There is nothing to combine yet. Map at least one dataset that isn't "
 "skipped."
@@ -5208,6 +5274,10 @@ msgstr "لا يستطيع Avandar فتح Google Sheet هذا. ربما تم حذ
 #: src/routes/update-password.tsx
 msgid "Password updated successfully"
 msgstr "تم تحديث كلمة المرور بنجاح"
+
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
+msgid "This page was changed in another tab or on another device."
+msgstr "تغيّرت هذه الصفحة في علامة تبويب أخرى أو على جهاز آخر."
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
@@ -5650,6 +5720,10 @@ msgstr "العنوان"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "لا يمكنك الحفظ في لوحة المعلومات حتى تُجري استعلامًا."
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+msgid "Delete them"
+msgstr "حذفها"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 msgid "You are currently on the <0>{currentFeaturePlanName}</0> plan."
 msgstr "أنت حاليًا على خطة <0>{currentFeaturePlanName}</0>."
@@ -5783,6 +5857,10 @@ msgstr "تعذّر علينا التحقق من الأعمدة التي يستخ
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "جارٍ تحديث Avandar"
+
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "لم يعد بإمكانك تعديل لوحة المعلومات هذه"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -5952,6 +6030,10 @@ msgstr "تعذّر حفظ لوحة المعلومات: {0}"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish"
 msgstr "نشر"
+
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
+msgid "Close my version"
+msgstr "إغلاق إصداري"
 
 #: src/views/DataPageView/editor/BlockActions/BlockActions.ts
 msgid "Copy added below"
@@ -6161,6 +6243,10 @@ msgstr "اربط الشكل الهندسي بالطبقة المحددة لإن�
 msgid "Attached as reference, values unchanged"
 msgstr "مرفق كمرجع، والقيم لم تتغير"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
+msgid "What the picture shows"
+msgstr "ما الذي يظهر في الصورة"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Bound"
 msgstr "مرتبط"
@@ -6289,6 +6375,10 @@ msgstr "النتيجة"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Manage who can view or edit"
 msgstr "إدارة من يمكنه العرض أو التعديل"
+
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "or drop one here"
+msgstr "أو أفلِت صورة هنا"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "No entry uses this code list."
@@ -6536,6 +6626,10 @@ msgstr "الصفحة {pageNumber} من {total}"
 msgid "Method"
 msgstr "الطريقة"
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page can't be opened here yet. Ask your workspace admin."
+msgstr "لا يمكن فتح هذه الصفحة هنا بعد. اسأل مسؤول مساحة العمل."
+
 #: src/components/dataDictionaries/CodeListPopover/CodeListPinnedSentence.tsx
 msgid "Converted with version {appliedVersion} of the dictionary."
 msgstr "تم التحويل باستخدام الإصدار {appliedVersion} من القاموس."
@@ -6579,6 +6673,10 @@ msgstr "يتطلب التسجيل اتصالاً بالإنترنت."
 msgid "There are no values"
 msgstr "لا توجد قيم"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Your version is saved as {name}"
+msgstr "حُفظ إصدارك باسم {name}"
+
 #: src/components/caseFields/PeriodControls/DateColumnSelect.tsx
 msgid "Date column for {fieldName}"
 msgstr "عمود التاريخ لـ {fieldName}"
@@ -6599,6 +6697,10 @@ msgstr "إظهار المزيد"
 #: src/components/ChatPanel/ClarificationCard/ClarificationCardHeader.tsx
 msgid "Clarification {turnNumber} of 3"
 msgstr "توضيح {turnNumber} من 3"
+
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "Describe this picture"
+msgstr "صِف هذه الصورة"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Keep the address under 500 characters."
@@ -6766,6 +6868,11 @@ msgstr "+ إضافة فلتر صف"
 msgid "Chosen from the data"
 msgstr "تم الاختيار من البيانات"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "Add pictures in your browser. They show up here as descriptions."
+msgstr "أضف الصور في متصفحك. ستظهر هنا على شكل أوصاف."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairFields.tsx
 msgid "Target value {rowNumber}"
 msgstr "القيمة المستهدفة {rowNumber}"
@@ -6854,6 +6961,11 @@ msgstr "يجب أن ينتهي التعرّض بعد بدئه."
 msgid "By"
 msgstr "حسب"
 
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
+msgid "Your last changes are not saved. Copy any text you need before switching "
+"versions."
+msgstr "لم تُحفظ تغييراتك الأخيرة. انسخ أي نص تحتاج إليه قبل تبديل الإصدارات."
+
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6931,6 +7043,10 @@ msgstr "قد لا تملك الإذن لتحرير مجموعة البيانات
 "لا تزال موجودة ضمن مصادر البيانات، فاطلب من مسؤول مساحة العمل منحك "
 "صلاحية التحرير."
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuFields.tsx
+msgid "Describe it for people who cannot see it"
+msgstr "صِف الصورة لمن لا يستطيع رؤيتها"
+
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Refresh this crosswalk to check which layouts you can edit."
@@ -6974,6 +7090,11 @@ msgstr "مضحك"
 msgid "{0} distinct"
 msgstr "{0} قيمة مميزة"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
+msgid "Stay"
+msgstr "البقاء"
+
 #: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "رمز الاستجابة السريعة"
@@ -7016,6 +7137,12 @@ msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 "dashboard.} other {Your plan allows # shared or public dashboards.}}"
 msgstr "{maxAllowed, plural, one {تسمح خطتك بمشاركة لوحة معلومات واحدة أو "
 "نشرها.} other {تسمح خطتك بمشاركة # من لوحات المعلومات أو نشرها.}}"
+
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
+msgid "The desktop app can't save a copy. Your changes are still here. Keep "
+"this page open to avoid losing them."
+msgstr "لا يمكن لتطبيق سطح المكتب حفظ نسخة. لا تزال تغييراتك هنا. أبقِ هذه "
+"الصفحة مفتوحة لتجنب فقدانها."
 
 #: src/components/offline/OfflineIndicator/OfflineIndicator.tsx
 msgid "You are offline"
@@ -7123,6 +7250,10 @@ msgstr "جارٍ التحقق من مجموعات البيانات التي اس
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfPagePreview/PdfPagePreview.tsx
 msgid "PDF page {0}"
 msgstr "صفحة PDF ‏{0}"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved on this computer"
+msgstr "حُفظ على هذا الكمبيوتر"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/index.tsx
 msgid "{attributeCount, plural, one {# attribute} other {# attributes}}"
@@ -7533,6 +7664,10 @@ msgstr "هذه المنطقة ليست في صفحة قرأناها. تم الإ
 msgid "Advanced geometry settings"
 msgstr "إعدادات الشكل الهندسي المتقدمة"
 
+#: src/views/DataPageView/pictures/PictureMenu/PictureChangeMenu.tsx
+msgid "Change this picture"
+msgstr "غيّر هذه الصورة"
+
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddableDatasetsList.tsx
 msgid "There are no datasets you can add."
 msgstr "لا توجد مجموعات بيانات يمكنك إضافتها."
@@ -7753,7 +7888,7 @@ msgstr "نوع التسمية"
 msgid "Displace within"
 msgstr "الإزاحة ضمن"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "إعادة التحميل"
@@ -8087,6 +8222,10 @@ msgstr "يدعم النموذج استعلامات SELECT فقط."
 msgid "Updating results"
 msgstr "جارٍ تحديث النتائج"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved"
+msgstr "تم الحفظ"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetSourceAndDisclaimerFields.tsx
 msgid "Disclaimer"
 msgstr "إخلاء المسؤولية"
@@ -8139,6 +8278,10 @@ msgstr "فشل التحديث"
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Attach"
 msgstr "إرفاق"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "لم يُحفظ بعد"
 
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Fix the problems above before publishing."
@@ -8212,10 +8355,6 @@ msgstr "لا يمكن أن يحتوي عنوان URL المخصص على مسا�
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "يمكنك إرفاق ما يصل إلى {MAX_ATTACHED_GADGETS} عناصر."
-
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page was made with a newer version of Avandar. Reload to edit it."
-msgstr "أُنشئت هذه الصفحة بإصدار أحدث من Avandar. أعد التحميل لتحريرها."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -8524,6 +8663,10 @@ msgstr "تصدير التعيين"
 msgid "Source value"
 msgstr "قيمة المصدر"
 
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
+msgid "Add a logo"
+msgstr "أضف شعارًا"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "على سبيل المثال، السنوات"
@@ -8776,6 +8919,12 @@ msgstr "فقرة كتابة نص"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this graphic"
 msgstr "الصفوف من هذا الرسم"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "You can't create dashboards in this workspace. Ask your workspace admin "
+"for access."
+msgstr "لا يمكنك إنشاء لوحات معلومات في مساحة العمل هذه. اطلب حق الوصول من "
+"مسؤول مساحة العمل."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Seats purchased successfully"
@@ -9184,6 +9333,10 @@ msgstr "أضف أعمدة محسوبة إلى استعلام Data Explorer عن�
 msgid "View records"
 msgstr "عرض السجلات"
 
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "Drop to add"
+msgstr "أفلِت لإضافة الصورة"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 msgid "Create new dashboard"
 msgstr "إنشاء لوحة تحكم جديدة"
@@ -9214,8 +9367,12 @@ msgstr "إنشاء مساحة عمل"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9754,6 +9911,12 @@ msgid "Offline mode answers your questions with models that run on this "
 msgstr "يجيب وضع عدم الاتصال عن أسئلتك باستخدام نماذج تعمل على هذا الكمبيوتر "
 "بدلاً من خوادم Avandar."
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "This picture is too large. Use one under 50 MB"
+msgstr "هذه الصورة كبيرة جدًا. استخدم صورة يقل حجمها عن 50 ميغابايت"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is none of"
 msgstr "ليس أيًا من"
@@ -9765,6 +9928,10 @@ msgstr "تهجئات أخرى للقيمة {rowNumber}"
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
 msgstr "يحدّد مجموعة البيانات التي أتى منها كل صف."
+
+#: src/views/DataPageView/pictures/PictureDescription/PictureDescription.tsx
+msgid "People who cannot see it will hear this."
+msgstr "سيسمع هذا الوصف من لا يستطيع رؤية الصورة."
 
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceCoordinateField.tsx
@@ -9799,6 +9966,12 @@ msgstr "تبدو هذه الأعمدة وكأنها تحتوي على أسماء
 msgid "Syncing dataset online"
 msgstr "جارٍ مزامنة مجموعة البيانات عبر الإنترنت"
 
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "لم يعد تعديل لوحة المعلومات الأصلية ممكنًا. انسخ نصك يدويًا للاحتفاظ "
+"به."
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
 msgstr "WMTS"
@@ -9825,12 +9998,17 @@ msgid "A dictionary this crosswalk uses has changed."
 msgstr "تغيّرت إحدى القواميس التي تستخدمها مطابقة البيانات هذه."
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
 msgid "Back to dashboards"
 msgstr "العودة إلى لوحات التحكم"
 
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "لا توجد صفوف"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
+msgid "We couldn't confirm your last save"
+msgstr "لم نتمكن من تأكيد آخر عملية حفظ"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -9896,6 +10074,12 @@ msgid "Your workspace is on the Free plan, which supports up to 2 seats. To "
 "invite more team members, upgrade to a paid plan for unlimited seats."
 msgstr "مساحة العمل الخاصة بك على الخطة المجانية، التي تدعم حتى مقعدين. لدعوة "
 "المزيد من أعضاء الفريق، قم بالترقية إلى خطة مدفوعة لمقاعد غير محدودة."
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "The page is damaged. Nothing was changed. Email {SUPPORT_EMAIL}, and "
+"tell them the name of the page."
+msgstr "الصفحة تالفة. لم يتغير شيء. أرسل بريدًا إلى {SUPPORT_EMAIL} وأخبرهم "
+"باسم الصفحة."
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
@@ -10474,6 +10658,10 @@ msgstr "بيانات أخرى"
 msgid "Detected"
 msgstr "تم الكشف"
 
+#: src/views/DataPageView/blocks/DataPageImage/DataPageImagePlaceholder/DataPageImagePlaceholder.tsx
+msgid "Picture without a description"
+msgstr "صورة بلا وصف"
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Delete Dataset"
@@ -10571,6 +10759,10 @@ msgid "No row filters. The slice will include every row in the dataset (for the 
 "selected columns)."
 msgstr "لا توجد فلاتر صفوف. ستتضمن الشريحة كل صف في مجموعة البيانات (بالنسبة "
 "للأعمدة المحددة)."
+
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "Picture"
+msgstr "صورة"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
@@ -10739,7 +10931,7 @@ msgstr "{fieldName} لكل يوم"
 msgid "Multi select"
 msgstr "تحديد متعدد"
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Unable to load dashboard datasets"
 msgstr "غير قادر على تحميل مجموعات بيانات لوحة التحكم"
 
@@ -11085,6 +11277,11 @@ msgstr "تصاعدي"
 msgid "Suggested"
 msgstr "مقترح"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "You changed this page, and someone else did too. Your version is not "
+"saved yet."
+msgstr "لقد غيّرت هذه الصفحة، وكذلك فعل شخص آخر. لم يُحفظ إصدارك بعد."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsSectionBody.tsx
 msgid "Pick datasets that use the same values. Avandar reads each column, finds "
 "the ones with a set of values, and merges columns that mean the same "
@@ -11294,6 +11491,15 @@ msgstr "قبول أيضًا"
 msgid "Upload dataset"
 msgstr "رفع مجموعة البيانات"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+"it again there.} other {# pictures could not be copied. Choose them "
+"again there.}}"
+msgstr "{missingPictureCount, plural, one {تعذّر نسخ صورة واحدة. اخترها مرة "
+"أخرى هناك.} two {تعذّر نسخ صورتين. اخترهما مرة أخرى هناك.} few {تعذّر "
+"نسخ # صور. اخترها مرة أخرى هناك.} many {تعذّر نسخ # صورة. اخترها مرة "
+"أخرى هناك.} other {تعذّر نسخ # صورة. اخترها مرة أخرى هناك.}}"
+
 #: src/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool.tsx
 msgid "No matching P-code."
 msgstr "لا يوجد رمز P مطابق."
@@ -11499,6 +11705,10 @@ msgid "They were deleted from this computer. You can download them again at any 
 "time."
 msgstr "تم حذفها من هذا الكمبيوتر. يمكنك تنزيلها مرة أخرى في أي وقت."
 
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open this page"
+msgstr "لا يمكننا فتح هذه الصفحة"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
 msgstr "السجلات المضافة يدويًا"
@@ -11551,6 +11761,10 @@ msgstr "تحديث الاشتراك"
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "The source has no rows."
 msgstr "لا يحتوي المصدر على صفوف."
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+msgid "Choose another picture"
+msgstr "اختر صورة أخرى"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
@@ -11713,6 +11927,10 @@ msgstr "مستكشف البيانات"
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "No basemap"
 msgstr "لا توجد خريطة أساس"
+
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
+msgid "Untitled page (copy)"
+msgstr "صفحة بلا عنوان (نسخة)"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
@@ -12093,7 +12311,7 @@ msgid "Import spreadsheets, connect to Google Sheets, or add data from other "
 msgstr "استورد جداول البيانات، اتصل بـ Google Sheets، أو أضف بيانات من مصادر "
 "أخرى لبدء تحليل معلوماتك."
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Please try again later."
 msgstr "يرجى المحاولة مرة أخرى لاحقًا."
 
@@ -12545,6 +12763,7 @@ msgstr "فشل معالجة البيانات"
 msgid "And"
 msgstr "و"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogActions.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "المغادرة على أي حال"
@@ -12565,6 +12784,10 @@ msgstr "لم تتغير الحالة"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share “{0}”"
 msgstr "مشاركة “{0}”"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "Reload to open this page"
+msgstr "أعد التحميل لفتح هذه الصفحة"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
@@ -12592,12 +12815,9 @@ msgstr "تحريك لأعلى"
 msgid "You can't edit any dataset in this workspace"
 msgstr "لا يمكنك تعديل أي مجموعة بيانات في مساحة العمل هذه"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-"to keep, then reload. Reloading loses your unsaved changes."
-msgstr "لم يتم الحفظ. تم تغيير هذه الصفحة في مكان آخر. انسخ أي شيء تريد "
-"الاحتفاظ به، ثم أعد التحميل. ستؤدي إعادة التحميل إلى فقدان تغييراتك غير "
-"المحفوظة."
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
+msgid "Choose a picture"
+msgstr "اختر صورة"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
@@ -13058,10 +13278,6 @@ msgstr "مجموعة بيانات الحدود"
 msgid "Padded with zeros to {length}"
 msgstr "تمت الإضافة بأصفار حتى {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. Trying again"
-msgstr "لم يُحفظ. جارٍ إعادة المحاولة"
-
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
 msgstr "فتح جدول المطابقة {crosswalkName}"
@@ -13153,6 +13369,10 @@ msgstr "مرحبًا بعودتك!"
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarGroups.tsx
 msgid "Dictionaries"
 msgstr "القواميس"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+msgid "Delete my version"
+msgstr "حذف إصداري"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
@@ -13642,6 +13862,13 @@ msgstr "{label}، النتيجة {ordinal}"
 msgid "Only match"
 msgstr "المطابقة فقط"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "The picture was not added."
+msgstr "لم تُضف الصورة."
+
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Could not publish dashboard"
 msgstr "تعذر نشر لوحة التحكم"
@@ -13714,6 +13941,8 @@ msgstr "الأول"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -14036,6 +14265,10 @@ msgstr "لا تحتوي {0} مناطق على بيانات"
 msgid "The dictionary could not be deleted. Please try again or reach out to "
 "support."
 msgstr "تعذّر حذف القاموس. يُرجى المحاولة مرة أخرى أو التواصل مع الدعم."
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+msgid "No connection. Check your internet, then choose \"Reload\" again."
+msgstr "لا يوجد اتصال. تحقق من الإنترنت ثم اختر «إعادة التحميل» مجددًا."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Its charts see only the rows of the chart they draw"
@@ -14473,6 +14706,7 @@ msgstr "النص يحتوي على"
 msgid "{distance} {unit}"
 msgstr "{distance} {unit}"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Saving"
 msgstr "جارٍ الحفظ"
@@ -14481,6 +14715,13 @@ msgstr "جارٍ الحفظ"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "ترتيبي: مستويات لها ترتيب، مثل من منخفض إلى مرتفع"
 
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
+msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
+"admin for access to create dashboards, then choose \"Keep mine as a "
+"copy\" again."
+msgstr "تعذر إنشاء نسخة. لا تزال تغييراتك هنا. اطلب من مسؤول مساحة العمل حق "
+"إنشاء لوحات المعلومات، ثم اختر «الاحتفاظ بإصداري كنسخة» مجددًا."
+
 #: src/views/DataPageView/gadgets/ChartGadget/ChartExtraSettings.tsx
 msgid "Colors and labels"
 msgstr "الألوان والتسميات"
@@ -14488,6 +14729,10 @@ msgstr "الألوان والتسميات"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
 msgstr "الدور للمشاركة الجديدة"
+
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
+msgid "Add a cover picture"
+msgstr "أضف صورة غلاف"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
@@ -14535,6 +14780,12 @@ msgstr "لم يتم قبول اسم المستخدم أو كلمة المرور.
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "الخطة الحالية"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogTitle.tsx
+msgid "{count, plural, one {A picture is still being added} other {# pictures "
+"are still being added}}"
+msgstr "{count, plural, one {جارٍ إضافة صورة} two {جارٍ إضافة صورتين} few {جارٍ "
+"إضافة # صور} many {جارٍ إضافة # صورة} other {جارٍ إضافة # صورة}}"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -14925,6 +15176,10 @@ msgstr "إضافة فلتر"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/WorkspacePluginsTab.tsx
 msgid "Loading plugins"
 msgstr "جارٍ تحميل الإضافات"
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open {name}"
+msgstr "لا يمكننا فتح {name}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Schema version"
@@ -15517,6 +15772,13 @@ msgstr "لا توجد صفوف لعرضها."
 msgid "Record"
 msgstr "السجل"
 
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "أُلغي وصولك أو حُذفت لوحة المعلومات. انسخ أي نص تريد الاحتفاظ به. اطلب "
+"الوصول من مالك لوحة المعلومات أو من مسؤول مساحة العمل."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"
 msgstr "عدد صحيح"
@@ -15997,6 +16259,10 @@ msgstr "هذا يزيل مجموعة المستخدمين من الأعضاء و
 msgid "Largest radius"
 msgstr "أكبر نصف قطر"
 
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
+msgid "This is the newer version. Yours is still here."
+msgstr "هذا هو الإصدار الأحدث. لا يزال إصدارك هنا."
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "This crosswalk's combined dataset changed while you were working. Reload "
 "the page and try again."
@@ -16073,6 +16339,14 @@ msgstr "إيقاف استخدام {name}"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneList.tsx
 msgid "You can't go to this step until you create a new dashboard."
 msgstr "لا يمكنك الانتقال إلى هذه الخطوة حتى تنشئ لوحة معلومات جديدة."
+
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "This is your copy"
+msgstr "هذه نسختك"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "No connection"
+msgstr "لا يوجد اتصال"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Source values become target values in the linked dataset"
@@ -16198,6 +16472,13 @@ msgstr "لا يرسم التجميع المناطق إلا بعد وجود {0} �
 msgid "Dataset saved"
 msgstr "تم حفظ مجموعة البيانات"
 
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension.ts
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "Use a PNG, JPEG or WebP picture"
+msgstr "استخدم صورة بتنسيق PNG أو JPEG أو WebP"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "انتهت مهلة الاتصال"
@@ -16258,6 +16539,17 @@ msgstr "يستخدم HAVING الدالة التجميعية {funcName} مع وس
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.tsx
 msgid "Save Dataset"
 msgstr "حفظ مجموعة البيانات"
+
+#. placeholder {0}: copy.missingPictureCount
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
+"page.} other {# pictures could not be copied. Choose them again on this "
+"page.}}"
+msgstr "{0, plural, one {تعذّر نسخ صورة واحدة. اخترها مرة أخرى في هذه الصفحة.} "
+"two {تعذّر نسخ صورتين. اخترهما مرة أخرى في هذه الصفحة.} few {تعذّر نسخ "
+"# صور. اخترها مرة أخرى في هذه الصفحة.} many {تعذّر نسخ # صورة. اخترها "
+"مرة أخرى في هذه الصفحة.} other {تعذّر نسخ # صورة. اخترها مرة أخرى في "
+"هذه الصفحة.}}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
@@ -16359,6 +16651,10 @@ msgstr "{columnCountText} · {codedText}"
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Click \"Save\" to open the menu."
 msgstr "انقر على \"Save\" لفتح القائمة."
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+msgid "Reload to edit"
+msgstr "أعد التحميل للتحرير"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label color"
@@ -16485,6 +16781,10 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 msgstr "حان وقت إنشاء مساحة العمل الأولى. لا تفكر طويلًا؛ يمكنك دائمًا تغيير "
 "هذه الإعدادات لاحقًا!"
 
+#: src/views/DataPageView/page/PageNotice/DataPageConflictBand.tsx
+msgid "Show their version"
+msgstr "عرض إصدارهم"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
 "the Save menu again in a moment. This updates the same dataset, so it "
@@ -16507,10 +16807,6 @@ msgstr "إعادة التطبيق"
 msgid "Used by"
 msgstr "مستخدم بواسطة"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Saving..."
-msgstr "جارٍ الحفظ..."
-
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
 msgstr "اختر عمود القيم لرسم هذا المخطط."
@@ -16530,6 +16826,10 @@ msgstr "فشل محايد"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "لا توجد حقول بعد"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "إذا غادرت الآن، فقد تفقد تغييراتك الأخيرة."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"
@@ -16744,6 +17044,11 @@ msgstr "وضع الألوان"
 msgid "Suppressed"
 msgstr "مُستبعد"
 
+#: src/views/DataPageView/page/PageNotice/KeepHeldVersionButton.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+msgid "Keep mine as a copy"
+msgstr "الاحتفاظ بإصداري كنسخة"
+
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedModal.tsx
 msgid "Dataset limit reached"
 msgstr "تم الوصول إلى حد مجموعة البيانات"
@@ -16789,6 +17094,11 @@ msgstr "لا تحتوي قائمة الكتالوج هذه على بيانات �
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
 msgid "Displaced"
 msgstr "مُزاح"
+
+#: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "Pictures can be added once the page is saved in a workspace."
+msgstr "يمكنك إضافة الصور بعد حفظ الصفحة في مساحة عمل."
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "My Drive"
@@ -16943,6 +17253,10 @@ msgstr "كم"
 msgid "Values with no target value"
 msgstr "قيم بلا قيمة هدف"
 
+#: src/views/DataPageView/editor/InsertItems/InsertItems.ts
+msgid "image photo"
+msgstr "صورة صورة فوتوغرافية"
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "The database did not respond in time. Check the address and try again."
 msgstr "لم تستجب قاعدة البيانات في الوقت المحدد. تحقّق من العنوان وحاول مرة "
@@ -16992,7 +17306,7 @@ msgstr "اقتراح قيم هدف"
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 #: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Untitled dashboard"
 msgstr "لوحة معلومات بدون عنوان"
@@ -17216,6 +17530,10 @@ msgstr "ليس في وضع عدم الاتصال"
 msgid "This dashboard is published publicly."
 msgstr "تم نشر هذه اللوحة للجمهور."
 
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
+msgid "{title} (copy)"
+msgstr "{title} (نسخة)"
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dashboard tile"
 msgstr "عنصر لوحة معلومات غير متاح"
@@ -17320,6 +17638,11 @@ msgstr "حذف المكان"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 msgid "Bottom left"
 msgstr "أسفل اليسار"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
+msgid "Picture added"
+msgstr "أُضيفت الصورة"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
@@ -17588,6 +17911,12 @@ msgstr "حفظ المكان"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionOptions.tsx
 msgid "Reactions"
 msgstr "التفاعلات"
+
+#: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
+#: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
+msgid "We couldn't read this picture. Try another one"
+msgstr "تعذّرت قراءة هذه الصورة. جرّب صورة أخرى"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Swap latitude and longitude"

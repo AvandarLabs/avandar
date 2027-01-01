@@ -5,7 +5,8 @@ import { createCanvasAreaNodeView } from "@/views/DataPageView/editor/nodeViews/
 import { createCanvasItemNodeView } from "@/views/DataPageView/editor/nodeViews/createCanvasItemNodeView/createCanvasItemNodeView";
 import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView";
 import { createRowNodeView } from "@/views/DataPageView/editor/nodeViews/createRowNodeView";
-import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView/LockedBlockNodeView";
+import { LockedBlockView } from "@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView";
+import { PictureBlockView } from "@/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer } from "@tiptap/core";
 
@@ -24,6 +25,14 @@ export function createDataPageNodeViews(
     canvasArea: createCanvasAreaNodeView(context),
     canvasItem: createCanvasItemNodeView(),
     gadget: createGadgetNodeView(context),
-    lockedBlock: ReactNodeViewRenderer(LockedBlockNodeView),
+    image: ReactNodeViewRenderer(PictureBlockView, {
+      attrs: ({ node }) => {
+        return { "data-tile-id": node.attrs.id ?? "" };
+      },
+      stopEvent: ({ event }) => {
+        return !(event instanceof DragEvent);
+      },
+    }),
+    lockedBlock: ReactNodeViewRenderer(LockedBlockView),
   };
 }

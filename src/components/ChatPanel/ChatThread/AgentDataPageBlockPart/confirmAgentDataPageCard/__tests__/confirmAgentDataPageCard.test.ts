@@ -1,19 +1,24 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAgentDataPageCardStatus } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { confirmAgentDataPageCard } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/confirmAgentDataPageCard/confirmAgentDataPageCard";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { renderHook } from "@/test-utils";
 import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
-const { appendMock, canEditWorkspaceDataPageMock, readChatMapMock } =
-  vi.hoisted(() => {
-    return {
-      appendMock: vi.fn(),
-      canEditWorkspaceDataPageMock: vi.fn(),
-      readChatMapMock: vi.fn(),
-    };
-  });
+const {
+  appendMock,
+  canEditWorkspaceDataPageMock,
+  readChatMapMock,
+  getByIdMock,
+} = vi.hoisted(() => {
+  return {
+    getByIdMock: vi.fn(),
+    appendMock: vi.fn(),
+    canEditWorkspaceDataPageMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
+});
 
 vi.mock("@/clients/dataPages/AgentDataPages/AgentDataPages", () => {
   return {
@@ -21,6 +26,12 @@ vi.mock("@/clients/dataPages/AgentDataPages/AgentDataPages", () => {
       appendBlockToDataPage: appendMock,
       canEditWorkspaceDataPage: canEditWorkspaceDataPageMock,
     },
+  };
+});
+
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
+  return {
+    DataPageClient: { getById: getByIdMock },
   };
 });
 
@@ -71,16 +82,54 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+function _confirmClosedCard(): ReturnType<typeof confirmAgentDataPageCard> {
+  return confirmAgentDataPageCard({
+    card: CARD,
+    dataPage: CARD.candidates[0]!,
+    identity: IDENTITY,
+    editor: _closedEditor(),
+  });
+}
+
 describe("confirmAgentDataPageCard", () => {
+  beforeEach(() => {
+    getByIdMock.mockResolvedValue({
+      id: "d-1",
+      workspaceId: "ws-1",
+      config: { content: [] },
+    });
+  });
+
+  it("marks a stored card unavailable when its target now uses a draft", async () => {
+    getByIdMock.mockResolvedValueOnce({
+      id: "d-1",
+      workspaceId: "ws-1",
+      config: {},
+    });
+    appendMock.mockResolvedValueOnce({ kind: "saved" });
+
+    const result = await _confirmClosedCard();
+
+    expect(result).toEqual({ status: "failed", reason: "unavailable" });
+    expect(_statusOf(CARD.cardId)).toEqual(result);
+    expect(appendMock).not.toHaveBeenCalled();
+    expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+  });
+
+  it("keeps a stored card retryable if its page format cannot be checked", async () => {
+    getByIdMock.mockRejectedValueOnce(new TypeError("No connection"));
+    appendMock.mockResolvedValueOnce({ kind: "saved" });
+
+    const result = await _confirmClosedCard();
+
+    expect(result).toEqual({ status: "failed", reason: "network" });
+    expect(appendMock).not.toHaveBeenCalled();
+  });
+
   it("saves to the dashboard and records it confirmed", async () => {
     appendMock.mockResolvedValue({ kind: "saved" });
 
-    await confirmAgentDataPageCard({
-      card: CARD,
-      dataPage: CARD.candidates[0]!,
-      identity: IDENTITY,
-      editor: _closedEditor(),
-    });
+    await _confirmClosedCard();
 
     expect(appendMock).toHaveBeenCalledWith({
       workspaceId: "ws-1",
@@ -126,12 +175,7 @@ describe("confirmAgentDataPageCard", () => {
   ])("records %j as a failure", async (result, reason) => {
     appendMock.mockResolvedValue(result);
 
-    await confirmAgentDataPageCard({
-      card: CARD,
-      dataPage: CARD.candidates[0]!,
-      identity: IDENTITY,
-      editor: _closedEditor(),
-    });
+    await _confirmClosedCard();
 
     expect(_statusOf("card-1")).toEqual({
       status: "failed",
@@ -166,12 +210,7 @@ describe("confirmAgentDataPageCard", () => {
   it("logs a saved block with no count", async () => {
     appendMock.mockResolvedValue({ kind: "saved" });
 
-    await confirmAgentDataPageCard({
-      card: CARD,
-      dataPage: CARD.candidates[0]!,
-      identity: IDENTITY,
-      editor: _closedEditor(),
-    });
+    await _confirmClosedCard();
 
     expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -182,12 +221,7 @@ describe("confirmAgentDataPageCard", () => {
 
   it("logs nothing for a failed save", async () => {
     appendMock.mockResolvedValueOnce({ kind: "failed" });
-    await confirmAgentDataPageCard({
-      card: CARD,
-      dataPage: CARD.candidates[0]!,
-      identity: IDENTITY,
-      editor: _closedEditor(),
-    });
+    await _confirmClosedCard();
     expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
   });
 

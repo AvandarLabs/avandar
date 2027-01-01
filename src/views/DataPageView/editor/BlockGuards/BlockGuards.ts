@@ -7,7 +7,7 @@ import {
   Selection,
   TextSelection,
 } from "@tiptap/pm/state";
-import { notifySuccess } from "@/utils/notifications/notify";
+import { notifySuccess, notifyWarning } from "@/utils/notifications/notify";
 import {
   getSelectedBlock,
   hasKeptBlock,
@@ -29,6 +29,14 @@ import type { EditorView } from "@tiptap/pm/view";
 const PRIORITY = 1000;
 
 type Dispatch = (tr: Transaction) => void;
+
+const repeatedKeys = new WeakMap<EditorView, boolean>();
+
+function _warnKeptBlock(): void {
+  notifyWarning(
+    t`Nothing was deleted. To delete a chart, map or picture, select it by itself.`,
+  );
+}
 
 /**
  * Where to add something below a selected block. A block that its column or
@@ -189,8 +197,13 @@ function _deleteTowards(options: {
     ? state.selection.$from.before()
     : getSelectedBlock(state)?.from;
   if (selectedPosition === undefined) {
+    if (hasKeptBlock(state)) {
+      if (!repeatedKeys.get(options.view)) {
+        _warnKeptBlock();
+      }
+      return true;
+    }
     return (
-      hasKeptBlock(state) ||
       _selectNeighbor({
         state,
         dispatch: options.view.dispatch,
@@ -270,6 +283,9 @@ function _ignoreInput(options: {
     )
   ) {
     return false;
+  }
+  if (event.inputType.startsWith("delete")) {
+    _warnKeptBlock();
   }
   event.preventDefault();
   return true;
@@ -371,6 +387,10 @@ export const BlockGuards = Extension.create({
               : _pasteBelow({ view, slice });
           },
           handleDOMEvents: {
+            keydown: (view, event) => {
+              repeatedKeys.set(view, event.repeat);
+              return false;
+            },
             cut: (view, event) => {
               return _copyInsteadOfCut({ view, event });
             },

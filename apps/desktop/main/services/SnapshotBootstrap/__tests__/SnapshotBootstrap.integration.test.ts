@@ -129,7 +129,7 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
       },
     ]);
     const { rest } = makeRest({
-      dataPages: [{ id: "d1", config: { layout: "grid", widgets: [1, 2] } }],
+      data_pages: [{ id: "d1", config: { layout: "grid", widgets: [1, 2] } }],
     });
 
     await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
@@ -235,7 +235,7 @@ describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded", () => {
       },
     ]);
     const { rest } = makeRest({
-      dataPages: [
+      data_pages: [
         { id: "public", visibility: "public", is_public: true },
         { id: "draft", visibility: "draft", is_public: false },
       ],

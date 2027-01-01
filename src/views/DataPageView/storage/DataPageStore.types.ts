@@ -1,10 +1,12 @@
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { User } from "$/models/User/User";
 
 /** What storing a page came to. */
 export type SaveDataPageResult =
   | { status: "saved"; revision: number }
   /** Someone else stored a newer version. Nothing was written. */
-  | { status: "stale" }
+  | { status: "stale"; updatedBy?: User.Id }
+  | { status: "refused" }
   | { status: "failed" };
 
 /** Where one page is kept. The editor knows nothing else about storage. */
@@ -16,4 +18,15 @@ export type DataPageStore = {
     document: DataPageDocument.T,
     revision: number,
   ) => Promise<SaveDataPageResult>;
+
+  /**
+   * Hands a change over while the tab closes. False or absent: it could not be.
+   */
+  saveWhileClosing?: (
+    document: DataPageDocument.T,
+    revision: number,
+  ) => boolean;
+
+  /** A queued closing save still needs confirmation before silently leaving. */
+  requiresClosingSaveConfirmation?: boolean;
 };

@@ -41,6 +41,22 @@ describe("InsertItems", () => {
     expect(_find("chart")).toContain("chart");
   });
 
+  it("offers pictures in search but not as an empty-page suggestion", () => {
+    expect(_find("photo")).toContain("picture");
+    expect(
+      InsertItems.suggested.map(({ id }) => {
+        return id;
+      }),
+    ).not.toContain("picture");
+    expect(
+      InsertItems.all
+        .find(({ id }) => {
+          return id === "picture";
+        })
+        ?.makeBlock(),
+    ).toMatchObject({ type: "image", picture: null, alt: "" });
+  });
+
   it("offers distinct warning and info callouts", () => {
     expect(_find("warning")).toEqual(["warning"]);
     expect(_find("callout")[0]).toBe("callout");

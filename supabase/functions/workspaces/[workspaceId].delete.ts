@@ -14,6 +14,7 @@ const CLEANUP_FAILURE_MESSAGES = {
   polarRevoke: "Workspace deletion: Polar subscription revocation failed",
   workspaceFiles: "Workspace deletion: storage cleanup failed",
   dataPageSnapshots: "Workspace deletion: snapshot cleanup failed",
+  dataPagePictures: "Workspace deletion: data page picture cleanup failed",
 } as const satisfies Record<WorkspaceCleanupStep, string>;
 
 /**

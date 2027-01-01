@@ -1,6 +1,7 @@
 import { AgentDataPages } from "@/clients/dataPages/AgentDataPages/AgentDataPages";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDataPageBlock } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
+import { isLegacyAgentDataPage } from "@/components/ChatPanel/isLegacyAgentDataPage";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { resolveAgentDataPageTarget } from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
@@ -159,18 +160,38 @@ function _findTarget(
 ) {
   const { turn, requested, isMap } = options;
   const pageDataPage = turn.pageContext?.dataPage;
+  const contextDataPages = _contextDataPagesOf(turn.gadgetContext);
   return resolveAgentDataPageTarget({
     requested,
     openEditorDataPageId: turn.dataPageEditor?.activeDataPageId,
     pageDataPage: pageDataPage
       ? { id: pageDataPage.id, name: pageDataPage.name }
       : undefined,
-    contextDataPages: _contextDataPagesOf(turn.gadgetContext),
+    contextDataPages,
     loadWorkspaceDataPages: () => {
       return _loadWorkspaceDataPagesOnce(turn);
     },
-    canEdit: (dataPageId) => {
-      return _canEditTarget({ turn, dataPageId, isMap });
+    canEdit: async (dataPageId) => {
+      if (!(await _canEditTarget({ turn, dataPageId, isMap }))) {
+        return false;
+      }
+      // The open editor and workspace candidates already use legacy blocks.
+      // Page context and mentions reach the resolver before that list.
+      const fromContext =
+        pageDataPage?.id === dataPageId ||
+        contextDataPages.some((page) => {
+          return page.id === dataPageId;
+        });
+      if (
+        !fromContext ||
+        dataPageId === turn.dataPageEditor?.activeDataPageId
+      ) {
+        return true;
+      }
+      return isLegacyAgentDataPage({
+        workspaceId: turn.workspaceId,
+        dataPageId,
+      });
     },
   });
 }

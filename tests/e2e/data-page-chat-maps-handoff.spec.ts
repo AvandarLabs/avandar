@@ -62,11 +62,14 @@ test.describe("dashboard chat → Maps hand-off", () => {
         workspaceSlug,
       });
 
-      const { dataPageId, composer } = await openFreshDataPageWithChat({
+      const { composer } = await openFreshDataPageWithChat({
+        admin,
+        dataPageIds,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
       const dataPageUrl = page.url();
 
       await composer.fill("¿Y un mapa de dónde vienen las solicitudes?");
@@ -147,11 +150,14 @@ test.describe("dashboard chat → Maps hand-off", () => {
         workspaceSlug,
       });
 
-      const { dataPageId, composer } = await openFreshDataPageWithChat({
+      const { composer } = await openFreshDataPageWithChat({
+        admin,
+        dataPageIds,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
 
       await composer.fill("¿Y un mapa de dónde vienen las solicitudes?");
       await composer.press("Enter");

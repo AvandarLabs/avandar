@@ -1,5 +1,6 @@
 .pageHeader {
   padding-block-start: 40px;
+  position: relative;
 }
 
 .pageHeaderSpace {

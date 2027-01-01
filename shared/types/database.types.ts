@@ -1729,6 +1729,41 @@ export type Database = {
           },
         ]
       }
+      data_pages__drafts: {
+        Row: {
+          data_page_id: string
+          document: Json
+          original_config: Json | null
+          revision: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          data_page_id: string
+          document: Json
+          original_config?: Json | null
+          revision: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          data_page_id?: string
+          document?: Json
+          original_config?: Json | null
+          revision?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_pages__drafts_data_page_id_fkey"
+            columns: ["data_page_id"]
+            isOneToOne: true
+            referencedRelation: "data_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_pages__publish_settings: {
         Row: {
           created_at: string
@@ -4222,6 +4257,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      data_pages__auth_user_has_draft_grant: {
+        Args: { p_data_page_id: string }
+        Returns: boolean
+      }
       dataset_columns__dictionary_bindings__add_pairs: {
         Args: { p_added_pairs: Json; p_bindings: Json; p_workspace_id: string }
         Returns: undefined
@@ -4792,6 +4831,26 @@ export type Database = {
         Args: { p_code_lists: Json; p_dictionary_id: string; p_entries: Json }
         Returns: number
       }
+      rpc_data_pages__create: {
+        Args: { p_document: Json; p_name: string; p_workspace_id: string }
+        Returns: string
+      }
+      rpc_data_pages__create_copy: {
+        Args: {
+          p_document?: Json
+          p_name: string
+          p_source_data_page_id: string
+        }
+        Returns: string
+      }
+      rpc_data_pages__save_draft: {
+        Args: {
+          p_data_page_id: string
+          p_document: Json
+          p_expected_revision: number
+        }
+        Returns: number
+      }
       rpc_dataset_columns__apply_dictionaries: {
         Args: { p_added_pairs?: Json; p_bindings: Json; p_dataset_id: string }
         Returns: number
@@ -5292,6 +5351,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rpc_workspaces__delete_returning_data_page_ids: {
+        Args: { p_workspace_id: string }
+        Returns: string[]
+      }
       rpc_workspaces__get_geocoding_allowance: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -5419,6 +5482,10 @@ export type Database = {
       util__data_page_counts_as_shareable: {
         Args: { p_data_page_id: string }
         Returns: boolean
+      }
+      util__data_page_picture_page_id: {
+        Args: { p_object_name: string }
+        Returns: string
       }
       util__email_domain: { Args: { p_email: string }; Returns: string }
       util__geocoding_monthly_allowance: {

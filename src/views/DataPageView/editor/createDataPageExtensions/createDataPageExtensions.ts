@@ -15,7 +15,10 @@ import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
+import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
+import { PictureKeys } from "@/views/DataPageView/pictures/PictureKeys/PictureKeys";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
+import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { AnyExtension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView, NodeViewConstructor } from "@tiptap/pm/view";
@@ -25,6 +28,7 @@ export type DataPageExtensionsContext = DataPageNodeViewContext & {
   /** Moves focus into a gadget. False when nothing in it takes focus. */
   onEnterGadget: (blockId: string) => boolean;
   onEnterTitle: () => void;
+  pictureFiles?: PictureFilesOptions;
 };
 
 /**
@@ -193,6 +197,8 @@ export function createDataPageExtensions(
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
     DataPageEditability.extension,
+    PictureFilesExtension.configure(context.pictureFiles),
+    PictureKeys,
     DataPageUpkeep,
     BlockGuards,
     CanvasPaste,

@@ -1,6 +1,7 @@
 import { AgentDataPages } from "@/clients/dataPages/AgentDataPages/AgentDataPages";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
+import { isLegacyAgentDataPage } from "@/components/ChatPanel/isLegacyAgentDataPage";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDataPageBlock } from "@/views/DataPagesApp/AvaPage/pblocks/buildPendingDataPageBlock/buildPendingDataPageBlock";
@@ -229,20 +230,10 @@ async function _confirmMapIntoOpenEditor(
   return _confirmIntoEditor({ ...options, liveEditor, stableMapBlockId });
 }
 
-/**
- * Confirms a data page card and returns the card status the chat thread
- * shows next. Called by `AgentDataPagePendingActions`.
- */
-export async function confirmAgentDataPageCard(
+async function _confirmLegacyPage(
   options: Readonly<ConfirmAgentDataPageCardOptions>,
 ): Promise<AgentDataPageCardStatus> {
-  const { card, dataPage, identity, editor, isCurrent } = options;
-  if (isCurrent && !isCurrent()) {
-    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
-  }
-  if (editor.activeDataPageId === dataPage.id) {
-    return _confirmMapIntoOpenEditor(options);
-  }
+  const { card, dataPage, identity, isCurrent } = options;
   const result = await AgentDataPages.appendBlockToDataPage({
     workspaceId: identity.workspaceId as Workspace.Id,
     dataPageId: dataPage.id,
@@ -275,4 +266,38 @@ export async function confirmAgentDataPageCard(
         };
   AgentDataPageCardStore.setStatus(identity, card.cardId, status);
   return status;
+}
+
+/**
+ * Confirms a data page card and returns the card status the chat thread
+ * shows next. Called by `AgentDataPagePendingActions`.
+ */
+export async function confirmAgentDataPageCard(
+  options: Readonly<ConfirmAgentDataPageCardOptions>,
+): Promise<AgentDataPageCardStatus> {
+  const { card, dataPage, identity, editor, isCurrent } = options;
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  if (editor.activeDataPageId === dataPage.id) {
+    return _confirmMapIntoOpenEditor(options);
+  }
+  // A saved card can outlive the page format it was offered for.
+  const legacy = await isLegacyAgentDataPage({
+    workspaceId: identity.workspaceId,
+    dataPageId: dataPage.id,
+  }).catch(() => {
+    return undefined;
+  });
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  if (!legacy) {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: legacy === undefined ? "network" : "unavailable",
+    });
+  }
+  return _confirmLegacyPage(options);
 }

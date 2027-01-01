@@ -12,15 +12,62 @@ import type { Editor } from "@tiptap/react";
 
 /** How far the open page is stored, and a way to store it at once. */
 export type DataPageSaving = DataPageSavingState & {
+  /** Reads the actual saver state even before React renders an update. */
+  getSnapshot: () => DataPageSavingState;
   /** Saves now if anything waits. */
   saveNow: () => Promise<SaveDataPageResult>;
+  /** Changes wait until every returned release function has been called. */
+  holdSaves: () => () => void;
 };
+
+function _saveBeforeUnload(
+  options: Readonly<{
+    event: BeforeUnloadEvent;
+    saver: ReturnType<typeof createDataPageSaver>;
+    requiresClosingSaveConfirmation: boolean;
+  }>,
+): void {
+  const { event, saver, requiresClosingSaveConfirmation } = options;
+  if (saver.getSnapshot().status === "saved") {
+    return;
+  }
+  // AppUpdateWait dispatches a synthetic event to check for unfinished work.
+  if (
+    !event.isTrusted ||
+    !saver.saveWhileClosing("beforeunload") ||
+    requiresClosingSaveConfirmation
+  ) {
+    event.preventDefault();
+  }
+}
+
+function _attachPageLifecycle(
+  saver: ReturnType<typeof createDataPageSaver>,
+): () => void {
+  const onPageHide = () => {
+    if (!saver.saveWhileClosing()) {
+      void saver.saveNow();
+    }
+  };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      saver.markChanged();
+    }
+  };
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
+  return () => {
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
+  };
+}
 
 function _attachSaveListeners(options: {
   editor: Editor;
   saver: ReturnType<typeof createDataPageSaver>;
+  requiresClosingSaveConfirmation: boolean;
 }): () => void {
-  const { editor, saver } = options;
+  const { editor, saver, requiresClosingSaveConfirmation } = options;
   saver.resume();
   const saveBeforeLeaving = () => {
     if (document.visibilityState === "hidden") {
@@ -32,17 +79,42 @@ function _attachSaveListeners(options: {
       saver.markChanged();
     }
   };
+  const onOnline = () => {
+    void saver.saveNow();
+  };
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    _saveBeforeUnload({ event, saver, requiresClosingSaveConfirmation });
+  };
   editor.on("update", onUpdate);
   document.addEventListener("visibilitychange", saveBeforeLeaving);
-  window.addEventListener("pagehide", saver.saveNow);
+  window.addEventListener("online", onOnline);
+  const removePageLifecycle = _attachPageLifecycle(saver);
+  window.addEventListener("beforeunload", onBeforeUnload);
   return () => {
     editor.off("update", onUpdate);
     document.removeEventListener("visibilitychange", saveBeforeLeaving);
-    window.removeEventListener("pagehide", saver.saveNow);
+    window.removeEventListener("online", onOnline);
+    removePageLifecycle();
+    window.removeEventListener("beforeunload", onBeforeUnload);
     // Going to another view of the app neither hides nor closes the tab.
     saver.dispose();
     void saver.saveNow();
   };
+}
+
+function useReadOnlyWhenSaveStops(
+  options: Readonly<{ editor: Editor; status: DataPageSavingState["status"] }>,
+): void {
+  const { editor, status } = options;
+  useEffect(
+    function makeStoppedPageReadOnly() {
+      if (status === "stale" || status === "refused") {
+        editor.setEditable(false);
+        editor.view.dom.setAttribute("aria-readonly", "true");
+      }
+    },
+    [editor, status],
+  );
 }
 
 /**
@@ -60,6 +132,8 @@ export function useDataPageSaving(
   }>,
 ): DataPageSaving {
   const { editor, isReadOnly } = options;
+  const requiresClosingSaveConfirmation =
+    options.store.requiresClosingSaveConfirmation === true;
   const [saver] = useState(() => {
     return createDataPageSaver({
       store: options.store,
@@ -76,10 +150,20 @@ export function useDataPageSaving(
       if (isReadOnly) {
         return undefined;
       }
-      return _attachSaveListeners({ editor, saver });
+      return _attachSaveListeners({
+        editor,
+        saver,
+        requiresClosingSaveConfirmation,
+      });
     },
-    [editor, saver, isReadOnly],
+    [editor, saver, isReadOnly, requiresClosingSaveConfirmation],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
-  return { ...state, saveNow: saver.saveNow };
+  useReadOnlyWhenSaveStops({ editor, status: state.status });
+  return {
+    ...state,
+    getSnapshot: saver.getSnapshot,
+    saveNow: saver.saveNow,
+    holdSaves: saver.holdSaves,
+  };
 }

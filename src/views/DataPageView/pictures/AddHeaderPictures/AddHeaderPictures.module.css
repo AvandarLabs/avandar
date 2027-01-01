@@ -1,0 +1,8 @@
+.addHeaderPictures {
+  align-items: end;
+  block-size: 0;
+  display: flex;
+  gap: 8px;
+  position: relative;
+  transform: translateY(-100%);
+}

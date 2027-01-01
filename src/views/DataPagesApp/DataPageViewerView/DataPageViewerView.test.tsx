@@ -290,3 +290,18 @@ describe("DataPageViewerView", () => {
     });
   });
 });
+
+it.each(["preview", "published"] as const)(
+  "shows a reload notice for empty config on the %s viewer",
+  (mode) => {
+    puckRenderMock.mockClear();
+    _renderViewer({
+      dataPage: { ..._createDataPage({ visibility: "public" }), config: {} },
+      mode,
+    });
+    expect(
+      screen.getByRole("heading", { name: "Reload to open this page" }),
+    ).toBeTruthy();
+    expect(puckRenderMock).not.toHaveBeenCalled();
+  },
+);

@@ -1,6 +1,7 @@
 import { CanvasBlockAdapter } from "@/views/DataPageView/document/blockAdapters/CanvasBlockAdapter/CanvasBlockAdapter";
 import { ContainerBlockAdapter } from "@/views/DataPageView/document/blockAdapters/ContainerBlockAdapter";
 import { GadgetBlockAdapter } from "@/views/DataPageView/document/blockAdapters/GadgetBlockAdapter";
+import { ImageBlockAdapter } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter/ImageBlockAdapter";
 import { RowBlockAdapter } from "@/views/DataPageView/document/blockAdapters/RowBlockAdapter";
 import { TextBlockAdapters } from "@/views/DataPageView/document/blockAdapters/TextBlockAdapters";
 import type { AnyDataPageBlockAdapter } from "@/views/DataPageView/document/DataPageBlockAdapter.types";
@@ -8,6 +9,7 @@ import type { AnyDataPageBlockAdapter } from "@/views/DataPageView/document/Data
 const ALL_ADAPTERS: readonly AnyDataPageBlockAdapter[] = [
   ...TextBlockAdapters,
   GadgetBlockAdapter,
+  ImageBlockAdapter,
   RowBlockAdapter,
   ContainerBlockAdapter,
   CanvasBlockAdapter,

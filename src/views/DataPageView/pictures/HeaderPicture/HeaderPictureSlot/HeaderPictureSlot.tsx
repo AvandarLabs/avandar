@@ -1,0 +1,71 @@
+import { Trans } from "@lingui/react/macro";
+import { Button } from "@mantine/core";
+import { PictureDescription } from "@/views/DataPageView/pictures/PictureDescription/PictureDescription";
+import { PictureSpot } from "@/views/DataPageView/pictures/PictureSpot/PictureSpot";
+import { HeaderPictureUploadError } from "../HeaderPictureUploadError/HeaderPictureUploadError";
+import { HeaderStoredPicture } from "../HeaderStoredPicture/HeaderStoredPicture";
+import css from "./HeaderPictureSlot.module.css";
+import type { HeaderPicturePart, useHeaderPicture } from "../useHeaderPicture";
+import type { ReactNode } from "react";
+
+type Props = {
+  part: HeaderPicturePart;
+  controls: ReturnType<typeof useHeaderPicture>;
+};
+
+function _canRemoveEmptyPicture({
+  editable,
+  value,
+  upload,
+}: Props["controls"]) {
+  return (
+    editable &&
+    !value?.picture &&
+    (value !== undefined ||
+      upload?.status === "failed" ||
+      upload?.status === "refused")
+  );
+}
+
+/** Displays the cover or logo slot and its available editing controls. */
+export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
+  const { editable, value, upload, unavailable, onChoose, onRetry } = controls;
+  const className =
+    part === "cover" ? css.headerPictureSlotCover : css.headerPictureSlotLogo;
+  return (
+    <div className={className}>
+      {value?.picture && (!editable || upload?.status !== "working") ? (
+        <HeaderStoredPicture
+          part={part}
+          controls={controls}
+          picture={value.picture}
+          alt={value.alt}
+        />
+      ) : editable ? (
+        <PictureSpot
+          canDrop={false}
+          onChoose={onChoose}
+          upload={upload}
+          unavailable={unavailable}
+          onRetry={onRetry}
+        />
+      ) : null}
+      {_canRemoveEmptyPicture(controls) ? (
+        <Button
+          variant="subtle"
+          color="danger"
+          size="compact-sm"
+          onClick={controls.onRemove}
+        >
+          <Trans>Remove</Trans>
+        </Button>
+      ) : null}
+      {editable && value?.picture ? (
+        <HeaderPictureUploadError upload={upload} onRetry={onRetry} />
+      ) : null}
+      {editable && value ? (
+        <PictureDescription value={value.alt} onSave={controls.onAlt} />
+      ) : null}
+    </div>
+  );
+}

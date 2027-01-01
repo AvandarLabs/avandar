@@ -9,6 +9,7 @@ import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
 import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo";
 import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle";
+import { AddHeaderPictures } from "@/views/DataPageView/pictures/AddHeaderPictures/AddHeaderPictures";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 
@@ -53,6 +54,7 @@ export function PageHeader(): ReactNode {
     <header className={css.pageHeader}>
       <PageCover />
       <PageLogo />
+      <AddHeaderPictures />
       <PageTitle input={title} onEnterBody={enterBody} />
       <PageByline />
       {!isReadOnly && !isOpeningLine ? (

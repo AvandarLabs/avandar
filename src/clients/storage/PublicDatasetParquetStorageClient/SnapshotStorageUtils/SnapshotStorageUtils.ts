@@ -84,6 +84,24 @@ function _getPublicMapSnapshotStoragePath(
   return `${_getPublicMapSnapshotFolder(options)}/${options.mapId}.json`;
 }
 
+/** Gets the folder holding one snapshot generation's pictures. */
+function _getPublicPictureFolder(
+  options: Readonly<{ dataPageId: DataPage.Id; snapshotRevision: string }>,
+): string {
+  return `data-pages/${options.dataPageId}/revisions/${options.snapshotRevision}/pictures`;
+}
+
+/** Gets the object storage path for a published picture. */
+function _getPublicPictureStoragePath(
+  options: Readonly<{
+    dataPageId: DataPage.Id;
+    snapshotRevision: string;
+    fileId: string;
+  }>,
+): string {
+  return `${_getPublicPictureFolder(options)}/${options.fileId}`;
+}
+
 /** Storage constants and path helpers for immutable data page snapshots. */
 export const SnapshotStorageUtils = {
   /** Reserved revision for snapshots stored before generation folders. */
@@ -103,4 +121,8 @@ export const SnapshotStorageUtils = {
   getPublicMapSnapshotFolder: _getPublicMapSnapshotFolder,
   /** Gets the object path for a published map snapshot. */
   getPublicMapSnapshotStoragePath: _getPublicMapSnapshotStoragePath,
+  /** Gets the folder holding one generation's pictures. */
+  getPublicPictureFolder: _getPublicPictureFolder,
+  /** Gets the object path for a published picture. */
+  getPublicPictureStoragePath: _getPublicPictureStoragePath,
 };

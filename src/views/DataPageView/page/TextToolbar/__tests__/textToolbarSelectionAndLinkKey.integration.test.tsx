@@ -66,7 +66,7 @@ it("opens the link action for Mod+K and leaves composing keys alone", () => {
   expect(event.defaultPrevented).toBe(true);
   expect(onLink).toHaveBeenCalledOnce();
 });
-it.each(["gadget", "lockedBlock"])(
+it.each(["gadget", "lockedBlock", "image"])(
   "hides the toolbar when Select All includes a %s",
   (type) => {
     const editor = open("<p>Read</p>");
@@ -104,7 +104,7 @@ it.each(["<hr><p>Hello</p>", "<p>Hello</p><hr>", "<hr><p>Hello</p><hr>"])(
   },
 );
 
-it.each(["gadget", "lockedBlock", "codeBlock"])(
+it.each(["gadget", "lockedBlock", "image", "codeBlock"])(
   "keeps no selection highlight for %s",
   (type) => {
     const editor = open("<p>Hello</p>");

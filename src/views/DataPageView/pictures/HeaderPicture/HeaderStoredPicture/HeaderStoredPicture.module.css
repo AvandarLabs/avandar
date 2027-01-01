@@ -1,0 +1,40 @@
+.headerStoredPictureFrame {
+  position: relative;
+}
+
+.headerStoredPictureChange {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  inset: 0;
+  position: absolute;
+}
+
+.headerStoredPictureChange:focus-visible {
+  outline: 1px solid var(--ava-border-focus);
+  outline-offset: 4px;
+}
+
+.headerStoredPictureFrame button[data-page-picture-placeholder] {
+  border: 0;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+
+.headerStoredPictureFrame .headerStoredPictureCover {
+  block-size: 260px;
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+.headerStoredPictureFrame .headerStoredPictureLogo {
+  block-size: 44px;
+  max-inline-size: 280px;
+}
+
+@container (max-width: 720px) {
+  .headerStoredPictureFrame .headerStoredPictureCover {
+    block-size: 180px;
+  }
+}

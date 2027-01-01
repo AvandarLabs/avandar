@@ -1,7 +1,8 @@
 import { expect } from "../fixtures/e2e.fixture";
-import { parseDataPageIdFromEditorUrl } from "./parseDataPageIdFromEditorUrl";
+import { seedDataPage } from "./seedDataPage";
 import { LONG_WAIT } from "./timeouts";
 import type { Locator, Page } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Mocked hosted chat reply for a data page P-block turn. */
 export type ChatDataPageBlockResponse = {
@@ -20,40 +21,41 @@ export type ChatDataPageBlockResponse = {
       };
 };
 
+type OpenFreshDataPageWithChatOptions = {
+  admin: SupabaseClient;
+  dataPageIds: string[];
+  ownerEmail: string;
+  page: Page;
+  workspaceId: string;
+  workspaceSlug: string;
+};
+
 /**
- * Opens a new data page editor with chat ready for a prompt. Use it in
- * data-page-chat E2E specs after sign-in, such as a chart or saved-map turn.
+ * Opens a newly seeded legacy data page editor with chat ready for a prompt.
+ * Use in data-page-chat E2E specs after sign-in, such as a saved-map turn.
  */
 export async function openFreshDataPageWithChat(
-  options: Readonly<{
-    page: Page;
-    workspaceSlug: string;
-  }>,
+  options: Readonly<OpenFreshDataPageWithChatOptions>,
 ): Promise<{ dataPageId: string; composer: Locator }> {
-  const { page, workspaceSlug } = options;
-  await page.getByRole("link", { name: /^(Dashboards|Tableros)$/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/${workspaceSlug}/dashboards`), {
-    timeout: LONG_WAIT,
+  const { admin, dataPageIds, ownerEmail, page, workspaceId, workspaceSlug } =
+    options;
+  const dataPageId = await seedDataPage({
+    admin,
+    ownerEmail,
+    workspaceId,
+    name: `Chat dashboard ${crypto.randomUUID()}`,
   });
-  await page
-    .getByRole("button", { name: /^(Create a dashboard|Crear un tablero)$/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(
-    new RegExp(`/${workspaceSlug}/dashboards/edit/`),
-    { timeout: LONG_WAIT },
-  );
-  const dataPageId = parseDataPageIdFromEditorUrl(page.url());
-  if (!dataPageId) {
-    throw new Error(`[e2e] missing dashboard id in ${page.url()}`);
-  }
+  dataPageIds.push(dataPageId);
+  await page.goto(`/${workspaceSlug}/dashboards/edit/${dataPageId}`);
   const chatToggle = page.getByRole("button", { name: /^chat$/i });
-  if (await chatToggle.isVisible()) {
+  await expect(chatToggle).toBeVisible({ timeout: LONG_WAIT });
+  if ((await chatToggle.getAttribute("aria-pressed")) !== "true") {
     await chatToggle.click();
   }
   const composer = page
     .getByPlaceholder(/Ask me to add a chart|Pídeme que agregue un gráfico/i)
     .or(page.locator('[data-testid="composer-input"]'))
     .first();
+  await expect(composer).toBeInViewport();
   return { dataPageId, composer };
 }
