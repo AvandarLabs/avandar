@@ -129,7 +129,6 @@ export async function getLocatedDatasetBindings(
     LocationReadScope.captureCurrentCheck(uniqueDatasetIds);
   const bindings = await LocationReadScope.runRefusableRead({
     datasetIds: uniqueDatasetIds,
-    isScopeCurrent,
     read: () => {
       return DatasetGeocodingBindingClient.getAll({
         where: {

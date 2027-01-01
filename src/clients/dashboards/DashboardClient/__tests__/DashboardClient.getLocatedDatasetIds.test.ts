@@ -167,6 +167,27 @@ describe("getLocatedDatasetBindings", () => {
     },
   );
 
+  it.each([401, 403])(
+    "ends access to a dataset on %s when another one it was read with changed meanwhile",
+    async (status) => {
+      const publishedTicket = _captureTicket(DATASET_IDS[0]);
+      const refusal = Object.assign(new Error("refused"), { status });
+      geocodingBindingGetAllMock.mockImplementationOnce(async () => {
+        LocationReadScope.revoke(DATASET_IDS[2]);
+        throw refusal;
+      });
+
+      await expect(
+        getLocatedDatasetBindings({
+          datasetIds: [DATASET_IDS[0], DATASET_IDS[2]],
+          workspaceId: WORKSPACE_ID,
+        }),
+      ).rejects.toBe(refusal);
+
+      expect(LocationReadScope.isCurrent(publishedTicket)).toBe(false);
+    },
+  );
+
   it("fails when access to a dataset ends while its settings are read", async () => {
     geocodingBindingGetAllMock.mockImplementationOnce(async () => {
       LocationReadScope.revoke(DATASET_IDS[0]);

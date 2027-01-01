@@ -5,84 +5,69 @@
  * instead of sending its own.
  */
 
-import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import {
   AUTH_AND_COLUMN_QUERY_PREFIXES,
   LOCATION_CLIENT_QUERY_PREFIXES,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import { getScopeDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Query } from "@tanstack/react-query";
 
-/** What changed while the request was pending. */
-type OutdatingChange = "access" | "token";
+/** Access a refusal can end: the whole session, or one dataset. */
+export type RefusableAccess = "session" | Dataset.Id;
 
-const changeByError = new WeakMap<object, OutdatingChange>();
+/** What was ended or replaced while the request was pending. */
+type OutdatingChange = RefusableAccess | "token";
 
-function _rememberChange(
-  options: Readonly<{ change: OutdatingChange; error: unknown }>,
+const changesByError = new WeakMap<object, Set<OutdatingChange>>();
+
+function _rememberChanges(
+  options: Readonly<{ changes: readonly OutdatingChange[]; error: unknown }>,
 ): void {
-  const { change, error } = options;
+  const { changes, error } = options;
   if (typeof error !== "object" || error === null) {
     return;
   }
-  // Changed access outdates more refusals than a changed token does, so a
-  // token refresh never replaces it.
-  if (changeByError.get(error) !== "access") {
-    changeByError.set(error, change);
-  }
+  const knownChanges = changesByError.get(error) ?? [];
+  changesByError.set(error, new Set([...knownChanges, ...changes]));
 }
 
-function _namesAnyDataset(
-  options: Readonly<{ query: Query; datasetIds: readonly Dataset.Id[] }>,
-): boolean {
-  return options.datasetIds.some((datasetId) => {
-    return options.query.queryHash.includes(JSON.stringify(datasetId));
-  });
-}
-
-function _rememberChangeForPendingRequests(
+function _rememberChangesForPendingRequests(
   options: Readonly<{
-    change: OutdatingChange;
+    changes: readonly OutdatingChange[];
     prefixes: readonly string[];
-    datasetIds?: readonly Dataset.Id[];
   }>,
 ): void {
-  const { datasetIds } = options;
+  const { changes, prefixes } = options;
   const queryCache = getScopeDependencies().queryClient.getQueryCache();
-  options.prefixes
+  prefixes
     .flatMap((prefix) => {
       return queryCache.findAll({ queryKey: [prefix] });
     })
     .filter((query) => {
-      return (
-        query.state.fetchStatus !== "idle" &&
-        (datasetIds === undefined || _namesAnyDataset({ query, datasetIds }))
-      );
+      return query.state.fetchStatus !== "idle";
     })
     .forEach((query) => {
       // This handler is attached before any later reader's, so the failure is
       // already remembered when that reader asks about it.
       void query.promise?.catch((error: unknown) => {
-        _rememberChange({ change: options.change, error });
+        _rememberChanges({ changes, error });
       });
     });
 }
 
 /**
- * Outdates the pending dataset, workspace, and column requests. Called when
- * access is revoked, which cancels location requests but lets these finish
- * for the ordinary screens that share them. Ending access to `datasetIds`
- * outdates only the requests that name one of them, and ending the session,
- * which names none, outdates them all.
+ * Outdates the pending dataset, workspace, and column requests for the access
+ * that just ended. Called when access is revoked, which cancels location
+ * requests but lets these finish for the ordinary screens that share them.
+ * They still count against any other access, and the change is remembered for
+ * every request because the dataset and workspace lists name no dataset.
  */
 export function outdatePendingRequestsOnRevocation(
-  datasetIds?: readonly Dataset.Id[],
+  endedAccess: readonly RefusableAccess[],
 ): void {
-  _rememberChangeForPendingRequests({
-    change: "access",
+  _rememberChangesForPendingRequests({
+    changes: endedAccess,
     prefixes: AUTH_AND_COLUMN_QUERY_PREFIXES,
-    datasetIds,
   });
 }
 
@@ -91,8 +76,8 @@ export function outdatePendingRequestsOnRevocation(
  * of the same session just replaced.
  */
 export function outdatePendingRequestsOnTokenRefresh(): void {
-  _rememberChangeForPendingRequests({
-    change: "token",
+  _rememberChangesForPendingRequests({
+    changes: ["token"],
     prefixes: [
       ...LOCATION_CLIENT_QUERY_PREFIXES,
       ...AUTH_AND_COLUMN_QUERY_PREFIXES,
@@ -101,21 +86,26 @@ export function outdatePendingRequestsOnTokenRefresh(): void {
 }
 
 /**
- * Whether `error` refuses a request that is older than the access or the token
- * held now. A replaced token explains a 401, never a 403: the server accepted
- * the token before it refused the data.
+ * Whether `error` refuses a request that is older than `access` or, for the
+ * session, than its token. A replaced token says nothing about a dataset: the
+ * server accepted the token before it refused the data.
  */
 export function isOutdatedRefusal(
-  options: Readonly<{ error: unknown; hasTokenRefreshed: boolean }>,
+  options: Readonly<{
+    access: RefusableAccess;
+    error: unknown;
+    hasTokenRefreshed: boolean;
+  }>,
 ): boolean {
-  const { error, hasTokenRefreshed } = options;
-  const status = getRefusedReadStatusFromError(error);
-  if (status === undefined || typeof error !== "object" || error === null) {
-    return false;
-  }
-  const change = changeByError.get(error);
+  const { access, error, hasTokenRefreshed } = options;
+  const changes =
+    typeof error === "object" && error !== null
+      ? changesByError.get(error)
+      : undefined;
   return (
-    change === "access" ||
-    (status === 401 && (change === "token" || hasTokenRefreshed))
+    changes?.has("session") === true ||
+    changes?.has(access) === true ||
+    (access === "session" &&
+      (hasTokenRefreshed || changes?.has("token") === true))
   );
 }

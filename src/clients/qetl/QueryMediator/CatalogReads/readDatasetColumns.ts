@@ -67,7 +67,6 @@ async function _fetchOrCachedOrdinary<Row>(
   try {
     const rows = await LocationReadScope.runRefusableRead({
       datasetIds: options.datasetIds,
-      isScopeCurrent,
       read: options.fetch,
     });
     return isScopeCurrent() ? rows : undefined;

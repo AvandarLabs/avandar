@@ -164,7 +164,7 @@ export function advanceSessionGeneration(
   const obsoleteGeneration = scopeState.sessionGeneration;
   const nextGeneration = obsoleteGeneration + 1;
   scopeState.sessionGeneration = nextGeneration;
-  outdatePendingRequestsOnRevocation();
+  outdatePendingRequestsOnRevocation(["session"]);
   if (options.preserveAdoptedSyncTransition !== true) {
     scopeState.lastAdoptedSyncTransition = undefined;
   }

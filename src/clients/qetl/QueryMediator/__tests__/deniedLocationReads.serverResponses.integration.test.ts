@@ -6,6 +6,8 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import {
   LOCATED_DATASET_ID,
@@ -25,6 +27,7 @@ import { readNullableDatasetById } from "@/clients/qetl/QueryMediator/CatalogRea
 import { OTHER_DATASET_ID } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Session, User } from "@supabase/supabase-js";
 
 const { fetchMock } = vi.hoisted(() => {
   return { fetchMock: vi.fn<typeof fetch>() };
@@ -56,6 +59,11 @@ const EXPIRED_TOKEN = {
   status: 401,
   body: { code: "PGRST301", message: "JWT expired" },
 };
+const PERMISSION_DENIED = {
+  status: 403,
+  body: { code: "42501", message: "permission denied" },
+};
+const UNAVAILABLE = { status: 503, body: { message: "Unavailable" } };
 const OVERLAPPING_DATASET_IDS = [
   LOCATED_DATASET_ID,
   OTHER_DATASET_ID,
@@ -92,6 +100,81 @@ function _readSettings(
   return AvaQueryClient.fetchQuery(
     CatalogReads.getGeocodingBindingQuery(datasetId),
   );
+}
+
+/** Lets the dataset's own row be found without asking the server. */
+function _stubDatasetRow(): void {
+  CatalogReads.setDependenciesForTest({
+    getDatasetById: async ({ id }) => {
+      return makeCatalogTestDataset({ id });
+    },
+  });
+}
+
+/**
+ * The lists that authorize a dataset's settings. Neither request names the
+ * dataset it is sent for.
+ */
+const AUTHORIZING_LISTS = [
+  {
+    label: "dataset list",
+    table: "datasets",
+    useRealRead: () => {
+      _stubDatasetRow();
+      CatalogReads.setDependenciesForTest({ assertRelationsFn: undefined });
+    },
+  },
+  {
+    label: "workspace list",
+    table: "workspace_memberships",
+    useRealRead: () => {
+      _stubDatasetRow();
+      CatalogReads.setDependenciesForTest({ assertMembershipFn: undefined });
+      vi.spyOn(AuthClient, "getCurrentSession").mockResolvedValue(
+        createPartialDoubleForTest<Session>({
+          user: createPartialDoubleForTest<User>({ id: LOCATED_USER_ID }),
+        }),
+      );
+    },
+  },
+] as const;
+
+function _countRequests(table: string): number {
+  return fetchMock.mock.calls.filter(([request]) => {
+    return String(request).includes(`/rest/v1/${table}?`);
+  }).length;
+}
+
+/**
+ * Opens a dataset's settings, ends its access while the list that authorizes
+ * them is pending, and opens them again, so the newer read waits on the list
+ * request sent before its access was granted.
+ */
+async function _joinListSentBeforeNewerAccess(table: string): Promise<
+  Readonly<{
+    refuse: () => void;
+    settled: () => Promise<void>;
+  }>
+> {
+  const answer = createDeferred<Response>();
+  fetchMock.mockReturnValueOnce(answer.promise);
+  const earlierRead = catchRejection(_readSettings());
+  await vi.waitFor(() => {
+    expect(_countRequests(table)).toBe(1);
+  });
+  LocationReadScope.revoke(LOCATED_DATASET_ID);
+  const newerRead = catchRejection(_readSettings());
+  await vi.dynamicImportSettled();
+  await vi.advanceTimersByTimeAsync(ANSWER_STEP_MS);
+  return {
+    refuse: () => {
+      answer.resolve(_makeResponse(PERMISSION_DENIED));
+    },
+    settled: async () => {
+      await vi.advanceTimersByTimeAsync(LONGER_THAN_ALL_RETRIES_MS);
+      await Promise.all([earlierRead, newerRead]);
+    },
+  };
 }
 
 function _readNewerDatasetRow(): Promise<unknown> {
@@ -227,6 +310,42 @@ describe("catalog requests refused by the server", () => {
       expect(await columns).toEqual([]);
       expect(await settings).toBeUndefined();
       expect(LocationReadScope.isCurrent(newerTicket)).toBe(true);
+    },
+  );
+
+  it.each(AUTHORIZING_LISTS)(
+    "keeps access granted again when the $label sent before that is refused",
+    async ({ table, useRealRead }) => {
+      useRealRead();
+      const { refuse, settled } = await _joinListSentBeforeNewerAccess(table);
+      const newerTicket = captureCatalogTestTicket();
+      fetchMock.mockImplementation(async () => {
+        return _makeResponse(UNAVAILABLE);
+      });
+
+      refuse();
+      await settled();
+
+      expect(_countRequests(table)).toBeGreaterThan(1);
+      expect(LocationReadScope.isCurrent(newerTicket)).toBe(true);
+    },
+  );
+
+  it.each(AUTHORIZING_LISTS)(
+    "ends access granted again when the $label is refused again after that",
+    async ({ table, useRealRead }) => {
+      useRealRead();
+      const { refuse, settled } = await _joinListSentBeforeNewerAccess(table);
+      const newerTicket = captureCatalogTestTicket();
+      fetchMock.mockImplementation(async () => {
+        return _makeResponse(PERMISSION_DENIED);
+      });
+
+      refuse();
+      await settled();
+
+      expect(_countRequests(table)).toBe(2);
+      expect(LocationReadScope.isCurrent(newerTicket)).toBe(false);
     },
   );
 

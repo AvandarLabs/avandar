@@ -9,6 +9,7 @@ import {
   getTransientWebTransportReasonFromError,
   isTransientFoundLocationTransportError,
 } from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   EMPTY_FOUND_LOCATIONS,
@@ -135,7 +136,9 @@ function _fallbackOrThrowUnsafe<
     });
   }
   LocationSnapshots.discardOnUnsafeFailure({ queryClient, token });
-  if (!LocationReadScope.isCurrent(token.ticket)) {
+  // A refusal is reported even under a changed ticket: a 401 is about the
+  // session, which may still be the one the ticket was captured in.
+  if (getRefusedReadStatusFromError(error) === undefined) {
     LocationReadScope.assertCurrent(token.ticket);
   }
   throw LocationSnapshots.normalizeError({ error, kind: token.kind });

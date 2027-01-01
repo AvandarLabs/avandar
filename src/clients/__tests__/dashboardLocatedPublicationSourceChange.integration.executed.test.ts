@@ -42,10 +42,19 @@ const SETTLE_MS = 50;
 const ANSWER_STEP_MS = 5;
 
 /** Datasets that no published chart reads. */
-const UNPUBLISHED_IDS = [
-  "22222222-2222-4222-8222-222222222241",
-  "22222222-2222-4222-8222-222222222242",
-] as Dataset.Id[];
+const UNPUBLISHED_ID = "22222222-2222-4222-8222-222222222241" as Dataset.Id;
+const SHARED_UNPUBLISHED_ID =
+  "22222222-2222-4222-8222-222222222242" as Dataset.Id;
+
+type RefusedColumnRequest = Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  status: 401 | 403;
+}>;
+
+const REFUSED_UNPUBLISHED_REQUEST: RefusedColumnRequest = {
+  datasetIds: [UNPUBLISHED_ID, SHARED_UNPUBLISHED_ID],
+  status: 403,
+};
 
 const EDITED_MATCH = makeFoundLocationForTest({
   id: FOUND_LOCATION_ID,
@@ -144,29 +153,30 @@ async function _refuseSourceColumns(status: 401 | 403): Promise<void> {
 }
 
 /**
- * Has the server refuse a separate column request for each dataset, one after
- * the other, while the later requests are still pending.
+ * Has the server refuse one column request after another, each while the later
+ * requests are still pending. They are answered in the order given.
  */
 async function _refuseColumnsInTurn(
-  datasetIds: readonly Dataset.Id[],
+  requests: readonly RefusedColumnRequest[],
 ): Promise<void> {
   let requestCount = 0;
   mocks.columns.mockImplementation(async () => {
+    const status = requests[requestCount]?.status;
     requestCount += 1;
     await _wait(ANSWER_STEP_MS * requestCount);
-    throw Object.assign(new Error("refused"), { status: 403 });
+    throw Object.assign(new Error("refused"), { status });
   });
   // Kept columns would answer without asking the server.
   await getScopeDependencies().queryClient.invalidateQueries({
     queryKey: ["DatasetColumnClient"],
   });
   const columns = await Promise.all(
-    datasetIds.map((datasetId) => {
-      return CatalogReads.readDatasetColumns([datasetId]);
+    requests.map(({ datasetIds }) => {
+      return CatalogReads.readDatasetColumns(datasetIds);
     }),
   );
   expect(columns).toEqual(
-    datasetIds.map(() => {
+    requests.map(() => {
       return undefined;
     }),
   );
@@ -289,7 +299,35 @@ it.each([
   [
     "403 for two other datasets and then for the nested source",
     () => {
-      return _refuseColumnsInTurn([...UNPUBLISHED_IDS, LOCATED_DATASET_ID]);
+      return _refuseColumnsInTurn([
+        { datasetIds: [UNPUBLISHED_ID], status: 403 },
+        { datasetIds: [SHARED_UNPUBLISHED_ID], status: 403 },
+        { datasetIds: [LOCATED_DATASET_ID], status: 403 },
+      ]);
+    },
+  ],
+  [
+    "403 for two other datasets and then for one of them with the nested source",
+    () => {
+      return _refuseColumnsInTurn([
+        REFUSED_UNPUBLISHED_REQUEST,
+        {
+          datasetIds: [LOCATED_DATASET_ID, SHARED_UNPUBLISHED_ID],
+          status: 403,
+        },
+      ]);
+    },
+  ],
+  [
+    "403 for two other datasets and then 401 for one of them with the nested source",
+    () => {
+      return _refuseColumnsInTurn([
+        REFUSED_UNPUBLISHED_REQUEST,
+        {
+          datasetIds: [LOCATED_DATASET_ID, SHARED_UNPUBLISHED_ID],
+          status: 401,
+        },
+      ]);
     },
   ],
 ] as const)(

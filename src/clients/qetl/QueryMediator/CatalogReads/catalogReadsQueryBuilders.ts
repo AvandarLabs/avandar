@@ -162,10 +162,7 @@ function _readUnderTicket<Data>(
 ): Promise<Data> {
   const { ticket, liveQuery, read } = options;
   return LocationReadScope.runRefusableRead({
-    datasetIds: [ticket.datasetId],
-    isScopeCurrent: () => {
-      return LocationReadScope.isCurrent(ticket);
-    },
+    ticket,
     getQuery: () => {
       return liveQuery;
     },

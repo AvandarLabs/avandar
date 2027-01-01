@@ -155,19 +155,21 @@ function _createSingleUseRunnerQueryFn<Data>(
 
 /**
  * Runs the ticket's fetch, or waits on one already pending for the same query,
- * and ends access if the server refuses it.
+ * and ends access if the server refuses it. Changed access cancels the fetch,
+ * so its request is also watched until the server answers.
  */
 function _fetchUnderTicket<Data>(
   options: TicketReadOptions<Data>,
 ): Promise<Data> {
   const { queryClient, queryKey, ticket, buildDatasetQuery } = options;
+  let request: Promise<Data> | undefined;
   return LocationReadScope.runRefusableRead({
-    datasetIds: [ticket.datasetId],
-    isScopeCurrent: () => {
-      return LocationReadScope.isCurrent(ticket);
-    },
+    ticket,
     getQuery: () => {
       return queryClient.getQueryCache().find({ queryKey });
+    },
+    getRequest: () => {
+      return request;
     },
     read: () => {
       return queryClient.fetchQuery({
@@ -179,7 +181,10 @@ function _fetchUnderTicket<Data>(
         queryFn: _createSingleUseRunnerQueryFn({
           queryClient,
           queryKey,
-          executeFetch: options.executeFetch,
+          executeFetch: (context) => {
+            request = options.executeFetch(context);
+            return request;
+          },
           buildDatasetQuery,
         }),
       });

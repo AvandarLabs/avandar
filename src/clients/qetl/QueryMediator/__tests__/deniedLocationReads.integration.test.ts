@@ -402,9 +402,9 @@ describe("location readers refused by the server", () => {
     },
   );
 
-  it.each(REFUSED_READS)(
-    "leaves access granted again alone when $status to the $refused request of $label arrives late",
-    async ({ read, refused, status }) => {
+  it.each(READERS)(
+    "leaves access granted again alone when 403 to the $refused request of $label arrives late",
+    async ({ read, refused }) => {
       const answer = createDeferred<never>();
       const requestMock = _getRequestMock(refused);
       requestMock.mockReturnValue(answer.promise);
@@ -415,11 +415,32 @@ describe("location readers refused by the server", () => {
 
       LocationReadScope.revoke(LOCATED_DATASET_ID);
       const newerTicket = captureCatalogTestTicket();
-      answer.reject(_makeHttpError(status));
+      answer.reject(_makeHttpError(403));
       await outcome;
       await _flushMacrotask();
 
       expect(LocationReadScope.isCurrent(newerTicket)).toBe(true);
+    },
+  );
+
+  it.each(READERS)(
+    "ends the session once when 401 to the $refused request of $label arrives after only its dataset's access changed",
+    async ({ read, refused }) => {
+      const answer = createDeferred<never>();
+      const requestMock = _getRequestMock(refused);
+      requestMock.mockReturnValue(answer.promise);
+      const generation = LocationReadScope.getSessionGeneration();
+      const outcome = _settle(read());
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      LocationReadScope.revoke(LOCATED_DATASET_ID);
+      answer.reject(_makeHttpError(401));
+      await outcome;
+      await _flushMacrotask();
+
+      expect(LocationReadScope.getSessionGeneration() - generation).toBe(1);
     },
   );
 
@@ -560,6 +581,28 @@ describe("location readers answered 401 after the session's token refreshed", ()
         requests: requestMock.mock.calls.length,
         sessionsEnded: LocationReadScope.getSessionGeneration() - generation,
       }).toEqual({ requests: 2, sessionsEnded: 1 });
+    },
+  );
+
+  it.each(READERS)(
+    "keeps the session when only the dataset's access also changed before the $refused request of $label was refused",
+    async ({ read, refused }) => {
+      const requestMock = _getRequestMock(refused);
+      const answer = createDeferred<never>();
+      requestMock.mockReturnValueOnce(answer.promise);
+      const generation = LocationReadScope.getSessionGeneration();
+      const outcome = _settle(read());
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      _refreshToken();
+      LocationReadScope.revoke(LOCATED_DATASET_ID);
+      answer.reject(_makeHttpError(401));
+      await outcome;
+      await _flushMacrotask();
+
+      expect(LocationReadScope.getSessionGeneration()).toBe(generation);
     },
   );
 

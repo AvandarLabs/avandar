@@ -529,16 +529,27 @@ never in the persisted IndexedDB query cache:
   (`runBackgroundParquetTranscoding`). A query that reads settings or found
   locations fails with the sanitized refusal, also when it waited on another
   reader's request, and a mounted query that was refused ends in an error.
+- **Which access a refusal ends.** Access that changed after the read began is
+  left alone, and each part is judged by its own changes
+  (`refusedReadRevocation.ts`). A 401 looks only at the session, so it ends the
+  session even when a dataset the read named was revoked meanwhile. A 403 looks
+  at the session and at each named dataset separately: after a refused read of
+  datasets A and X, a pending refused read of B and X still ends access to B.
+  The order the answers arrive in does not matter. Nothing ends once the
+  session itself changed, for example after an account switch.
+  `assertWorkspaceRelations` follows the same rule: a named dataset that is
+  missing from the workspace's list is denied even if another named dataset
+  changed while the list was read. What a read returns is stricter: a change to
+  any dataset it named withholds all of it.
 - **Outdated refusals.** The Supabase client refreshes an expired token before
   it sends a request, so a 401 is normally final at once. A refusal is not
   final when it answers a request sent before the same session's token was
   refreshed (401 only), or a shared dataset, workspace, or column request sent
   before access was revoked (`outdatedRefusals.ts`). Ending the session outdates
-  every such request, and ending access to a dataset outdates only those that
-  name it, so separate refusals of several datasets each end access at once.
-  After an outdated refusal the reader asks once more, and a second refusal is
-  always final. A reader whose own access changed while it waited neither asks
-  again nor revokes anything.
+  such a request for every reader. Ending access to a dataset outdates it only
+  for a 403 and only for that dataset, including the workspace list and dataset
+  list requests, which name no dataset. After an outdated refusal the reader
+  asks once more, and a second refusal is always final.
 - **Safe errors.** `SANITIZE_RAW_QUERY_ERRORS` redacts DuckDB logs and replaces
   caught errors with a generic message during lookup CSV import, optional
   stored-header reads, and distinct-address collection.
