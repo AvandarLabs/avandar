@@ -108,6 +108,7 @@ export { makeSet } from "@utils/sets/makeSet/makeSet.ts";
 // objects
 export { camelCaseKeys } from "@utils/objects/camelCaseKeys/camelCaseKeys.ts";
 export { camelCaseKeysDeep } from "@utils/objects/camelCaseKeys/camelCaseKeys.ts";
+export { camelCaseKeysIfReversible } from "@utils/objects/camelCaseKeysIfReversible/camelCaseKeysIfReversible.ts";
 export { camelCaseKeysShallow } from "@utils/objects/camelCaseKeys/camelCaseKeys.ts";
 export { coerceDatesIn } from "@utils/objects/coerceDatesIn/coerceDatesIn.ts";
 export { convertDatesToISOIn } from "@utils/objects/convertDatesToISOIn/convertDatesToISOIn.ts";
@@ -135,6 +136,7 @@ export { pick } from "@utils/objects/pick/pick.ts";
 export { registry } from "@utils/objects/registry/registry.ts";
 export { snakeCaseKeys } from "@utils/objects/snakeCaseKeys/snakeCaseKeys.ts";
 export { snakeCaseKeysDeep } from "@utils/objects/snakeCaseKeys/snakeCaseKeys.ts";
+export { snakeCaseKeysIfReversible } from "@utils/objects/snakeCaseKeysIfReversible/snakeCaseKeysIfReversible.ts";
 export { snakeCaseKeysShallow } from "@utils/objects/snakeCaseKeys/snakeCaseKeys.ts";
 export { swapDeep } from "@utils/objects/swapDeep/swapDeep.ts";
 export { undefinedsToNullsDeep } from "@utils/objects/undefinedsToNullsDeep/undefinedsToNullsDeep.ts";

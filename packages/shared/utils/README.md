@@ -202,9 +202,11 @@ Builders for `Map` instances from collections.
 | `camelCaseKeys`         | Recursively converts object keys to `camelCase` (alias for deep variant) |
 | `camelCaseKeysDeep`     | Recursively converts object keys to `camelCase`                          |
 | `camelCaseKeysShallow`  | Converts only top-level object keys to `camelCase`                       |
+| `camelCaseKeysIfReversible` | Recursively converts keys to `camelCase`, except for those that `snakeCaseKeysIfReversible` would not turn back |
 | `snakeCaseKeys`         | Recursively converts object keys to `snake_case` (alias for deep variant)|
 | `snakeCaseKeysDeep`     | Recursively converts object keys to `snake_case`                         |
 | `snakeCaseKeysShallow`  | Converts only top-level object keys to `snake_case`                      |
+| `snakeCaseKeysIfReversible` | Recursively converts keys to `snake_case`, except for those that `camelCaseKeysIfReversible` would not turn back |
 
 ### Deep transforms
 

@@ -81,6 +81,44 @@ describe("PdfFileDatasetParsers", () => {
   });
 });
 
+describe("PdfFileDataset region settings", () => {
+  const settings = {
+    header_rows: 1,
+    "Region 1": { Region: "North", "2nd dose": [1, null, 3] },
+  };
+  const row = {
+    ...validRow,
+    regions: [
+      {
+        id: "r1",
+        label: "Cases by district",
+        shape: "grid_table",
+        detection_mode: "lattice",
+        fragments: [{ page: 4, bbox: [0, 0, 100, 200] }],
+        options: settings,
+      },
+    ],
+  };
+
+  it("keeps names and list items that come from the person's file", () => {
+    const model = PdfFileDatasetParsers.fromDBReadToModelRead(row);
+
+    expect(model.regions[0]!.options).toEqual({
+      headerRows: 1,
+      "Region 1": { Region: "North", "2nd dose": [1, undefined, 3] },
+    });
+    expect(
+      PdfFileDatasetParsers.fromModelUpdateToDBUpdate(model).regions,
+    ).toEqual(row.regions);
+  });
+
+  it("leaves out the JSON columns that an update does not change", () => {
+    expect(
+      PdfFileDatasetParsers.fromModelUpdateToDBUpdate({ sizeInBytes: 1 }),
+    ).toEqual({ size_in_bytes: 1 });
+  });
+});
+
 describe("PdfFileDataset region parsing", () => {
   it("parses a multi-region row into camelCase regions", () => {
     const parsed = PdfFileDatasetParsers.fromDBReadToModelRead({

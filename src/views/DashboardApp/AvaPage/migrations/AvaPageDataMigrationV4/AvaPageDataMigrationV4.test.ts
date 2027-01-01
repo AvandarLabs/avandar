@@ -1,4 +1,5 @@
-import { propEq } from "@avandar/utils";
+import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AvaPageDataMigrationV4 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV4/AvaPageDataMigrationV4";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
@@ -115,5 +116,14 @@ describe("AvaPageDataMigration - v4", () => {
       | undefined;
     expect(dataViz?.props).not.toHaveProperty("globalFilterSubscription");
     expect(dataViz?.props).not.toHaveProperty("localFilters");
+  });
+
+  it("is stored under the app's own names in snake case", () => {
+    [v3Dashboard(), AvaPageDataMigrationV4.upgrade(v3Dashboard())].forEach((page) => {
+      const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+        config: page,
+      });
+      expect(stored.config).toEqual(snakeCaseKeysDeep(page));
+    });
   });
 });

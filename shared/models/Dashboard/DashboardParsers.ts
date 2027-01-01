@@ -2,10 +2,11 @@ import { makeParserRegistry } from "@avandar/clients";
 import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
+  camelCaseKeysIfReversible,
   excludeNullsExceptInProps,
   nullsToUndefinedDeep,
-  pipe,
   snakeCaseKeysDeep,
+  snakeCaseKeysIfReversible,
   undefinedsToNullsDeep,
 } from "@avandar/utils";
 import { z } from "zod";
@@ -52,53 +53,52 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+type DBWrite = DashboardModel["DBInsert"] | DashboardModel["DBUpdate"];
+
+/**
+ * Converts the columns of a written dashboard, and its page apart from them:
+ * the page holds names that people choose, such as the columns of their data.
+ */
+function _toDBWrite<Row extends DBWrite>(
+  model: Readonly<DashboardModel["Insert"] | DashboardModel["Update"]>,
+): Row {
+  const { config, ...columns } = model;
+  const row = excludeNullsExceptInProps([
+    "description",
+    "slug",
+    "snapshot_revision",
+    "snapshot_transition_kind",
+    "snapshot_transition_prior_revision",
+    "snapshot_transition_prior_visibility",
+    "snapshot_transition_revision",
+    "snapshot_transition_target_visibility",
+  ])(undefinedsToNullsDeep(snakeCaseKeysDeep(columns)));
+  return {
+    ...row,
+    ...("config" in model
+      ? { config: undefinedsToNullsDeep(snakeCaseKeysIfReversible(config)) }
+      : {}),
+  } as Row;
+}
+
 /** Validates dashboard data at the model boundary. */
 export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   modelName: "Dashboard",
   DBReadSchema,
-  fromDBReadToModelRead: pipe(
-    camelCaseKeysDeep,
-    nullsToUndefinedDeep,
-    (obj): DashboardModel["Read"] => {
-      return Model.make("Dashboard", {
-        ...obj,
-        id: obj.id as DashboardId,
-        workspaceId: obj.workspaceId as Workspace.Id,
-        ownerId: obj.ownerId as UserId,
-        ownerProfileId: obj.ownerProfileId as UserProfileId,
-      });
-    },
-  ),
-  fromModelInsertToDBInsert: pipe(
-    snakeCaseKeysDeep,
-    undefinedsToNullsDeep,
-    excludeNullsExceptInProps([
-      "config",
-      "description",
-      "slug",
-      "snapshot_revision",
-      "snapshot_transition_kind",
-      "snapshot_transition_prior_revision",
-      "snapshot_transition_prior_visibility",
-      "snapshot_transition_revision",
-      "snapshot_transition_target_visibility",
-    ]),
-  ),
-  fromModelUpdateToDBUpdate: pipe(
-    snakeCaseKeysDeep,
-    undefinedsToNullsDeep,
-    excludeNullsExceptInProps([
-      "config",
-      "description",
-      "slug",
-      "snapshot_revision",
-      "snapshot_transition_kind",
-      "snapshot_transition_prior_revision",
-      "snapshot_transition_prior_visibility",
-      "snapshot_transition_revision",
-      "snapshot_transition_target_visibility",
-    ]),
-  ),
+  fromDBReadToModelRead: (row): DashboardModel["Read"] => {
+    const { config, ...columns } = row;
+    const obj = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
+    return Model.make("Dashboard", {
+      ...obj,
+      config: nullsToUndefinedDeep(camelCaseKeysIfReversible(config)),
+      id: obj.id as DashboardId,
+      workspaceId: obj.workspaceId as Workspace.Id,
+      ownerId: obj.ownerId as UserId,
+      ownerProfileId: obj.ownerProfileId as UserProfileId,
+    });
+  },
+  fromModelInsertToDBInsert: _toDBWrite<DashboardModel["DBInsert"]>,
+  fromModelUpdateToDBUpdate: _toDBWrite<DashboardModel["DBUpdate"]>,
 });
 
 /** Do not remove these tests! */

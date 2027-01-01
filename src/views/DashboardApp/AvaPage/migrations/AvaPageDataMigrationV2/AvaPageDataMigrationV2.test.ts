@@ -1,4 +1,5 @@
-import { propEq } from "@avandar/utils";
+import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AvaPageDataMigrationV2 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV2/AvaPageDataMigrationV2";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
@@ -156,6 +157,15 @@ describe("AvaPageConfigMigration - v2", () => {
           ],
         },
       },
+    });
+  });
+
+  it("is stored under the app's own names in snake case", () => {
+    [v1Data, v2Data].forEach((page) => {
+      const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+        config: page,
+      });
+      expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });
   });
 });
