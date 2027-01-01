@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, propEq } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { DisputedBoundary } from "@/views/GisApp/layers/DisputedBoundary/DisputedBoundary";
@@ -92,24 +92,30 @@ function _getPropertyColumnNames(options: {
  * A cluster-painted layer draws its groups and its lone points in two separate
  * paint layers, so both have to be hit-testable or a click on a single-row cell
  * would fall through to the basemap. That applies to an aggregated layer too,
- * whichever point symbology it was authored with.
+ * whichever point symbology it was authored with. A layer that fans out its
+ * stacked lone points past the cluster zoom draws them in a third layer.
  */
 function _getInteractiveLayerIds(options: {
   layer: MapLayer.T;
-  isRendered: boolean;
+  layerSpec: MapSpec | undefined;
   isAggregated: boolean;
 }): string[] {
-  const { layer, isRendered } = options;
-  if (!isRendered || layer.symbology.type === "heatmap") {
+  const { layer, layerSpec } = options;
+  if (!layerSpec || layer.symbology.type === "heatmap") {
     return [];
   }
+  const spreadLayerId = MapLayerIds.getSpreadLayerIdFromLayerId(layer.id);
+  const spreadLayerIds = layerSpec.layers.some(propEq("id", spreadLayerId))
+    ? [spreadLayerId]
+    : [];
   if (layer.symbology.type === "cluster" || options.isAggregated) {
     return [
       MapLayerIds.toLayerId(layer.id),
       MapLayerIds.getUnclusteredLayerIdFromLayerId(layer.id),
+      ...spreadLayerIds,
     ];
   }
-  return [MapLayerIds.toLayerId(layer.id)];
+  return [MapLayerIds.toLayerId(layer.id), ...spreadLayerIds];
 }
 
 type GetLayerGeometryOptions = {
@@ -261,18 +267,19 @@ export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
     valueDomain,
   });
   const isRendered = layer.isVisible && viewState.status === "ready";
+  const layerSpec = _makeRenderedLayerSpec({
+    layer,
+    geometry,
+    isRendered,
+    isAggregated,
+  });
   return {
     layerId: layer.id,
-    layerSpec: _makeRenderedLayerSpec({
-      layer,
-      geometry,
-      isRendered,
-      isAggregated,
-    }),
+    layerSpec,
     featureCollection: geometry.featureCollection,
     interactiveLayerIds: _getInteractiveLayerIds({
       layer,
-      isRendered,
+      layerSpec,
       isAggregated,
     }),
     viewState,

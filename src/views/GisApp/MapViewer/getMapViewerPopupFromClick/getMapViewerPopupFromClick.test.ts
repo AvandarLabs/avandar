@@ -112,6 +112,27 @@ describe("getMapViewerPopupFromClick", () => {
     ).toEqual(["school_name", "enrolled"]);
   });
 
+  it("opens a fanned-out point's popup from its stored properties", () => {
+    expect(
+      getMapViewerPopupFromClick({
+        config: CONFIG,
+        feature: {
+          ...FEATURE,
+          geometry: { type: "Point", coordinates: [-73.9851, 40.74853] },
+        },
+        renderedLayerId: MapLayerIds.getSpreadLayerIdFromLayerId(LAYER.id),
+        placesDatasetIds: NO_PLACES,
+        categoryValueNames: NO_CATEGORY_VALUES,
+      }),
+    ).toEqual({
+      layerName: "Schools",
+      rows: [
+        { name: "school_name", value: "PS 11" },
+        { name: "enrolled", value: "412" },
+      ],
+    });
+  });
+
   describe("location and place fields", () => {
     const dataset = Model.make("Dataset", {
       id: "places-ds",

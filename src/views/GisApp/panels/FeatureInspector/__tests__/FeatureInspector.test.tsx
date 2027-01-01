@@ -5,6 +5,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { fireEvent, render, screen } from "@/test-utils";
+import { LOCATION_MATCH_PLACED_BY_HAND } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { User } from "$/models/User/User";
@@ -361,5 +362,26 @@ describe("FeatureInspector place actions", () => {
       "data-hidden-columns",
       "",
     );
+  });
+
+  it("shows a fanned-out point's stored location and match, not the spot it was drawn at", () => {
+    _renderInspector({
+      feature: {
+        type: "Feature",
+        properties: {
+          latitude: 40.7484,
+          longitude: -73.9857,
+          location_match: LOCATION_MATCH_PLACED_BY_HAND,
+        },
+        geometry: { type: "Point", coordinates: [-73.9851, 40.74853] },
+      },
+    });
+
+    expect(screen.getByText("40.7484")).toBeInTheDocument();
+    expect(screen.getByText("-73.9857")).toBeInTheDocument();
+    expect(
+      screen.getByText(String(LOCATION_MATCH_PLACED_BY_HAND)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/-73\.9851|40\.74853/)).not.toBeInTheDocument();
   });
 });
