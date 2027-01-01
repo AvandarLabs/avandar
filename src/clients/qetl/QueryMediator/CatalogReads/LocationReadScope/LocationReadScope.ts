@@ -33,6 +33,7 @@ import {
   setScopeDependencies,
   subscribeScopeListener,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import { getWorkspaceDatasetIds } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
 import {
   assertTicketCurrent,
   isTicketCurrent,
@@ -283,6 +284,11 @@ export const LocationReadScope = {
   },
   /** Returns the current per-dataset revocation epoch. */
   getDatasetEpoch,
+  /**
+   * Lists the workspace's datasets that location access was granted to. A read
+   * of the whole workspace, which names no dataset, is refused for all of them.
+   */
+  getWorkspaceDatasetIds,
   /** Returns the currently authenticated user ID, if known. */
   getAuthenticatedUserId: (): User.Id | undefined => {
     return scopeState.authenticatedUserId;

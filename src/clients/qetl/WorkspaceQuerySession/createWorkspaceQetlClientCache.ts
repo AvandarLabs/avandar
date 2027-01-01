@@ -13,6 +13,7 @@ import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/concept
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
 import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
+import { getRefusableDatasetIdsFromSql } from "@/clients/qetl/WorkspaceQuerySession/getRefusableDatasetIdsFromSql";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -41,14 +42,23 @@ type CachedWorkspaceQetlClient = Readonly<{
   workspaceId: Workspace.Id;
 }>;
 
-async function _getAllWorkspaceDatasetIds(
-  workspaceId: Workspace.Id,
-): Promise<Dataset.Id[]> {
-  return (
-    await DatasetClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("workspace_id", "eq", workspaceId))
-  ).map(prop("id"));
+type LeaseListOptions = Readonly<{
+  clientOptions: Readonly<WorkspaceQetlClientOptions>;
+  queryDependencies: readonly Dataset.Id[];
+}>;
+
+/** The workspace's datasets, read to lease the ones one query depends on. */
+async function _getLeaseDatasets(
+  options: LeaseListOptions,
+): Promise<Dataset.T[]> {
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: options.queryDependencies,
+    read: () => {
+      return DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("workspace_id", "eq", options.clientOptions.workspaceId));
+    },
+  });
 }
 
 function _assertAllowlistReadCurrent(
@@ -135,6 +145,10 @@ async function _prepareWorkspaceDatasets(
   );
 }
 
+/**
+ * Plans the concepts a statement names. Any request the plan makes that the
+ * server refuses ends location access, whichever list or record it was for.
+ */
 async function _planWorkspaceConceptRelations(
   options: Readonly<{
     clientOptions: WorkspaceQetlClientOptions;
@@ -143,17 +157,23 @@ async function _planWorkspaceConceptRelations(
   }>,
 ): Promise<ConceptRelationPlan[]> {
   const { clientOptions, rawSql, conceptSpineRestrictions } = options;
+  const { workspaceId } = clientOptions;
   try {
-    return await getConceptRelationPlansFromSql({
-      rawSql,
-      conceptSpineRestrictions,
-      allowlist: {
-        getAllowedConceptIds: async () => {
-          return await _getAllWorkspaceConceptIds(clientOptions);
-        },
-        getAllowedDatasetIds: async () => {
-          return await _getFreshWorkspaceDatasetIds(clientOptions);
-        },
+    return await LocationReadScope.runRefusableRead({
+      datasetIds: getRefusableDatasetIdsFromSql({ rawSql, workspaceId }),
+      read: () => {
+        return getConceptRelationPlansFromSql({
+          rawSql,
+          conceptSpineRestrictions,
+          allowlist: {
+            getAllowedConceptIds: async () => {
+              return await _getAllWorkspaceConceptIds(clientOptions);
+            },
+            getAllowedDatasetIds: async () => {
+              return await _getFreshWorkspaceDatasetIds(clientOptions);
+            },
+          },
+        });
       },
     });
   } catch (error) {
@@ -163,7 +183,7 @@ async function _planWorkspaceConceptRelations(
           LocationReadScope.revoke(datasetId);
         });
       } else {
-        LocationReadScope.revokeWorkspace(clientOptions.workspaceId);
+        LocationReadScope.revokeWorkspace(workspaceId);
       }
     }
     throw error;
@@ -175,21 +195,22 @@ async function _planWorkspaceConceptRelations(
  * reads a virtual dataset can reach a concept through nested SQL.
  */
 async function _getWorkspaceDuckDbLeaseConceptIds(
-  options: Readonly<{
-    clientOptions: Readonly<WorkspaceQetlClientOptions>;
-    queryDependencies: readonly Dataset.Id[];
-  }>,
+  options: LeaseListOptions,
 ): Promise<Concept.Id[]> {
   const { clientOptions, queryDependencies } = options;
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("workspace_id", "eq", clientOptions.workspaceId));
-  return datasets.some((dataset) => {
+  const datasets = await _getLeaseDatasets(options);
+  const readsVirtualDataset = datasets.some((dataset) => {
     return (
       dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)
     );
-  })
-    ? await _getAllWorkspaceConceptIds(clientOptions)
+  });
+  return readsVirtualDataset
+    ? await LocationReadScope.runRefusableRead({
+        datasetIds: queryDependencies,
+        read: () => {
+          return _getAllWorkspaceConceptIds(clientOptions);
+        },
+      })
     : [];
 }
 
@@ -234,8 +255,12 @@ function _createWorkspaceQetlClient(
           conceptSpineRestrictions,
         });
       },
-      getDuckDbLeaseDatasetIds: async () => {
-        return await _getAllWorkspaceDatasetIds(options.workspaceId);
+      getDuckDbLeaseDatasetIds: async (queryDependencies) => {
+        const datasets = await _getLeaseDatasets({
+          clientOptions: options,
+          queryDependencies,
+        });
+        return datasets.map(prop("id"));
       },
       getDuckDbLeaseConceptIds: async (queryDependencies) => {
         return await _getWorkspaceDuckDbLeaseConceptIds({

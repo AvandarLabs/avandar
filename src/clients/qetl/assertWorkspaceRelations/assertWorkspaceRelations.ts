@@ -46,7 +46,8 @@ function _assertWorkspaceEpochUnchanged(
 /**
  * Reads the workspace's dataset list and checks each named dataset against it.
  * A dataset whose access changed meanwhile is not judged by this list, and
- * never keeps another missing dataset from being denied.
+ * never keeps another missing dataset from being denied. A list the server
+ * refuses ends location access to the named datasets, or to the session.
  */
 async function _checkReferencedDatasets(
   options: Readonly<{
@@ -63,13 +64,15 @@ async function _checkReferencedDatasets(
       LocationReadScope.getWorkspaceAuthRevocationEpoch(),
   };
   const epochsBefore = referencedIds.map(LocationReadScope.getDatasetEpoch);
-  const workspaceDatasetIds = new Set(
-    (
-      await DatasetClient.withCache(AvaQueryClient)
+  const workspaceDatasets = await LocationReadScope.runRefusableRead({
+    datasetIds: referencedIds,
+    read: () => {
+      return DatasetClient.withCache(AvaQueryClient)
         .withFetchQuery()
-        .getAll(where("workspace_id", "eq", workspaceId))
-    ).map(prop("id")),
-  );
+        .getAll(where("workspace_id", "eq", workspaceId));
+    },
+  });
+  const workspaceDatasetIds = new Set(workspaceDatasets.map(prop("id")));
   _assertWorkspaceEpochUnchanged(before);
   const unchangedIds = referencedIds.filter((datasetId, index) => {
     return LocationReadScope.getDatasetEpoch(datasetId) === epochsBefore[index];
