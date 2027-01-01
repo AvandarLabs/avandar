@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures/e2e.fixture";
+import { expect, test } from "./fixtures/findLocationsRun.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import {
   FIND_LOCATIONS_CSV_PATH,
@@ -7,19 +7,13 @@ import {
 } from "./helpers/constants";
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
-import {
-  assertIdleGeocodingStack,
-  retireGeocodingWork,
-} from "./helpers/findLocations/geocodingUsage";
+import { assertSafeToStartJobServer } from "./helpers/findLocations/assertSafeToStartJobServer";
+import { retireGeocodingWork } from "./helpers/findLocations/geocodingUsage";
 import {
   refuseExternalRequests,
   routeLocationsEdgeFunctions,
 } from "./helpers/findLocations/routeLocationsEdgeFunctions";
-import { startGeoapifyStub } from "./helpers/findLocations/startGeoapifyStub";
-import {
-  DEFAULT_JOB_SERVER_PORT,
-  startJobServerForE2E,
-} from "./helpers/findLocations/startJobServerForE2E";
+import { startJobServerForE2E } from "./helpers/findLocations/startJobServerForE2E";
 import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
 import { seedAvaMap } from "./helpers/seedAvaMap";
 import {
@@ -27,10 +21,9 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import { E2EPreflight } from "./setup/E2EPreflight";
 import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
+import type { FindLocationsRun } from "./fixtures/findLocationsRun.fixture";
 import type { LocationsEdgeCalls } from "./helpers/findLocations/routeLocationsEdgeFunctions";
-import type { GeoapifyStub } from "./helpers/findLocations/startGeoapifyStub";
 import type { E2EJobServer } from "./helpers/findLocations/startJobServerForE2E";
 import type { BrowserContext, Locator, Page, Request } from "@playwright/test";
 
@@ -104,7 +97,7 @@ async function _startRun(
   options: Readonly<{
     dialog: Locator;
     calls: LocationsEdgeCalls;
-    stub: GeoapifyStub;
+    stub: FindLocationsRun["stub"];
   }>,
 ): Promise<void> {
   const { calls, dialog, stub } = options;
@@ -118,18 +111,28 @@ async function _startRun(
   await expect(dialog).toBeHidden({ timeout: MEDIUM_WAIT });
 }
 
-async function _expectLocations(page: Page): Promise<void> {
+/** Checks all three location columns. `moment` leads each failure message. */
+async function _expectLocations(
+  options: Readonly<{ page: Page; moment: "before reload" | "after reload" }>,
+): Promise<void> {
+  const { moment, page } = options;
   for (const [site, latitude, longitude, locationMatch] of EXPECTED_LOCATIONS) {
     const row = page.locator(".ag-row").filter({
       has: page.getByRole("gridcell", { name: site, exact: true }),
     });
-    await expect(row.locator('[col-id="latitude"]')).toHaveText(latitude, {
-      timeout: LONG_WAIT,
-    });
-    await expect(row.locator('[col-id="longitude"]')).toHaveText(longitude);
-    await expect(row.locator('[col-id="location_match"]')).toHaveText(
-      locationMatch,
-    );
+    const label = `${moment}, ${site}`;
+    await expect(
+      row.locator('[col-id="latitude"]'),
+      `${label}: latitude`,
+    ).toHaveText(latitude, { timeout: LONG_WAIT });
+    await expect(
+      row.locator('[col-id="longitude"]'),
+      `${label}: longitude`,
+    ).toHaveText(longitude);
+    await expect(
+      row.locator('[col-id="location_match"]'),
+      `${label}: match`,
+    ).toHaveText(locationMatch);
   }
 }
 
@@ -162,10 +165,23 @@ async function _expectPointOnMap(page: Page): Promise<void> {
 
 /** Seeds an empty map, without tiles, looking at the fixture's places. */
 async function _seedMap(
-  options: Readonly<{ workspaceId: string; ownerEmail: string }>,
-): Promise<string> {
+  options: Readonly<{
+    workspaceId: string;
+    ownerEmail: string;
+    addCleanup: FindLocationsRun["addCleanup"];
+  }>,
+): Promise<void> {
+  const { addCleanup, ownerEmail, workspaceId } = options;
   const admin = createSupabaseAdminClient();
-  const mapId = await seedAvaMap({ ...options, admin, name: MAP_NAME });
+  const mapId = await seedAvaMap({
+    admin,
+    workspaceId,
+    ownerEmail,
+    name: MAP_NAME,
+  });
+  addCleanup(() => {
+    return deleteMapsByIds({ admin, mapIds: [mapId] });
+  });
   const { error } = await admin
     .from("maps")
     .update({
@@ -182,7 +198,6 @@ async function _seedMap(
   if (error) {
     throw new Error(`[e2e] map update failed: ${error.message}`);
   }
-  return mapId;
 }
 
 /** Collects every start request any page of `context` sends. */
@@ -212,106 +227,74 @@ async function _expectRunToFinish(page: Page): Promise<void> {
   });
 }
 
-/** Runs the flow from the dataset page to the reloaded, mapped results. */
-async function _followFlow(
-  options: Readonly<{
-    page: Page;
-    calls: LocationsEdgeCalls;
-    stub: GeoapifyStub;
-  }>,
-): Promise<void> {
-  const { calls, page, stub } = options;
-  const startRequests = _recordStartRequests(page.context());
-  await page.getByRole("button", { name: "More dataset actions" }).click();
-  await page
-    .getByRole("menuitem", { name: /Find locations from addresses/ })
-    .click();
+type FlowOptions = Readonly<{
+  page: Page;
+  calls: LocationsEdgeCalls;
+  run: FindLocationsRun;
+}>;
+
+/** Goes from the dataset page to a finished run. */
+async function _findLocations(options: FlowOptions): Promise<void> {
+  const { calls, page, run } = options;
   const dialog = page.getByRole("dialog", {
     name: "Find locations from addresses",
   });
-  await _chooseAddress({ page, dialog });
-  await _agreeAndPreview({ dialog, calls });
-  await _startRun({ dialog, calls, stub });
-  await _expectRunToFinish(page);
-  await _expectLocations(page);
-  expect(startRequests).toHaveLength(1);
-
-  const batchCount = stub.submittedBatches.length;
-  await page.reload();
-  await _expectLocations(page);
-  // A run still unfinished would be listed again after a reload.
-  await expect(
-    page.getByRole("status", { name: "Finding locations" }),
-  ).toHaveCount(0);
-  await _expectPointOnMap(page);
-  expect(startRequests).toHaveLength(1);
-  expect(stub.submittedBatches).toHaveLength(batchCount);
-  expect(stub.rejectedRequests).toEqual([]);
-}
-
-/**
- * Fails unless this machine's stack is safe to start a job server against.
- * The browser and the job server both use the URL checked here.
- */
-async function _assertSafeToStartWorker(baseUrl: string): Promise<void> {
-  E2EPreflight.assertLocalSupabaseEnv();
-  const isLoopbackApp = ["127.0.0.1", "localhost", "[::1]"].includes(
-    new URL(baseUrl).hostname,
-  );
-  if (!isLoopbackApp) {
-    throw new Error("[e2e] The app under test must be on loopback");
-  }
-  const isOtherServerUp = await fetch(
-    `http://127.0.0.1:${DEFAULT_JOB_SERVER_PORT}/healthz`,
-  ).then(
-    () => {
-      return true;
-    },
-    () => {
-      return false;
-    },
-  );
-  if (isOtherServerUp) {
-    throw new Error("[e2e] Stop the other job server before this spec");
-  }
-  await assertIdleGeocodingStack(createSupabaseAdminClient());
-}
-
-type Cleanup = () => Promise<unknown>;
-
-/** Runs every cleanup, newest first, even after one of them failed. */
-async function _runCleanups(cleanups: readonly Cleanup[]): Promise<void> {
-  const failures: unknown[] = [];
-  for (const cleanup of cleanups.toReversed()) {
-    await cleanup().catch((error: unknown) => {
-      failures.push(error);
-    });
-  }
-  if (failures.length > 0) {
-    throw new AggregateError(failures, "[e2e] find locations cleanup failed");
-  }
-}
-
-/**
- * Starts the stand-in and the job server, and routes the browser to them.
- * Each thing started adds its cleanup to `cleanups` at once.
- */
-async function _startHarness(
-  options: Readonly<{ page: Page; cleanups: Cleanup[] }>,
-) {
-  const { cleanups, page } = options;
-  const stub = await startGeoapifyStub();
-  cleanups.push(stub.close);
-  const jobServer = await startJobServerForE2E({ stub });
-  cleanups.push(jobServer.stop);
-  const calls = await routeLocationsEdgeFunctions({ page, jobServer });
-  cleanups.push(async () => {
-    // A timed out test has already closed the page, and its routes with it.
-    if (!page.isClosed()) {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-    }
+  await run.stage("choose the address", async () => {
+    await page.getByRole("button", { name: "More dataset actions" }).click();
+    await page
+      .getByRole("menuitem", { name: /Find locations from addresses/ })
+      .click();
+    await _chooseAddress({ page, dialog });
   });
-  return { stub, jobServer, calls };
+  await run.stage("agree and preview", () => {
+    return _agreeAndPreview({ dialog, calls });
+  });
+  await run.stage("start the run", () => {
+    return _startRun({ dialog, calls, stub: run.stub });
+  });
+  await run.stage("wait for the run", () => {
+    return _expectRunToFinish(page);
+  });
+}
+
+/** Runs the flow from the dataset page to the reloaded, mapped results. */
+async function _followFlow(options: FlowOptions): Promise<void> {
+  const { page, run } = options;
+  const startRequests = _recordStartRequests(page.context());
+  await _findLocations(options);
+  await run.stage("rows before reload", () => {
+    return _expectLocations({ page, moment: "before reload" });
+  });
+  expect(startRequests).toHaveLength(1);
+
+  const batchCount = run.stub.submittedBatches.length;
+  await run.stage("rows after reload", async () => {
+    await page.reload();
+    await _expectLocations({ page, moment: "after reload" });
+    // A run still unfinished would be listed again after a reload.
+    await expect(
+      page.getByRole("status", { name: "Finding locations" }),
+    ).toHaveCount(0);
+  });
+  await run.stage("point on the map", () => {
+    return _expectPointOnMap(page);
+  });
+  expect(startRequests).toHaveLength(1);
+  expect(run.stub.submittedBatches).toHaveLength(batchCount);
+  expect(run.stub.rejectedRequests).toEqual([]);
+}
+
+/** Starts the job server and routes the browser to it and the stand-in. */
+async function _startHarness(
+  options: Readonly<{ page: Page; run: FindLocationsRun }>,
+): Promise<{ jobServer: E2EJobServer; calls: LocationsEdgeCalls }> {
+  const { page, run } = options;
+  const jobServer = await startJobServerForE2E({
+    stub: run.stub,
+    onSpawned: run.addCleanup,
+  });
+  const calls = await routeLocationsEdgeFunctions({ page, jobServer });
+  return { jobServer, calls };
 }
 
 type ImportAddressesOptions = {
@@ -319,17 +302,14 @@ type ImportAddressesOptions = {
   workspaceSlug: string;
   workspaceId: string;
   jobServer: E2EJobServer;
-  cleanups: Cleanup[];
+  addCleanup: FindLocationsRun["addCleanup"];
 };
 
-/**
- * Uploads the fixture. Its cleanup stops the job server before removing the
- * dataset's runs, ledger rows and usage.
- */
+/** Uploads the fixture, and has its dataset and all its runs removed after. */
 async function _importAddresses(
   options: Readonly<ImportAddressesOptions>,
 ): Promise<void> {
-  const { cleanups, jobServer, page, workspaceId, workspaceSlug } = options;
+  const { addCleanup, jobServer, page, workspaceId, workspaceSlug } = options;
   const admin = createSupabaseAdminClient();
   await importDatasetViaUi({
     page,
@@ -337,14 +317,17 @@ async function _importAddresses(
     filePath: FIND_LOCATIONS_CSV_PATH,
     expectedRowCount: FIND_LOCATIONS_ROW_COUNT,
     onDatasetCreated: (datasetId) => {
-      cleanups.push(async () => {
-        await jobServer.stop();
-        await retireGeocodingWork({ admin, workspaceId, datasetId });
-        await deleteDatasetAndShares({
+      // The newest runs first. The job server has to stop before its rows go.
+      addCleanup(() => {
+        return deleteDatasetAndShares({
           supabaseAdminClient: admin,
           datasetId,
         });
       });
+      addCleanup(() => {
+        return retireGeocodingWork({ admin, workspaceId, datasetId });
+      });
+      addCleanup(jobServer.stop);
     },
   });
 }
@@ -360,41 +343,38 @@ test.describe("find locations from addresses", () => {
   test(
     "fills three location columns after one agreed run",
     { tag: E2E_ONLINE_TAG },
-    async ({ page, context, e2eWorkerDb, baseURL }) => {
-      await _assertSafeToStartWorker(baseURL!);
+    async ({ page, context, e2eWorkerDb, baseURL, findLocationsRun: run }) => {
       const { primaryUser, workspaceSlug } = e2eWorkerDb;
-      const workspaceId = await getWorkspaceIdBySlug({
-        supabaseAdminClient: createSupabaseAdminClient(),
-        slug: workspaceSlug,
+      const { addCleanup } = run;
+      const workspaceId = await run.stage("check the stack", async () => {
+        await assertSafeToStartJobServer(baseURL!);
+        return await getWorkspaceIdBySlug({
+          supabaseAdminClient: createSupabaseAdminClient(),
+          slug: workspaceSlug,
+        });
       });
       const refusedHostnames = await refuseExternalRequests(context);
-      const cleanups: Cleanup[] = [];
-      try {
-        const mapId = await _seedMap({
-          workspaceId,
-          ownerEmail: primaryUser.email,
-        });
-        cleanups.push(() => {
-          const admin = createSupabaseAdminClient();
-          return deleteMapsByIds({ admin, mapIds: [mapId] });
-        });
-        const { stub, jobServer, calls } = await _startHarness({
-          page,
-          cleanups,
-        });
-        await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
-        await _importAddresses({
+      await run.stage("seed the map", () => {
+        const ownerEmail = primaryUser.email;
+        return _seedMap({ workspaceId, ownerEmail, addCleanup });
+      });
+      const { calls, jobServer } = await run.stage("start job server", () => {
+        return _startHarness({ page, run });
+      });
+      await run.stage("sign in", () => {
+        return signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+      });
+      await run.stage("import the addresses", () => {
+        return _importAddresses({
           page,
           workspaceSlug,
           workspaceId,
           jobServer,
-          cleanups,
+          addCleanup,
         });
-        await _followFlow({ page, calls, stub });
-        expect([...refusedHostnames]).not.toContain("api.geoapify.com");
-      } finally {
-        await _runCleanups(cleanups);
-      }
+      });
+      await _followFlow({ page, calls, run });
+      expect([...refusedHostnames]).not.toContain("api.geoapify.com");
     },
   );
 });

@@ -22,7 +22,7 @@ export type E2EJobServer = Readonly<{
   /** The bearer token its `/wake` route requires. */
   secret: string;
 
-  /** Stops the process and waits for it to exit. */
+  /** Stops the process and waits for it to exit. Safe to call again. */
   stop: () => Promise<void>;
 }>;
 
@@ -76,9 +76,16 @@ async function _stop(child: ChildProcess): Promise<void> {
  * Starts the real job server against the local stack and the Geoapify
  * stand-in, and waits until it answers. It can claim any queued job, so call
  * it only once the run is known to own the queue.
+ *
+ * @param options.stub The stand-in it sends its lookups to.
+ * @param options.onSpawned Receives `stop` as soon as there is a process, so
+ * the caller can still stop one that never answers.
  */
 export async function startJobServerForE2E(
-  options: Readonly<{ stub: GeoapifyStub }>,
+  options: Readonly<{
+    stub: GeoapifyStub;
+    onSpawned: (stop: E2EJobServer["stop"]) => void;
+  }>,
 ): Promise<E2EJobServer> {
   const port = await _getFreePort();
   const secret = randomUUID();
@@ -91,32 +98,25 @@ export async function startJobServerForE2E(
       stdio: "ignore",
     },
   );
-  const origin = `http://127.0.0.1:${port}`;
-  try {
-    await expect
-      .poll(
-        async () => {
-          return await fetch(`${origin}/healthz`).then(
-            (response) => {
-              return response.status;
-            },
-            () => {
-              return 0;
-            },
-          );
-        },
-        { timeout: MEDIUM_WAIT },
-      )
-      .toBe(200);
-  } catch (error) {
-    await _stop(child);
-    throw error;
-  }
-  return {
-    origin,
-    secret,
-    stop: () => {
-      return _stop(child);
-    },
+  const stop = () => {
+    return _stop(child);
   };
+  options.onSpawned(stop);
+  const origin = `http://127.0.0.1:${port}`;
+  await expect
+    .poll(
+      async () => {
+        return await fetch(`${origin}/healthz`).then(
+          (response) => {
+            return response.status;
+          },
+          () => {
+            return 0;
+          },
+        );
+      },
+      { timeout: MEDIUM_WAIT },
+    )
+    .toBe(200);
+  return { origin, secret, stop };
 }
