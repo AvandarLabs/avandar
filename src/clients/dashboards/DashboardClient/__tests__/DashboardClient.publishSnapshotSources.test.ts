@@ -147,6 +147,9 @@ async function _publishWholeDataset({
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
+      isAccessCurrent: () => {
+        return true;
+      },
       slices: { [DATASET_ID]: { mode: "all_columns" } },
       plansByDataset: new Map(hasPlan ? [[DATASET_ID, datasetPlan]] : []),
       requiredLocationOutputsByDatasetId,

@@ -311,6 +311,10 @@ settings or matches make the attempt obsolete.
   only the check after the transaction fails, since they were current when
   stored and name their sources. Any other storage failure is logged and
   ignored.
+- That check does not cover a published saved query itself, because the publish
+  runs its SQL directly. So `uploadPreparedSnapshots` also checks, right before
+  the first upload, that access to each published dataset has held since the
+  publish first read them (`PublishDatasets.isAccessCurrent`).
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
   views under the held lease and discards its pending rows. An obsolete attempt
   is retried once with a new one. Any other failure keeps the views, since their

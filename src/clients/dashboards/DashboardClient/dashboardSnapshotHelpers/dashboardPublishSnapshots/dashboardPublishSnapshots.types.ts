@@ -55,6 +55,7 @@ export type UploadDashboardSnapshotsOptions = {
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   dashboard: Dashboard.T;
   datasets: readonly Dataset.T[];
+  isAccessCurrent: PreparedPublishSnapshot["isAccessCurrent"];
   logger: ILogger;
   slices: PublishSettings.T["slices"];
   plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;

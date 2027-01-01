@@ -73,6 +73,11 @@ export type PublishDashboardParams = {
 export type PublishDatasets = {
   datasets: Dataset.T[];
   datasetIds: Dataset.Id[];
+  /**
+   * Whether access to every one of these datasets is still the access the
+   * publish began under. Nothing may be uploaded once it is not.
+   */
+  isAccessCurrent: () => boolean;
 };
 
 /** Everything a publish needs before it starts writing snapshot objects. */

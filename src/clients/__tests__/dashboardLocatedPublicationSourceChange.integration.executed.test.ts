@@ -36,6 +36,7 @@ import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCa
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 /** Longer than saving the published query's rows takes. */
@@ -48,6 +49,12 @@ const ANSWER_STEP_MS = 5;
 const UNPUBLISHED_ID = "22222222-2222-4222-8222-222222222241" as Dataset.Id;
 const SHARED_UNPUBLISHED_ID =
   "22222222-2222-4222-8222-222222222242" as Dataset.Id;
+
+/** Publish settings that copy the sibling's stored file whole. */
+const COPIED_SIBLING_SETTINGS: PublishSettings.T = {
+  version: 1,
+  slices: { [SIBLING_ID]: { mode: "all_columns" } },
+};
 
 type RefusedColumnRequest = Readonly<{
   datasetIds: readonly Dataset.Id[];
@@ -90,13 +97,13 @@ function _wait(durationMs: number): Promise<void> {
   });
 }
 
-/** Counts writes of the middle query's rows to the storage tier. */
-function _spyOnMiddleWrites() {
+/** Counts writes of one dataset's rows to the storage tier. */
+function _spyOnWrites(datasetId: Dataset.Id = MIDDLE_ID) {
   const write = vi.spyOn(DexieRelationCache, "write");
   return {
     count: (): number => {
       return write.mock.calls.flat().filter(({ identity }) => {
-        return identity.relation.id === MIDDLE_ID;
+        return identity.relation.id === datasetId;
       }).length;
     },
   };
@@ -120,11 +127,15 @@ function _changeAfterOuterSql(change: () => Promise<void>): void {
 }
 
 /**
- * Runs `change` once the located rows are read, saved, and waiting. The sibling
- * has no locations and is copied whole, so its copy can arrive last.
+ * Runs `change` once the located rows are read, saved as rows of
+ * `savedDatasetId`, and waiting. The sibling has no locations and is copied
+ * whole, so its copy can arrive last.
  */
-function _changeAfterLocatedRows(change: () => Promise<void>): void {
-  const writes = _spyOnMiddleWrites();
+function _changeAfterLocatedRows(
+  change: () => Promise<void>,
+  savedDatasetId?: Dataset.Id,
+): void {
+  const writes = _spyOnWrites(savedDatasetId);
   mocks.downloadDataset.mockImplementation(async () => {
     await vi.waitFor(() => {
       expect(writes.count()).toBe(1);
@@ -132,6 +143,15 @@ function _changeAfterLocatedRows(change: () => Promise<void>): void {
     await _wait(SETTLE_MS);
     await change();
     return new Blob(["sibling"]);
+  });
+}
+
+/** Runs `change` once the publish is planned and before it reads any row. */
+function _changeDuringClaim(change: () => Promise<void>): void {
+  const claim = mocks.claim.getMockImplementation();
+  mocks.claim.mockImplementation(async (options) => {
+    await change();
+    return await claim?.(options);
   });
 }
 
@@ -218,6 +238,63 @@ const REFUSED_LIST_CASES = OTHER_SOURCE_READS.flatMap((readCase) => {
   });
 });
 
+/** Saved queries a publish depends on, and whose saved rows it waits for. */
+const PUBLISHED_SAVED_QUERIES = [
+  {
+    savedQuery: "a published saved query over the located source",
+    publishedId: MIDDLE_ID,
+    refusedId: MIDDLE_ID,
+    savedDatasetId: LOCATED_DATASET_ID,
+  },
+  {
+    savedQuery: "a published saved query over another saved query",
+    publishedId: OUTER_ID,
+    refusedId: OUTER_ID,
+    savedDatasetId: MIDDLE_ID,
+  },
+  {
+    savedQuery: "a saved query that the published one reads",
+    publishedId: OUTER_ID,
+    refusedId: MIDDLE_ID,
+    savedDatasetId: MIDDLE_ID,
+  },
+] as const;
+
+const REFUSED_SAVED_QUERY_CASES = PUBLISHED_SAVED_QUERIES.flatMap(
+  (savedQueryCase) => {
+    return (
+      [
+        { request: "the workspace list", mock: "workspaces" },
+        { request: "the dataset list", mock: "datasets" },
+        { request: "its SQL", mock: "virtualDatasets" },
+      ] as const
+    ).map((requestCase) => {
+      return { ...savedQueryCase, ...requestCase };
+    });
+  },
+);
+
+/** Has the server refuse another query that names only `datasetId`. */
+async function _refuseOtherQuery(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    mock: "workspaces" | "datasets" | "virtualDatasets";
+  }>,
+): Promise<void> {
+  const { datasetId, mock } = options;
+  const epoch = LocationReadScope.getDatasetEpoch(datasetId);
+  mocks[mock].mockRejectedValueOnce(
+    Object.assign(new Error("refused"), { status: 403 }),
+  );
+  await expect(
+    WorkspaceQuerySession.runQuery({
+      workspaceId: LOCATED_WORKSPACE_ID,
+      rawSql: `SELECT * FROM "${datasetId}"`,
+    }),
+  ).rejects.toThrow();
+  expect(LocationReadScope.getDatasetEpoch(datasetId)).toBe(epoch + 1);
+}
+
 /** The bytes the storage tier holds for the middle query. */
 async function _readMiddlePayload(): Promise<Uint8Array | undefined> {
   const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
@@ -233,7 +310,7 @@ async function _readMiddlePayload(): Promise<Uint8Array | undefined> {
 
 it("uploads only rows read after a nested source changes", async () => {
   await _withNativeDuckDb(async () => {
-    const writes = _spyOnMiddleWrites();
+    const writes = _spyOnWrites();
     let writesWhenChanged: number | undefined;
     _changeAfterOuterSql(async () => {
       writesWhenChanged = writes.count();
@@ -276,7 +353,7 @@ it("uploads nothing and keeps saved rows when the changed source fails", async (
     expect(priorPayload).toBeDefined();
     mocks.uploadDataset.mockClear();
     mocks.uploadMap.mockClear();
-    const writes = _spyOnMiddleWrites();
+    const writes = _spyOnWrites();
     _changeAfterOuterSql(async () => {
       _breakLocationSource("found rows read");
       getScopeDependencies().queryClient.clear();
@@ -301,7 +378,7 @@ it.each([401, 403] as const)(
       const priorPayload = await _readMiddlePayload();
       expect(priorPayload).toBeDefined();
       mocks.uploadDataset.mockClear();
-      const writes = _spyOnMiddleWrites();
+      const writes = _spyOnWrites();
       _changeAfterOuterSql(() => {
         return _refuseSourceColumns(status);
       });
@@ -374,12 +451,7 @@ it.each([
       _changeAfterLocatedRows(change);
 
       await expect(
-        _publish({
-          settings: {
-            version: 1,
-            slices: { [SIBLING_ID]: { mode: "all_columns" } },
-          },
-        }),
+        _publish({ settings: COPIED_SIBLING_SETTINGS }),
       ).rejects.toMatchObject({ name: "LocationReadScopeError" });
 
       expect(change).toHaveBeenCalledTimes(1);
@@ -403,17 +475,63 @@ it.each(REFUSED_LIST_CASES)(
       _changeAfterLocatedRows(change);
 
       await expect(
-        _publish({
-          settings: {
-            version: 1,
-            slices: { [SIBLING_ID]: { mode: "all_columns" } },
-          },
-        }),
+        _publish({ settings: COPIED_SIBLING_SETTINGS }),
       ).rejects.toMatchObject({ name: "LocationReadScopeError" });
 
       expect(change).toHaveBeenCalledTimes(1);
       expect(mocks.uploadDataset).not.toHaveBeenCalled();
       expect(mocks.uploadMap).not.toHaveBeenCalled();
+      expect(mocks.commit).not.toHaveBeenCalled();
+    });
+  },
+);
+
+it.each(REFUSED_SAVED_QUERY_CASES)(
+  "uploads nothing when another query of $savedQuery is answered 403 for $request",
+  async ({ mock, publishedId, refusedId, savedDatasetId }) => {
+    await _withNativeDuckDb(async () => {
+      const sourceEpoch = LocationReadScope.getDatasetEpoch(LOCATED_DATASET_ID);
+      const change = vi.fn(() => {
+        return _refuseOtherQuery({ datasetId: refusedId, mock });
+      });
+      _changeAfterLocatedRows(change, savedDatasetId);
+
+      await expect(
+        _publish({
+          settings: COPIED_SIBLING_SETTINGS,
+          datasetIds: [publishedId, SIBLING_ID],
+        }),
+      ).rejects.toMatchObject({ name: "LocationReadScopeError" });
+
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(LocationReadScope.getDatasetEpoch(LOCATED_DATASET_ID)).toBe(
+        sourceEpoch,
+      );
+      expect(mocks.uploadDataset).not.toHaveBeenCalled();
+      expect(mocks.uploadMap).not.toHaveBeenCalled();
+      expect(mocks.commit).not.toHaveBeenCalled();
+    });
+  },
+);
+
+it.each([
+  ["while the located rows are read", _changeAfterLocatedRows],
+  ["before any row is read", _changeDuringClaim],
+] as const)(
+  "uploads nothing when access to a copied file ends %s",
+  async (_label, changeDuringPublish) => {
+    await _withNativeDuckDb(async () => {
+      const change = vi.fn(() => {
+        return _refuseOtherQuery({ datasetId: SIBLING_ID, mock: "datasets" });
+      });
+      changeDuringPublish(change);
+
+      await expect(
+        _publish({ settings: COPIED_SIBLING_SETTINGS }),
+      ).rejects.toMatchObject({ name: "LocationReadScopeError" });
+
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(mocks.uploadDataset).not.toHaveBeenCalled();
       expect(mocks.commit).not.toHaveBeenCalled();
     });
   },
@@ -432,12 +550,7 @@ it.each([
       );
 
       await expect(
-        _publish({
-          settings: {
-            version: 1,
-            slices: { [SIBLING_ID]: { mode: "all_columns" } },
-          },
-        }),
+        _publish({ settings: COPIED_SIBLING_SETTINGS }),
       ).rejects.toThrow();
 
       expect(LocationReadScope.getDatasetEpoch(datasetId)).toBe(epoch + 1);

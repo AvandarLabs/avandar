@@ -16,7 +16,10 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
@@ -187,6 +190,7 @@ async function _getPublishDatasets(
   dashboard: Readonly<Dashboard.T>,
 ): Promise<PublishDatasets> {
   const candidateIds = getDatasetIdsFromDashboardConfig(dashboard.config);
+  const isAccessCurrent = LocationReadScope.captureCurrentCheck(candidateIds);
   const datasets =
     candidateIds.length === 0
       ? []
@@ -211,7 +215,7 @@ async function _getPublishDatasets(
       `Cannot publish: configured datasets are unavailable or outside this workspace (${missingIds.join(", ")}).`,
     );
   }
-  return { datasets, datasetIds };
+  return { datasets, datasetIds, isAccessCurrent };
 }
 
 async function _getPublishDatasetColumns({
@@ -242,7 +246,8 @@ export async function preparePublishSnapshot(
   options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
-  const { datasets, datasetIds } = await _getPublishDatasets(dashboard);
+  const { datasets, datasetIds, isAccessCurrent } =
+    await _getPublishDatasets(dashboard);
   const columns = await _getPublishDatasetColumns({
     datasetIds,
     workspaceId: dashboard.workspaceId,
@@ -270,6 +275,7 @@ export async function preparePublishSnapshot(
     requiredLocationOutputsByDatasetId,
     datasets,
     datasetIds,
+    isAccessCurrent,
     slices: settings.slices,
     plansByDataset: makeIdLookupMap(plan.datasets, { key: "datasetId" }),
     derivedSnapshotAssertionContext: PublishSettings.hasLimits(settings)
@@ -361,7 +367,8 @@ async function _settleSnapshotSteps<Result>(
 
 /**
  * Reads every snapshot before writing any of them, so a dataset that cannot
- * be published leaves storage untouched.
+ * be published leaves storage untouched. A snapshot query's own check covers
+ * only what its SQL reads, so access to the published datasets is checked too.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
@@ -381,6 +388,9 @@ async function _uploadDashboardSnapshots(
   sourceAssertions.forEach((assertSourcesCurrent) => {
     assertSourcesCurrent();
   });
+  if (!options.isAccessCurrent()) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
   await _settleSnapshotSteps(
     snapshots.map(({ datasetId, parquetBlob }) => {
       return PublicDatasetParquetStorageClient.uploadDataset({
@@ -416,6 +426,7 @@ export async function uploadPreparedSnapshots(
     datasetIdsWithColumnReplacements:
       options.prepared.datasetIdsWithColumnReplacements,
     datasets: options.prepared.datasets,
+    isAccessCurrent: options.prepared.isAccessCurrent,
     logger: options.logger,
     slices: options.prepared.slices,
     plansByDataset: options.prepared.plansByDataset,
