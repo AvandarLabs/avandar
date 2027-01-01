@@ -28,14 +28,44 @@ function _canRemoveEmptyPicture({
   );
 }
 
+function _renderPictureControls(controls: Props["controls"]): ReactNode {
+  const { editable, value, upload, onRetry } = controls;
+  return (
+    <>
+      {_canRemoveEmptyPicture(controls) ? (
+        <Button
+          variant="subtle"
+          color="danger"
+          size="compact-sm"
+          onClick={controls.onRemove}
+        >
+          <Trans>Remove</Trans>
+        </Button>
+      ) : null}
+      {editable && value?.picture ? (
+        <HeaderPictureUploadError upload={upload} onRetry={onRetry} />
+      ) : null}
+      {editable && value ? (
+        <PictureDescription value={value.alt} onSave={controls.onAlt} />
+      ) : null}
+    </>
+  );
+}
+
 /** Displays the cover or logo slot and its available editing controls. */
 export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
   const { editable, value, upload, unavailable, onChoose, onRetry } = controls;
-  const { isDropTarget, handlers } = useHeaderPictureFiles({ canAdd: controls.canAdd, onFile: controls.onFile });
+  const { isDropTarget, handlers } = useHeaderPictureFiles({
+    canAdd: controls.canAdd,
+    onFile: controls.onFile,
+  });
   const className =
     part === "cover" ? css.headerPictureSlotCover : css.headerPictureSlotLogo;
   return (
-    <div className={className} data-page-wide={part === "cover" ? "" : undefined}>
+    <div
+      className={className}
+      data-page-wide={part === "cover" ? "" : undefined}
+    >
       {value?.picture && (!editable || upload?.status !== "working") ? (
         <HeaderStoredPicture
           part={part}
@@ -54,22 +84,7 @@ export function HeaderPictureSlot({ part, controls }: Props): ReactNode {
           />
         </div>
       ) : null}
-      {_canRemoveEmptyPicture(controls) ? (
-        <Button
-          variant="subtle"
-          color="danger"
-          size="compact-sm"
-          onClick={controls.onRemove}
-        >
-          <Trans>Remove</Trans>
-        </Button>
-      ) : null}
-      {editable && value?.picture ? (
-        <HeaderPictureUploadError upload={upload} onRetry={onRetry} />
-      ) : null}
-      {editable && value ? (
-        <PictureDescription value={value.alt} onSave={controls.onAlt} />
-      ) : null}
+      {_renderPictureControls(controls)}
     </div>
   );
 }

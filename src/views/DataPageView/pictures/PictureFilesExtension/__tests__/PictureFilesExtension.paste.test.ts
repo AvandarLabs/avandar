@@ -55,7 +55,10 @@ it("pastes a picture below a paragraph and starts its upload", async () => {
     return expect(editor.state.doc.lastChild?.type.name).toBe("image");
   });
   expect(start).toHaveBeenCalledOnce();
-  expect(editor.state.doc.attrs.header.cover).toEqual({ picture: null, alt: "" });
+  expect(editor.state.doc.attrs.header.cover).toEqual({
+    picture: null,
+    alt: "",
+  });
   editor.destroy();
 });
 

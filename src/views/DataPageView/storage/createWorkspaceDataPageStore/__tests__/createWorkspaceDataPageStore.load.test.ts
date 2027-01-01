@@ -28,8 +28,15 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("loads the type paired with the draft revision ahead of stale page metadata", async () => {
     const { store, client, getPageType } = setUpWorkspaceStore();
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5, pageType: "article" });
-    await expect(store.load()).resolves.toMatchObject({ revision: 5, pageType: "article" });
+    client.getDraft.mockResolvedValueOnce({
+      ...DRAFT,
+      revision: 5,
+      pageType: "article",
+    });
+    await expect(store.load()).resolves.toMatchObject({
+      revision: 5,
+      pageType: "article",
+    });
     expect(client.getDraft).toHaveBeenCalledExactlyOnceWith({
       dataPageId: DATA_PAGE_ID,
       expectedAccountId: ACCOUNT_ID,
@@ -47,7 +54,10 @@ describe("createWorkspaceDataPageStore", () => {
       return { ...DRAFT, pageType: undefined };
     });
     getPageType.mockResolvedValue("dashboard");
-    await expect(store.load()).resolves.toMatchObject({ revision: 4, pageType: "dashboard" });
+    await expect(store.load()).resolves.toMatchObject({
+      revision: 4,
+      pageType: "dashboard",
+    });
     expect(client.getDraft).toHaveBeenCalledTimes(2);
     expect(client.getDraft).toHaveBeenLastCalledWith({
       dataPageId: DATA_PAGE_ID,
@@ -65,7 +75,8 @@ describe("createWorkspaceDataPageStore", () => {
   });
 
   it("does not fall back when the account changes during an unavailable paired read", async () => {
-    const { store, client, getCurrentAccountId, getPageType } = setUpWorkspaceStore();
+    const { store, client, getCurrentAccountId, getPageType } =
+      setUpWorkspaceStore();
     client.getDraft.mockImplementationOnce(async () => {
       getCurrentAccountId.mockResolvedValue("account-b" as User.Id);
       throw new TypeError("Failed to fetch");

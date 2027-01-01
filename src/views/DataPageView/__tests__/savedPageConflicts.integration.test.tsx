@@ -38,7 +38,10 @@ it("copies the held type after reloading the conflicting version", async () => {
   );
   await screen.findByText("This is the newer version. Yours is still here.");
   expect(
-    getDataPageAttribute(conflictFixtureState.session!.editor.state, "pageType"),
+    getDataPageAttribute(
+      conflictFixtureState.session!.editor.state,
+      "pageType",
+    ),
   ).toBe("dashboard");
 
   vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce(
@@ -52,7 +55,10 @@ it("copies the held type after reloading the conflicting version", async () => {
     });
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ pageType: "article", name: "Quarterly cases (copy)" }),
+    expect.objectContaining({
+      pageType: "article",
+      name: "Quarterly cases (copy)",
+    }),
   );
 });
 

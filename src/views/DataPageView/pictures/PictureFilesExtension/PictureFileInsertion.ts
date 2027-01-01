@@ -3,8 +3,8 @@ import { uuid } from "$/lib/uuid";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
-import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { PictureFileDrop } from "./PictureFileDrop";
 import type { PictureDropSpot } from "./PictureFileDrop";
@@ -251,7 +251,10 @@ function _placeOnCanvas({
   addition: PictureAddition;
 }): void {
   const { id, token } = addition;
-  const node = tr.doc.type.schema.nodes.image!.create({ id, pictureUploadToken: token });
+  const node = tr.doc.type.schema.nodes.image!.create({
+    id,
+    pictureUploadToken: token,
+  });
   const position = CanvasItems.add({ tr, areaPosition, node });
   tr.setSelection(NodeSelection.create(tr.doc, position));
 }
@@ -279,6 +282,39 @@ function _insertAfter({
   return inserted;
 }
 
+function _getInsertionTarget(
+  insertion: PictureInsertion,
+): BlockDropTarget | undefined {
+  return insertion.kind === "drop"
+    ? insertion.target
+    : insertion.kind === "paste" && insertion.beforeBlock
+      ? { type: "insert", position: insertion.position }
+      : undefined;
+}
+
+function _insertCanvasPictures({
+  tr,
+  files,
+  target,
+}: {
+  tr: Transaction;
+  files: readonly File[];
+  target: Extract<BlockDropTarget, { type: "canvas" }>;
+}): PictureAddition[] {
+  const added: PictureAddition[] = [];
+  files.some((file) => {
+    const id = uuid();
+    const addition = { id, file, token: { id } };
+    if (!PictureFileDrop.canPlacePicture({ doc: tr.doc, target })) {
+      return true;
+    }
+    _placeOnCanvas({ tr, areaPosition: target.position, addition });
+    added.push(addition);
+    return false;
+  });
+  return added;
+}
+
 function _insertPictures({
   tr,
   insertion,
@@ -290,12 +326,10 @@ function _insertPictures({
 }): PictureAddition[] {
   const added: PictureAddition[] = [];
   let position = _getStartingPosition({ doc: tr.doc, insertion });
-  const target: BlockDropTarget | undefined =
-    insertion.kind === "drop"
-      ? insertion.target
-      : insertion.kind === "paste" && insertion.beforeBlock
-        ? { type: "insert", position: insertion.position }
-        : undefined;
+  const target = _getInsertionTarget(insertion);
+  if (target?.type === "canvas") {
+    return _insertCanvasPictures({ tr, target, files });
+  }
   files.some((file) => {
     if (!added.length && insertion.kind === "spot") {
       const addition = _claimSpot({ tr, spot: insertion.spot, file });
@@ -308,14 +342,6 @@ function _insertPictures({
     }
     const id = uuid();
     const addition = { id, file, token: { id } };
-    if (target?.type === "canvas") {
-      if (!PictureFileDrop.canPlacePicture({ doc: tr.doc, target })) {
-        return true;
-      }
-      _placeOnCanvas({ tr, areaPosition: target.position, addition });
-      added.push(addition);
-      return false;
-    }
     if (target && position === undefined) {
       if (!PictureFileDrop.canPlacePicture({ doc: tr.doc, target })) {
         return true;

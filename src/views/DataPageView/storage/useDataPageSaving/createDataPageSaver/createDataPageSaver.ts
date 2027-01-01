@@ -77,9 +77,7 @@ type SaverState = Pick<SaverOptions, "store" | "getPage"> & {
     | undefined;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
-  finalRead:
-    | { generation: number; page: PageSnapshot | undefined }
-    | undefined;
+  finalRead: { generation: number; page: PageSnapshot | undefined } | undefined;
   generation: number;
   handedOverGeneration: number | undefined;
   failures: number;

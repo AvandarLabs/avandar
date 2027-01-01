@@ -19,7 +19,9 @@ describe("useDataPageSaving", () => {
     const { editor, result, save } = setUpSavingTest();
     save.mockResolvedValueOnce({ status: "saved", revision: 5 });
     await act(async () => {
-      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+      editor.view.dispatch(
+        editor.state.tr.setDocAttribute("pageType", "article"),
+      );
       await result.current.saveNow();
     });
     expect(save).toHaveBeenCalledTimes(1);
@@ -103,7 +105,9 @@ describe("useDataPageSaving", () => {
     });
     act(() => {
       editor.commands.insertContent(" revised");
-      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+      editor.view.dispatch(
+        editor.state.tr.setDocAttribute("pageType", "article"),
+      );
       AddLine.open(editor.view, 0);
     });
     expect(editor.getText()).toContain("/");
@@ -222,9 +226,9 @@ describe("useDataPageSaving", () => {
       }
       unmount();
       await vi.advanceTimersByTimeAsync(120_000);
-      expect(store.saveWhileClosing?.(DataPageDocument.makeEmpty(), 4)).toBe(
-        false,
-      );
+      expect(
+        store.saveWhileClosing?.(DataPageDocument.makeEmpty(), 4, "blank"),
+      ).toBe(false);
       expect(client.saveDraft).not.toHaveBeenCalled();
       expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
     },

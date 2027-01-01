@@ -76,7 +76,8 @@ function _getRank(options: {
 }
 
 /**
- * Everything people can add to a page, for the add menu. To offer something new, add its item to a list above.
+ * Everything people can add to a page from the add menu.
+ * To offer something new, add its item to a list above.
  */
 export const InsertItems = {
   /** Every item, group by group. */

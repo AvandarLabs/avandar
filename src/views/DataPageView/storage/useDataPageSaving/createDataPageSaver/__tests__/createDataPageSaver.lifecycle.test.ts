@@ -127,7 +127,10 @@ describe("createDataPageSaver", () => {
           }
           const document = DataPageDocument.makeEmpty();
           return {
-            document: condition === "unstorable" ? { ...document, blocks: [] } : document,
+            document:
+              condition === "unstorable"
+                ? { ...document, blocks: [] }
+                : document,
             pageType: "article",
           };
         },

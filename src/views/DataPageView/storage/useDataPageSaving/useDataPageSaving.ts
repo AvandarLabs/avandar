@@ -118,6 +118,17 @@ function useReadOnlyWhenSaveStops(
   );
 }
 
+function _readEditorPage(
+  editor: Editor,
+): ReturnType<Parameters<typeof createDataPageSaver>[0]["getPage"]> {
+  return {
+    document: DataPageEditorAdapter.fromEditor(
+      AddLine.getCleanDoc(editor.view).toJSON(),
+    ),
+    pageType: getDataPageAttribute(editor.state, "pageType"),
+  };
+}
+
 /**
  * Saves an open page as it changes, and at once when its tab is hidden or
  * closed. `DataPageEditor` uses it once per open page.
@@ -140,12 +151,7 @@ export function useDataPageSaving(
       store: options.store,
       revision: options.revision,
       getPage: () => {
-        return {
-          document: DataPageEditorAdapter.fromEditor(
-            AddLine.getCleanDoc(editor.view).toJSON(),
-          ),
-          pageType: getDataPageAttribute(editor.state, "pageType"),
-        };
+        return _readEditorPage(editor);
       },
     });
   });

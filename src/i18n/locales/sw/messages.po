@@ -887,7 +887,7 @@ msgstr "Jukumu la kawaida"
 msgid "Dictionary entry"
 msgstr "Ingizo la kamusi"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Colors"
 msgstr "Rangi"
 
@@ -1051,7 +1051,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
 "Unganisha tena ili ugundue au uongeze ramani zilizohifadhiwa."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Page width"
 msgstr "Upana wa ukurasa"
 
@@ -1065,7 +1065,7 @@ msgstr "Aina za kesi"
 msgid "Chosen from the data: these are source values."
 msgstr "Zimechaguliwa kutoka kwenye data: hizi ni thamani chanzo."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Words and data"
 msgstr "Maneno na data"
 
@@ -2014,7 +2014,7 @@ msgid "Could not read these records."
 msgstr "Haikuweza kusoma rekodi hizi."
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Narrow"
 msgstr "Nyembamba"
 
@@ -3006,7 +3006,7 @@ msgstr "Rekebisha haya kabla ya kuhifadhi"
 msgid "Already in this crosswalk"
 msgstr "Tayari iko kwenye crosswalk hii"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Above the text"
 msgstr "Juu ya maandishi"
 
@@ -3578,7 +3578,7 @@ msgstr "Ulichagua kutotuma thamani kwa mtoa huduma wa AI, kwa hivyo mapendekezo 
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "Kichwa kidogo"
@@ -4476,7 +4476,7 @@ msgstr "Hakuna safu zinazopatikana"
 msgid "{label} added. Fill each spot, and delete what you do not need."
 msgstr "{label} imeongezwa. Jaza kila sehemu, na ufute usichohitaji."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Mono"
 msgstr "Mono"
 
@@ -4654,7 +4654,7 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 msgstr "{attachedCount, plural, one {# imeambatishwa kama rejeleo} other {# "
 "zimeambatishwa kama rejeleo}}"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Fills the window"
 msgstr "Hujaza dirisha"
 
@@ -5445,7 +5445,7 @@ msgid "Narrowest"
 msgstr "Nyembamba zaidi"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Graphite"
 msgstr "Graphite"
 
@@ -5924,7 +5924,7 @@ msgid "Some coordinates are outside the valid range."
 msgstr "Baadhi ya viwianishi viko nje ya masafa halali."
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Ocean"
 msgstr "Bahari"
 
@@ -6038,7 +6038,7 @@ msgstr "Huwezi kuhariri dashibodi hii tena"
 msgid "Reassign private resources first"
 msgstr "Hamishia umiliki wa rasilimali za faragha kwanza"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Serif"
 msgstr "Serif"
 
@@ -6726,7 +6726,7 @@ msgstr "Chanzo cha safu"
 msgid "Rows from these {regionCount} regions"
 msgstr "Mistari kutoka kwenye maeneo haya {regionCount}"
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/DateSuggestion.tsx
 msgid "Use today"
 msgstr "Tumia leo"
 
@@ -7413,7 +7413,7 @@ msgid "Add a value"
 msgstr "Ongeza thamani"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Rose"
 msgstr "Rose"
 
@@ -8490,7 +8490,7 @@ msgid "Could not add the map: {0}"
 msgstr "Ramani haikuweza kuongezwa: {0}"
 
 #: src/components/AppShell/Logo.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Logo"
 msgstr "Nembo"
 
@@ -9581,7 +9581,7 @@ msgstr "Ongeza safu wima zilizokokotolewa kwenye hoja ya Data Explorer "
 msgid "View records"
 msgstr "Tazama rekodi"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "On a phone every page fills the screen."
 msgstr "Kwenye simu, kila ukurasa hujaza skrini."
 
@@ -9654,7 +9654,7 @@ msgid "{datasetName} (source values)"
 msgstr "{datasetName} (thamani za chanzo)"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Forest"
 msgstr "Msitu"
 
@@ -10671,7 +10671,7 @@ msgstr "Uliza kuhusu data yako..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -10977,7 +10977,7 @@ msgstr "Bado haijajazwa"
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Date"
 msgstr "Tarehe"
@@ -12035,7 +12035,7 @@ msgstr "Mtindo wa donut"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "Chaguomsingi"
@@ -12400,7 +12400,7 @@ msgstr "Kategoria"
 msgid "Rows from these datasets leave {columnName} empty."
 msgstr "Safu kutoka kwenye seti hizi za data zitaacha {columnName} ikiwa tupu."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Headings"
 msgstr "Vichwa"
 
@@ -13492,7 +13492,7 @@ msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "Mkusanyiko huu wa data si wa maeneo, kwa hivyo maeneo hayawezi "
 "kuongezwa kwake."
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/AuthorSuggestion.tsx
 msgid "Use \"{name}\""
 msgstr "Tumia \"{name}\""
 
@@ -13967,7 +13967,7 @@ msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "Mabadiliko yasiyohifadhiwa hayawezi kuonekana kwenye mapitio. Hifadhi "
 "kwanza."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Readers only see the parts you fill in."
 msgstr "Wasomaji huona tu sehemu unazojaza."
 
@@ -14322,7 +14322,7 @@ msgstr "Seti 1 ya data"
 msgid "No numeric columns"
 msgstr "Hakuna safu za nambari"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Cover picture"
 msgstr "Picha ya jalada"
 
@@ -14572,7 +14572,7 @@ msgstr "Inaonyesha safu wima {shownColumnsText} kati ya {totalColumnsText}. "
 msgid "Subscription updated successfully"
 msgstr "Usajili umeboreshwa kwa mafanikio"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Standard"
 msgstr "Kawaida"
 
@@ -15277,7 +15277,7 @@ msgid "See less"
 msgstr "Onyesha machache"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Amber"
 msgstr "Amber"
 
@@ -15457,7 +15457,7 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 msgid "Order"
 msgstr "Panga"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Full window"
 msgstr "Dirisha lote"
 
@@ -15560,7 +15560,7 @@ msgid "Hide subtitle"
 msgstr "Ficha kichwa kidogo"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 msgid "Author"
 msgstr "Mwandishi"
 
@@ -16278,7 +16278,7 @@ msgstr "Hali chaguomsingi"
 msgid "Tiles"
 msgstr "Vigae"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Sans"
 msgstr "Sans"
 
@@ -16531,7 +16531,7 @@ msgstr "Hubadilisha kila thamani ya chanzo katika safu wima hii na kuwa thamani 
 msgid "You are currently subscribed to this plan."
 msgstr "Kwa sasa umejiandikisha kwa mpango huu."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Author and date"
 msgstr "Mwandishi na tarehe"
 
@@ -17817,7 +17817,7 @@ msgstr "Unganisha kwenye intaneti ili utafute anwani, au uchague sehemu kwenye "
 msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "Seti hii ya data haipatikani tena. Chagua seti za data za kujifunzia."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "For reading"
 msgstr "Kwa kusoma"
 

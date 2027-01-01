@@ -68,20 +68,37 @@ function _open(parts: LayoutPart[]) {
 it("keeps the wide checkbox open and makes each press undoable", async () => {
   const { editor, interactions, view, select } = _open(["#chart"]);
   act(() => {
-    editor.view.dispatch(editor.state.tr.setDocAttribute("style", { ...editor.state.doc.attrs.style, width: "narrow" }));
+    editor.view.dispatch(
+      editor.state.tr.setDocAttribute("style", {
+        ...editor.state.doc.attrs.style,
+        width: "narrow",
+      }),
+    );
   });
   select("#chart");
-  const checkbox = await view.findByRole("menuitemcheckbox", { name: "Wider than the text" });
+  const checkbox = await view.findByRole("menuitemcheckbox", {
+    name: "Wider than the text",
+  });
   expect(checkbox).toHaveAttribute("aria-checked", "false");
   fireEvent.click(checkbox);
   expect(interactions.getSnapshot().isMenuOpen).toBe(true);
   expect(checkbox).toHaveAttribute("aria-checked", "true");
   fireEvent.click(checkbox);
   expect(checkbox).toHaveAttribute("aria-checked", "false");
-  act(() => { editor.commands.undo(); });
-  expect(editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs.wide).toBe(true);
-  act(() => { editor.commands.undo(); });
-  expect(editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs.wide).toBeNull();
+  act(() => {
+    editor.commands.undo();
+  });
+  expect(
+    editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs
+      .wide,
+  ).toBe(true);
+  act(() => {
+    editor.commands.undo();
+  });
+  expect(
+    editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs
+      .wide,
+  ).toBeNull();
 });
 
 it.each([

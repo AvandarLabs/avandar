@@ -114,8 +114,8 @@ describe("DataPageParsers.fromModelInsertToDBInsert", () => {
       workspaceId: WEB_ROW.workspace_id as DataPage.T["workspaceId"],
     };
 
-    expect(DataPageParsers.fromModelInsertToDBInsert(insert)).not.toHaveProperty(
-      "page_type",
-    );
+    expect(
+      DataPageParsers.fromModelInsertToDBInsert(insert),
+    ).not.toHaveProperty("page_type");
   });
 });

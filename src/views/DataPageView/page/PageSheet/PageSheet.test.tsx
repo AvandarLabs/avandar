@@ -9,7 +9,12 @@ import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEd
 vi.mock("@/views/DataPageView/page/PageHeader/PageHeader", () => {
   return {
     PageHeader: () => {
-      return <><input data-page-title="" /><input data-page-byline-field="" /></>;
+      return (
+        <>
+          <input data-page-title="" />
+          <input data-page-byline-field="" />
+        </>
+      );
     },
   };
 });

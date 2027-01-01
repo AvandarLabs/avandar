@@ -33,7 +33,10 @@ describe("createBrowserDataPageStore", () => {
     vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
     const store = createBrowserDataPageStore({ key: "a" });
     expect(await store.save(PAGE, 0, "blank")).toEqual({ status: "failed" });
-    expect(await store.save(PAGE, 0, "blank")).toEqual({ status: "saved", revision: 1 });
+    expect(await store.save(PAGE, 0, "blank")).toEqual({
+      status: "saved",
+      revision: 1,
+    });
   });
 
   it("refuses revision overflow without changing stored bytes", async () => {
@@ -52,7 +55,11 @@ describe("createBrowserDataPageStore", () => {
   it("opens an empty page before anything was stored", async () => {
     const page = await createBrowserDataPageStore({ key: "a" }).load();
 
-    expect(page).toMatchObject({ status: "ready", revision: 0, pageType: "blank" });
+    expect(page).toMatchObject({
+      status: "ready",
+      revision: 0,
+      pageType: "blank",
+    });
   });
 
   it("gives back what it stored, one revision later", async () => {
@@ -141,7 +148,9 @@ it("stores the latest edit synchronously on pagehide after an earlier save", asy
     revision: 2,
     document: { header: { title: "Latest" } },
   });
-  expect(await createBrowserDataPageStore({ key: "a" }).save(PAGE, 0, "blank")).toEqual({
+  expect(
+    await createBrowserDataPageStore({ key: "a" }).save(PAGE, 0, "blank"),
+  ).toEqual({
     status: "stale",
   });
   saver.dispose();

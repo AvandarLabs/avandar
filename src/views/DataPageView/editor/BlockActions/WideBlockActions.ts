@@ -13,16 +13,25 @@ export const WideBlockActions: readonly BlockAction[] = [
     icon: IconArrowsHorizontal,
     getState: ({ state, position, node }) => {
       // Tables are a chart drawing.
-      const supportsWide = "wide" in node.attrs && (
-        node.type.name !== "gadget" || node.attrs.kind === "chart" || node.attrs.kind === "map"
-      );
-      return supportsWide && getDataPageAttribute(state, "style").width === "narrow" &&
+      const supportsWide =
+        "wide" in node.attrs &&
+        (node.type.name !== "gadget" ||
+          node.attrs.kind === "chart" ||
+          node.attrs.kind === "map");
+      return supportsWide &&
+        getDataPageAttribute(state, "style").width === "narrow" &&
         state.doc.resolve(position).depth === 0
-        ? "enabled" : undefined;
+        ? "enabled"
+        : undefined;
     },
-    isOn: ({ node }) => { return node.attrs.wide === true; },
+    isOn: ({ node }) => {
+      return node.attrs.wide === true;
+    },
     apply: (tr, { position, node }) => {
-      setBlockAttributes(tr, { position, attributes: { wide: node.attrs.wide === true ? null : true } });
+      setBlockAttributes(tr, {
+        position,
+        attributes: { wide: node.attrs.wide === true ? null : true },
+      });
       return true;
     },
   },

@@ -12,12 +12,18 @@ import type { User } from "$/models/User/User";
 
 describe("DataPageDraftClient on desktop SQLite", () => {
   it("preserves a committed draft revision when the post-save session lookup is unavailable", async () => {
-    const { db, harness, getCurrentSession, handoffTransaction } = getDesktopDraftFixture();
-    db.prepare("update data_pages set snapshot_transition_kind = 'publishing'").run();
-    db.prepare("insert into data_pages__drafts values (?, ?, 4, null, 'today', ?)")
-      .run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    const { db, harness, getCurrentSession, handoffTransaction } =
+      getDesktopDraftFixture();
+    db.prepare(
+      "update data_pages set snapshot_transition_kind = 'publishing'",
+    ).run();
+    db.prepare(
+      "insert into data_pages__drafts values (?, ?, 4, null, 'today', ?)",
+    ).run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
     await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
-    getCurrentSession.mockResolvedValueOnce(makeSession()).mockResolvedValueOnce(undefined);
+    getCurrentSession
+      .mockResolvedValueOnce(makeSession())
+      .mockResolvedValueOnce(undefined);
     const save = {
       dataPageId: DATA_PAGE_ID,
       document: DOCUMENT,
@@ -29,28 +35,35 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       status: "saved-awaiting-account",
       revision: 5,
     });
-    expect(db.prepare("select page_type from data_pages").get()).toEqual({ page_type: "dashboard" });
+    expect(db.prepare("select page_type from data_pages").get()).toEqual({
+      page_type: "dashboard",
+    });
     expect(harness.client.saveDraftWhileClosing(save)).toBe(false);
     expect(handoffTransaction).not.toHaveBeenCalled();
   });
 
   it("does not deliver a committed revision after the account changes during the session check", async () => {
-    const { harness, getCurrentSession, accountState } = getDesktopDraftFixture();
-    getCurrentSession.mockResolvedValueOnce(makeSession()).mockImplementationOnce(async () => {
-      accountState.sessionUserId = "account-b";
-      const session = makeSession();
-      harness.authChanged("SIGNED_IN", {
-        ...session,
-        user: { ...session.user, id: accountState.sessionUserId },
+    const { harness, getCurrentSession, accountState } =
+      getDesktopDraftFixture();
+    getCurrentSession
+      .mockResolvedValueOnce(makeSession())
+      .mockImplementationOnce(async () => {
+        accountState.sessionUserId = "account-b";
+        const session = makeSession();
+        harness.authChanged("SIGNED_IN", {
+          ...session,
+          user: { ...session.user, id: accountState.sessionUserId },
+        });
+        return undefined;
       });
-      return undefined;
-    });
-    await expect(harness.client.saveDraft({
-      dataPageId: DATA_PAGE_ID,
-      document: DOCUMENT,
-      expectedRevision: 0,
-      expectedAccountId: USER_ID as User.Id,
-    })).rejects.toThrow("account");
+    await expect(
+      harness.client.saveDraft({
+        dataPageId: DATA_PAGE_ID,
+        document: DOCUMENT,
+        expectedRevision: 0,
+        expectedAccountId: USER_ID as User.Id,
+      }),
+    ).rejects.toThrow("account");
   });
 
   it("allows B's new read and save without reviving A's pending operation", async () => {

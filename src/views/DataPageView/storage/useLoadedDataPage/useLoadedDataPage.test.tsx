@@ -62,10 +62,12 @@ it("shows loading, the loaded document, and a fresh revision on request", async 
     Promise.withResolvers<Awaited<ReturnType<DataPageStore["load"]>>>();
   const document = DataPageDocument.makeEmpty();
   const store = {
-    load: vi
-      .fn()
-      .mockReturnValueOnce(pending.promise)
-      .mockResolvedValue({ status: "ready", document, revision: 2, pageType: "article" }),
+    load: vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue({
+      status: "ready",
+      document,
+      revision: 2,
+      pageType: "article",
+    }),
     save: vi.fn(),
   };
   const { result, client } = _setUp({
@@ -73,7 +75,12 @@ it("shows loading, the loaded document, and a fresh revision on request", async 
     dataPageId: "page" as DataPage.Id,
   });
   expect(result.current.loading.status).toBe("loading");
-  pending.resolve({ status: "ready", document, revision: 1, pageType: "blank" });
+  pending.resolve({
+    status: "ready",
+    document,
+    revision: 1,
+    pageType: "blank",
+  });
   await waitFor(() => {
     return expect(result.current.loading).toMatchObject({
       status: "loaded",

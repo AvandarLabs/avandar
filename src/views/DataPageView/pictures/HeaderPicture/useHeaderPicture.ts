@@ -21,11 +21,23 @@ import type { RefObject } from "react";
 /** Identifies the cover or logo field that HeaderPicture edits. */
 export type HeaderPicturePart = "cover" | "logo";
 
-export const HEADER_UPLOAD_KEYS = { cover: Symbol("cover"), logo: Symbol("logo") };
+/** Stable upload slots shared by the header and page setup. */
+export const HEADER_UPLOAD_KEYS = {
+  /** The cover picture upload slot. */
+  cover: Symbol("cover"),
+  /** The logo upload slot. */
+  logo: Symbol("logo"),
+};
 
-/** Reports an in-flight or failed header upload so template replacement retains its slot. */
-export function hasHeaderPictureUpload(editor: Editor, part: HeaderPicturePart): boolean {
-  return editor.storage.pictureFiles?.uploads.get(HEADER_UPLOAD_KEYS[part]) !== undefined;
+/** Checks whether template replacement needs to retain the picture slot. */
+export function hasHeaderPictureUpload(
+  editor: Editor,
+  part: HeaderPicturePart,
+): boolean {
+  return (
+    editor.storage.pictureFiles?.uploads.get(HEADER_UPLOAD_KEYS[part]) !==
+    undefined
+  );
 }
 
 type HeaderPictureFile = {
@@ -202,6 +214,12 @@ function useHeaderUploadAnnouncements(options: {
   };
 }
 
+function _getUploadUnavailability(
+  dataPageId: PictureFilesStorage["dataPageId"],
+): HeaderPictureFile["unavailable"] {
+  return isDesktop() ? "desktop" : !dataPageId ? "workspace" : undefined;
+}
+
 function useHeaderPictureFile(options: {
   editor: Editor;
   sessionRef: RefObject<DataPageEditorSession>;
@@ -219,26 +237,20 @@ function useHeaderPictureFile(options: {
     announceProgress,
     uploadStatus: upload?.status,
   });
-  const unavailable = isDesktop()
-    ? "desktop"
-    : !storage?.dataPageId
-      ? "workspace"
-      : undefined;
+  const unavailable = _getUploadUnavailability(storage?.dataPageId);
   return {
     upload,
     unavailable,
-    canAdd: () => !unavailable && uploads?.get(HEADER_UPLOAD_KEYS[part])?.status !== "working" && _canApplyHeaderUpload({ editor, session: sessionRef.current }),
+    canAdd: () => {
+      return (
+        !unavailable &&
+        uploads?.get(HEADER_UPLOAD_KEYS[part])?.status !== "working" &&
+        _canApplyHeaderUpload({ editor, session: sessionRef.current })
+      );
+    },
     onFile: (file) => {
       if (!unavailable) {
-        _startHeaderUpload({
-          editor,
-          storage,
-          sessionRef,
-          part,
-          revision,
-          file,
-          onAdded,
-        });
+        _startHeaderUpload({ ...options, storage, revision, file, onAdded });
       }
     },
     onRetry: () => {

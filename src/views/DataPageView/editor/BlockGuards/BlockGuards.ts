@@ -14,6 +14,7 @@ import {
   hasLockedBlock,
   isGuardedSelection,
   isTooWideForCell,
+  isCaretInLoneBlankLine,
 } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
 import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
@@ -143,23 +144,6 @@ function _editText(options: {
   return true;
 }
 
-/**
- * Whether the caret is in a blank line that is all its column or box holds.
- * Deleting there takes the column or box away, instead of merging it into its
- * neighbor.
- */
-function _isAloneAndBlank(state: EditorState): boolean {
-  const { $from, empty } = state.selection;
-  return (
-    empty &&
-    $from.depth > 1 &&
-    $from.parent.isTextblock &&
-    $from.parent.content.size === 0 &&
-    $from.node(-1).childCount === 1 &&
-    $from.node(-1).type.spec.isolating === true
-  );
-}
-
 /** Selects the gadget next to the caret, instead of deleting it. */
 function _selectNeighbor(options: {
   state: EditorState;
@@ -193,7 +177,7 @@ function _deleteTowards(options: {
   side: "before" | "after";
 }): boolean {
   const { state, dispatch } = options.view;
-  const selectedPosition = _isAloneAndBlank(state)
+  const selectedPosition = isCaretInLoneBlankLine(state)
     ? state.selection.$from.before()
     : getSelectedBlock(state)?.from;
   if (selectedPosition === undefined) {

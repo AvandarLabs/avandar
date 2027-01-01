@@ -148,14 +148,23 @@ describe("DataPageDraftClient on the web", () => {
       updated_by: USER_ID,
       data_pages: { page_type: "article" },
     };
-    await expect(client.getDraft({
-      dataPageId: DATA_PAGE_ID,
-      includePageType: true,
-      expectedAccountId: USER_ID as User.Id,
-    })).resolves.toMatchObject({ revision: 4, document: STORED, pageType: "article" });
+    await expect(
+      client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: USER_ID as User.Id,
+      }),
+    ).resolves.toMatchObject({
+      revision: 4,
+      document: STORED,
+      pageType: "article",
+    });
     expect(queryOps).toEqual([
       ["from", "data_pages__drafts"],
-      ["select", "data_page_id, document, revision, updated_at, updated_by, data_pages(page_type)"],
+      [
+        "select",
+        "data_page_id, document, revision, updated_at, updated_by, data_pages(page_type)",
+      ],
       ["eq", "data_page_id", DATA_PAGE_ID],
       ["maybeSingle"],
       ["retry", false],
@@ -164,11 +173,13 @@ describe("DataPageDraftClient on the web", () => {
 
   it("refuses a draft recovery read for a different account before querying", async () => {
     const { client, queryOps } = createTestClient();
-    await expect(client.getDraft({
-      dataPageId: DATA_PAGE_ID,
-      includePageType: true,
-      expectedAccountId: "account-b" as User.Id,
-    })).rejects.toThrow("account");
+    await expect(
+      client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: "account-b" as User.Id,
+      }),
+    ).rejects.toThrow("account");
     expect(queryOps).toEqual([]);
   });
 

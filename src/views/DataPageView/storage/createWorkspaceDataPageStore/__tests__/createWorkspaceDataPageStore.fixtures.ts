@@ -41,14 +41,16 @@ type DraftClientMocks = {
   saveDraftWhileClosing: Mock<DataPageDraftClientApi["saveDraftWhileClosing"]>;
 };
 
-/** Creates a store with a fresh query cache and draft client doubles. */
-export function setUpWorkspaceStore(): {
+type SetUpWorkspaceStoreResult = {
   client: DraftClientMocks;
   store: ReturnType<typeof createWorkspaceDataPageStore>;
   queryClient: QueryClient;
   getCurrentAccountId: Mock<() => Promise<User.Id | undefined>>;
   getPageType: Mock<() => Promise<DataPageType>>;
-} {
+};
+
+/** Creates a store with a fresh query cache and draft client doubles. */
+export function setUpWorkspaceStore(): SetUpWorkspaceStoreResult {
   const client = {
     getDraft: vi
       .fn<DataPageDraftClientApi["getDraft"]>()
@@ -64,7 +66,9 @@ export function setUpWorkspaceStore(): {
   const getCurrentAccountId = vi
     .fn<() => Promise<User.Id | undefined>>()
     .mockResolvedValue(ACCOUNT_ID);
-  const getPageType = vi.fn<() => Promise<DataPageType>>().mockResolvedValue("blank");
+  const getPageType = vi
+    .fn<() => Promise<DataPageType>>()
+    .mockResolvedValue("blank");
   const store = createWorkspaceDataPageStore({
     dataPageId: DATA_PAGE_ID,
     workspaceId: WORKSPACE_ID,

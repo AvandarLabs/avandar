@@ -4,8 +4,8 @@ import { BoxActions } from "@/views/DataPageView/editor/BlockActions/BoxActions"
 import { CanvasActions } from "@/views/DataPageView/editor/BlockActions/CanvasActions";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
 import { MoveActions } from "@/views/DataPageView/editor/BlockActions/MoveActions";
-import { WideBlockActions } from "@/views/DataPageView/editor/BlockActions/WideBlockActions";
 import { SizeActions } from "@/views/DataPageView/editor/BlockActions/SizeActions";
+import { WideBlockActions } from "@/views/DataPageView/editor/BlockActions/WideBlockActions";
 import { blockPlacementAnnouncement } from "@/views/DataPageView/editor/copy/blockPlacementAnnouncement";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";

@@ -870,7 +870,7 @@ msgstr "دور مخصص"
 msgid "Dictionary entry"
 msgstr "إدخال القاموس"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Colors"
 msgstr "الألوان"
 
@@ -1033,7 +1033,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "لا يمكن إضافة الخرائط المحفوظة أثناء عدم الاتصال. أعد الاتصال لاكتشاف "
 "الخرائط المحفوظة أو إضافتها."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Page width"
 msgstr "عرض الصفحة"
 
@@ -1047,7 +1047,7 @@ msgstr "أنواع الحالات"
 msgid "Chosen from the data: these are source values."
 msgstr "مُختارة من البيانات: هذه هي قيم المصدر."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Words and data"
 msgstr "الكلمات والبيانات"
 
@@ -1983,7 +1983,7 @@ msgid "Could not read these records."
 msgstr "تعذّرت قراءة هذه السجلات."
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Narrow"
 msgstr "ضيق"
 
@@ -2965,7 +2965,7 @@ msgstr "أصلح هذه المشكلات قبل الحفظ"
 msgid "Already in this crosswalk"
 msgstr "موجود بالفعل في جدول المطابقة هذا"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Above the text"
 msgstr "فوق النص"
 
@@ -3529,7 +3529,7 @@ msgstr "اخترت عدم إرسال القيم إلى موفّر AI، لذا ت
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "العنوان الفرعي"
@@ -4413,7 +4413,7 @@ msgstr "لا توجد أعمدة متاحة"
 msgid "{label} added. Fill each spot, and delete what you do not need."
 msgstr "تمت إضافة {label}. املأ كل موضع، واحذف ما لا تحتاج إليه."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Mono"
 msgstr "أحادي المسافة"
 
@@ -4589,7 +4589,7 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
 msgstr "{attachedCount, plural, one {# مرفق كمرجع} other {# مرفقة كمرجع}}"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Fills the window"
 msgstr "يملأ النافذة"
 
@@ -5368,7 +5368,7 @@ msgid "Narrowest"
 msgstr "الأضيق"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Graphite"
 msgstr "جرافيت"
 
@@ -5841,7 +5841,7 @@ msgid "Some coordinates are outside the valid range."
 msgstr "توجد بعض الإحداثيات خارج النطاق الصالح."
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Ocean"
 msgstr "المحيط"
 
@@ -5952,7 +5952,7 @@ msgstr "لم يعد بإمكانك تعديل لوحة المعلومات هذه
 msgid "Reassign private resources first"
 msgstr "أعد تعيين ملكية الموارد الخاصة أولًا"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Serif"
 msgstr "مُسَرَّف"
 
@@ -6633,7 +6633,7 @@ msgstr "مصدر العمود"
 msgid "Rows from these {regionCount} regions"
 msgstr "الصفوف من هذه المناطق وعددها {regionCount}"
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/DateSuggestion.tsx
 msgid "Use today"
 msgstr "استخدم اليوم"
 
@@ -7306,7 +7306,7 @@ msgid "Add a value"
 msgstr "إضافة قيمة"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Rose"
 msgstr "وردة"
 
@@ -8378,7 +8378,7 @@ msgid "Could not add the map: {0}"
 msgstr "تعذّرت إضافة الخريطة: {0}"
 
 #: src/components/AppShell/Logo.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Logo"
 msgstr "الشعار"
 
@@ -9457,7 +9457,7 @@ msgstr "أضف أعمدة محسوبة إلى استعلام Data Explorer عن�
 msgid "View records"
 msgstr "عرض السجلات"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "On a phone every page fills the screen."
 msgstr "على الهاتف، تملأ كل صفحة الشاشة."
 
@@ -9529,7 +9529,7 @@ msgid "{datasetName} (source values)"
 msgstr "{datasetName} (قيم المصدر)"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Forest"
 msgstr "غابة"
 
@@ -10535,7 +10535,7 @@ msgstr "اسأل عن بياناتك..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -10836,7 +10836,7 @@ msgstr "لم تتم تعبئته بعد"
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Date"
 msgstr "التاريخ"
@@ -11882,7 +11882,7 @@ msgstr "أسلوب الدونات"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "افتراضي"
@@ -12238,7 +12238,7 @@ msgstr "فئوية"
 msgid "Rows from these datasets leave {columnName} empty."
 msgstr "تترك الصفوف من مجموعات البيانات هذه {columnName} فارغًا."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Headings"
 msgstr "العناوين"
 
@@ -13315,7 +13315,7 @@ msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "مجموعة البيانات هذه ليست مجموعة بيانات للأماكن، لذا لا يمكن إضافة أماكن "
 "إليها."
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/AuthorSuggestion.tsx
 msgid "Use \"{name}\""
 msgstr "استخدم \"{name}\""
 
@@ -13783,7 +13783,7 @@ msgstr "موقع تقريبي على مستوى المدينة"
 msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "لن تظهر التغييرات غير المحفوظة في المعاينة. احفظ أولاً."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Readers only see the parts you fill in."
 msgstr "لا يرى القرّاء سوى الأجزاء التي تملؤها."
 
@@ -14133,7 +14133,7 @@ msgstr "مجموعة بيانات واحدة"
 msgid "No numeric columns"
 msgstr "لا توجد أعمدة رقمية"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Cover picture"
 msgstr "صورة الغلاف"
 
@@ -14382,7 +14382,7 @@ msgstr "يتم عرض {shownColumnsText} من أصل {totalColumnsText} عمود
 msgid "Subscription updated successfully"
 msgstr "تم تحديث الاشتراك بنجاح"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Standard"
 msgstr "قياسي"
 
@@ -15077,7 +15077,7 @@ msgid "See less"
 msgstr "عرض أقل"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Amber"
 msgstr "كهرماني"
 
@@ -15255,7 +15255,7 @@ msgstr "لا توجد طبقة حدود على هذه الخريطة للبحث 
 msgid "Order"
 msgstr "الترتيب"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Full window"
 msgstr "نافذة كاملة"
 
@@ -15358,7 +15358,7 @@ msgid "Hide subtitle"
 msgstr "إخفاء العنوان الفرعي"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 msgid "Author"
 msgstr "المؤلف"
 
@@ -16066,7 +16066,7 @@ msgstr "الحالة الافتراضية"
 msgid "Tiles"
 msgstr "المربعات"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Sans"
 msgstr "Sans"
 
@@ -16321,7 +16321,7 @@ msgstr "يستبدل كل قيمة مصدر في هذا العمود بقيمت�
 msgid "You are currently subscribed to this plan."
 msgstr "أنت مشترك حاليًا في هذه الخطة."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Author and date"
 msgstr "المؤلف والتاريخ"
 
@@ -17590,7 +17590,7 @@ msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "لم تعد مجموعة البيانات هذه متاحة. اختر مجموعات البيانات التي تريد "
 "التعلم منها."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "For reading"
 msgstr "للقراءة"
 

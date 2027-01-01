@@ -109,11 +109,13 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       expectedRevision: 0,
       pageType: "article",
     });
-    await expect(harness.client.getDraft({
-      dataPageId: DATA_PAGE_ID,
-      includePageType: true,
-      expectedAccountId: USER_ID as User.Id,
-    })).resolves.toMatchObject({ revision: 1, pageType: "article" });
+    await expect(
+      harness.client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: USER_ID as User.Id,
+      }),
+    ).resolves.toMatchObject({ revision: 1, pageType: "article" });
   });
 
   it("saves the page type with the new draft even when the page is public", async () => {

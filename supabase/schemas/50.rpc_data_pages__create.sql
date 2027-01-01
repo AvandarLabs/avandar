@@ -39,7 +39,12 @@ end;
 $$;
 
 revoke
-execute on function public.rpc_data_pages__create (uuid, text, jsonb, public.data_page_type)
+execute on function public.rpc_data_pages__create (
+  uuid,
+  text,
+  jsonb,
+  public.data_page_type
+)
 from
   public,
   anon,
@@ -47,4 +52,9 @@ from
   service_role;
 
 grant
-execute on function public.rpc_data_pages__create (uuid, text, jsonb, public.data_page_type) to authenticated;
+execute on function public.rpc_data_pages__create (
+  uuid,
+  text,
+  jsonb,
+  public.data_page_type
+) to authenticated;

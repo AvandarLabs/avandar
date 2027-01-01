@@ -90,7 +90,9 @@ const PAGE = {
 // The portal should stay visible in a DOM without browser layout.
 const portalTheme = createTheme({
   components: {
-    Popover: Popover.extend({ defaultProps: { hideDetached: false, transitionProps: { duration: 0 } } }),
+    Popover: Popover.extend({
+      defaultProps: { hideDetached: false, transitionProps: { duration: 0 } },
+    }),
   },
 });
 

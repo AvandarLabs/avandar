@@ -843,7 +843,7 @@ msgstr "自定義角色"
 msgid "Dictionary entry"
 msgstr "字典項目"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Colors"
 msgstr "色彩"
 
@@ -1001,7 +1001,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "離線時無法新增已儲存的地圖。請重新連線以探索或新增已儲存的地圖。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Page width"
 msgstr "頁面寬度"
 
@@ -1015,7 +1015,7 @@ msgstr "個案類型"
 msgid "Chosen from the data: these are source values."
 msgstr "從資料中選取：這些是來源值。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Words and data"
 msgstr "文字與資料"
 
@@ -1927,7 +1927,7 @@ msgid "Could not read these records."
 msgstr "無法讀取這些記錄。"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Narrow"
 msgstr "窄"
 
@@ -2875,7 +2875,7 @@ msgstr "請在儲存前修正這些問題"
 msgid "Already in this crosswalk"
 msgstr "已在此交叉對照表中"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Above the text"
 msgstr "文字上方"
 
@@ -3420,7 +3420,7 @@ msgstr "您選擇不將值傳送給 AI 提供者，因此此字典已關閉建�
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "副標題"
@@ -4282,7 +4282,7 @@ msgstr "沒有可用的欄位"
 msgid "{label} added. Fill each spot, and delete what you do not need."
 msgstr "已新增 {label}。請填寫每個欄位，並刪除不需要的內容。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Mono"
 msgstr "等寬"
 
@@ -4454,7 +4454,7 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
 msgstr "{attachedCount, plural, one {# 個以參考資料形式附加} other {# 個以參考資料形式附加}}"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Fills the window"
 msgstr "填滿視窗"
 
@@ -5209,7 +5209,7 @@ msgid "Narrowest"
 msgstr "最窄"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Graphite"
 msgstr "石墨"
 
@@ -5669,7 +5669,7 @@ msgid "Some coordinates are outside the valid range."
 msgstr "部分座標超出有效範圍。"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Ocean"
 msgstr "海洋"
 
@@ -5775,7 +5775,7 @@ msgstr "你無法再編輯此儀表板"
 msgid "Reassign private resources first"
 msgstr "請先重新指派私人資源"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Serif"
 msgstr "襯線"
 
@@ -6434,7 +6434,7 @@ msgstr "欄位來源"
 msgid "Rows from these {regionCount} regions"
 msgstr "來自這 {regionCount} 個區域的列"
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/DateSuggestion.tsx
 msgid "Use today"
 msgstr "使用今天"
 
@@ -7087,7 +7087,7 @@ msgid "Add a value"
 msgstr "新增值"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Rose"
 msgstr "玫瑰"
 
@@ -8131,7 +8131,7 @@ msgid "Could not add the map: {0}"
 msgstr "無法新增地圖：{0}"
 
 #: src/components/AppShell/Logo.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Logo"
 msgstr "標誌"
 
@@ -9175,7 +9175,7 @@ msgstr "執行資料探索工具時，將計算欄位新增至資料探索查詢
 msgid "View records"
 msgstr "查看記錄"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "On a phone every page fills the screen."
 msgstr "在手機上，每個頁面都會填滿螢幕。"
 
@@ -9245,7 +9245,7 @@ msgid "{datasetName} (source values)"
 msgstr "{datasetName}（來源值）"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Forest"
 msgstr "森林"
 
@@ -10223,7 +10223,7 @@ msgstr "詢問您的數據..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -10518,7 +10518,7 @@ msgstr "尚未填寫"
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Date"
 msgstr "日期"
@@ -11538,7 +11538,7 @@ msgstr "甜甜圈樣式"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "預設"
@@ -11888,7 +11888,7 @@ msgstr "類別"
 msgid "Rows from these datasets leave {columnName} empty."
 msgstr "來自這些資料集的資料列會讓 {columnName} 留白。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Headings"
 msgstr "標題"
 
@@ -12931,7 +12931,7 @@ msgstr "重新將 {dictionaryName} 套用至 {datasetName}"
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "此資料集不是地點資料集，因此無法將地點新增至其中。"
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/AuthorSuggestion.tsx
 msgid "Use \"{name}\""
 msgstr "使用「{name}」"
 
@@ -13376,7 +13376,7 @@ msgstr "城市層級的近似位置"
 msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "未保存的更改將不會出現在預覽中。請先保存。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Readers only see the parts you fill in."
 msgstr "讀者只會看到您填寫的部分。"
 
@@ -13724,7 +13724,7 @@ msgstr "1 個資料集"
 msgid "No numeric columns"
 msgstr "沒有數值欄"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Cover picture"
 msgstr "封面圖片"
 
@@ -13964,7 +13964,7 @@ msgstr "顯示 {shownColumnsText} 欄，共 {totalColumnsText} 欄。請從地�
 msgid "Subscription updated successfully"
 msgstr "訂閱成功更新"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Standard"
 msgstr "標準"
 
@@ -14640,7 +14640,7 @@ msgid "See less"
 msgstr "顯示較少"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Amber"
 msgstr "琥珀色"
 
@@ -14815,7 +14815,7 @@ msgstr "此地圖上沒有可用來查詢 P-code 的邊界圖層。"
 msgid "Order"
 msgstr "順序"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Full window"
 msgstr "完整視窗"
 
@@ -14915,7 +14915,7 @@ msgid "Hide subtitle"
 msgstr "隱藏副標題"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 msgid "Author"
 msgstr "作者"
 
@@ -15604,7 +15604,7 @@ msgstr "預設狀態"
 msgid "Tiles"
 msgstr "圖塊"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Sans"
 msgstr "Sans"
 
@@ -15848,7 +15848,7 @@ msgstr "將此欄中的每個來源值替換為其目標值。例如，每個 1 
 msgid "You are currently subscribed to this plan."
 msgstr "您目前已訂閱此計劃。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Author and date"
 msgstr "作者與日期"
 
@@ -17069,7 +17069,7 @@ msgstr "請連線至網路以搜尋地址，或在地圖上選擇一個點。"
 msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "此資料集已無法使用。請選取要用來學習的資料集。"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "For reading"
 msgstr "適合閱讀"
 

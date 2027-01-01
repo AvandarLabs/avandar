@@ -12,7 +12,11 @@ import type {
 import type { PageRequest, RequestContext } from "./webDrafts";
 
 const SUMMARY_PAGE_SIZE = 1_000;
-const DRAFT_COLUMNS = "data_page_id, document, revision, updated_at, updated_by";
+const DRAFT_COLUMNS =
+  "data_page_id, document, revision, updated_at, updated_by";
+
+const DRAFT_COLUMNS_WITH_PAGE_TYPE =
+  `${DRAFT_COLUMNS}, data_pages(page_type)` as const;
 
 function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
@@ -24,8 +28,35 @@ function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
     p_data_page_id: options.dataPageId,
     p_expected_revision: options.expectedRevision,
     p_document: DataPageDocument.toJson(options.document),
-    ...(options.pageType === undefined ? {} : { p_page_type: options.pageType }),
+    ...(options.pageType === undefined
+      ? {}
+      : { p_page_type: options.pageType }),
   };
+}
+
+function _readProjectedPageType(row: object): unknown {
+  if (!("data_pages" in row)) {
+    return undefined;
+  }
+  const relation = row.data_pages;
+  return relation && typeof relation === "object" && "page_type" in relation
+    ? relation.page_type
+    : undefined;
+}
+
+function _assertDraftAccount({
+  expectedAccountId,
+  request,
+}: {
+  expectedAccountId: User.Id | undefined;
+  request: PageRequest;
+}): void {
+  if (
+    expectedAccountId !== undefined &&
+    expectedAccountId !== request.accountId
+  ) {
+    throw new Error("The editor's account is no longer signed in");
+  }
 }
 
 async function _getDraft(
@@ -38,13 +69,13 @@ async function _getDraft(
   const { getRequest, assertRequestAccount, rememberPageAccount } = context;
   const { dataPageId, includePageType, expectedAccountId } = options;
   const request = await getRequest();
-  if (expectedAccountId !== undefined && expectedAccountId !== request.accountId) {
-    throw new Error("The editor's account is no longer signed in");
-  }
+  _assertDraftAccount({ expectedAccountId, request });
   assertRequestAccount(request);
-  const query = request.db
-    .from("data_pages__drafts")
-    .select(includePageType ? `${DRAFT_COLUMNS}, data_pages(page_type)` : DRAFT_COLUMNS)
+  const drafts = request.db.from("data_pages__drafts");
+  const projection = includePageType
+    ? drafts.select(DRAFT_COLUMNS_WITH_PAGE_TYPE)
+    : drafts.select(DRAFT_COLUMNS);
+  const query = projection
     .eq("data_page_id", dataPageId)
     .maybeSingle()
     .setHeader("Authorization", `Bearer ${request.accessToken}`);
@@ -58,8 +89,11 @@ async function _getDraft(
   if (data === null) {
     return undefined;
   }
-  rememberPageAccount({ dataPageId: data.data_page_id as DataPage.Id, request });
-  const pageType = "data_pages" in data ? data.data_pages?.page_type : undefined;
+  rememberPageAccount({
+    dataPageId: data.data_page_id as DataPage.Id,
+    request,
+  });
+  const pageType = _readProjectedPageType(data);
   return {
     dataPageId: data.data_page_id as DataPage.Id,
     document: data.document,

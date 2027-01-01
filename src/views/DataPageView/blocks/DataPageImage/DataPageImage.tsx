@@ -39,27 +39,28 @@ export function DataPageImage({
   if (isMissing && isOptional && alt.trim() === "") {
     return null;
   }
-  const image = address === undefined || isMissing ? (
-    <DataPageImagePlaceholder
-      alt={alt}
-      className={className}
-      style={style}
-      isMissing={isMissing}
-      isOptional={isOptional}
-      onMissingClick={onMissingClick}
-    />
-  ) : (
-    <img
-      data-page-picture=""
-      className={cx(css.dataPageImagePicture, className)}
-      style={{ ...style, objectFit: fit }}
-      src={address}
-      alt={alt}
-      width={width}
-      height={height}
-      referrerPolicy="no-referrer"
-      onError={onError}
-    />
-  );
+  const image =
+    address === undefined || isMissing ? (
+      <DataPageImagePlaceholder
+        alt={alt}
+        className={className}
+        style={style}
+        isMissing={isMissing}
+        isOptional={isOptional}
+        onMissingClick={onMissingClick}
+      />
+    ) : (
+      <img
+        data-page-picture=""
+        className={cx(css.dataPageImagePicture, className)}
+        style={{ ...style, objectFit: fit }}
+        src={address}
+        alt={alt}
+        width={width}
+        height={height}
+        referrerPolicy="no-referrer"
+        onError={onError}
+      />
+    );
   return isWide ? <div data-page-wide="">{image}</div> : image;
 }

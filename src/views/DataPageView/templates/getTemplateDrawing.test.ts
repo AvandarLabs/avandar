@@ -5,7 +5,11 @@ import { getTemplateDrawing } from "./getTemplateDrawing";
 describe("getTemplateDrawing", () => {
   it("keeps all shapes within the drawing", () => {
     DataPageTemplates.forEach((template) => {
-      const shapes = getTemplateDrawing(template.makeDocument(({ message }) => message ?? ""));
+      const shapes = getTemplateDrawing(
+        template.makeDocument(({ message }) => {
+          return message ?? "";
+        }),
+      );
       shapes.forEach(({ x, y, width, height }) => {
         expect(x).toBeGreaterThanOrEqual(0);
         expect(y).toBeGreaterThanOrEqual(0);
@@ -15,25 +19,66 @@ describe("getTemplateDrawing", () => {
     });
   });
   it("draws dashboard columns side by side and article with wider margins", () => {
-    const dashboard = getTemplateDrawing(DataPageTemplates[1]!.makeDocument(() => ""));
-    const article = getTemplateDrawing(DataPageTemplates[2]!.makeDocument(() => ""));
-    const numbers = dashboard.filter(({ tone }) => tone === "data");
+    const dashboard = getTemplateDrawing(
+      DataPageTemplates[1]!.makeDocument(() => {
+        return "";
+      }),
+    );
+    const article = getTemplateDrawing(
+      DataPageTemplates[2]!.makeDocument(() => {
+        return "";
+      }),
+    );
+    const numbers = dashboard.filter(({ tone }) => {
+      return tone === "data";
+    });
     expect(numbers[1]!.x).toBeGreaterThan(numbers[0]!.x);
-    const title = article.find(({ tone }) => tone === "words");
+    const title = article.find(({ tone }) => {
+      return tone === "words";
+    });
     expect(title!.x).toBeGreaterThan(dashboard[0]!.x);
   });
 });
 
 it("draws the Article cover and wide chart beyond the narrow text column", () => {
-  const template = DataPageTemplates.find(({ type }) => type === "article")!;
-  const shapes = getTemplateDrawing(template.makeDocument(() => ""));
-  expect(shapes.find(({ tone }) => tone === "picture")).toMatchObject({ x: 20, width: 110 });
-  expect(shapes.find(({ tone }) => tone === "data")).toMatchObject({ x: 20, width: 110 });
-  expect(shapes.filter(({ tone }) => tone === "words").map(({ x }) => x)).toEqual([34, 34, 34, 34, 34]);
+  const template = DataPageTemplates.find(({ type }) => {
+    return type === "article";
+  })!;
+  const shapes = getTemplateDrawing(
+    template.makeDocument(() => {
+      return "";
+    }),
+  );
+  expect(
+    shapes.find(({ tone }) => {
+      return tone === "picture";
+    }),
+  ).toMatchObject({
+    x: 20,
+    width: 110,
+  });
+  expect(
+    shapes.find(({ tone }) => {
+      return tone === "data";
+    }),
+  ).toMatchObject({
+    x: 20,
+    width: 110,
+  });
+  expect(
+    shapes
+      .filter(({ tone }) => {
+        return tone === "words";
+      })
+      .map(({ x }) => {
+        return x;
+      }),
+  ).toEqual([34, 34, 34, 34, 34]);
 });
 
 it("widens a top-level picture while keeping a wide picture in its own row column", async () => {
-  const { DataPageDocument } = await import("$/models/DataPage/DataPageDocument/DataPageDocument");
+  const { DataPageDocument } =
+    await import("$/models/DataPage/DataPageDocument/DataPageDocument");
   const { templateBlocks } = await import("./templateBlocks");
   const page = DataPageDocument.makeEmpty();
   page.style.width = "narrow";
@@ -44,8 +89,14 @@ it("widens a top-level picture while keeping a wide picture in its own row colum
       { parts: 6, blocks: [templateBlocks.picture()] },
     ]),
   ];
-  const pictures = getTemplateDrawing(page).filter(({ tone }) => tone === "picture");
-  expect(pictures.map(({ x, width }) => ({ x, width }))).toEqual([
+  const pictures = getTemplateDrawing(page).filter(({ tone }) => {
+    return tone === "picture";
+  });
+  expect(
+    pictures.map(({ x, width }) => {
+      return { x, width };
+    }),
+  ).toEqual([
     { x: 20, width: 110 },
     { x: 34, width: 39 },
     { x: 77, width: 39 },
@@ -53,10 +104,16 @@ it("widens a top-level picture while keeping a wide picture in its own row colum
 });
 
 it("uses asymmetric shares with aligned tops", async () => {
-  const { DataPageDocument } = await import("$/models/DataPage/DataPageDocument/DataPageDocument");
+  const { DataPageDocument } =
+    await import("$/models/DataPage/DataPageDocument/DataPageDocument");
   const { templateBlocks } = await import("./templateBlocks");
   const page = DataPageDocument.makeEmpty();
-  page.blocks = [templateBlocks.row([{ parts: 8, blocks: [templateBlocks.picture()] }, { parts: 4, blocks: [templateBlocks.picture()] }])];
+  page.blocks = [
+    templateBlocks.row([
+      { parts: 8, blocks: [templateBlocks.picture()] },
+      { parts: 4, blocks: [templateBlocks.picture()] },
+    ]),
+  ];
   const [, left, right] = getTemplateDrawing(page);
   expect(left!.y).toBe(right!.y);
   expect(left!.width).toBeCloseTo(right!.width * 2);
@@ -64,15 +121,34 @@ it("uses asymmetric shares with aligned tops", async () => {
 });
 
 it("draws every short block and clips or omits blocks at the bottom", async () => {
-  const { DataPageDocument } = await import("$/models/DataPage/DataPageDocument/DataPageDocument");
+  const { DataPageDocument } =
+    await import("$/models/DataPage/DataPageDocument/DataPageDocument");
   const { templateBlocks } = await import("./templateBlocks");
   const page = DataPageDocument.makeEmpty();
-  page.blocks = [templateBlocks.heading("A"), templateBlocks.spot("B"), templateBlocks.picture()];
+  page.blocks = [
+    templateBlocks.heading("A"),
+    templateBlocks.spot("B"),
+    templateBlocks.picture(),
+  ];
   expect(getTemplateDrawing(page)).toHaveLength(5);
-  page.blocks = [templateBlocks.gadget("chart", { height: 600 }), templateBlocks.picture()];
+  page.blocks = [
+    templateBlocks.gadget("chart", { height: 600 }),
+    templateBlocks.picture(),
+  ];
   const clipped = getTemplateDrawing(page);
   expect(clipped.at(-1)!.y + clipped.at(-1)!.height).toBeCloseTo(96);
-  expect(clipped.every(({ y }) => y < 96)).toBe(true);
-  page.blocks = [templateBlocks.gadget("chart", { height: 900 }), templateBlocks.picture()];
-  expect(getTemplateDrawing(page).filter(({ tone }) => tone === "picture")).toHaveLength(0);
+  expect(
+    clipped.every(({ y }) => {
+      return y < 96;
+    }),
+  ).toBe(true);
+  page.blocks = [
+    templateBlocks.gadget("chart", { height: 900 }),
+    templateBlocks.picture(),
+  ];
+  expect(
+    getTemplateDrawing(page).filter(({ tone }) => {
+      return tone === "picture";
+    }),
+  ).toHaveLength(0);
 });

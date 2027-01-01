@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DataPageTypes, isDataPageType } from "./DataPageType.ts";
+import {
+  DataPageTypes,
+  isDataPageType,
+} from "$/models/DataPage/DataPageType/DataPageType.ts";
 
 describe("isDataPageType", () => {
   it.each(["blank", "dashboard", "article", "wrapup", "donor_report"])(
@@ -9,12 +12,9 @@ describe("isDataPageType", () => {
     },
   );
 
-  it.each(["page", null, "toString"])(
-    "rejects %j as a page type",
-    (value) => {
-      expect(isDataPageType(value)).toBe(false);
-    },
-  );
+  it.each(["page", null, "toString"])("rejects %j as a page type", (value) => {
+    expect(isDataPageType(value)).toBe(false);
+  });
 });
 
 describe("DataPageTypes", () => {

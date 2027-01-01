@@ -53,7 +53,9 @@ describe("useDataPageSaving", () => {
   it("hands over a type-only change on pagehide", () => {
     const { editor, saveWhileClosing } = setUpSavingTest();
     act(() => {
-      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+      editor.view.dispatch(
+        editor.state.tr.setDocAttribute("pageType", "article"),
+      );
       window.dispatchEvent(new Event("pagehide"));
     });
     expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(
@@ -94,14 +96,16 @@ describe("useDataPageSaving", () => {
       const dataPageId = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
       const closing = Promise.withResolvers<number | undefined>();
       const client = {
-        getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>().mockResolvedValueOnce({
-          dataPageId,
-          document: DataPageDocument.toJson(DataPageDocument.makeEmpty()),
-          revision: 4,
-          updatedAt: new Date().toISOString(),
-          updatedBy: accountId,
-          pageType: "blank",
-        }),
+        getDraft: vi
+          .fn<DataPageDraftClientApi["getDraft"]>()
+          .mockResolvedValueOnce({
+            dataPageId,
+            document: DataPageDocument.toJson(DataPageDocument.makeEmpty()),
+            revision: 4,
+            updatedAt: new Date().toISOString(),
+            updatedBy: accountId,
+            pageType: "blank",
+          }),
         saveDraft: vi
           .fn<DataPageDraftClientApi["saveDraft"]>()
           .mockResolvedValueOnce({ status: "saved", revision: 5 })
@@ -130,7 +134,9 @@ describe("useDataPageSaving", () => {
       await store.load();
       const { change, editor, result } = setUpSavingTest({ store });
       await act(async () => {
-        editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+        editor.view.dispatch(
+          editor.state.tr.setDocAttribute("pageType", "article"),
+        );
         await result.current.saveNow();
       });
       expect(result.current).toMatchObject({ status: "saved", revision: 5 });
@@ -163,10 +169,14 @@ describe("useDataPageSaving", () => {
       });
       expect(result.current).toMatchObject({ status: "saved", revision: 7 });
       expect(editor.isEditable).toBe(true);
-      const edits = client.saveDraft.mock.calls.slice(1).map(([request]) => request);
-      expect(edits.map((request) => request.expectedRevision)).toEqual(
-        reply === "before" ? [6] : [5, 6],
-      );
+      const edits = client.saveDraft.mock.calls.slice(1).map(([request]) => {
+        return request;
+      });
+      expect(
+        edits.map((request) => {
+          return request.expectedRevision;
+        }),
+      ).toEqual(reply === "before" ? [6] : [5, 6]);
       edits.forEach((request) => {
         expect(request).not.toHaveProperty("pageType");
       });
@@ -176,7 +186,9 @@ describe("useDataPageSaving", () => {
       change();
       expect(dispatchBrowserUnload().defaultPrevented).toBe(true);
       expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(2);
-      expect(client.saveDraftWhileClosing.mock.calls[1]?.[0].expectedRevision).toBe(7);
+      expect(
+        client.saveDraftWhileClosing.mock.calls[1]?.[0].expectedRevision,
+      ).toBe(7);
       window.dispatchEvent(new Event("pagehide"));
       expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(2);
     },

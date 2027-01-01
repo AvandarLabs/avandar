@@ -14,7 +14,10 @@ function _isIndependentField(options: {
   editorDom: HTMLElement;
 }): boolean {
   const { target, editorDom } = options;
-  if (!(target instanceof HTMLElement) || target.matches("[data-page-title], [data-page-byline-field]")) {
+  if (
+    !(target instanceof HTMLElement) ||
+    target.matches("[data-page-title], [data-page-byline-field]")
+  ) {
     return false;
   }
   if (target.matches("input, textarea")) {

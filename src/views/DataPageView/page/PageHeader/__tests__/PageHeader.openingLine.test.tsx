@@ -210,12 +210,15 @@ it("does not expose the opening trigger on a read-only page", () => {
   }
 });
 
-it.each(["Add a cover picture", "Add a logo"])("does not offer %s above the title", (name) => {
-  const { editor, view } = renderPageHeader();
-  try {
-    expect(view.queryByRole("button", { name })).toBeNull();
-  } finally {
-    cleanup();
-    editor.destroy();
-  }
-});
+it.each(["Add a cover picture", "Add a logo"])(
+  "does not offer %s above the title",
+  (name) => {
+    const { editor, view } = renderPageHeader();
+    try {
+      expect(view.queryByRole("button", { name })).toBeNull();
+    } finally {
+      cleanup();
+      editor.destroy();
+    }
+  },
+);

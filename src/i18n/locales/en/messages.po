@@ -869,7 +869,7 @@ msgstr "Custom role"
 msgid "Dictionary entry"
 msgstr "Dictionary entry"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Colors"
 msgstr "Colors"
 
@@ -1032,7 +1032,7 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Page width"
 msgstr "Page width"
 
@@ -1046,7 +1046,7 @@ msgstr "Case types"
 msgid "Chosen from the data: these are source values."
 msgstr "Chosen from the data: these are source values."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Words and data"
 msgstr "Words and data"
 
@@ -1985,7 +1985,7 @@ msgid "Could not read these records."
 msgstr "Could not read these records."
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Narrow"
 msgstr "Narrow"
 
@@ -2963,7 +2963,7 @@ msgstr "Fix these before saving"
 msgid "Already in this crosswalk"
 msgstr "Already in this crosswalk"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Above the text"
 msgstr "Above the text"
 
@@ -3526,7 +3526,7 @@ msgstr "You chose not to send values to the AI provider, so suggestions are off 
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "Subtitle"
@@ -4410,7 +4410,7 @@ msgstr "No columns are available"
 msgid "{label} added. Fill each spot, and delete what you do not need."
 msgstr "{label} added. Fill each spot, and delete what you do not need."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Mono"
 msgstr "Mono"
 
@@ -4586,7 +4586,7 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 msgstr "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Fills the window"
 msgstr "Fills the window"
 
@@ -5367,7 +5367,7 @@ msgid "Narrowest"
 msgstr "Narrowest"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Graphite"
 msgstr "Graphite"
 
@@ -5838,7 +5838,7 @@ msgid "Some coordinates are outside the valid range."
 msgstr "Some coordinates are outside the valid range."
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Ocean"
 msgstr "Ocean"
 
@@ -5951,7 +5951,7 @@ msgstr "You can no longer edit this dashboard"
 msgid "Reassign private resources first"
 msgstr "Reassign private resources first"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Serif"
 msgstr "Serif"
 
@@ -6634,7 +6634,7 @@ msgstr "Column source"
 msgid "Rows from these {regionCount} regions"
 msgstr "Rows from these {regionCount} regions"
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/DateSuggestion.tsx
 msgid "Use today"
 msgstr "Use today"
 
@@ -7313,7 +7313,7 @@ msgid "Add a value"
 msgstr "Add a value"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Rose"
 msgstr "Rose"
 
@@ -8381,7 +8381,7 @@ msgid "Could not add the map: {0}"
 msgstr "Could not add the map: {0}"
 
 #: src/components/AppShell/Logo.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Logo"
 msgstr "Logo"
 
@@ -9460,7 +9460,7 @@ msgstr "Add calculated columns to a Data Explorer query when you run one of its 
 msgid "View records"
 msgstr "View records"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "On a phone every page fills the screen."
 msgstr "On a phone every page fills the screen."
 
@@ -9532,7 +9532,7 @@ msgid "{datasetName} (source values)"
 msgstr "{datasetName} (source values)"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Forest"
 msgstr "Forest"
 
@@ -10540,7 +10540,7 @@ msgstr "Ask about your data..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -10841,7 +10841,7 @@ msgstr "Not filled yet"
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Date"
 msgstr "Date"
@@ -11891,7 +11891,7 @@ msgstr "Donut style"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "Default"
@@ -12250,7 +12250,7 @@ msgstr "Categorical"
 msgid "Rows from these datasets leave {columnName} empty."
 msgstr "Rows from these datasets leave {columnName} empty."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Headings"
 msgstr "Headings"
 
@@ -13331,7 +13331,7 @@ msgstr "Re-apply {dictionaryName} to {datasetName}"
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "This dataset isn't a places dataset, so places can't be added to it."
 
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/AuthorSuggestion.tsx
 msgid "Use \"{name}\""
 msgstr "Use \"{name}\""
 
@@ -13799,7 +13799,7 @@ msgstr "Approximate city location"
 msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "Unsaved changes will not appear in preview. Save first."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Readers only see the parts you fill in."
 msgstr "Readers only see the parts you fill in."
 
@@ -14151,7 +14151,7 @@ msgstr "1 dataset"
 msgid "No numeric columns"
 msgstr "No numeric columns"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Cover picture"
 msgstr "Cover picture"
 
@@ -14399,7 +14399,7 @@ msgstr "Showing {shownColumnsText} of {totalColumnsText} columns. Download the "
 msgid "Subscription updated successfully"
 msgstr "Subscription updated successfully"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Standard"
 msgstr "Standard"
 
@@ -15096,7 +15096,7 @@ msgid "See less"
 msgstr "See less"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupColors.tsx
 msgid "Amber"
 msgstr "Amber"
 
@@ -15276,7 +15276,7 @@ msgstr "No boundary layer on this map to look up a P-code."
 msgid "Order"
 msgstr "Order"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "Full window"
 msgstr "Full window"
 
@@ -15379,7 +15379,7 @@ msgid "Hide subtitle"
 msgstr "Hide subtitle"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageBylineDetails.tsx
 msgid "Author"
 msgstr "Author"
 
@@ -16090,7 +16090,7 @@ msgstr "Default status"
 msgid "Tiles"
 msgstr "Tiles"
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupTypography.tsx
 msgid "Sans"
 msgstr "Sans"
 
@@ -16343,7 +16343,7 @@ msgstr "Replaces each source value in this column with its target value. For "
 msgid "You are currently subscribed to this plan."
 msgstr "You are currently subscribed to this plan."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupHeaderParts.tsx
 msgid "Author and date"
 msgstr "Author and date"
 
@@ -17613,7 +17613,7 @@ msgstr "Connect to search for an address, or choose a point on the map."
 msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "This dataset is no longer available. Pick the datasets to learn from."
 
-#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupWidth.tsx
 msgid "For reading"
 msgstr "For reading"
 

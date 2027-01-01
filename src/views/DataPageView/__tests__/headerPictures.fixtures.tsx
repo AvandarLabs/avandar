@@ -9,8 +9,8 @@ import { createDataPageNodes } from "@/views/DataPageView/document/createDataPag
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { BlankPageChoices } from "@/views/DataPageView/page/BlankPageChoices/BlankPageChoices";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
-import { PageSetupButton } from "@/views/DataPageView/page/PageSetup/PageSetupButton";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
+import { PageSetupButton } from "@/views/DataPageView/page/PageSetup/PageSetupButton";
 import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -37,6 +37,30 @@ export function cleanupHeaderPicturesFixtures(): void {
   });
 }
 
+function _renderHeaderFixture({
+  session,
+  withChoices,
+}: {
+  session: DataPageEditorSession;
+  withChoices: boolean;
+}): RenderResult {
+  return render(
+    <I18nProvider i18n={i18n}>
+      <MantineProvider env="test">
+        <QueryClientProvider client={new QueryClient()}>
+          <DataPageEditorSessionContext.Provider value={session}>
+            <PageSetupButton />
+            <main>
+              <PageHeader />
+              {withChoices ? <BlankPageChoices /> : null}
+            </main>
+          </DataPageEditorSessionContext.Provider>
+        </QueryClientProvider>
+      </MantineProvider>
+    </I18nProvider>,
+  );
+}
+
 /** Opens a header with controllable draft picture uploads and save status. */
 export function createHeaderPicturesFixture({
   header = { title: "" },
@@ -60,7 +84,7 @@ export function createHeaderPicturesFixture({
   });
   editors.push(editor);
   const storage = editor.storage.pictureFiles;
-  storage.dataPageId = withoutWorkspace ? undefined : "page" as DataPage.Id;
+  storage.dataPageId = withoutWorkspace ? undefined : ("page" as DataPage.Id);
   storage.expectedAccountId = "account" as User.Id;
   const start = vi.spyOn(storage.uploads, "start").mockImplementation(() => {});
   const session = {
@@ -73,20 +97,6 @@ export function createHeaderPicturesFixture({
       },
     },
   } as DataPageEditorSession;
-  const view = render(
-    <I18nProvider i18n={i18n}>
-      <MantineProvider env="test">
-        <QueryClientProvider client={new QueryClient()}>
-          <DataPageEditorSessionContext.Provider value={session}>
-            <PageSetupButton />
-            <main>
-              <PageHeader />
-              {withChoices ? <BlankPageChoices /> : null}
-            </main>
-          </DataPageEditorSessionContext.Provider>
-        </QueryClientProvider>
-      </MantineProvider>
-    </I18nProvider>,
-  );
+  const view = _renderHeaderFixture({ session, withChoices });
   return { editor, storage, session, start, view };
 }

@@ -87,7 +87,9 @@ describe("replaceDataPage", () => {
     const before = editor.getJSON();
     replaceDataPage(editor, TEMPLATE, { pageType: "article" });
     expect(getDataPageAttribute(editor.state, "pageType")).toBe("article");
-    expect(DataPageEditorAdapter.fromEditor(editor.getJSON())).toEqual(TEMPLATE);
+    expect(DataPageEditorAdapter.fromEditor(editor.getJSON())).toEqual(
+      TEMPLATE,
+    );
     const after = editor.getJSON();
 
     expect(undo(editor.state, editor.view.dispatch)).toBe(true);
@@ -100,7 +102,9 @@ describe("replaceDataPage", () => {
     const editor = _open();
     replaceDataPage(editor, TEMPLATE);
     expect(getDataPageAttribute(editor.state, "pageType")).toBe("dashboard");
-    expect(DataPageEditorAdapter.fromEditor(editor.getJSON())).toEqual(TEMPLATE);
+    expect(DataPageEditorAdapter.fromEditor(editor.getJSON())).toEqual(
+      TEMPLATE,
+    );
   });
 
   it.each(["", "he"])(

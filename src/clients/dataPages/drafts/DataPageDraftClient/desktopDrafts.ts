@@ -107,7 +107,9 @@ async function _confirmSaveAccount(
 ): Promise<boolean> {
   const { state, dependencies, request } = options;
   _assertRequestAccount({ state, request });
-  const session = await dependencies.getCurrentSession().catch(() => undefined);
+  const session = await dependencies.getCurrentSession().catch(() => {
+    return undefined;
+  });
   _assertRequestAccount({ state, request });
   if (!session) {
     state.pageAccounts.clear();

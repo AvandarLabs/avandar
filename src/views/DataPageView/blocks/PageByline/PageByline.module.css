@@ -11,8 +11,8 @@
   color: var(--page-quiet-color, var(--mantine-color-dimmed));
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
   font-size: 14px;
+  gap: 8px 24px;
   margin-block-start: 16px;
 }
 
@@ -24,9 +24,9 @@
 .field {
   align-items: center;
   display: flex;
+  flex: 1 1 14rem;
   flex-wrap: wrap;
   gap: 4px;
-  flex: 1 1 14rem;
   max-inline-size: min(100%, 38em);
   min-inline-size: 0;
 }

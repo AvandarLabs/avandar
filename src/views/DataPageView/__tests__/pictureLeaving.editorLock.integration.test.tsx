@@ -340,9 +340,14 @@ it("locks the open Page setup portal and preserves its cover upload until Stay",
   expect(frame.contains(setup)).toBe(false);
   vi.useFakeTimers();
   fireEvent.click(cover);
-  fireEvent.change(frame.querySelector('input[data-header-picture-input="cover"]')!, {
-    target: { files: [new File(["cover"], "cover.png", { type: "image/png" })] },
-  });
+  fireEvent.change(
+    frame.querySelector('input[data-header-picture-input="cover"]')!,
+    {
+      target: {
+        files: [new File(["cover"], "cover.png", { type: "image/png" })],
+      },
+    },
+  );
   const { uploads } = editor.storage.pictureFiles;
   expect(uploads.get(HEADER_UPLOAD_KEYS.cover)?.status).toBe("working");
   act(() => {
@@ -356,7 +361,9 @@ it("locks the open Page setup portal and preserves its cover upload until Stay",
   fireEvent.click(narrow);
   fireEvent.click(cover);
   expect.soft(editor.state.doc.attrs.style.width).toBe("standard");
-  expect.soft(editor.state.doc.attrs.header.cover).toEqual({ picture: null, alt: "" });
+  expect
+    .soft(editor.state.doc.attrs.header.cover)
+    .toEqual({ picture: null, alt: "" });
   expect.soft(uploads.get(HEADER_UPLOAD_KEYS.cover)?.status).toBe("working");
 
   await act(async () => {
@@ -365,17 +372,26 @@ it("locks the open Page setup portal and preserves its cover upload until Stay",
   await act(async () => {
     await vi.advanceTimersByTimeAsync(250);
   });
-  const warning = screen.getByRole("dialog", { name: "We couldn't confirm your last save" });
+  const warning = screen.getByRole("dialog", {
+    name: "We couldn't confirm your last save",
+  });
   expect(warning.contains(document.activeElement)).toBe(true);
   fireEvent.click(within(warning).getByRole("button", { name: "Stay" }));
   await act(async () => {
     pending.resolve({ status: "failed" });
-    upload.resolve({ status: "stored", fileId: "cover.png", width: 20, height: 20 });
+    upload.resolve({
+      status: "stored",
+      fileId: "cover.png",
+      width: 20,
+      height: 20,
+    });
     await vi.advanceTimersByTimeAsync(250);
   });
   expect(router.state.location.pathname).toBe("/");
   expect(setup.inert).toBe(false);
-  expect(editor.state.doc.attrs.header.cover?.picture).toEqual({ fileId: "cover.png" });
+  expect(editor.state.doc.attrs.header.cover?.picture).toEqual({
+    fileId: "cover.png",
+  });
   fireEvent.click(narrow);
   expect(editor.state.doc.attrs.style.width).toBe("narrow");
 });

@@ -23,7 +23,9 @@ it.each([
     .spyOn(DataPagePictureClient, "upload")
     .mockReturnValue(pending.promise);
   try {
-    const { session, storage, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
+    const { session, storage, start, view } = createHeaderPicturesFixture({
+      header: { title: "", [part]: { picture: null, alt: "" } },
+    });
     start.mockRestore();
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
@@ -110,7 +112,9 @@ it.each([
       } else {
         upload.mockResolvedValue({ status: "refused", reason: "wrong_type" });
       }
-      const { editor, storage, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
+      const { editor, storage, start, view } = createHeaderPicturesFixture({
+        header: { title: "", [part]: { picture: null, alt: "" } },
+      });
       start.mockRestore();
       fireEvent.change(view.getByRole("textbox", { name: "Page title" }), {
         target: { value: "Before adding the picture" },

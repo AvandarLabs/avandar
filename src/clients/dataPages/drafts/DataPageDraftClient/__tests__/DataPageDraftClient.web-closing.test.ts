@@ -108,9 +108,9 @@ describe("DataPageDraftClient on the web", () => {
   it("includes the page type in a closing save with one", async () => {
     const { client, fetch } = createTestClient();
     await client.saveDraft(SAVE);
-    expect(
-      client.saveDraftWhileClosing({ ...SAVE, pageType: "article" }),
-    ).toBe(true);
+    expect(client.saveDraftWhileClosing({ ...SAVE, pageType: "article" })).toBe(
+      true,
+    );
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       "https://example.test/rest/v1/rpc/rpc_data_pages__save_draft",
       expect.objectContaining({
