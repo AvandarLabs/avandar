@@ -24,9 +24,9 @@ type PostCaseCommentOptions = {
 };
 
 /**
- * What became of an attempt. It is `needs_new_attempt` when an earlier send
- * stored the comment, and since then the member deleted it or the server
- * refused it. Repeating the same attempt can then never post the text.
+ * What became of an attempt. It is `needs_new_attempt` when the server refused
+ * it, or when an earlier send stored the comment and the member deleted it
+ * since. Repeating the same attempt can then never post the text.
  */
 type PostOutcome = "posted" | "needs_new_attempt" | "failed";
 
@@ -70,8 +70,9 @@ function _isOutcomeUnknown(error: unknown): boolean {
 }
 
 /**
- * Inserts the comment of an attempt. Returns nothing if that comment is there,
- * and why it is not if it was deleted or refused since an earlier send.
+ * Inserts the comment of an attempt. Returns nothing if that comment is there.
+ * Otherwise returns why it is not: the member deleted it after an earlier send,
+ * or the server refused it, which can be the answer to the first send.
  */
 async function _insertComment(
   params: Parameters<typeof CommentClient.insert>[0],
