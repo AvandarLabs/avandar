@@ -67,6 +67,11 @@ type CleanupFailedParquetLoadOptions = {
   tableName: string;
 };
 
+type FileCacheOptions = {
+  client: DuckDbClientOperations;
+  conn: duckdb.AsyncDuckDBConnection;
+};
+
 async function _createUnjoinedRelationViews(
   options: ParquetViewLoadContext &
     Readonly<{
@@ -154,16 +159,41 @@ async function _createFallbackUnjoinedViews(
 }
 
 /**
+ * Turns DuckDB's file cache on. The setting belongs to the whole database, so
+ * when the load's own connection fails to set it, a new one is asked. Left
+ * off, every later query would read its files again.
+ */
+async function _turnOnFileCache(
+  options: Readonly<FileCacheOptions>,
+): Promise<void> {
+  const { client, conn } = options;
+  const turnOnSql = "SET enable_external_file_cache = true";
+  try {
+    await conn.query(turnOnSql);
+  } catch {
+    const newConn = await client.connect();
+    try {
+      await newConn.query(turnOnSql);
+    } finally {
+      await client.closeConnection(newConn);
+    }
+  }
+}
+
+/**
  * Makes DuckDB forget the file bytes it kept, which turning its cache off
  * does. It keeps them by file name, and a browser gives every registered file
  * the same date, so a replaced file would be read with the old file's bytes.
  * Called before anything reads the file this load registered.
  */
 async function _forgetCachedFileBytes(
-  conn: duckdb.AsyncDuckDBConnection,
+  options: Readonly<FileCacheOptions>,
 ): Promise<void> {
-  await conn.query("SET enable_external_file_cache = false");
-  await conn.query("SET enable_external_file_cache = true");
+  try {
+    await options.conn.query("SET enable_external_file_cache = false");
+  } finally {
+    await _turnOnFileCache(options);
+  }
 }
 
 async function _prepareParquetSource(
@@ -316,7 +346,7 @@ export async function loadParquetIntoDuckDb(
   try {
     await _prepareParquetSource(options);
     conn = await client.connect();
-    await _forgetCachedFileBytes(conn);
+    await _forgetCachedFileBytes({ client, conn });
     const locationLoadStatus = await _populateRelationViews({
       client,
       conn,
