@@ -7,6 +7,7 @@ import {
 } from "$/models/RichTextDocument/RichTextDocument";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { isSameStoredValue } from "@/lib/utils/objects/isSameStoredValue";
+import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import type { Intention } from "@avandar/utils";
@@ -38,7 +39,7 @@ export type CaseActivityAttempt = {
 
 /**
  * A member's unsent update for a case, as it is kept on this device. Its
- * document has no text when the member emptied the box after an attempt.
+ * document has no text while the member has emptied the box after an attempt.
  */
 export type StoredCaseActivityDraft = {
   document: RichTextDocument.T;
@@ -66,19 +67,6 @@ const StoredDraftSchema = z.object({
   // Without a readable attempt the text is still worth keeping.
   attempt: AttemptSchema.optional().catch(undefined),
 });
-
-/** The operation IDs of the attempts that ended since the page was loaded. */
-const ENDED_OPERATION_IDS = new Set<string>();
-
-/** The listeners of each member and case, by `_makeScopeKey`. */
-const POSTED_LISTENERS = new Map<
-  string,
-  Set<(postedDocument: RichTextDocument.T) => void>
->();
-
-function _makeScopeKey(scope: CaseActivityDraftScope): string {
-  return JSON.stringify([scope.userId, scope.workspaceId, scope.individualId]);
-}
 
 function _getAddress(scope: CaseActivityDraftScope): LocalRecordAddress {
   const { userId, workspaceId, individualId } = scope;
@@ -112,12 +100,15 @@ export function loadCaseActivityDraft(
   return _parseDraft(LocalRecordCaches.read(_getAddress(scope)));
 }
 
+function _hasText(draft: StoredCaseActivityDraft): boolean {
+  return richTextToPlainText(draft.document) !== "";
+}
+
 function _isWorthKeeping(
   draft: StoredCaseActivityDraft | undefined,
 ): draft is StoredCaseActivityDraft {
   return (
-    draft !== undefined &&
-    (draft.attempt !== undefined || richTextToPlainText(draft.document) !== "")
+    draft !== undefined && (draft.attempt !== undefined || _hasText(draft))
   );
 }
 
@@ -151,7 +142,9 @@ async function _changeDraft(
  *
  * An attempt stays beside newer text and beside an emptied box, because the
  * member can undo back to the text that was sent. Without an attempt, a
- * document that has no text left is forgotten.
+ * document that has no text left is forgotten. Call
+ * `forgetEmptiedCaseActivityDraft` when a box opens, where undo cannot bring
+ * the text back.
  */
 export function saveCaseActivityDraft(
   scope: CaseActivityDraftScope,
@@ -159,6 +152,19 @@ export function saveCaseActivityDraft(
 ): void {
   void _changeDraft(scope, (draft) => {
     return { ...draft, document };
+  });
+}
+
+/**
+ * Forgets an emptied draft together with its attempt. Call it when a box opens
+ * on the draft: the same words written from then on are a new comment.
+ */
+export function forgetEmptiedCaseActivityDraft(
+  scope: CaseActivityDraftScope,
+): void {
+  void LocalRecordCaches.remove(_getAddress(scope), (stored) => {
+    const draft = _parseDraft(stored);
+    return draft !== undefined && !_hasText(draft);
   });
 }
 
@@ -199,26 +205,57 @@ export async function beginCaseActivityAttempt(
 }
 
 /**
- * Ends an attempt that succeeded. Forgets the posted text, keeps newer text
- * and a later attempt, and then tells every open box of this member and case
- * what was posted. It also works after the member left the workspace while the
- * update was being posted.
+ * Returns a new attempt for a text whose comment was stored by an earlier send
+ * and deleted since, so that the text becomes a new comment. Keeps it on this
+ * device in place of the deleted one, beside the text that the draft has now.
+ */
+export async function replaceDeletedCaseActivityAttempt(
+  scope: CaseActivityDraftScope | undefined,
+  update: Readonly<{ deleted: CaseActivityAttempt; bodyText: string }>,
+): Promise<CaseActivityAttempt> {
+  const { deleted, bodyText } = update;
+  const attempt = _makeAttempt({ document: deleted.body, bodyText });
+  if (scope === undefined) {
+    return attempt;
+  }
+  const isDeletedAttempt = (candidate: CaseActivityAttempt | undefined) => {
+    return candidate?.intention.operationId === deleted.intention.operationId;
+  };
+  const stored = loadCaseActivityDraft(scope)?.attempt;
+  if (
+    stored &&
+    !isDeletedAttempt(stored) &&
+    isSameStoredValue({ left: stored.body, right: deleted.body })
+  ) {
+    // Another box found the same comment deleted and replaced it already.
+    return stored;
+  }
+  await _changeDraft(scope, (draft) => {
+    return draft && isDeletedAttempt(draft.attempt)
+      ? { ...draft, attempt }
+      : draft;
+  });
+  return attempt;
+}
+
+/**
+ * Ends an attempt that succeeded: tells every open box of this member and case
+ * what was posted, forgets the posted text, and keeps newer text and a later
+ * attempt. It also works after the member left the workspace while the update
+ * was being posted.
  *
- * An attempt can be sent from two boxes. When the second answer comes, the
- * member can already have written the same words again, so that answer leaves
- * them alone.
+ * A second answer to the same attempt leaves the same words alone when the
+ * member has written them again.
  */
 export async function clearPostedCaseActivityDraft(
   scope: CaseActivityDraftScope,
   posted: CaseActivityAttempt,
 ): Promise<void> {
-  const { operationId } = posted.intention;
-  const didEndBefore = ENDED_OPERATION_IDS.has(operationId);
-  ENDED_OPERATION_IDS.add(operationId);
+  const isFirstAnswer = PostedCaseActivity.add(scope, posted);
   await _changeDraft(scope, (draft) => {
     const isPostedAttempt =
-      draft?.attempt?.intention.operationId === operationId;
-    if (draft === undefined || (didEndBefore && !isPostedAttempt)) {
+      draft?.attempt?.intention.operationId === posted.intention.operationId;
+    if (draft === undefined || (!isFirstAnswer && !isPostedAttempt)) {
       return draft;
     }
     const document = isSameStoredValue({
@@ -229,30 +266,4 @@ export async function clearPostedCaseActivityDraft(
       : draft.document;
     return isPostedAttempt ? { document } : { ...draft, document };
   });
-  if (!didEndBefore) {
-    POSTED_LISTENERS.get(_makeScopeKey(scope))?.forEach((onPosted) => {
-      onPosted(posted.body);
-    });
-  }
-}
-
-/**
- * Calls the listener with each update that this member posts to this case,
- * for example from a box that was closed before the answer came. An open box
- * uses it to drop text that is already posted. Returns the unsubscribe
- * function.
- */
-export function subscribeToPostedCaseActivity(
-  scope: CaseActivityDraftScope,
-  onPosted: (postedDocument: RichTextDocument.T) => void,
-): () => void {
-  const scopeKey = _makeScopeKey(scope);
-  const listeners = POSTED_LISTENERS.get(scopeKey) ?? new Set();
-  POSTED_LISTENERS.set(scopeKey, listeners.add(onPosted));
-  return () => {
-    listeners.delete(onPosted);
-    if (listeners.size === 0 && POSTED_LISTENERS.get(scopeKey) === listeners) {
-      POSTED_LISTENERS.delete(scopeKey);
-    }
-  };
 }

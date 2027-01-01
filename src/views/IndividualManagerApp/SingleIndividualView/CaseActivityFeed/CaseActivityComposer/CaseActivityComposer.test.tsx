@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
+import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -59,6 +60,17 @@ const COMPOSER = (
   />
 );
 
+const OTHER_CASE_COMPOSER = (
+  <CaseActivityComposer
+    workspaceId={"w1" as Workspace.Id}
+    individualId={"i2" as Individual.Id}
+    mentionCandidates={[]}
+  />
+);
+
+/** What a repeated send finds when the comment was deleted since. */
+const DELETED_COMMENT = { deletedAt: "2027-01-01T09:00:00Z" } as Comment.T;
+
 function _storeDraft(
   options: Readonly<{ userId: string; text: string }>,
 ): void {
@@ -110,6 +122,11 @@ async function _waitUntilDraftIs(text: string): Promise<void> {
 
 function _spyOnInsert(): MockInstance<typeof CommentClient.insert> {
   return vi.spyOn(CommentClient, "insert");
+}
+
+/** Watches the refresh of a feed, which starts once an answer was handled. */
+function _spyOnFeedRefresh(): MockInstance<QueryClient["invalidateQueries"]> {
+  return vi.spyOn(QueryClient.prototype, "invalidateQueries");
 }
 
 /** Presses **Post** and waits until the insert got its answer. */
@@ -363,7 +380,7 @@ describe("CaseActivityComposer when an update is posted again", () => {
     expect(_readDraftText("u1")).toBeUndefined();
   });
 
-  it("opens an empty box again when the unsent text was deleted", async () => {
+  it("gives the same words a new intention when the box was emptied and opened again", async () => {
     const insert = _spyOnInsert().mockRejectedValue(new Error("lost answer"));
     _storeDraft({ userId: "u1", text: "Called the clinic" });
     const { unmount } = render(COMPOSER, { wrapper: _wrapper });
@@ -377,7 +394,92 @@ describe("CaseActivityComposer when an update is posted again", () => {
     expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
     expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
     _type("Called the clinic");
-    expect(await _postAndSettle(insert)).toEqual(firstAttempt);
+    const secondAttempt = await _postAndSettle(insert);
+    expect(secondAttempt.data).toEqual(firstAttempt.data);
+    expect(secondAttempt.intention!.recordId).not.toBe(
+      firstAttempt.intention!.recordId,
+    );
+  });
+
+  it("posts a new comment when the one that an earlier send stored was deleted", async () => {
+    const insert = _spyOnInsert()
+      .mockRejectedValueOnce(new Error("lost answer"))
+      .mockResolvedValueOnce(DELETED_COMMENT)
+      .mockResolvedValue({} as Comment.T);
+    render(COMPOSER, { wrapper: _wrapper });
+    _type("Called the clinic");
+    const firstAttempt = await _postAndSettle(insert);
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+
+    expect(insert).toHaveBeenCalledTimes(3);
+    const [, repeated, newAttempt] = insert.mock.calls;
+    expect(repeated![0]).toEqual(firstAttempt);
+    expect(newAttempt![0].data).toEqual(firstAttempt.data);
+    expect(newAttempt![0].intention!.recordId).not.toBe(
+      firstAttempt.intention!.recordId,
+    );
+    expect(newAttempt![0].intention!.operationId).not.toBe(
+      firstAttempt.intention!.operationId,
+    );
+    expect(_readDraftText("u1")).toBeUndefined();
+  });
+
+  it("keeps the text and its new intention when the new comment gets no answer either", async () => {
+    const insert = _spyOnInsert()
+      .mockResolvedValueOnce(DELETED_COMMENT)
+      .mockRejectedValue(new Error("lost answer"));
+    render(COMPOSER, { wrapper: _wrapper });
+    _type("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    });
+    expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
+
+    expect(await _postAndSettle(insert)).toEqual(insert.mock.calls[1]![0]);
+  });
+
+  it("posts to the case where the update was written when the case changes at once", async () => {
+    const insert = _spyOnInsert().mockResolvedValue({} as Comment.T);
+    const { rerender } = render(COMPOSER, { wrapper: _wrapper });
+    _type("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    rerender(OTHER_CASE_COMPOSER);
+
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+    expect(insert.mock.calls[0]![0].data).toMatchObject({
+      workspaceId: "w1",
+      individualId: "i1",
+    });
+  });
+
+  it("refreshes the feed of the case that was posted to when the case changes meanwhile", async () => {
+    const post = Promise.withResolvers<Comment.T>();
+    const insert = _spyOnInsert().mockReturnValue(post.promise);
+    const refreshFeed = _spyOnFeedRefresh();
+    const { rerender } = render(COMPOSER, { wrapper: _wrapper });
+    _type("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+    rerender(OTHER_CASE_COMPOSER);
+    await act(async () => {
+      post.resolve({} as Comment.T);
+    });
+
+    await waitFor(() => {
+      expect(refreshFeed).toHaveBeenCalledTimes(1);
+    });
+    expect(refreshFeed).toHaveBeenCalledWith({
+      queryKey: buildCaseActivityFeedQueryKey("i1" as Individual.Id),
+    });
   });
 
   it("gives changed text a new intention", async () => {
@@ -456,12 +558,14 @@ describe("CaseActivityComposer when an update is posted again", () => {
 
 describe("CaseActivityComposer when its box is opened again during a post", () => {
   let insert: MockInstance<typeof CommentClient.insert>;
+  let refreshFeed: MockInstance<QueryClient["invalidateQueries"]>;
   let post: PromiseWithResolvers<Comment.T>;
 
   /** Posts an update, leaves before the answer, and comes back. */
   async function _postLeaveAndReturn(): Promise<void> {
     post = Promise.withResolvers<Comment.T>();
     insert = _spyOnInsert().mockReturnValue(post.promise);
+    refreshFeed = _spyOnFeedRefresh();
     const { unmount } = render(COMPOSER, { wrapper: _wrapper });
     _type("Called the clinic");
     fireEvent.click(screen.getByRole("button", { name: "Post" }));
@@ -473,10 +577,19 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
   }
 
-  async function _succeed(): Promise<void> {
+  /** Answers the first send, and waits until the answer was handled. */
+  async function _answer(comment: Comment.T): Promise<void> {
+    const refreshCount = refreshFeed.mock.calls.length;
     await act(async () => {
-      post.resolve({} as Comment.T);
+      post.resolve(comment);
     });
+    await waitFor(() => {
+      expect(refreshFeed.mock.calls.length).toBeGreaterThan(refreshCount);
+    });
+  }
+
+  function _succeed(): Promise<void> {
+    return _answer({} as Comment.T);
   }
 
   it("inserts once and empties the box that came back", async () => {
@@ -535,9 +648,75 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
       post.reject(new Error("offline"));
     });
 
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(1);
+    });
     expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
     expect(_readDraftText("u1")).toBe("Called the clinic");
-    expect(notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it("empties the box whose send fails when the closed box posted the update", async () => {
+    vi.spyOn(Logger, "error").mockImplementation(() => {});
+    await _postLeaveAndReturn();
+    const secondSend = Promise.withResolvers<Comment.T>();
+    insert.mockReturnValue(secondSend.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(2);
+    });
+    await _succeed();
+    await act(async () => {
+      secondSend.reject(new Error("lost answer"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  it("posts nothing new when the update was posted and deleted before the first answer", async () => {
+    await _postLeaveAndReturn();
+    insert.mockResolvedValue({} as Comment.T);
+    await _postAndSettle(insert);
+    await _answer(DELETED_COMMENT);
+
+    expect(insert).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps newer text when the closed box posts again because its comment was deleted", async () => {
+    await _postLeaveAndReturn();
+    _type("New: ");
+    await _waitUntilDraftIs("New: Called the clinic");
+    insert.mockResolvedValue({} as Comment.T);
+    await _answer(DELETED_COMMENT);
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(2);
+      expect(refreshFeed).toHaveBeenCalledTimes(2);
+    });
+
+    expect(insert.mock.calls[1]![0].data.bodyText).toBe("Called the clinic");
+    expect(screen.getByRole("textbox")).toHaveTextContent(
+      "New: Called the clinic",
+    );
+    expect(_readDraftText("u1")).toBe("New: Called the clinic");
+  });
+
+  it("gives one new intention to both boxes that find the comment deleted", async () => {
+    await _postLeaveAndReturn();
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(2);
+    });
+    insert.mockResolvedValue({} as Comment.T);
+    await _answer(DELETED_COMMENT);
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(4);
+    });
+
+    const [, second, third, fourth] = insert.mock.calls;
+    expect(third![0].intention).not.toEqual(second![0].intention);
+    expect(fourth![0]).toEqual(third![0]);
   });
 
   it("keeps the same words written again when the first send is answered late", async () => {
@@ -592,6 +771,7 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     async ({ userId, workspaceId, individualId }) => {
       post = Promise.withResolvers<Comment.T>();
       insert = _spyOnInsert().mockReturnValue(post.promise);
+      refreshFeed = _spyOnFeedRefresh();
       const { unmount } = render(COMPOSER, { wrapper: _wrapper });
       _type("No answer");
       fireEvent.click(screen.getByRole("button", { name: "Post" }));
@@ -609,8 +789,11 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
         { wrapper: _wrapper },
       );
       _type("No answer");
+      expect(_readDraftText("u1")).toBe("No answer");
       await _succeed();
 
+      // The draft of the box that posted is gone, so its post was handled.
+      expect(_readDraftText("u1")).toBeUndefined();
       expect(screen.getByRole("textbox")).toHaveTextContent(/^No answer$/);
     },
   );

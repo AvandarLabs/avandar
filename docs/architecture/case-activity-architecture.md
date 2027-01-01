@@ -118,13 +118,20 @@ that were sent. It is stored before the request leaves.
   `createRdbCrudClient` then reads that comment with the person's own access.
   If they can read it, the post succeeded. If not, the post fails and the text
   stays in the box.
+- A deleted comment stays readable. If the person deleted the comment that an
+  earlier send stored, the composer posts the text as a new comment with new
+  IDs. It does not when this page already posted that comment from another box,
+  because the deletion then came after the post.
 - An operation ID that was used for other content is always an error.
-- Only a successful post ends the attempt. Emptying the box keeps it beside an
-  empty document, which opens as an empty box. An empty document without an
-  attempt is not stored.
+- A successful post ends the attempt. Emptying the box keeps it beside an empty
+  document only while that box is open, so that undo can bring the text back.
+  A box that opens on an empty document forgets both, so the same words written
+  later are a new comment.
 - An attempt can be sent from two boxes, when one is closed during its post and
-  the case is opened again. The second answer changes nothing, because the
-  person can already have written the same words again.
+  the case is opened again. `PostedCaseActivity` remembers what this page
+  posted. The first answer empties an open box that still holds the text. A
+  second one changes nothing, because the person can already have written the
+  same words again, and a second send that fails shows no message.
 - Two browser tabs that both had the draft open before its first post can still
   make two comments.
 

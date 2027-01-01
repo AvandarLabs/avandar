@@ -3,10 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginCaseActivityAttempt,
   clearPostedCaseActivityDraft,
+  forgetEmptiedCaseActivityDraft,
   loadCaseActivityDraft,
   saveCaseActivityDraft,
-  subscribeToPostedCaseActivity,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 
@@ -158,38 +159,23 @@ describe("caseActivityDraftStorage", () => {
     expect(window.localStorage.getItem(STORAGE_NAME)).toBeNull();
   });
 
-  it("tells only listeners for the same person, workspace and case what was posted", async () => {
-    const [onSame, onOtherCase, onOtherPerson, onOtherWorkspace, onStopped] = [
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-    ];
-    const unsubscribes = [
-      subscribeToPostedCaseActivity({ ...CASE_ONE }, onSame),
-      subscribeToPostedCaseActivity(CASE_TWO, onOtherCase),
-      subscribeToPostedCaseActivity(
-        { ...CASE_ONE, userId: "u2" },
-        onOtherPerson,
-      ),
-      subscribeToPostedCaseActivity(
-        { ...CASE_ONE, workspaceId: "w2" },
-        onOtherWorkspace,
-      ),
-    ];
-    subscribeToPostedCaseActivity(CASE_ONE, onStopped)();
+  it("tells open boxes about a post without waiting for storage", async () => {
+    const attempt = await _beginAttempt("draft");
+    const onPosted = vi.fn();
+    const unsubscribe = PostedCaseActivity.subscribe(CASE_ONE, onPosted);
+    const cleared = clearPostedCaseActivityDraft(CASE_ONE, attempt);
+    expect(onPosted.mock.calls).toEqual([[DRAFT]]);
+    await cleared;
+    unsubscribe();
+  });
 
-    await clearPostedCaseActivityDraft(CASE_ONE, await _beginAttempt("draft"));
-
-    expect(onSame.mock.calls).toEqual([[DRAFT]]);
-    expect(onOtherCase).not.toHaveBeenCalled();
-    expect(onOtherPerson).not.toHaveBeenCalled();
-    expect(onOtherWorkspace).not.toHaveBeenCalled();
-    expect(onStopped).not.toHaveBeenCalled();
-    unsubscribes.forEach((unsubscribe) => {
-      unsubscribe();
-    });
+  it("forgets an emptied box with its attempt, but not a draft with text", async () => {
+    await _beginAttempt("draft");
+    forgetEmptiedCaseActivityDraft(CASE_ONE);
+    expect(loadCaseActivityDraft(CASE_ONE)?.document).toEqual(DRAFT);
+    saveCaseActivityDraft(CASE_ONE, EMPTY_BOX);
+    forgetEmptiedCaseActivityDraft(CASE_ONE);
+    expect(window.localStorage.getItem(STORAGE_NAME)).toBeNull();
   });
 
   it("returns nothing instead of throwing when storage is unavailable", () => {

@@ -25,7 +25,8 @@ type Props = {
  * replace it.
  *
  * The draft remembers what was sent, so an update whose answer was lost is
- * posted once, also when it is posted again after a reload.
+ * posted once, also when it is posted again after a reload. If its comment was
+ * deleted in the meantime, the text is posted as a new comment.
  */
 export function CaseActivityComposer({
   workspaceId,
@@ -39,6 +40,7 @@ export function CaseActivityComposer({
   const { postComment, isPosting } = usePostCaseComment({
     workspaceId,
     individualId,
+    onPosted: draft.clearPostedDraft,
   });
 
   if (draft.status === "loading") {
@@ -64,11 +66,15 @@ export function CaseActivityComposer({
       subscribeToSaved={draft.subscribeToPosted}
       onSubmit={async (document, plainText) => {
         const attempt = await draft.beginAttempt(document, plainText);
-        const didPost = await postComment(attempt);
-        if (didPost) {
-          draft.clearPostedDraft(attempt);
+        const outcome = await postComment(attempt);
+        if (outcome !== "deleted") {
+          return outcome === "posted";
         }
-        return didPost;
+        const newAttempt = await draft.replaceDeletedAttempt(
+          attempt,
+          plainText,
+        );
+        return (await postComment(newAttempt)) === "posted";
       }}
     />
   );

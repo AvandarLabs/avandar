@@ -211,25 +211,31 @@ function useComposerEditorInstance(
   });
 }
 
-/** Empties the editor when its text is saved by another editor. */
+/**
+ * Empties the editor when its text is saved by another editor. While this one
+ * saves, the result of its own save decides instead.
+ */
 function useClearWhenSavedElsewhere({
   editor,
+  isSavingRef,
   subscribeToSaved,
 }: {
   editor: Editor;
+  isSavingRef: MutableRefObject<boolean>;
   subscribeToSaved: UseRichTextComposerOptions["subscribeToSaved"];
 }): void {
   useEffect(
     function clearSavedDocument() {
       return subscribeToSaved?.((savedDocument) => {
         if (
+          !isSavingRef.current &&
           isSameStoredValue({ left: editor.getJSON(), right: savedDocument })
         ) {
           editor.commands.clearContent(true);
         }
       });
     },
-    [editor, subscribeToSaved],
+    [editor, isSavingRef, subscribeToSaved],
   );
 }
 
@@ -296,6 +302,7 @@ export function useRichTextComposer(
   });
   useClearWhenSavedElsewhere({
     editor,
+    isSavingRef,
     subscribeToSaved: options.subscribeToSaved,
   });
   const summary = useComposerEditorSummary({ editor, membersLookup });

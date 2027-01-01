@@ -5,10 +5,12 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import {
   beginCaseActivityAttempt,
   clearPostedCaseActivityDraft,
+  forgetEmptiedCaseActivityDraft,
   loadCaseActivityDraft,
+  replaceDeletedCaseActivityAttempt,
   saveCaseActivityDraft,
-  subscribeToPostedCaseActivity,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -46,6 +48,14 @@ type CaseActivityDraft = {
    */
   beginAttempt: (
     document: RichTextDocument.T,
+    plainText: string,
+  ) => Promise<CaseActivityAttempt>;
+  /**
+   * Returns a new attempt for the text of one whose comment was deleted,
+   * after it is stored with the draft.
+   */
+  replaceDeletedAttempt: (
+    deleted: CaseActivityAttempt,
     plainText: string,
   ) => Promise<CaseActivityAttempt>;
   /** Ends the attempt that was just posted, and forgets the posted text. */
@@ -107,6 +117,14 @@ export function useCaseActivityDraft(
       ? undefined
       : loadCaseActivityDraft(scope)?.document;
   }, [scope, status]);
+  useEffect(
+    function forgetEmptiedDraft() {
+      if (scope !== undefined && status === "ready") {
+        forgetEmptiedCaseActivityDraft(scope);
+      }
+    },
+    [scope, status],
+  );
   // The pending draft carries its own scope, so a flush that runs after a
   // case switch still writes it to the case it was typed in.
   const pendingDraftRef = useRef<PendingDraft | undefined>(undefined);
@@ -126,7 +144,7 @@ export function useCaseActivityDraft(
     (onPosted) => {
       return scope === undefined
         ? noop
-        : subscribeToPostedCaseActivity(scope, onPosted);
+        : PostedCaseActivity.subscribe(scope, onPosted);
     },
     [scope],
   );
@@ -146,6 +164,12 @@ export function useCaseActivityDraft(
     beginAttempt: (document, plainText) => {
       flushDraft();
       return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
+    },
+    replaceDeletedAttempt: (deleted, plainText) => {
+      return replaceDeletedCaseActivityAttempt(scope, {
+        deleted,
+        bodyText: plainText,
+      });
     },
     clearPostedDraft: (posted) => {
       flushDraft();

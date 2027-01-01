@@ -41,8 +41,9 @@ type Props = {
   /**
    * Calls the listener with each document that is saved, also by another
    * editor of the same draft, for example one that was closed before its save
-   * finished. This editor empties itself if it still holds that document.
-   * Must keep its identity between renders.
+   * finished. This editor empties itself if it still holds that document,
+   * unless it is saving: then `onSubmit` decides. Must keep its identity
+   * between renders.
    */
   subscribeToSaved?: (
     onSaved: (savedDocument: RichTextDocument.T) => void,
