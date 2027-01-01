@@ -18770,3 +18770,51 @@ msgstr "Hatukuweza kupakia kurasa zako."
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Loading pages"
 msgstr "Inapakia kurasa"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "More for {title}"
+msgstr "Chaguo zaidi za {title}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Make a copy"
+msgstr "Tengeneza nakala"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Change type"
+msgstr "Badilisha aina"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Needs a connection"
+msgstr "Muunganisho wa intaneti unahitajika"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "You can view this page, not change it"
+msgstr "Unaweza kutazama ukurasa huu, lakini huwezi kuubadilisha"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't make a copy. Try again."
+msgstr "Hatukuweza kutengeneza nakala. Jaribu tena."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This page was made with a newer version of Avandar. Reload, then copy it."
+msgstr "Ukurasa huu uliundwa kwa toleo jipya zaidi la Avandar. Pakia upya ukurasa, kisha utengeneze nakala."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't open the copy. Open it from the page list."
+msgstr "Hatukuweza kufungua nakala. Ifungue kutoka kwenye orodha ya kurasa."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This is the copy. The other page stays as it was."
+msgstr "Hii ndiyo nakala. Ukurasa mwingine umebaki kama ulivyokuwa."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "We couldn't change the page type. Try again."
+msgstr "Hatukuweza kubadilisha aina ya ukurasa. Jaribu tena."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "This page is being published. Try again when that is done."
+msgstr "Ukurasa huu unachapishwa. Jaribu tena uchapishaji utakapokamilika."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Type changed to {typeLabel}"
+msgstr "Aina imebadilishwa kuwa {typeLabel}"

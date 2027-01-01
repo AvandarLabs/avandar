@@ -1,12 +1,29 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataPageTable } from "./DataPageTable";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
+import type { ReactElement } from "react";
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
+  useNavigate: () => vi.fn(),
+  useParams: () => ({ workspaceSlug: "acme" }),
   Link: ({ children, params, ...props }: any) => <a href={`/${params.workspaceSlug}/dashboards/edit/${params.dataPageId}`} {...props}>{children}</a>,
 }));
+
+vi.mock("@/hooks/users/useCurrentUser", () => ({
+  useCurrentUser: () => undefined,
+}));
+
+function renderTable(table: ReactElement) {
+  const client = new QueryClient();
+  return render(table, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 
 const rows = [
   { dataPage: { id: "a", pageType: "blank", visibility: "draft", description: "Details" }, title: "", lastEditedAt: "2026-01-01T12:00:00Z", isMine: true },
@@ -16,7 +33,7 @@ const rows = [
 describe("DataPageTable", () => {
   it("shows links, facts and types and changes sort in the address", () => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     expect(screen.getByRole("link", { name: "Untitled page" })).toHaveAttribute("href", "/acme/dashboards/edit/a");
     expect(screen.getByText("Details")).toBeInTheDocument();
     expect(screen.getByText("Shared with you")).toBeInTheDocument();
@@ -27,7 +44,7 @@ describe("DataPageTable", () => {
   });
   it("shows only one type without a type column and marks the active order", () => {
     const onSearch = vi.fn();
-    const { rerender } = render(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    const { rerender } = renderTable(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
     expect(screen.getByRole("columnheader", { name: "Title" })).not.toHaveAttribute("aria-sort");
     rerender(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ sort: "title", order: "asc" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
@@ -37,7 +54,7 @@ describe("DataPageTable", () => {
   });
   it("keeps the type filter visible after filtering and offers a reset when no rows match", () => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ type: "article" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{ type: "article" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     expect(screen.getByText("No pages of this type")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all pages" }));
     expect(onSearch).toHaveBeenCalledWith({ type: undefined });
@@ -47,7 +64,7 @@ describe("DataPageTable", () => {
     ["edited", "descending", "asc"],
   ] as const)("uses the default order for %s when order is missing", (sort, aria, next) => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     const heading = screen.getByRole("columnheader", { name: sort === "title" ? /Title/ : /Last edited/ });
     expect(heading).toHaveAttribute("aria-sort", aria);
     fireEvent.click(heading.querySelector("button")!);
@@ -55,7 +72,7 @@ describe("DataPageTable", () => {
   });
   it("hides type controls when only one type remains even with a stale filter", () => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "article" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "article" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     expect(screen.queryByLabelText("Type")).toBeNull();
     expect(screen.getByText("No pages of this type")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all pages" }));
@@ -63,14 +80,14 @@ describe("DataPageTable", () => {
   });
   it("offers the other sort direction on mobile", () => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort: "title" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort: "title" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     fireEvent.click(screen.getByRole("button", { name: "Descending" }));
     expect(onSearch).toHaveBeenCalledWith({ sort: "title", order: "desc" });
   });
 
   it("keeps type controls for a filtered list and clears the filter", async () => {
     const onSearch = vi.fn();
-    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ type: "blank" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={rows} workspaceSlug="acme" search={{ type: "blank" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
     expect(screen.getByRole("columnheader", { name: "Type" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Second" })).toBeNull();
     fireEvent.click(screen.getByRole("combobox", { name: "Type" }));
@@ -78,7 +95,7 @@ describe("DataPageTable", () => {
     expect(onSearch).toHaveBeenCalledWith({ type: undefined });
   });
   it("hides the type column when a selected type is the only remaining type", () => {
-    render(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "blank" }} onSearch={vi.fn()} getOfflineStatus={() => "none"} />);
+    renderTable(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "blank" }} onSearch={vi.fn()} getOfflineStatus={() => "none"} />);
     expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
   });

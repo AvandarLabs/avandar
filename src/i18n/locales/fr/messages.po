@@ -19024,3 +19024,51 @@ msgstr "Impossible de charger vos pages."
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Loading pages"
 msgstr "Chargement des pages"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "More for {title}"
+msgstr "Plus d’options pour {title}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Make a copy"
+msgstr "Faire une copie"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Change type"
+msgstr "Changer le type"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Needs a connection"
+msgstr "Connexion Internet nécessaire"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "You can view this page, not change it"
+msgstr "Vous pouvez consulter cette page, mais pas la modifier"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't make a copy. Try again."
+msgstr "Impossible de faire une copie. Réessayez."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This page was made with a newer version of Avandar. Reload, then copy it."
+msgstr "Cette page a été créée avec une version plus récente d’Avandar. Rechargez la page, puis faites-en une copie."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't open the copy. Open it from the page list."
+msgstr "Impossible d’ouvrir la copie. Ouvrez-la depuis la liste des pages."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This is the copy. The other page stays as it was."
+msgstr "Voici la copie. L’autre page reste inchangée."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "We couldn't change the page type. Try again."
+msgstr "Impossible de changer le type de page. Réessayez."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "This page is being published. Try again when that is done."
+msgstr "Cette page est en cours de publication. Réessayez une fois la publication terminée."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Type changed to {typeLabel}"
+msgstr "Type changé en {typeLabel}"

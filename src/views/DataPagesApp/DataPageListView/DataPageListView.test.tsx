@@ -34,8 +34,17 @@ vi.mock("./useDataPageRows", () => ({
 }));
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const original = await importOriginal<typeof import("@tanstack/react-router")>();
-  return { ...original, useNavigate: () => mocks.navigate, Link: ({ children }: { children: ReactNode }) => <a href="/page">{children}</a> };
+  return {
+    ...original,
+    useNavigate: () => mocks.navigate,
+    useParams: () => ({ workspaceSlug: "acme" }),
+    Link: ({ children }: { children: ReactNode }) => <a href="/page">{children}</a>,
+  };
 });
+
+vi.mock("@/hooks/users/useCurrentUser", () => ({
+  useCurrentUser: () => undefined,
+}));
 
 vi.mock("@/hooks/users/useCurrentUserProfile", () => {
   return {
