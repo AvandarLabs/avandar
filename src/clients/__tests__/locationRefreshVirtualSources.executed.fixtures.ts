@@ -210,6 +210,23 @@ export function makeEditedMatch(datasetId: Dataset.Id): GeocodedAddress.T {
   });
 }
 
+/**
+ * Gives an upload location settings and these matches on the server, leaving
+ * every cached answer as it is.
+ */
+export function saveLocationsOnServer(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    matches: readonly GeocodedAddress.T[];
+  }>,
+): void {
+  catalog.settingsById.set(
+    options.datasetId,
+    makeLocationSettingsForTest({ datasetId: options.datasetId }),
+  );
+  catalog.foundById.set(options.datasetId, options.matches);
+}
+
 /** Gives an upload location settings and these matches. */
 export async function publishLocations(
   options: Readonly<{
@@ -217,11 +234,7 @@ export async function publishLocations(
     matches: readonly GeocodedAddress.T[];
   }>,
 ): Promise<void> {
-  catalog.settingsById.set(
-    options.datasetId,
-    makeLocationSettingsForTest({ datasetId: options.datasetId }),
-  );
-  catalog.foundById.set(options.datasetId, options.matches);
+  saveLocationsOnServer(options);
   await _invalidateCatalogAnswers();
 }
 

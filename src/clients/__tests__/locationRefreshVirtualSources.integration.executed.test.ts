@@ -22,14 +22,22 @@ import {
   reconnectCatalog,
   removeLocations,
   resetVirtualSourceCatalog,
+  saveLocationsOnServer,
   SECOND_UPLOAD_ID,
   setSavedQuerySql,
   UPLOAD_ID,
 } from "@/clients/__tests__/locationRefreshVirtualSources.executed.fixtures";
 import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
-import { LOCATED_PRINCIPAL_KEY } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
+  LOCATED_PRINCIPAL_KEY,
+  LOCATED_USER_ID,
+  LOCATED_WORKSPACE_ID,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { getScopeDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import { signInForJobs } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
+import { invalidateLocatedDatasetQueries } from "@/views/DataManagerApp/FindLocationsModal/invalidateLocatedDatasetQueries/invalidateLocatedDatasetQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { User } from "$/models/User/User";
@@ -98,6 +106,25 @@ async function _withSavedQuery(
   });
 }
 
+/** Refreshes the upload's views as a finished run does. */
+async function _refreshAfterRun(): Promise<void> {
+  vi.spyOn(LocationReadScope, "authorizeDatasetRead").mockImplementation(
+    async ({ datasetId, workspaceId }) => {
+      return LocationReadScope.capture({
+        userId: LOCATED_USER_ID,
+        workspaceId,
+        datasetId,
+        platform: "web",
+      });
+    },
+  );
+  await invalidateLocatedDatasetQueries(getScopeDependencies().queryClient, {
+    datasetId: UPLOAD_ID,
+    workspaceId: LOCATED_WORKSPACE_ID,
+    ticket: await signInForJobs(LOCATED_USER_ID),
+  });
+}
+
 describe.each(["queryable", "storage"] as const)(
   "a saved query served from a warm %s tier",
   (tier) => {
@@ -146,6 +173,31 @@ describe.each(["queryable", "storage"] as const)(
         });
       },
     );
+
+    it.each([
+      ["over an upload", QUERY_ID],
+      ["over another saved query", OUTER_QUERY_ID],
+    ])("shows what a run found %s", async (_depth, datasetId) => {
+      await _withSavedQuery({
+        datasetId,
+        tier,
+        run: async ({ read }) => {
+          const before = await read();
+          expect(before[0]).not.toHaveProperty("latitude");
+
+          saveLocationsOnServer({
+            datasetId: UPLOAD_ID,
+            matches: [makeMatch()],
+          });
+          await _refreshAfterRun();
+
+          const located = await read();
+          expect(located).toHaveLength(2);
+          expect(located[0]).toMatchObject(LOCATED_ROW);
+          expect(located[1]).toMatchObject(LOCATED_ROW);
+        },
+      });
+    });
 
     it("follows a second input that gains locations later", async () => {
       await _withSavedQuery({

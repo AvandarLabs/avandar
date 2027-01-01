@@ -446,14 +446,18 @@ payloads or active claim tokens. Offboarded members read zero rows.
   while withholding retry until a fresh `getById` read confirms the run is
   still active, whereas
   `cancelled` and `refused` (`cancel_not_allowed`) outcomes wait for the fresh
-  `getById` reconciliation so missing or denied rows disappear silently. When
-  an observed active job reaches a terminal state with a `datasetId`,
-  `BackgroundJobReadExecHelpers` cancels in-flight found-location reads and
-  invalidates the dataset's found-locations, location-settings, columns, and
-  dataset queries (`refetchType: "none"`). When the dataset location-finding
-  flow is integrated, it should consolidate this invalidation behind a single
-  broader dataset-location refresh helper so view projections and any desktop
-  mirror refresh stay in one place.
+  `getById` reconciliation so missing or denied rows disappear silently.
+- **Refresh after a run.** The first confirmed read that shows a run with a
+  `datasetId` as finished, whether or not it was seen running, calls
+  `refreshLocatedDataset`. It marks the dataset's found locations, location
+  settings, columns, and own record stale, asks the server whether this person
+  can still read the dataset, and then re-reads what is on screen: those
+  records, every row query, the workspace's maps, and the lookups left.
+  Everyone who passes the same run and session shares one refresh, and a failed
+  one can be tried again. `FindLocationsRunWatcher` joins that refresh and
+  reports the run only once it succeeds. On the desktop only the stale marks
+  are set and the refresh fails, because the desktop reads its own copy of
+  these records and cannot update it on request.
 - **Fixture limits.** The app-side tests exercise the client, `JobSession`,
   `JobTransport`, Bun-main IPC handlers, stores, hooks, panel, lifecycle, and
   reattacher against controlled HTTP/IPC doubles and synthetic metadata

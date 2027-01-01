@@ -104,8 +104,16 @@ const {
   };
 });
 
-function _cachedGetAll(getAll: unknown) {
+function _cachedGetAll(clientName: string, getAll: unknown) {
   return {
+    QueryKeys: {
+      getAll: (params?: unknown) => {
+        return [clientName, "getAll", params];
+      },
+      getById: (params: unknown) => {
+        return [clientName, "getById", params];
+      },
+    },
     withCache: () => {
       return {
         withEnsureQueryData: () => {
@@ -116,6 +124,16 @@ function _cachedGetAll(getAll: unknown) {
   };
 }
 
+vi.mock("@lingui/core/macro", () => {
+  return {
+    msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
+      return { id: String.raw({ raw: strings }, ...values) };
+    },
+  };
+});
+vi.mock("@lingui/react/macro", () => {
+  return { Plural: vi.fn(), Trans: vi.fn(), useLingui: vi.fn() };
+});
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: {
@@ -196,13 +214,13 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: _cachedGetAll(datasetGetAllMock) };
+  return { DatasetClient: _cachedGetAll("DatasetClient", datasetGetAllMock) };
 });
 vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
-  return { CsvFileDatasetClient: _cachedGetAll(csvSourceGetAllMock) };
+  return { CsvFileDatasetClient: _cachedGetAll("CsvFileDatasetClient", csvSourceGetAllMock) };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: _cachedGetAll(virtualSourceGetAllMock) };
+  return { VirtualDatasetClient: _cachedGetAll("VirtualDatasetClient", virtualSourceGetAllMock) };
 });
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   return (

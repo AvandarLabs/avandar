@@ -49,7 +49,7 @@ import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 const OUTCOME_CASES = [
   ["77777777-7777-4777-8777-777777777701", "running", "failed", true],
   ["77777777-7777-4777-8777-777777777702", "running", "cancelled", true],
-  ["77777777-7777-4777-8777-777777777703", "succeeded", undefined, false],
+  ["77777777-7777-4777-8777-777777777703", "succeeded", undefined, true],
   ["77777777-7777-4777-8777-777777777704", "running", "succeeded", false],
 ] as const;
 
@@ -210,7 +210,7 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     noHbHook.unmount();
   });
 
-  it("stops on terminal and invalidates exact dataset keys", async () => {
+  it("stops on terminal and marks only that dataset's records stale", async () => {
     const endProps = {
       status: "succeeded" as const,
       progress_current: 4,
@@ -262,7 +262,8 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     const expected = [
       keysA.foundKey,
       keysA.settingsKey,
-      keysA.columnsKey,
+      // Every column list that names the dataset, so not one list's exact key.
+      keysA.columnsKey.slice(0, 2),
       keysA.datasetKey,
     ];
     const done = { job: makeJobModel(endProps), isActive: false };
@@ -272,6 +273,9 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(cancelled).toContainEqual(keysA.foundKey);
     expect(invalidated).toEqual(expected);
     expect(queryClient.getQueryData(keysA.foundKey)).toEqual(SAVED_LOCATIONS);
+    expect(queryClient.getQueryState(keysA.columnsKey)?.isInvalidated).toBe(
+      true,
+    );
     datasetBKeys.forEach((key) => {
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
     });

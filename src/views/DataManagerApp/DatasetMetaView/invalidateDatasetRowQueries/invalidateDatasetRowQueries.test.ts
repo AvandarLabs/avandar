@@ -1,11 +1,14 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { ConceptRecordValuesClient } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient";
 import {
   COLUMN_CARDINALITIES_QUERY_KEY,
   COLUMN_DISTINCT_VALUES_QUERY_KEY,
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
+import { RAW_SQL_KEY_MARKER } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
+import { isDatasetRowQueryKey } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/isDatasetRowQueryKey";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -92,4 +95,28 @@ describe("invalidateDatasetRowQueries", () => {
       unsubscribe();
     },
   );
+
+  it("marks exactly the queries that isDatasetRowQueryKey names", async () => {
+    const queryClient = new QueryClient();
+    const queryKeys = [
+      [DatasetQueryClient.getClientName(), "getPreviewData"],
+      ["workspace-1", "session", RAW_SQL_KEY_MARKER, "SELECT 1"],
+      [ConceptRecordValuesClient.getClientName(), "getConceptRecordValues"],
+      [COLUMN_DISTINCT_VALUES_QUERY_KEY, "ds-1"],
+      [COLUMN_CARDINALITIES_QUERY_KEY, "ds-1"],
+      ["DatasetClient", "getAll"],
+      ["workspace-1", "mapLayerData", "layer"],
+    ];
+    queryKeys.forEach((queryKey) => {
+      queryClient.setQueryData(queryKey, []);
+    });
+
+    await invalidateDatasetRowQueries(queryClient);
+
+    const marked = queryKeys.filter((queryKey) => {
+      return queryClient.getQueryState(queryKey)?.isInvalidated;
+    });
+    expect(marked).toHaveLength(5);
+    expect(queryKeys.filter(isDatasetRowQueryKey)).toEqual(marked);
+  });
 });

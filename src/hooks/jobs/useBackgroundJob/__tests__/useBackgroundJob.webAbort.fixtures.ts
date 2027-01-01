@@ -62,6 +62,13 @@ export function configureWebAbortTransport(
     userId: options.userId,
     token: "tok-1",
   });
+  const readWebSession = async () => {
+    return {
+      kind: "session" as const,
+      userId: options.userId,
+      expiresAt: Date.now() + 3_600_000,
+    };
+  };
   JobSession.__configureForTests({
     ...WEB_FLAGS,
     now: Date.now,
@@ -69,13 +76,8 @@ export function configureWebAbortTransport(
     waitForPlatform: async () => {
       return "web";
     },
-    readWebSession: async () => {
-      return {
-        kind: "session",
-        userId: options.userId,
-        expiresAt: Date.now() + 3_600_000,
-      };
-    },
+    readWebSession,
+    refreshWebSession: readWebSession,
   });
   JobTransport.__configureForTests({
     ...WEB_FLAGS,

@@ -1,16 +1,13 @@
-import { where } from "@avandar/utils";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { logSafeBackgroundJobFailure } from "@/hooks/jobs/useBackgroundJob/logSafeBackgroundJobFailure";
+import { refreshLocatedDataset } from "@/lib/datasetLocations/refreshLocatedDataset/refreshLocatedDataset";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
+import { isJobTicketCurrent } from "@/lib/jobs/isJobTicketCurrent";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -69,7 +66,6 @@ type DeclineReadOptions = Readonly<{
 type ApplyConfirmedRowOptions = Readonly<{
   lease: Readonly<WatchedJobLease>;
   row: BackgroundJob.T;
-  hadActive: boolean;
   queryClient: QueryClient;
   signal: AbortSignal;
 }>;
@@ -116,13 +112,6 @@ function _captureReadyTicket(scope: Readonly<JobScope>): JobTicket | undefined {
     : undefined;
 }
 
-function _isTicketCurrent(ticket: Readonly<JobTicket>): boolean {
-  const ready = JobSession.getSnapshot().state === "ready";
-  return !JobSession.isTransitioning() && ready
-    ? JobSession.isCurrent(ticket.scope, ticket.revision)
-    : false;
-}
-
 function _isActiveOwner(
   context: BackgroundJobReadContext | undefined,
 ): boolean {
@@ -134,7 +123,7 @@ function _isActiveOwner(
 }
 
 function _isLeaseCurrent(lease: Readonly<WatchedJobLease>): boolean {
-  if (!_isTicketCurrent(lease)) {
+  if (!isJobTicketCurrent(lease)) {
     return false;
   }
   const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
@@ -173,29 +162,29 @@ function _declineRead(options: DeclineReadOptions): BackgroundJobReadQueryData {
   return { kind: "transient", sequence };
 }
 
-async function _invalidateDatasetOutcomes(options: {
-  queryClient: QueryClient;
-  ticket: Readonly<JobTicket>;
-  datasetId: NonNullable<BackgroundJob.T["datasetId"]>;
-}): Promise<void> {
-  const { queryClient, ticket, datasetId } = options;
-  if (!_isTicketCurrent(ticket)) {
+/**
+ * Starts the refresh that every watcher of a finished run shares. Its failure
+ * leaves the run finished, and leaves the dataset's records marked stale.
+ */
+function _refreshFinishedDataset(
+  options: Readonly<{
+    queryClient: QueryClient;
+    lease: Readonly<WatchedJobLease>;
+    row: BackgroundJob.T;
+  }>,
+): void {
+  const { lease, queryClient, row } = options;
+  if (row.datasetId === undefined) {
     return;
   }
-  const keys = [
-    GeocodedAddressClient.QueryKeys.getAllByDatasetId({ datasetId }),
-    DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({ datasetId }),
-    DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "eq", datasetId)),
-    DatasetClient.QueryKeys.getById({ id: datasetId }),
-  ] as const;
-  await queryClient.cancelQueries({ queryKey: keys[0], exact: true });
-  await keys.reduce(async (chain, queryKey) => {
-    await chain;
-    if (_isTicketCurrent(ticket)) {
-      const target = { queryKey, exact: true, refetchType: "none" as const };
-      await queryClient.invalidateQueries(target);
-    }
-  }, Promise.resolve());
+  void refreshLocatedDataset(queryClient, {
+    datasetId: row.datasetId,
+    workspaceId: row.workspaceId,
+    ticket: { scope: lease.scope, revision: lease.revision },
+    jobId: row.id,
+  }).catch(() => {
+    // `FindLocationsRunWatcher` is what tells a person about the outcome.
+  });
 }
 
 function _triggerWake(lease: Readonly<WatchedJobLease>): void {
@@ -204,7 +193,7 @@ function _triggerWake(lease: Readonly<WatchedJobLease>): void {
   }
   const controller = new AbortController();
   const isWakeLive = (): boolean => {
-    if (!_isTicketCurrent(lease)) {
+    if (!isJobTicketCurrent(lease)) {
       return false;
     }
     const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
@@ -247,7 +236,7 @@ function _triggerWake(lease: Readonly<WatchedJobLease>): void {
 function _applyConfirmedRow(
   options: ApplyConfirmedRowOptions,
 ): BackgroundJobReadQueryData {
-  const { lease, row, hadActive, queryClient, signal } = options;
+  const { lease, row, queryClient, signal } = options;
   const sequence = lease.readSequence;
   if (!WatchedBackgroundJobsStore.acceptRead(lease, row)) {
     return _declineRead({
@@ -264,11 +253,8 @@ function _applyConfirmedRow(
   });
   if (BackgroundJobPolling.isActive(row)) {
     _triggerWake(lease);
-  } else if (hadActive && row.datasetId !== undefined) {
-    const params = { queryClient, ticket: lease, datasetId: row.datasetId };
-    void _invalidateDatasetOutcomes(params).catch(() => {
-      // Invalidation errors stay non-fatal after terminal acceptance.
-    });
+  } else {
+    _refreshFinishedDataset({ queryClient, lease, row });
   }
   return { kind: "confirmed", row, sequence };
 }
@@ -334,7 +320,6 @@ async function _executeScopedRead(
 ): Promise<BackgroundJobReadQueryData> {
   const { scope, id, subscriber, signal, queryClient, trackingRef } = options;
   const ticket = signal.aborted ? undefined : _captureReadyTicket(scope);
-  const lastRow = WatchedBackgroundJobsStore.get(scope, id)?.lastRow;
   const readInput = ticket
     ? { subscriber, revision: ticket.revision }
     : undefined;
@@ -365,8 +350,7 @@ async function _executeScopedRead(
         ? { kind: "confirmed", row: undefined, sequence: sequence }
         : _declineRead({ queryClient, scope, id, signal, sequence });
     }
-    const hadActive = BackgroundJobPolling.isActive(lastRow);
-    return _applyConfirmedRow({ lease, row, hadActive, queryClient, signal });
+    return _applyConfirmedRow({ lease, row, queryClient, signal });
   } catch (caught: unknown) {
     return _applyReadFailure({ caught, lease, signal, queryClient });
   }
@@ -374,7 +358,7 @@ async function _executeScopedRead(
 
 /**
  * Lease-fenced `getById` execution, declined-read cancellation, wake
- * scheduling, and dataset outcome invalidation helpers used exclusively by
+ * scheduling, and finished-run dataset refresh helpers used exclusively by
  * `BackgroundJobReadHelpers`, `useBackgroundJobRead`, and
  * `BackgroundJobCancelHelpers`.
  */
@@ -389,7 +373,7 @@ export const BackgroundJobReadExecHelpers = {
   /** Captures a ready `JobTicket` matching `scope`, or `undefined`. */
   captureReadyTicket: _captureReadyTicket,
   /** Reports whether `ticket` still matches the ready live `JobSession`. */
-  isTicketCurrent: _isTicketCurrent,
+  isTicketCurrent: isJobTicketCurrent,
   /** Reports whether `context` is the ready active polling owner. */
   isActiveOwner: _isActiveOwner,
   /** Cancels and removes `QueryCache` entries if `scope` is disallowed. */
