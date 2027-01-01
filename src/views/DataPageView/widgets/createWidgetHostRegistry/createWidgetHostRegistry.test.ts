@@ -41,6 +41,63 @@ describe("createWidgetHostRegistry", () => {
     ).toEqual(["b", "c", "d", "e", "f"]);
   });
 
+  it("keeps all host elements when more than five gadgets detach and reattach in one turn", async () => {
+    const hosts = createWidgetHostRegistry({});
+    registry = hosts;
+    const gadgets = ["a", "b", "c", "d", "e", "f"].map((id) => {
+      const oldParent = document.createElement("div");
+      const newParent = document.createElement("div");
+      const element = hosts.attach({
+        block: _makeBlock(id),
+        parent: oldParent,
+      });
+      const input = element.appendChild(document.createElement("input"));
+      input.value = `Selected ${id}`;
+      return { id, oldParent, newParent, element };
+    });
+    gadgets.forEach(({ id, oldParent }) => {
+      hosts.detach({ id, parent: oldParent });
+    });
+    const moved = gadgets.map(({ id, newParent }) => {
+      return hosts.attach({ block: _makeBlock(id), parent: newParent });
+    });
+    await Promise.resolve();
+
+    gadgets.forEach(({ id, element, newParent }, index) => {
+      expect(moved[index]).toBe(element);
+      expect(element.parentElement).toBe(newParent);
+      expect(element.querySelector("input")?.value).toBe(`Selected ${id}`);
+    });
+    expect(
+      hosts.getSnapshot().map(({ block }) => {
+        return block.id;
+      }),
+    ).toEqual(["a", "b", "c", "d", "e", "f"]);
+  });
+
+  it("notifies subscribers with the trimmed snapshot after genuine deletions", async () => {
+    const hosts = _createRegistry(1);
+    const parent = document.createElement("div");
+    ["a", "b"].forEach((id) => {
+      hosts.attach({ block: _makeBlock(id), parent });
+    });
+    await Promise.resolve();
+    const snapshots: string[][] = [];
+    hosts.subscribe(() => {
+      snapshots.push(
+        hosts.getSnapshot().map(({ block }) => {
+          return block.id;
+        }),
+      );
+    });
+    ["a", "b"].forEach((id) => {
+      hosts.detach({ id, parent });
+    });
+    await Promise.resolve();
+
+    expect(snapshots).toEqual([["b"]]);
+  });
+
   it("moves the same element when a block is redrawn elsewhere", () => {
     const hosts = _createRegistry();
     const oldParent = document.createElement("div");
@@ -55,6 +112,21 @@ describe("createWidgetHostRegistry", () => {
 
     expect(movedElement).toBe(element);
     expect(element.parentElement).toBe(newParent);
+  });
+
+  it("publishes no widget update when an unchanged gadget moves", async () => {
+    const hosts = _createRegistry();
+    const oldParent = document.createElement("div");
+    const newParent = document.createElement("div");
+    hosts.attach({ block: _makeBlock("a"), parent: oldParent });
+    await Promise.resolve();
+    const onChange = vi.fn();
+    hosts.subscribe(onChange);
+
+    hosts.attach({ block: _makeBlock("a"), parent: newParent });
+    await Promise.resolve();
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("gives back the same element when a deleted block is restored", () => {

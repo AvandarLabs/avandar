@@ -21,6 +21,7 @@ function _makeDataPage(overrides: Partial<DataPage.T> = {}): DataPage.T {
     isPublic: false,
     visibility: "draft",
     isRestricted: false,
+    pageType: "dashboard",
     ownerId: "00000000-0000-4000-8000-0000000000bb" as User.Id,
     ownerProfileId: "00000000-0000-4000-8000-0000000000cc" as UserProfile.Id,
     workspaceId: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,

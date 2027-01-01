@@ -39,15 +39,17 @@ select
   is_empty(
     $$
       with
-        -- Text a person can read, and one unused column. They keep the word
-        -- that is on the screen.
-        allowed (words) as (
+        -- Existing display text and one unused column keep the old word.
+        -- The page type and its default use it as a current label.
+        allowed (object_name, words) as (
           values
-            ('max_dashboards_allowed'),
-            ('shared or public dashboard(s)'),
-            ('Publishing a dashboard publicly requires the Dashboards admin role'),
-            ('illegal dashboard snapshot transition'),
-            ('dashboard workspace_id cannot be changed')
+            (null, 'max_dashboards_allowed'),
+            (null, 'shared or public dashboard(s)'),
+            (null, 'Publishing a dashboard publicly requires the Dashboards admin role'),
+            (null, 'illegal dashboard snapshot transition'),
+            (null, 'dashboard workspace_id cannot be changed'),
+            ('type data_page_type', 'dashboard'),
+            ('default of public.data_pages.page_type', 'dashboard')
         ),
         named (name, content) as (
           select
@@ -95,10 +97,13 @@ select
             and relkind in ('r', 'v')
           union all
           select
-            'default of ' || adrelid::regclass,
+            format('default of %s.%s.%s', nspname, relname, attname),
             pg_get_expr(adbin, adrelid)
           from
             pg_attrdef
+            join pg_class on pg_class.oid = adrelid
+            join pg_namespace on pg_namespace.oid = relnamespace
+            join pg_attribute on attrelid = adrelid and attnum = adnum
           union all
           select
             'policy ' || policyname,
@@ -156,6 +161,8 @@ select
             )
           from
             allowed
+          where
+            object_name is null or object_name = named.name
         ) ~* 'dashboard'
     $$,
     'nothing in the database is still called a dashboard'

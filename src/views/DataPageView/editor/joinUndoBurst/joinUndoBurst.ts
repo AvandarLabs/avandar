@@ -9,10 +9,11 @@ const BURST_PAUSE_MS = 800;
 /** Ids for runs of edits, far above any the browser's IME uses. */
 const FIRST_BURST_ID = 1_000_000;
 
+type BurstView = Pick<EditorView, "dispatch">;
 type Burst = { name: string; id: number; time: number; doc: Node };
 
 /** The latest run of repeated edits in each editor. */
-const lastBursts = new WeakMap<EditorView, Burst>();
+const lastBursts = new WeakMap<BurstView, Burst>();
 
 /**
  * Makes an edit share an undo step with others of the same `name` just before
@@ -20,7 +21,7 @@ const lastBursts = new WeakMap<EditorView, Burst>();
  * a pause, starts a new step.
  */
 export function joinUndoBurst(
-  options: Readonly<{ view: EditorView; tr: Transaction; name: string }>,
+  options: Readonly<{ view: BurstView; tr: Transaction; name: string }>,
 ): Transaction {
   const { view, tr, name } = options;
   const last = lastBursts.get(view);

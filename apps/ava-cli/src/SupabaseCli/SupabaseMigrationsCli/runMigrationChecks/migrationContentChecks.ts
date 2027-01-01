@@ -27,6 +27,17 @@ const ENUM_CHURN_PATTERN = /_old_version_to_be_dropped/i;
  */
 const STORAGE_SCHEMA_PATTERN = /"?\bstorage\b"?\s*\./i;
 
+/**
+ * The dollar-quoted body of a `create function` or `create procedure`
+ * statement. Creating a routine does not run its body, so a body that reads
+ * storage does not make the migration touch storage. A `do` block's body runs
+ * with the migration, so this pattern leaves it alone. The statement must
+ * start its line, with only spaces or tabs before it, so the words in a
+ * comment or in the middle of a line never start a match.
+ */
+const ROUTINE_BODY_PATTERN =
+  /^([ \t]*create\s+(?:or\s+replace\s+)?(?:function|procedure)\b[^;]*?)(\$\w*\$)[\s\S]*?\2/gim;
+
 type MakeMigrationCheckResultOptions = {
   title: string;
   problems: readonly string[];
@@ -163,9 +174,11 @@ export function checkStorageConventions(
 ): MigrationCheckResult {
   const storageMigrations = Object.entries(snapshot.newMigrationContents)
     .filter(([filename, contents]) => {
-      // Match against executable SQL only, never comments.
+      // Match against SQL the migration runs, never comments or the body of
+      // a routine it only creates.
+      const executedSql = contents.replace(ROUTINE_BODY_PATTERN, "$1$2$2");
       return (
-        _splitStatements(contents).some((statement) => {
+        _splitStatements(executedSql).some((statement) => {
           return STORAGE_SCHEMA_PATTERN.test(statement);
         }) || filename.includes(STORAGE_MARKER)
       );

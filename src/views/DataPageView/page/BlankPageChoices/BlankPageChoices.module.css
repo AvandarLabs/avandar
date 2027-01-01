@@ -1,0 +1,22 @@
+.blankPageChoices {
+  container-type: inline-size;
+  margin-block-start: 40px;
+}
+
+.blankPageChoicesIntro {
+  color: var(--mantine-color-neutral-palette-7);
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.blankPageChoicesGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+@container (width < 830px) {
+  .blankPageChoicesGroup {
+    max-width: 482px;
+  }
+}

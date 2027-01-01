@@ -1,6 +1,7 @@
 import { assertIsDefined } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { DataPageSnapshotTransition } from "@/clients/dataPages/DataPageSnapshotTransition/DataPageSnapshotTransition";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { updateDataPageRowIfUnchanged } from "@/clients/dataPages/updateDataPageRowIfUnchanged";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -159,15 +160,6 @@ export async function createTransitionClaim(
   return claimedDataPage;
 }
 
-function _assertCleanupTransition(dataPage: Readonly<DataPage.T>): void {
-  assertIsDefined(dataPage.snapshotTransitionKind, {
-    name: "snapshotTransitionKind",
-  });
-  assertIsDefined(dataPage.snapshotTransitionRevision, {
-    name: "snapshotTransitionRevision",
-  });
-}
-
 function _isDefiniteDeleteCardinalityError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -181,8 +173,14 @@ async function _deleteDataPageAfterCleanup(
   options: Readonly<{
     context: DataPageMutationContext;
     dataPageId: DataPage.Id;
+    claimRevision: string;
   }>,
 ): Promise<void> {
+  // Storage checks access against the page row, so clear its pictures first.
+  await DataPagePictureClient.deleteAll({
+    dataPageId: options.dataPageId,
+    claimRevision: options.claimRevision,
+  });
   const deletedDataPageId = await (async (): Promise<string | undefined> => {
     try {
       const { data } = await options.context.dbClient
@@ -235,8 +233,8 @@ async function _finalizeCleanupToDraft(
 }
 
 /**
- * Empties every snapshot bucket for a data page, then either deletes the row
- * or returns it to draft, depending on the claimed transition kind.
+ * Empties every snapshot bucket for a data page, then either clears its
+ * pictures and deletes the row or returns it to draft.
  */
 export async function finishCleanupTransition(
   options: Readonly<{
@@ -244,10 +242,13 @@ export async function finishCleanupTransition(
     dataPage: DataPage.T;
   }>,
 ): Promise<DataPage.T | undefined> {
-  _assertCleanupTransition(options.dataPage);
-  const dataPageId = options.dataPage.id;
-  const cleanupKind = options.dataPage.snapshotTransitionKind;
-  const cleanupRevision = options.dataPage.snapshotTransitionRevision;
+  const {
+    id: dataPageId,
+    snapshotTransitionKind: cleanupKind,
+    snapshotTransitionRevision: cleanupRevision,
+  } = options.dataPage;
+  assertIsDefined(cleanupKind, { name: "snapshotTransitionKind" });
+  assertIsDefined(cleanupRevision, { name: "snapshotTransitionRevision" });
   let cleanupDataPage = options.dataPage;
   await DataPageSnapshotTransition.clearAllSnapshotBuckets({
     assertCanDelete: async () => {
@@ -269,6 +270,7 @@ export async function finishCleanupTransition(
     await _deleteDataPageAfterCleanup({
       context: options.context,
       dataPageId,
+      claimRevision: cleanupRevision,
     });
     return undefined;
   }

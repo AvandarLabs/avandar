@@ -19,20 +19,20 @@ it("hides selected block handles until the editor or handles are focused", () =>
   const { result, unmount } = renderHook(() => {
     return useBlockHandles(editor);
   });
-  expect(result.current.block).toBeUndefined();
+  expect(result.current.line).toBeUndefined();
   act(() => {
     editor.view.dom.focus();
   });
-  expect(result.current.block?.position).toBe(0);
+  expect(result.current.line?.position).toBe(0);
   act(() => {
     result.current.onHandlesFocusChange(true);
     editor.view.dom.blur();
   });
-  expect(result.current.block?.position).toBe(0);
+  expect(result.current.line?.position).toBe(0);
   act(() => {
     result.current.onHandlesFocusChange(false);
   });
-  expect(result.current.block).toBeUndefined();
+  expect(result.current.line).toBeUndefined();
   unmount();
   editor.destroy();
   element.remove();

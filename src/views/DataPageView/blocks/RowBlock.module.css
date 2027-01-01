@@ -1,0 +1,79 @@
+/*
+ * Columns side by side, for the editor and for published pages. Each column
+ * gets its width in `--column-width`, out of 1200 for the whole row.
+ */
+
+/* A width belongs to one column. It must not reach the rows inside one. */
+@property --column-width {
+  inherits: false;
+  initial-value: 1200;
+  syntax: "<number>";
+}
+
+.rowBlock {
+  --block-gap: 24px;
+  --column-gap: 32px;
+  --number-line: 1px;
+
+  display: flex;
+  gap: var(--column-gap);
+}
+
+.rowBlock > .rowBlockColumn {
+  flex: 0 0
+    calc(
+      (100% + var(--column-gap)) * var(--column-width) / 1200 -
+        var(--column-gap)
+    );
+  margin-block: 0;
+  min-inline-size: 0;
+  position: relative;
+}
+
+/* A line between two numbers, which have no frame of their own. */
+.rowBlock
+  > .rowBlockColumn:has([data-page-gadget="number"]:only-child)
+  + .rowBlockColumn:has([data-page-gadget="number"]:only-child)::before {
+  background: var(--ava-border-default);
+  content: "";
+  inline-size: var(--number-line);
+  inset-block: 0;
+  inset-inline-start: calc(
+    var(--column-gap) / -2 - var(--column-gap-inset, 0px)
+  );
+  position: absolute;
+}
+
+/*
+ * The element right around the blocks of a column or a box. Without padding, a
+ * box would swallow the space above its first block.
+ */
+.rowBlockStack {
+  display: flow-root;
+}
+
+/*
+ * The first block has no default gap above it, while explicit space above still
+ * applies inside a box. A column's top space belongs to its row instead.
+ */
+.rowBlockStack > :first-child {
+  margin-block-start: var(--block-space-above);
+}
+
+.rowBlockColumn > .rowBlockStack > :first-child {
+  margin-block-start: 0;
+}
+
+/* `DataPageFrame` is the container. Readers on phones get the same. */
+@container page (width < 600px) {
+  .rowBlock {
+    --number-line: 0;
+
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .rowBlock > .rowBlockColumn {
+    flex: none;
+  }
+}

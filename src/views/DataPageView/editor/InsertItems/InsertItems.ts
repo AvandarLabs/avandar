@@ -1,4 +1,7 @@
+import { msg } from "@lingui/core/macro";
+import { IconPhoto } from "@tabler/icons-react";
 import { uuid } from "$/lib/uuid";
+import { LayoutInsertItems } from "@/views/DataPageView/editor/InsertItems/LayoutInsertItems";
 import { TextInsertItems } from "@/views/DataPageView/editor/InsertItems/TextInsertItems";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
@@ -15,7 +18,6 @@ const GADGET_ITEMS: readonly InsertItem[] = GadgetViews.all
       label,
       icon,
       keywords: keywords ?? label,
-      isSuggested: true,
       makeBlock: () => {
         return { type: "gadget", id: uuid(), kind, settings: defaultSettings };
       },
@@ -33,6 +35,17 @@ const GROUPS: ReadonlyArray<InsertItem["group"]> = [
 const ALL_ITEMS: readonly InsertItem[] = [
   ...TextInsertItems,
   ...GADGET_ITEMS,
+  ...LayoutInsertItems,
+  {
+    id: "picture",
+    group: "media",
+    label: msg`Picture`,
+    icon: IconPhoto,
+    keywords: msg`image photo`,
+    makeBlock: () => {
+      return { type: "image", id: uuid(), picture: null, alt: "" };
+    },
+  } satisfies InsertItem,
 ].toSorted((a, b) => {
   return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group);
 });
@@ -67,17 +80,17 @@ function _getRank(options: {
 }
 
 /**
- * Everything people can add to a page, for the add menu and the buttons on an
- * empty page. To offer something new, add its item to a list above.
+ * Everything people can add to a page from the add menu.
+ * To offer something new, add its item to a list above.
  */
 export const InsertItems = {
   /** Every item, group by group. */
   all: ALL_ITEMS,
 
-  /** What an empty page offers as buttons, at most six. */
-  suggested: ALL_ITEMS.filter(({ isSuggested }) => {
-    return isSuggested === true;
-  }).slice(0, 6),
+  /** The buttons of an open spot or a canvas area: text first, no layouts. */
+  forSpots: ALL_ITEMS.filter(({ id, group }) => {
+    return id === "text" || group === "data" || group === "media";
+  }),
 
   /** The items that answer a search, best first. All of them without one. */
   find: (

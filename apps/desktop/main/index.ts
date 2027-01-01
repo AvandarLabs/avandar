@@ -22,6 +22,7 @@ import { createKeychain } from "./services/createKeychain/createKeychain";
 import { createSupabaseRestClient } from "./services/createSupabaseRestClient/createSupabaseRestClient";
 import { loadMigrationsFromDir } from "./services/loadMigrations/loadMigrations";
 import { SnapshotBootstrap } from "./services/SnapshotBootstrap/SnapshotBootstrap";
+import { clearDraftsOfAnotherAccount } from "./services/SnapshotBootstrap/SnapshotBootstrapDraftOwner";
 import {
   openSqliteDatabase,
   runMigrations,
@@ -159,8 +160,8 @@ registerAuthHandlers({
   keychain,
   authState,
   hooks: {
-    // Clear another account's location mirror rows before persisting tokens or
-    // publishing an authenticated session. Any failure blocks session commit.
+    // Clear another account's location mirror and drafts before persisting
+    // tokens or publishing a session. Any failure blocks session commit.
     onPrepareAuthenticatedSession: (userId, isCurrent) => {
       if (!isCurrent()) {
         return;
@@ -169,6 +170,7 @@ registerAuthHandlers({
         db: sqliteDb,
         accountId: userId,
       });
+      clearDraftsOfAnotherAccount({ db: sqliteDb, accountId: userId });
     },
     // Best-effort snapshot refresh after session preparation succeeds. Failures
     // are logged and do not block sign-in or online session refresh.
@@ -201,6 +203,7 @@ registerAuthHandlers({
         db: sqliteDb,
         accountId: userId,
       });
+      clearDraftsOfAnotherAccount({ db: sqliteDb, accountId: userId });
     },
     onSignedOut: () => {
       SnapshotBootstrap.clearLocationMirrorTables(sqliteDb);

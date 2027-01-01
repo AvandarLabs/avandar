@@ -1,0 +1,11 @@
+.headerPictureUploadError {
+  color: var(--mantine-color-error);
+  font-size: 13px;
+}
+
+.headerPictureUploadError button {
+  background: transparent;
+  border: 0;
+  color: var(--mantine-color-neutral-7);
+  cursor: pointer;
+}

@@ -1,0 +1,12 @@
+.pictureBlockFrameChange {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  inset: 0;
+  position: absolute;
+}
+
+.pictureBlockFrameChange:focus-visible {
+  outline: 1px solid var(--ava-border-focus);
+  outline-offset: 4px;
+}

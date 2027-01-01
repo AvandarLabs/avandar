@@ -1,0 +1,18 @@
+.pageBylineDetails {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 8px 24px;
+  margin-block-start: 16px;
+}
+
+.pageBylineDetailsField {
+  align-items: center;
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-inline-size: min(100%, 38em);
+  min-inline-size: 0;
+}

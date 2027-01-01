@@ -1,0 +1,42 @@
+.headerPictureSlotCover {
+  margin-block-end: 28px;
+}
+
+.headerPictureSlotLogo {
+  margin-block-end: 20px;
+  max-inline-size: 280px;
+}
+
+.headerPictureSlotCover :global([data-picture-preview]) img {
+  block-size: 260px;
+  inline-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+.headerPictureSlotLogo :global([data-picture-preview]) img {
+  block-size: 44px;
+  max-inline-size: 280px;
+  object-fit: contain;
+}
+
+.headerPictureSlotCover :global([data-picture-spot]) {
+  block-size: 260px;
+}
+
+.headerPictureSlotLogo :global([data-picture-spot]) {
+  inline-size: 180px;
+  min-block-size: 44px;
+}
+
+@container (max-width: 720px) {
+  .headerPictureSlotCover :global([data-picture-preview]) img,
+  .headerPictureSlotCover :global([data-picture-spot]) {
+    block-size: 180px;
+  }
+}
+
+.headerPictureSlotCover:has(> [data-header-stored-picture]:empty),
+.headerPictureSlotLogo:has(> [data-header-stored-picture]:empty) {
+  display: none;
+}

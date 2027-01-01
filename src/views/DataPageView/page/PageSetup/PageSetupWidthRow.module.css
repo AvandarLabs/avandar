@@ -1,0 +1,19 @@
+.pageSetupWidthRow {
+  align-items: center;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  padding: 0 4px;
+}
+
+.pageSetupWidthRowSelected {
+  font-weight: 500;
+}
+
+.pageSetupWidthRowNote {
+  color: var(--page-setup-quiet-text);
+  font-size: 13px;
+  margin-inline-start: auto;
+}

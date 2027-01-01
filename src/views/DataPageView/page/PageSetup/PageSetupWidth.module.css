@@ -1,0 +1,17 @@
+.pageSetupWidthHeading {
+  font-size: 13px;
+  font-weight: 650;
+  margin-block-end: 4px;
+}
+
+.pageSetupWidthPhoneNote {
+  color: var(--page-setup-quiet-text);
+  display: none;
+  font-size: 13px;
+}
+
+@media (width <= 36em) {
+  .pageSetupWidthPhoneNote {
+    display: block;
+  }
+}

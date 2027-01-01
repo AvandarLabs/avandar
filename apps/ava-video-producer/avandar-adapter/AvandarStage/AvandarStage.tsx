@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { ModuleRegistry, AllCommunityModule } from "ag-grid-community";
-import slateCss from "@/components/layouts/AppSlate/AppSlate.module.css";
+import slateCss from "@/components/layouts/AppSlate/AppSlateContent/AppSlateContent.module.css";
 import "@mantine/core/styles.css";
 import "@mantine/charts/styles.css";
 import "@mantine/dropzone/styles.css";
@@ -79,7 +79,7 @@ export function AvandarStage({
     <AvandarStageProviders route={links[routeIndex[feature]]!.link.to}>
       <div className="avandarFilm" style={{ width, height }}>
         <AvandarSidebar links={links} />
-        <div className={`${slateCss.slate} videoSlate`}>
+        <div className={`${slateCss.appSlateContent} videoSlate`}>
           <AvandarToolbar
             title={
               feature === "cases" && frame >= 258

@@ -1,0 +1,338 @@
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
+import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
+import { startPicture } from "./pictureLeavingFixtures";
+import {
+  conflictFixtureState,
+  openConflictEditor,
+} from "./savedPageConflictFixture";
+import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+
+it("saves text immediately and asks about a slow picture on sign-out", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>(async () => {
+    return {
+      status: "saved" as const,
+      revision: 2,
+    };
+  });
+  const { router } = await openConflictEditor({ save, browser: true });
+  vi.useFakeTimers();
+  act(() => {
+    startPicture({ key: "one" });
+    conflictFixtureState.session!.editor.commands.insertContent("Text first");
+  });
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+  let blocked: boolean | undefined;
+  act(() => {
+    void SavedPageSignOutGuard.shouldBlock(router).then((value) => {
+      blocked = value;
+    });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(save.mock.calls)).toContain("Text first");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  const dialog = screen.getByRole("dialog", {
+    name: "A picture is still being added",
+  });
+  expect(
+    within(dialog).getByText("If you leave now, it will not be on the page."),
+  ).toBeTruthy();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10);
+  });
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole("button", { name: "Stay" }),
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(blocked).toBe(true);
+  const { uploads } = conflictFixtureState.session!.editor.storage.pictureFiles;
+  expect(uploads.getWorkingCount()).toBe(1);
+});
+
+it("saves a picture that arrives before navigation completes", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>(async () => {
+    return {
+      status: "saved",
+      revision: 2,
+    };
+  });
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => {
+    startPicture({
+      key: "one",
+      onStored: () => {
+        conflictFixtureState.session!.editor.commands.insertContent(
+          "Picture arrived",
+        );
+      },
+    });
+    void router.navigate({ href: "/next" });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(screen.queryByText("Destination")).toBeNull();
+  await act(async () => {
+    upload.resolve({
+      status: "stored",
+      fileId: "picture",
+      width: 20,
+      height: 20,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.getByText("Destination")).toBeTruthy();
+  expect(JSON.stringify(save.mock.calls)).toContain("Picture arrived");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("freezes the plural question and saves an arrival before leaving anyway", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>(async () => {
+    return {
+      status: "saved",
+      revision: 2,
+    };
+  });
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => {
+    startPicture({
+      key: "one",
+      onStored: () => {
+        conflictFixtureState.session!.editor.commands.insertContent(
+          "Picture arrived",
+        );
+      },
+    });
+    startPicture({ key: "two" });
+    startPicture({ key: "three" });
+    void router.navigate({ href: "/next" });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  const dialog = screen.getByRole("dialog", {
+    name: "3 pictures are still being added",
+  });
+  expect(
+    within(dialog).getByText("If you leave now, they will not be on the page."),
+  ).toBeTruthy();
+  await act(async () => {
+    upload.resolve({
+      status: "stored",
+      fileId: "picture",
+      width: 20,
+      height: 20,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(
+    screen.getByRole("dialog", { name: "3 pictures are still being added" }),
+  ).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Leave anyway" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.getByText("Destination")).toBeTruthy();
+  expect(JSON.stringify(save.mock.calls)).toContain("Picture arrived");
+});
+
+it("asks only the save question when text could not be saved", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const { router } = await openConflictEditor({
+    save: async () => {
+      return { status: "failed" };
+    },
+  });
+  vi.useFakeTimers();
+  act(() => {
+    startPicture({ key: "one" });
+    conflictFixtureState.session!.editor.commands.insertContent("Unsaved text");
+    void router.navigate({ href: "/next" });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  const dialog = screen.getByRole("dialog", {
+    name: "We couldn't confirm your last save",
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Leave anyway" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.getByText("Destination")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it.each(["refused", "failed"] as const)(
+  "does not ask about a %s upload",
+  async (outcome) => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const send = vi.spyOn(DataPagePictureClient, "upload");
+    if (outcome === "refused") {
+      send.mockResolvedValue({ status: "refused", reason: "wrong_type" });
+    } else {
+      send.mockRejectedValue(new Error("offline"));
+    }
+    const { router } = await openConflictEditor({
+      save: async () => {
+        return { status: "saved", revision: 2 };
+      },
+    });
+    vi.useFakeTimers();
+    act(() => {
+      startPicture({ key: "one" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(
+      conflictFixtureState.session!.editor.storage.pictureFiles.uploads.get(
+        "one",
+      )?.status,
+    ).toBe(outcome);
+    act(() => {
+      void router.navigate({ href: "/next" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("Destination")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  },
+);
+
+it.each(["stale", "refused"] as const)(
+  "does not wait for an upload after a real %s save",
+  async (status) => {
+    const upload =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+      >();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+    const { router } = await openConflictEditor({
+      save: async () => {
+        return { status };
+      },
+    });
+    vi.useFakeTimers();
+    act(() => {
+      conflictFixtureState.session!.editor.commands.insertContent({
+        type: "image",
+        attrs: { id: "image", picture: null, alt: "" },
+      });
+    });
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+    });
+    await act(async () => {
+      await conflictFixtureState.session!.saving.saveNow();
+    });
+    const before = JSON.stringify(
+      conflictFixtureState.session!.editor.getJSON(),
+    );
+    const held = JSON.stringify(
+      conflictFixtureState.session!.heldVersions.versions,
+    );
+    act(() => {
+      void router.navigate({ href: "/next" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(
+      screen.queryByRole("dialog", { name: "A picture is still being added" }),
+    ).toBeNull();
+    if (status === "stale") {
+      expect(
+        screen.getByRole("dialog", { name: "Keep your version?" }),
+      ).toBeTruthy();
+    } else {
+      expect(
+        screen.getByRole("dialog", {
+          name: "We couldn't confirm your last save",
+        }),
+      ).toBeTruthy();
+    }
+    await act(async () => {
+      upload.resolve({
+        status: "stored",
+        fileId: "late.png",
+        width: 20,
+        height: 20,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(JSON.stringify(conflictFixtureState.session!.editor.getJSON())).toBe(
+      before,
+    );
+    expect(
+      JSON.stringify(conflictFixtureState.session!.heldVersions.versions),
+    ).toBe(held);
+  },
+);
+
+it("prevents tab close for a working picture on an otherwise saved page", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  await openConflictEditor({
+    save: async () => {
+      return { status: "saved", revision: 2 };
+    },
+    browser: true,
+  });
+  act(() => {
+    startPicture({ key: "one" });
+  });
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+});

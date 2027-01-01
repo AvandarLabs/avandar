@@ -1,11 +1,17 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type {
   DataPageStore,
   SaveDataPageResult,
 } from "@/views/DataPageView/storage/DataPageStore.types";
 
-type StoredPage = { revision: number; document: unknown };
+type StoredPage = {
+  revision: number;
+  document: unknown;
+  pageType: DataPageType;
+};
 
 function _read(key: string): StoredPage | undefined {
   const raw = localStorage.getItem(key);
@@ -24,15 +30,21 @@ function _read(key: string): StoredPage | undefined {
   ) {
     throw new Error("Invalid stored page envelope");
   }
-  return { revision: stored.revision, document: stored.document };
+  const pageType = "pageType" in stored ? stored.pageType : undefined;
+  return {
+    revision: stored.revision,
+    document: stored.document,
+    pageType: isDataPageType(pageType) ? pageType : "blank",
+  };
 }
 
 function _saveSync(options: {
   key: string;
   document: DataPageDocument.T;
   revision: number;
+  pageType: DataPageType;
 }): SaveDataPageResult {
-  const { key, document, revision } = options;
+  const { key, document, revision, pageType } = options;
   try {
     if (revision >= Number.MAX_SAFE_INTEGER) {
       return { status: "failed" };
@@ -40,6 +52,7 @@ function _saveSync(options: {
     const payload = JSON.stringify({
       revision: revision + 1,
       document: DataPageDocument.toJson(document),
+      pageType,
     });
     if ((_read(key)?.revision ?? 0) !== revision) {
       return { status: "stale" };
@@ -66,15 +79,17 @@ export function createBrowserDataPageStore(
         ? {
             ...DataPageDocument.fromJson(stored.document, { isGadgetReadable }),
             revision: stored.revision,
+            pageType: stored.pageType,
           }
         : {
             status: "ready",
             document: DataPageDocument.makeEmpty(),
             revision: 0,
+            pageType: "blank",
           };
     },
-    save: async (document, revision) => {
-      return _saveSync({ key, document, revision });
+    save: async (document, revision, pageType) => {
+      return _saveSync({ key, document, revision, pageType });
     },
   };
 }

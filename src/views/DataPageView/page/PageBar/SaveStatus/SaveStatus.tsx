@@ -1,35 +1,145 @@
-import { Trans } from "@lingui/react/macro";
-import { Text } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
+import { Group, Text, VisuallyHidden } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
+import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import { RetrySaveButton } from "./RetrySaveButton";
+import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { ReactNode } from "react";
 
-/** Says whether what is on screen is stored. */
-export function SaveStatus(): ReactNode {
-  const { saving, isReadOnly } = useDataPageEditorSession();
-  const { status } = saving;
-  return isReadOnly ? null : (
-    <Text
-      size="sm"
-      maw={380}
-      role="status"
-      c={
-        status === "saved" || status === "saving"
-          ? "var(--mantine-color-neutral-palette-7)"
-          : "danger"
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => {
+    return navigator.onLine;
+  });
+  useEffect(function trackConnection() {
+    const onOnline = () => {
+      return setOnline(true);
+    };
+    const onOffline = () => {
+      return setOnline(false);
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+  return online;
+}
+
+function useDelayedSaving(
+  options: Readonly<{
+    status: DataPageSaving["status"];
+    failureEpisode: boolean;
+  }>,
+): boolean {
+  const { status, failureEpisode } = options;
+  const [showSaving, setShowSaving] = useState(false);
+  useEffect(
+    function delaySavingLabel() {
+      if (status !== "saving" || failureEpisode) {
+        setShowSaving(false);
+        return undefined;
       }
-    >
-      {status === "saved" ? (
-        <Trans>Saved in this browser</Trans>
-      ) : status === "saving" ? (
-        <Trans>Saving...</Trans>
-      ) : status === "unsaved" ? (
-        <Trans>Not saved. Trying again</Trans>
-      ) : (
-        <Trans>
-          Not saved. This page was changed somewhere else. Copy anything you
-          want to keep, then reload. Reloading loses your unsaved changes.
-        </Trans>
-      )}
-    </Text>
+      const timer = setTimeout(() => {
+        return setShowSaving(true);
+      }, 400);
+      return () => {
+        return clearTimeout(timer);
+      };
+    },
+    [status, failureEpisode],
+  );
+  return showSaving;
+}
+
+type SaveStatusState = {
+  label: string;
+  labelWidth: string;
+  announcement: string;
+  failureEpisode: boolean;
+  failureReason: string | undefined;
+};
+
+function useSaveStatus(
+  options: Readonly<{
+    status: DataPageSaving["status"];
+    isDevelopment: boolean;
+  }>,
+): SaveStatusState {
+  const { status, isDevelopment } = options;
+  const { t } = useLingui();
+  const online = useOnline();
+  const platform = usePlatformInfo();
+  const [announcement, setAnnouncement] = useState("");
+  const hadFailure = useRef(false);
+  const saved = isDevelopment
+    ? t`Saved in this browser`
+    : platform === "desktop"
+      ? t`Saved on this computer`
+      : t`Saved`;
+  const noConnection = platform !== "desktop" && !online;
+  const failed = status === "unsaved" || (noConnection && status !== "saved");
+  const failureEpisode = failed || (hadFailure.current && status !== "saved");
+  const failureReason = noConnection ? t`No connection` : undefined;
+  const showSaving = useDelayedSaving({ status, failureEpisode });
+  useEffect(
+    function announceSaveStatus() {
+      if (failureEpisode) {
+        hadFailure.current = true;
+        setAnnouncement(t`Not saved yet`);
+      } else if (status === "saved" && hadFailure.current) {
+        hadFailure.current = false;
+        setAnnouncement(saved);
+      } else {
+        setAnnouncement("");
+      }
+    },
+    [failureEpisode, status, saved, t],
+  );
+  const label = failureEpisode
+    ? t`Not saved yet`
+    : showSaving
+      ? t`Saving`
+      : saved;
+  const labelWidth = `${Math.max(saved.length, t`Not saved yet`.length, t`Saving`.length)}ch`;
+  return { label, labelWidth, announcement, failureEpisode, failureReason };
+}
+
+/** Shows calm save progress and announces only a failure or its recovery. */
+export function SaveStatus(): ReactNode {
+  const { saving, isReadOnly, page } = useDataPageEditorSession();
+  const { label, labelWidth, announcement, failureEpisode, failureReason } =
+    useSaveStatus({ status: saving.status, isDevelopment: page === undefined });
+  if (isReadOnly || saving.status === "stale") {
+    return null;
+  }
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <Text
+        fz={13}
+        miw={labelWidth}
+        c={
+          failureEpisode
+            ? "var(--mantine-color-text)"
+            : "var(--mantine-color-neutral-palette-7)"
+        }
+        fw={failureEpisode ? 500 : 400}
+      >
+        {label}
+      </Text>
+      {failureEpisode ? (
+        <RetrySaveButton
+          failureReason={failureReason}
+          onRetry={() => {
+            void saving.saveNow();
+          }}
+        />
+      ) : null}
+      <VisuallyHidden role="status" aria-live="polite">
+        {announcement}
+      </VisuallyHidden>
+    </Group>
   );
 }

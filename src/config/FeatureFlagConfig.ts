@@ -10,6 +10,12 @@ import type { Registry } from "@avandar/utils";
  */
 export const FeatureFlag = {
   /**
+   * Open and create pages in the new page editor. Pages it made stay readable
+   * to nobody else until they can be published.
+   */
+  EnableDataPages: "enable-data-pages",
+
+  /**
    * Disable self-registration.
    * When this is on, the registration page will display a message telling
    * the user the app is not accepting new users.
@@ -71,6 +77,7 @@ export type FeatureFlag = (typeof FeatureFlag)[keyof typeof FeatureFlag];
 
 /** Feature flag config available to config callers. */
 export const FeatureFlagConfig = {
+  [FeatureFlag.EnableDataPages]: undefined,
   [FeatureFlag.DisableSelfRegistration]: undefined,
   [FeatureFlag.DisableManualData]: undefined,
   [FeatureFlag.DisableGeoExplorer]: undefined,

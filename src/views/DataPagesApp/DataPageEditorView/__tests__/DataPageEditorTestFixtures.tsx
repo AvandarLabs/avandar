@@ -39,6 +39,7 @@ function _makeDataPage(): DataPage.T {
     isPublic: false,
     visibility: "draft",
     isRestricted: false,
+    pageType: "dashboard",
     ownerId: "00000000-0000-4000-8000-000000000002" as User.Id,
     ownerProfileId: "00000000-0000-4000-8000-000000000003" as UserProfile.Id,
     workspaceId: "00000000-0000-4000-8000-000000000004" as Workspace.Id,

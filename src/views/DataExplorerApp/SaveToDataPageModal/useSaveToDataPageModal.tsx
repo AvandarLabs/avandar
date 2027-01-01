@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfigs";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DataPageSaveOrder } from "@/clients/dataPages/DataPageSaveOrder/DataPageSaveOrder";
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { getNuxWorkspaceArtifactsQueryKey } from "@/clients/NuxProgressClient/NuxProgressClient";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
@@ -339,6 +340,16 @@ function useSaveToDataPageHandlers({
   return { onSaveToExisting, onCreateAndSave };
 }
 
+function useLegacySaveTargets(
+  dataPages: readonly DataPage.T[] | undefined,
+): DataPage.T[] {
+  return useMemo(() => {
+    return (dataPages ?? []).filter((page) => {
+      return !isNewFormatConfig(page.config);
+    });
+  }, [dataPages]);
+}
+
 /** Coordinates data page listing, mode transitions, and save mutations. */
 export function useSaveToDataPageModal(
   options: SaveToDataPageOptions,
@@ -356,9 +367,7 @@ export function useSaveToDataPageModal(
     useQueryOptions: { enabled: dataPagesWhere !== undefined },
   });
   const isInitialLoading = isLoadingUserProfile || isLoadingDataPages;
-  const dataPageList = useMemo(() => {
-    return dataPages ?? [];
-  }, [dataPages]);
+  const dataPageList = useLegacySaveTargets(dataPages);
   const hasDataPages = dataPageList.length > 0;
   const modeState = useSaveToDataPageMode({
     forceCreateMode: options.forceCreateMode,
