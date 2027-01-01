@@ -17,6 +17,10 @@ import {
   getProjectionKey,
 } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import {
+  fetchCatalogRows,
+  readWorkspaceDictionaryRows,
+} from "@/lib/dataDictionaries/loadColumnReplacements/catalogRowReadHelpers";
 import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import { Logger } from "@/utils/Logger";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
@@ -24,7 +28,7 @@ import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBind
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LoadedColumnReplacements } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { QueryKey } from "@tanstack/react-query";
+import type { WorkspaceDictionaryScope } from "@/lib/dataDictionaries/loadColumnReplacements/catalogRowReadHelpers";
 
 /** Catalog records shared by nested queries within one rebuild execution. */
 export type FreshColumnCatalog = {
@@ -44,38 +48,39 @@ const NO_REPLACEMENTS: LoadedColumnReplacements = {
   projectionKeyByDatasetId: {},
 };
 
-/**
- * Reads fresh rows when the cached ones are invalidated or stale, and falls
- * back to the cached rows when that read fails, so a converted dataset keeps
- * converting through a dropped request.
- */
-async function _fetchOrCached<Row>(
-  options: Readonly<{ queryKey: QueryKey; fetch: () => Promise<Row[]> }>,
-): Promise<Row[]> {
-  if (getIsOnline() === false) {
-    const cachedRows = AvaQueryClient.getQueryData<Row[]>(options.queryKey);
-    if (cachedRows !== undefined) {
-      return cachedRows;
-    }
-  }
-  try {
-    return await options.fetch();
-  } catch (error) {
-    const cachedRows = AvaQueryClient.getQueryData<Row[]>(options.queryKey);
-    if (cachedRows === undefined) {
-      throw error;
-    }
-    return cachedRows;
-  }
+function _convertBindingFilters(datasetIds: readonly Dataset.Id[]) {
+  return {
+    where: { dataset_id: { in: [...datasetIds] }, mode: { eq: "convert" } },
+  } as const;
 }
 
 async function _readConvertBindings(
-  datasetIds: readonly Dataset.Id[],
+  options: Readonly<{
+    datasetIds: readonly Dataset.Id[];
+    scope: WorkspaceDictionaryScope | undefined;
+  }>,
 ): Promise<DictionaryBinding.T[]> {
-  const params = {
-    where: { dataset_id: { in: [...datasetIds] }, mode: { eq: "convert" } },
-  } as const;
-  return await _fetchOrCached({
+  const { datasetIds, scope } = options;
+  const params = _convertBindingFilters(datasetIds);
+  if (scope) {
+    return await readWorkspaceDictionaryRows<DictionaryBinding.T, Dataset.Id>({
+      scope,
+      ids: datasetIds,
+      getId: (binding) => {
+        return binding.datasetId;
+      },
+      getQueryKey: (ids) => {
+        return DictionaryBindingClient.QueryKeys.getAll(
+          _convertBindingFilters(ids),
+        );
+      },
+      read: () => {
+        return DictionaryBindingClient.getAll(params);
+      },
+      emptySubsetIsComplete: true,
+    });
+  }
+  return await fetchCatalogRows({
     queryKey: DictionaryBindingClient.QueryKeys.getAll(params),
     fetch: () => {
       return DictionaryBindingClient.withCache(AvaQueryClient)
@@ -87,8 +92,12 @@ async function _readConvertBindings(
 
 /** The live code lists the unpinned bindings translate through. */
 async function _readLiveCodeLists(
-  bindings: readonly DictionaryBinding.T[],
+  options: Readonly<{
+    bindings: readonly DictionaryBinding.T[];
+    scope: WorkspaceDictionaryScope | undefined;
+  }>,
 ): Promise<DataDictionaryCodeList.T[]> {
+  const { bindings, scope } = options;
   const codeListIds = [
     ...new Set(
       bindings
@@ -105,7 +114,28 @@ async function _readLiveCodeLists(
     return [];
   }
   const params = where("id", "in", codeListIds);
-  return await _fetchOrCached({
+  if (scope) {
+    return await readWorkspaceDictionaryRows<
+      DataDictionaryCodeList.T,
+      DataDictionaryCodeList.Id
+    >({
+      scope,
+      ids: codeListIds,
+      getId: (codeList) => {
+        return codeList.id;
+      },
+      getQueryKey: (ids) => {
+        return DataDictionaryCodeListClient.QueryKeys.getAll(
+          where("id", "in", ids),
+        );
+      },
+      read: () => {
+        return DataDictionaryCodeListClient.getAll(params);
+      },
+      emptySubsetIsComplete: false,
+    });
+  }
+  return await fetchCatalogRows({
     queryKey: DataDictionaryCodeListClient.QueryKeys.getAll(params),
     fetch: () => {
       return DataDictionaryCodeListClient.withCache(AvaQueryClient)
@@ -125,14 +155,16 @@ async function _readConversions(
   options: Readonly<{
     datasetIds: readonly Dataset.Id[];
     columns: readonly DatasetColumn.T[];
+    scope: WorkspaceDictionaryScope | undefined;
   }>,
 ): Promise<ReadonlyMap<string, ColumnConversion.T>> {
   try {
-    const bindings = await _readConvertBindings(options.datasetIds);
+    const { datasetIds, scope } = options;
+    const bindings = await _readConvertBindings({ datasetIds, scope });
     if (bindings.length === 0) {
       return NO_CONVERSIONS;
     }
-    const codeLists = await _readLiveCodeLists(bindings);
+    const codeLists = await _readLiveCodeLists({ bindings, scope });
     // Every column of the datasets, keep-original copies included: a
     // conversion finds its copy's name among them, and relation loading
     // narrows to the loaded subset only after the replacements are built.
@@ -170,7 +202,7 @@ async function _readColumns(
         return offlineColumns;
       }
     }
-    return await _fetchOrCached({
+    return await fetchCatalogRows({
       queryKey,
       fetch: () => {
         return DatasetColumnClient.withCache(AvaQueryClient)
@@ -194,23 +226,20 @@ async function _readFreshConvertBindings({
   datasetIds: readonly Dataset.Id[];
   freshCatalog: FreshColumnCatalog;
 }>): Promise<DictionaryBinding.T[]> {
-  const filters = (ids: readonly Dataset.Id[]) => {
-    return {
-      where: { dataset_id: { in: [...ids] }, mode: { eq: "convert" } },
-    } as const;
-  };
   const missingIds = datasetIds.filter((id) => {
     return !freshCatalog.bindingsByDatasetId.has(id);
   });
   if (missingIds.length > 0) {
-    const fetched = await DictionaryBindingClient.getAll(filters(missingIds));
+    const fetched = await DictionaryBindingClient.getAll(
+      _convertBindingFilters(missingIds),
+    );
     const buckets = makeBucketRecord(fetched, { key: "datasetId" });
     missingIds.forEach((id) => {
       const bindings = buckets[id] ?? [];
       freshCatalog.bindingsByDatasetId.set(id, bindings);
       if (datasetIds.length > 1 && DictionaryBindingClient.QueryKeys?.getAll) {
         AvaQueryClient.setQueryData(
-          DictionaryBindingClient.QueryKeys.getAll(filters([id])),
+          DictionaryBindingClient.QueryKeys.getAll(_convertBindingFilters([id])),
           bindings,
         );
       }
@@ -221,7 +250,7 @@ async function _readFreshConvertBindings({
   });
   if (DictionaryBindingClient.QueryKeys?.getAll) {
     AvaQueryClient.setQueryData(
-      DictionaryBindingClient.QueryKeys.getAll(filters(datasetIds)),
+      DictionaryBindingClient.QueryKeys.getAll(_convertBindingFilters(datasetIds)),
       bindings,
     );
   }
@@ -350,7 +379,10 @@ function _buildLoadedColumnReplacements({
  */
 export async function loadColumnReplacements(
   datasetIds: readonly Dataset.Id[],
-  options?: Readonly<{ freshCatalog?: FreshColumnCatalog }>,
+  options?: Readonly<{
+    freshCatalog?: FreshColumnCatalog;
+    workspaceDictionaryScope?: WorkspaceDictionaryScope;
+  }>,
 ): Promise<LoadedColumnReplacements> {
   if (datasetIds.length === 0) {
     return NO_REPLACEMENTS;
@@ -374,6 +406,10 @@ export async function loadColumnReplacements(
           bindings,
           codeLists: await _readFreshLiveCodeLists({ bindings, freshCatalog }),
         })
-      : await _readConversions({ datasetIds, columns });
+      : await _readConversions({
+          datasetIds,
+          columns,
+          scope: options?.workspaceDictionaryScope,
+        });
   return _buildLoadedColumnReplacements({ datasetIds, columns, conversions });
 }

@@ -67,6 +67,7 @@ async function _readQueryCatalog(
     queryDependencies: readonly Dataset.Id[];
     skipsVirtualDefinitions: boolean;
     freshColumnCatalog?: FreshColumnCatalog;
+    workspaceDictionaryScope?: QetlRunnerOptions["workspaceDictionaryScope"];
   }>,
 ): Promise<QueryCatalog> {
   if (
@@ -78,6 +79,7 @@ async function _readQueryCatalog(
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
     loadColumnReplacements(options.queryDependencies, {
       freshCatalog: options.freshColumnCatalog,
+      workspaceDictionaryScope: options.workspaceDictionaryScope,
     }),
     options.skipsVirtualDefinitions
       ? {}
@@ -310,6 +312,7 @@ export async function loadQueryRelations(
   const catalog = await _readQueryCatalog({
     skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
     freshColumnCatalog: queryOptions.freshColumnCatalog,
+    workspaceDictionaryScope: runnerOptions.workspaceDictionaryScope,
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });

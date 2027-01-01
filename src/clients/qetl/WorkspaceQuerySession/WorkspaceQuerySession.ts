@@ -246,6 +246,10 @@ function _createWorkspaceQetlClient(
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
       // reach the other's entries by construction rather than by a predicate.
       relationCache: DexieRelationCache,
+      workspaceDictionaryScope: {
+        workspaceId: options.workspaceId,
+        userId: options.userId,
+      },
       principalKey: makePrincipalKeyFromWorkspaceSession({
         workspaceId: options.workspaceId,
         userId: options.userId,

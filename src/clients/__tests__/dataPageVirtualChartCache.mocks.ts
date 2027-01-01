@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     datasets: vi.fn(),
     columns: vi.fn(),
     dictionaryBindings: vi.fn(),
+    dictionaryCodeLists: vi.fn(),
     virtualDatasets: vi.fn(),
     virtualDataset: vi.fn(),
     attributes: vi.fn(),
@@ -225,6 +226,22 @@ vi.mock(
     };
   },
 );
+vi.mock(
+  "@/clients/dataDictionaries/DataDictionaryCodeListClient",
+  async (importOriginal) => {
+    const { DataDictionaryCodeListClient: client } =
+      await importOriginal<
+        typeof import("@/clients/dataDictionaries/DataDictionaryCodeListClient")
+      >();
+    const { withQueryHooks } = await import("@avandar/query-hooks");
+    return {
+      DataDictionaryCodeListClient: withQueryHooks(
+        { ...client, getAll: virtualChartCacheMocks.dictionaryCodeLists },
+        { queryFns: ["getAll"] },
+      ),
+    };
+  },
+);
 vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
   return {
     AvaMapClient: {
@@ -370,6 +387,7 @@ export function resetVirtualChartCacheMocks(
   _resetPublishTransitionMocks(options.claim);
   const chartMocks = virtualChartCacheMocks;
   chartMocks.dictionaryBindings.mockResolvedValue([]);
+  chartMocks.dictionaryCodeLists.mockResolvedValue([]);
   chartMocks.attributes.mockResolvedValue(
     concept.conceptAttributes.map((attribute) => {
       return { ...attribute, isIdentifier: attribute.name === "lat" };
