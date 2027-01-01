@@ -19,35 +19,30 @@ const fakeDatabase = vi.hoisted(() => {
   };
 });
 
-type QueryState = {
-  operation: "select" | "update" | "delete";
-  payload: DatabaseRow;
-  filters: Array<[string, unknown]>;
-};
+type SentChange = Readonly<{
+  key: string;
+  kind: "insert" | "update" | "delete";
+  data?: DatabaseRow;
+}>;
 
-function _getMatchingRows(state: QueryState): DatabaseRow[] {
-  return fakeDatabase.rows.filter((row) => {
-    return state.filters.every(([column, value]) => {
-      return row[column] === value;
+/** Saves changes the way the server function does, and returns its answer. */
+function _applyChanges(changes: readonly SentChange[]): unknown {
+  const savedRows = changes.flatMap(({ key, kind, data }) => {
+    const row = fakeDatabase.rows.find(({ id }) => {
+      return id === key;
     });
+    if (!row) {
+      throw new Error(`The fake database has no row ${key}`);
+    }
+    if (kind === "delete") {
+      fakeDatabase.rows = fakeDatabase.rows.filter((other) => {
+        return other !== row;
+      });
+      return [];
+    }
+    return [Object.assign(row, data)];
   });
-}
-
-function _runQuery(state: QueryState): unknown {
-  const matchingRows = _getMatchingRows(state);
-  if (state.operation === "update") {
-    matchingRows.forEach((row) => {
-      Object.assign(row, state.payload);
-    });
-    return matchingRows[0];
-  }
-  if (state.operation === "delete") {
-    fakeDatabase.rows = fakeDatabase.rows.filter((row) => {
-      return !matchingRows.includes(row);
-    });
-    return null;
-  }
-  return matchingRows;
+  return { status: "accepted", rows: { plugin_installations: savedRows } };
 }
 
 const mocks = vi.hoisted(() => {
@@ -60,38 +55,23 @@ vi.mock(
     return { openUninstallPluginModal: mocks.openUninstallPluginModal };
   },
 );
+
 type FakeQuery = {
   select: () => FakeQuery;
-  update: (payload: DatabaseRow) => FakeQuery;
-  delete: () => FakeQuery;
   eq: (column: string, value: unknown) => FakeQuery;
   range: () => FakeQuery;
   overrideTypes: () => FakeQuery;
-  single: () => FakeQuery;
-  throwOnError: () => Promise<{ data: ReturnType<typeof _runQuery> }>;
+  throwOnError: () => Promise<{ data: DatabaseRow[] }>;
 };
 
 function _createFakeQuery(): FakeQuery {
-  const state: QueryState = {
-    operation: "select",
-    payload: {},
-    filters: [],
-  };
-  const query = {
+  const filters: Array<[string, unknown]> = [];
+  const query: FakeQuery = {
     select: () => {
       return query;
     },
-    update: (payload: DatabaseRow) => {
-      state.operation = "update";
-      state.payload = payload;
-      return query;
-    },
-    delete: () => {
-      state.operation = "delete";
-      return query;
-    },
-    eq: (column: string, value: unknown) => {
-      state.filters.push([column, value]);
+    eq: (column, value) => {
+      filters.push([column, value]);
       return query;
     },
     range: () => {
@@ -100,11 +80,13 @@ function _createFakeQuery(): FakeQuery {
     overrideTypes: () => {
       return query;
     },
-    single: () => {
-      return query;
-    },
     throwOnError: () => {
-      return Promise.resolve({ data: _runQuery(state) });
+      const data = fakeDatabase.rows.filter((row) => {
+        return filters.every(([column, value]) => {
+          return row[column] === value;
+        });
+      });
+      return Promise.resolve({ data });
     },
   };
   return query;
@@ -117,6 +99,16 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
         return {
           from: () => {
             return _createFakeQuery();
+          },
+          rpc: (
+            _name: "sync_apply",
+            args: { p_request: { changes: SentChange[] } },
+          ) => {
+            return {
+              throwOnError: async () => {
+                return { data: _applyChanges(args.p_request.changes) };
+              },
+            };
           },
         };
       },
