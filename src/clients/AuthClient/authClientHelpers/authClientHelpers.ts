@@ -27,12 +27,13 @@ export type {
 
 function _beginAuthTransition(options: {
   state: AuthClientState;
-  reauthentication?: PromiseWithResolvers<void>;
+  reauthentication?: boolean;
 }): number {
   const { state, reauthentication } = options;
-  state.webReauthentication?.resolve();
-  state.webReauthentication = reauthentication;
   const nextTransitionSequence = (state.transitionSequence ?? 0) + 1;
+  state.webReauthenticationSequence = reauthentication
+    ? nextTransitionSequence
+    : undefined;
   state.transitionSequence = nextTransitionSequence;
   state.activeTransitionCount = (state.activeTransitionCount ?? 0) + 1;
   JobSession.beginTransition();
@@ -157,13 +158,7 @@ async function _recoverFailedTransition(options: {
     });
   }
   if (state.transitionSequence === transitionSequence) {
-    // A failed sign-in can leave the original browser session intact.
-    const reauthentication = state.webReauthentication;
-    void _reprobeAfterFailedTransition({ state, transitionSequence }).finally(
-      () => {
-        reauthentication?.resolve();
-      },
-    );
+    void _reprobeAfterFailedTransition({ state, transitionSequence });
   }
 }
 
@@ -251,7 +246,9 @@ export async function readSessionForAuth(
 
 /**
  * Reads the current session from desktop keychain or Supabase Auth. During
- * web reauthentication, guards wait for a fresh, fenced read of the same user.
+ * web reauthentication, guards can still read the same browser user.
+ * Any code that changes who owns the session must make a guard read already
+ * in progress return nothing.
  */
 export async function getCurrentSession(
   state?: AuthClientState,
@@ -261,23 +258,25 @@ export async function getCurrentSession(
   if (result.kind === "known") {
     return result.session;
   }
-  // Saving a password can invalidate the route while sign-in is in flight.
-  // Never use the previous session or read around the job ownership fence.
-  const reauthentication = state?.webReauthentication;
+  // Saving a password can invalidate the route while job access is fenced.
+  const sequence = state?.transitionSequence;
   if (
     !state ||
     previous?.kind !== "session" ||
-    !reauthentication ||
-    state.transitionSequence !== previous.sequence + 1
+    sequence !== previous.sequence + 1 ||
+    state.webReauthenticationSequence !== sequence ||
+    state.supersededWebSignInDirty
   ) {
     return undefined;
   }
-  await reauthentication.promise;
-  if (state.webReauthentication !== reauthentication) {
-    return undefined;
-  }
-  const confirmed = await readSessionForAuth(state);
-  return confirmed.kind === "known" &&
+  const queue = state.webMutationQueue;
+  const confirmed = await AuthWebReconcileHelpers.readLiveWebSession();
+  return state.transitionSequence === sequence &&
+    state.webMutationQueue === queue &&
+    !state.supersededWebSignInDirty &&
+    state.winningWebTarget?.kind === "session" &&
+    state.winningWebTarget.session.user.id === previous.session.user.id &&
+    confirmed.kind === "known" &&
     confirmed.session?.user.id === previous.session.user.id
     ? confirmed.session
     : undefined;
@@ -303,9 +302,7 @@ export async function signInWithPassword(
     !desktop &&
     previous?.kind === "session" &&
     previous.sequence === state.transitionSequence &&
-    previous.session.user.email === email
-      ? Promise.withResolvers<void>()
-      : undefined;
+    previous.session.user.email === email;
   const transitionSequence = _beginAuthTransition({ state, reauthentication });
   try {
     if (desktop) {
@@ -316,15 +313,13 @@ export async function signInWithPassword(
         transitionSequence,
       });
     }
-    const data = await AuthWebReconcileHelpers.signInWebSdk({
+    return await AuthWebReconcileHelpers.signInWebSdk({
       email,
       password,
       captchaToken,
       state,
       transitionSequence,
     });
-    reauthentication?.resolve();
-    return data;
   } catch (error) {
     await _recoverFailedTransition({ state, transitionSequence });
     throw error;

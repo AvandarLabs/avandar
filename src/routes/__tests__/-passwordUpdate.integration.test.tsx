@@ -1,6 +1,6 @@
 /**
  * Exercises the password form and auth guards with the browser auth SDK.
- * Only the HTTP responses are simulated, so saving emits the real USER_UPDATED
+ * The SDK uses simulated HTTP responses, so saving emits the real USER_UPDATED
  * event and useAuth invalidates the router during the follow-up sign-in.
  */
 import { createClient } from "@supabase/supabase-js";
@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { Route as ProfileRoute } from "@/routes/_auth/$workspaceSlug/profile";
+import { Route as WorkspaceRoute } from "@/routes/_auth/$workspaceSlug/route";
 import { Route as AuthRoute } from "@/routes/_auth/route";
 import { Route as SignInRoute } from "@/routes/signin";
 import { Route as UpdatePasswordRoute } from "@/routes/update-password";
@@ -42,13 +44,34 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
+// Keep the real Profile page, workspace loader and session checks without
+// starting unrelated app-shell and onboarding queries.
+vi.mock("@/components/layouts/RootLayout/RootLayout", () => {
+  return { RootLayout: Outlet };
+});
+vi.mock("@/components/layouts/AppSlate/AppToolbar/AppToolbar", () => {
+  return { AppToolbar: () => null };
+});
+vi.mock("@/views/ProfileView/TutorialSection/TutorialSection", () => {
+  return { TutorialSection: () => null };
+});
+
 const USER = {
-  id: "user-a",
+  id: crypto.randomUUID(),
   email: "person@example.test",
   aud: "authenticated",
   app_metadata: {},
   user_metadata: {},
   created_at: "",
+};
+
+const WORKSPACE = {
+  id: crypto.randomUUID(),
+  owner_id: USER.id,
+  name: "Example",
+  slug: "example",
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
 };
 
 function _sessionResponse(): Response {
@@ -69,9 +92,17 @@ function _wireFileRoutes(getParentRoute: () => unknown): void {
     getParentRoute,
   });
   Object.assign(AuthRoute.options, { id: "_auth", getParentRoute });
+  Object.assign(WorkspaceRoute.options, {
+    path: "$workspaceSlug",
+    getParentRoute: () => AuthRoute,
+  });
+  Object.assign(ProfileRoute.options, {
+    path: "profile",
+    getParentRoute: () => WorkspaceRoute,
+  });
 }
 
-function _mountRoutes() {
+function _mountRoutes(initialPath = "/update-password") {
   const root = createRootRouteWithContext<AvaRouterRootContext>()({
     component: Outlet,
   });
@@ -88,7 +119,7 @@ function _mountRoutes() {
     },
   });
   const queryClient = new QueryClient();
-  const history = createMemoryHistory({ initialEntries: ["/update-password"] });
+  const history = createMemoryHistory({ initialEntries: [initialPath] });
   const visited: string[] = [];
   history.subscribe(({ location }) => {
     visited.push(location.pathname);
@@ -98,7 +129,7 @@ function _mountRoutes() {
     routeTree: root.addChildren([
       SignInRoute,
       UpdatePasswordRoute,
-      AuthRoute.addChildren([home]),
+      AuthRoute.addChildren([home, WorkspaceRoute.addChildren([ProfileRoute])]),
     ]),
     context: { user: undefined, queryClient },
   });
@@ -114,11 +145,54 @@ function _mountRoutes() {
   return visited;
 }
 
+async function _submitPasswordUpdate() {
+  const submit = await screen.findByRole("button", {
+    name: "Update password",
+  });
+  const started = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<Response>();
+  authFetch
+    .mockResolvedValueOnce(Response.json(USER))
+    .mockImplementationOnce(() => {
+      started.resolve();
+      return response.promise;
+    });
+  fireEvent.change(screen.getByLabelText(/^Password/), {
+    target: { value: "updated" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Confirm Password/), {
+    target: { value: "updated" },
+  });
+
+  await act(async () => {
+    fireEvent.click(submit);
+    await started.promise;
+  });
+  return { response, submit };
+}
+
 describe("password update navigation", () => {
   beforeEach(() => {
     vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "");
     authFetch.mockImplementation(async (input) => {
       const url = new URL(String(input));
+      if (url.pathname.endsWith("/workspace_memberships")) {
+        return Response.json([{ workspace: WORKSPACE }]);
+      }
+      if (url.pathname.endsWith("/user_profiles")) {
+        return Response.json({
+          id: crypto.randomUUID(),
+          membership_id: crypto.randomUUID(),
+          user_id: USER.id,
+          workspace_id: WORKSPACE.id,
+          full_name: "Example User",
+          display_name: "Example",
+          created_at: WORKSPACE.created_at,
+          updated_at: WORKSPACE.updated_at,
+          polar_product_id: null,
+          subscription_id: null,
+        });
+      }
       if (url.pathname.endsWith("/logout")) {
         return new Response(null, { status: 204 });
       }
@@ -142,34 +216,40 @@ describe("password update navigation", () => {
     authFetch.mockReset();
   });
 
+  it("returns to Profile without waiting for the follow-up sign-in", async () => {
+    await AuthClient.signIn({ email: USER.email, password: "initial" });
+    const originalPath = window.location.href;
+    const profilePath = "/example/profile";
+    // Profile uses the browser pathname for the return destination.
+    window.history.replaceState(null, "", profilePath);
+    try {
+      const visited = _mountRoutes(profilePath);
+      const changePassword = { name: "Change password" };
+      fireEvent.click(await screen.findByRole("button", changePassword));
+      const { response } = await _submitPasswordUpdate();
+      try {
+        expect(await screen.findByRole("button", changePassword)).toBeVisible();
+        expect(visited).toEqual(["/update-password", profilePath]);
+        expect(JobSession.isTransitioning()).toBe(true);
+        expect(JobSession.getSnapshot().scope).toBeUndefined();
+      } finally {
+        await act(async () => {
+          response.resolve(_sessionResponse());
+        });
+      }
+      expect(visited).not.toContain("/signin");
+    } finally {
+      window.history.replaceState(null, "", originalPath);
+    }
+  });
+
   it.each(["succeeds", "fails"])(
     "keeps the form until home without visiting sign-in when reauthentication %s",
     async (outcome) => {
       await AuthClient.signIn({ email: USER.email, password: "initial" });
       const visited = _mountRoutes();
-      const submit = await screen.findByRole("button", {
-        name: "Update password",
-      });
-      const started = Promise.withResolvers<void>();
-      const response = Promise.withResolvers<Response>();
       vi.spyOn(Logger, "warn").mockImplementation(() => {});
-      authFetch
-        .mockResolvedValueOnce(Response.json(USER))
-        .mockImplementationOnce(() => {
-          started.resolve();
-          return response.promise;
-        });
-      fireEvent.change(screen.getByLabelText(/^Password/), {
-        target: { value: "updated" },
-      });
-      fireEvent.change(screen.getByLabelText(/^Confirm Password/), {
-        target: { value: "updated" },
-      });
-
-      await act(async () => {
-        fireEvent.click(submit);
-        await started.promise;
-      });
+      const { response, submit } = await _submitPasswordUpdate();
       expect(JobSession.isTransitioning()).toBe(true);
       expect(JobSession.getSnapshot().scope).toBeUndefined();
       expect.soft(visited).not.toContain("/signin");

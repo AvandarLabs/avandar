@@ -240,8 +240,6 @@ function _onRawWebAuthEvent(options: {
     if ((state.activeSignOutCount ?? 0) > 0) {
       return;
     }
-    state.webReauthentication?.resolve();
-    state.webReauthentication = undefined;
     const sequence = (state.transitionSequence ?? 0) + 1;
     state.transitionSequence = sequence;
     state.winningWebTarget = { sequence, kind: "signedOut" };

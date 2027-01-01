@@ -334,7 +334,98 @@ describe("AuthClient web session read fencing", () => {
     expect((await pending)?.access_token).toBe("renewed");
   });
 
-  it("waits for the browser session check after failed reauthentication", async () => {
+  it("reads the same browser user while reauthentication keeps job access closed", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    try {
+      const read = vi.fn();
+      void AuthClient.getCurrentSession().then(read);
+      await vi.waitFor(() => {
+        expect(read).toHaveBeenCalledWith(data.session);
+      });
+      expect(JobSession.isTransitioning()).toBe(true);
+      expect(JobSession.getSnapshot().scope).toBeUndefined();
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "unavailable",
+      });
+    } finally {
+      signIn.finishWith(data);
+      await attempt;
+    }
+  });
+
+  it.each(["app", "external"])(
+    "discards a browser read held across an %s sign-out",
+    async (source) => {
+      const mock = _getGoTrue();
+      const { credentials, data } = await _signInCurrentUser(mock);
+      const signIn = mock.queueDeferredSignIn();
+      const attempt = AuthClient.signIn(credentials);
+      const gate = mock.pauseNextGetSession();
+      const pending = AuthClient.getCurrentSession();
+      try {
+        await vi.waitFor(() => {
+          expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+        });
+        if (source === "app") {
+          await AuthClient.signOut();
+        } else {
+          mock.emitExternalSignedOut();
+        }
+        gate.resolve();
+        expect(await pending).toBeUndefined();
+      } finally {
+        gate.resolve();
+        signIn.finishWith(data);
+        await attempt.catch(() => {});
+      }
+      await expect(attempt).rejects.toThrow(/superseded/i);
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+      expect(published.at(-1)?.event).toBe("SIGNED_OUT");
+    },
+  );
+
+  it("rejects another browser user during same-user reauthentication", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    mock.auth.getSession.mockResolvedValueOnce({
+      data: { session: makeWebSession("user-b").session },
+      error: null,
+    });
+    try {
+      const read = vi.fn();
+      void AuthClient.getCurrentSession().then(read);
+      await vi.waitFor(() => {
+        expect(read).toHaveBeenCalledWith(undefined);
+      });
+    } finally {
+      signIn.finishWith(data);
+      await attempt;
+    }
+  });
+
+  it("withholds the previous session during a different account sign-in", async () => {
+    const mock = _getGoTrue();
+    await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn({
+      email: "user-b@example.com",
+      password: "other",
+    });
+    try {
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    } finally {
+      signIn.finishWith(makeWebSession("user-b"));
+      await attempt;
+    }
+    expect((await AuthClient.getCurrentSession())?.user.id).toBe("user-b");
+  });
+
+  it("reads the browser user during failed reauthentication recovery", async () => {
     const mock = _getGoTrue();
     const { credentials } = await _signInCurrentUser(mock);
 
