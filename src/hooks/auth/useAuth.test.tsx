@@ -379,6 +379,18 @@ describe("useAuth LocationReadScope integration", () => {
     unmount();
   });
 
+  it("delivers one same-session refresh to both the job session and the location scope", async () => {
+    const { unmount } = await _mountUseAuth();
+    const observeSpy = vi.spyOn(JobSession, "observe");
+    const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
+    _emitAuth({ event: "TOKEN_REFRESHED", session: SESSION_A });
+    expect(observeSpy.mock.calls).toEqual([["TOKEN_REFRESHED", USER_A]]);
+    expect(onAuthChangeSpy.mock.calls).toEqual([
+      ["TOKEN_REFRESHED", USER_A, { mirrorRefreshed: false }],
+    ]);
+    unmount();
+  });
+
   it("passes mirrorRefreshed true to LocationReadScope on desktop TOKEN_REFRESHED and false on web TOKEN_REFRESHED", async () => {
     const dropTableMock = vi.fn(async () => {});
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
