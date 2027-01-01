@@ -698,7 +698,10 @@ fn load_records(conn: &Connection, sql: &str, seq: i64) -> Result<BTreeSet<Recor
 }
 
 /// Later operations that the server cannot have.
-fn load_later_unsent_seqs(conn: &Connection, after_seq: i64) -> Result<Vec<i64>, SyncError> {
+pub(super) fn load_later_unsent_seqs(
+    conn: &Connection,
+    after_seq: i64,
+) -> Result<Vec<i64>, SyncError> {
     load_seqs(
         conn,
         "SELECT seq FROM operations

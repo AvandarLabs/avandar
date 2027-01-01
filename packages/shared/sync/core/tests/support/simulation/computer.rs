@@ -19,7 +19,7 @@ use tempfile::TempDir;
 use uuid::Uuid;
 
 use super::faults;
-use super::line::{Edit, Line};
+use super::line::{Edit, Line, Moved};
 use super::records::{RecordKey, Rows, TABLES, WORKSPACE, catalog, describe_record, number};
 use super::server::Server;
 use super::{Check, Rule, Step, Violation};
@@ -354,7 +354,11 @@ impl Computer {
             faults::move_edit(&self.path, fix, refused_seq);
         }
         let before = self.line.edits.clone();
-        let moved = self.line.take_out(&BTreeSet::from([id]));
+        let Moved {
+            before_correction,
+            behind_correction,
+        } = self.line.take_out(&BTreeSet::from([id]));
+        let mut ids = self.add_all(before_correction);
         if is_impossible == self.line.can_save(&changes) {
             return Err(self.wrong_answer("correcting", id, &result));
         }
@@ -363,7 +367,9 @@ impl Computer {
             return Ok(false);
         }
         self.taken_back.insert(id);
-        self.put_at_the_end(Some(new_edit(fix, changes, false)), moved)?;
+        ids.extend(self.add_all(vec![new_edit(fix, changes, false)]));
+        ids.extend(self.add_all(behind_correction));
+        self.take_places(&ids, Check::CorrectionCountsFromNow)?;
         Ok(true)
     }
 
@@ -371,19 +377,18 @@ impl Computer {
         let removed: BTreeSet<_> = dependents.iter().copied().chain([id]).collect();
         let moved = self.line.take_out(&removed);
         self.taken_back.extend(removed);
-        self.put_at_the_end(None, moved)
+        let mut ids = self.add_all(moved.before_correction);
+        ids.extend(self.add_all(moved.behind_correction));
+        self.take_places(&ids, Check::OrderHolds)
     }
 
-    fn put_at_the_end(&mut self, correction: Option<Edit>, moved: Vec<Edit>) -> Step {
-        let ids: Vec<_> = correction
-            .iter()
-            .chain(&moved)
-            .map(|edit| edit.id)
-            .collect();
-        for edit in correction.into_iter().chain(moved) {
+    /// Puts edits at the end of the line and returns their IDs.
+    fn add_all(&mut self, edits: Vec<Edit>) -> Vec<Uuid> {
+        let ids = edits.iter().map(|edit| edit.id).collect();
+        for edit in edits {
             self.line.add(edit);
         }
-        self.take_places(&ids, Check::CorrectionCountsFromNow)
+        ids
     }
 
     /// Reads the places that the store gave to edits at the end of the line. They
@@ -420,7 +425,7 @@ impl Computer {
         if let Some((id, record)) = missing {
             let (edit, record) = (number(id), describe_record(&record));
             let detail = format!("may send edit {edit} before {record} exists");
-            return Err(self.violation(Check::OrderHolds, &detail));
+            return Err(self.violation(Check::RecordComesFirst, &detail));
         }
         self.compare_rows(&self.line.rows())
     }

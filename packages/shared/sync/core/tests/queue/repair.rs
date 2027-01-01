@@ -1,6 +1,6 @@
 use OperationState::{Accepted, Blocked, Refused, Sending, Waiting};
 use sync_core::SyncError;
-use sync_core::send::settle;
+use sync_core::send::{next_send_at, settle};
 
 use super::*;
 
@@ -60,6 +60,26 @@ fn download_title(core: &mut Core, title: &str) {
     let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": title});
     let changes = json!({"notes": [{"key": NOTE, "version": "2", "row": note}]});
     download(core, &changes);
+}
+
+fn edit_reaction(kind: &str) -> Operation {
+    update("comment_reactions", REACTION, json!({"kind": kind}))
+}
+
+/// A reaction on a refused comment, and an edit of the reaction. Somebody else has
+/// created the same reaction since, so this edit does not need the comment any
+/// more. Returns the ID of that edit.
+fn core_with_an_edit_that_outlived_its_blocker() -> (Core, Computer, Uuid) {
+    let (mut core, computer) = core_with_refused_comment_and_blocked_reaction();
+    let edit = save(&mut core, edit_reaction("love"));
+    let reaction = json!({"id": REACTION, "workspace_id": WORKSPACE, "comment_id": null,
+        "kind": "on the server"});
+    let changes = json!({"comment_reactions": [{"key": REACTION, "version": "1",
+        "row": reaction}]});
+    download(&mut core, &changes);
+    assert_eq!(states(&core), [Refused, Blocked, Blocked]);
+    assert_eq!(dependents(&core, REFUSED), [REACTION_OPERATION]);
+    (core, computer, edit)
 }
 
 #[test]
@@ -306,6 +326,47 @@ fn a_correction_that_uses_a_refused_record_is_blocked_at_once() {
 }
 
 #[test]
+fn a_correction_keeps_edits_that_do_not_need_it_in_their_order() {
+    let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
+    let newer = save(&mut core, edit_reaction("celebrate"));
+    let other = save(&mut core, edit_individual(OTHER));
+
+    let correction = insert_comment_with(FIXED, COMMENT, "shorter");
+    fix(&mut core, REFUSED, correction).expect("fix");
+
+    let expected = [older, newer, other, FIXED, REACTION_OPERATION];
+    assert_eq!(line(&core), expected);
+    assert_eq!(states(&core), [Waiting; 5]);
+    assert_eq!(blockers(&core), [None; 5]);
+    for _ in 0..4 {
+        accept_next(&mut core);
+    }
+    // The server has this reaction already.
+    refuse_next(&mut core, "conflict");
+    let reaction = row(&core, "comment_reactions", REACTION).expect("a visible reaction");
+    assert_eq!(reaction["kind"], "celebrate");
+}
+
+#[test]
+fn an_edit_that_waits_again_goes_behind_newer_ones_only_if_they_were_sent() {
+    let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
+    let sent = save(&mut core, edit_reaction("celebrate"));
+    accept_next(&mut core);
+    let newest = save(&mut core, edit_reaction("laugh"));
+
+    discard(&mut core, REFUSED, &[REACTION_OPERATION]).expect("discard");
+
+    assert_eq!(line(&core), [sent, older, newest]);
+    let kind = |core: &Core| {
+        let reaction = row(core, "comment_reactions", REACTION);
+        reaction.expect("a visible reaction")["kind"].clone()
+    };
+    assert_eq!(kind(&core), "laugh");
+    core.undo(newest, &[]).expect("undo");
+    assert_eq!(kind(&core), "love", "what the server will have");
+}
+
+#[test]
 fn a_correction_that_is_refused_again_blocks_the_same_edits() {
     let (mut core, _computer) = core_with_refused_comment_and_blocked_reaction();
     let correction = insert_comment_with(FIXED, COMMENT, "shorter");
@@ -478,7 +539,42 @@ fn edits_of_a_record_that_reached_the_server_survive_the_discard_of_its_create()
     let comment = row(&core, "comments", COMMENT).expect("a visible comment");
     assert_eq!(comment["body_text"], "Edited");
     assert!(row(&core, "comment_reactions", REACTION).is_some());
-    assert_eq!(send_all(&mut core), [other, REACTION_OPERATION, edit]);
+    assert_eq!(send_all(&mut core), [REACTION_OPERATION, edit, other]);
+}
+
+#[test]
+fn an_edit_that_outlived_one_refused_create_still_waits_for_another() {
+    let (mut core, _computer, person) = core_with_a_reaction_behind_two_refused_creates();
+    let row = json!({"id": id(21), "workspace_id": WORKSPACE, "name": "on the server"});
+    let changes = json!({"individuals": [{"key": id(21), "version": "1", "row": row}]});
+    download(&mut core, &changes);
+    assert!(dependents(&core, person).is_empty());
+
+    discard(&mut core, person, &[]).expect("discard");
+
+    assert_eq!(line(&core), [REFUSED, REACTION_OPERATION]);
+    assert_eq!(states(&core), [Refused, Blocked]);
+    assert_eq!(blockers(&core), [None, Some(REFUSED)]);
+    assert!(send_all(&mut core).is_empty());
+}
+
+#[test]
+fn an_edit_that_moves_is_sent_without_the_wait_after_its_failure() {
+    let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
+    let failed = save(&mut core, edit_title(NOTE, "failed"));
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    let busy = Err(DeliveryError::from_database_code("40001", "try again"));
+    settle(&mut core, attempt, busy, now).expect_err("nothing was stored");
+    assert!(next_send_at(&core).is_some());
+
+    discard(&mut core, REFUSED, &[REACTION_OPERATION]).expect("discard");
+
+    assert_eq!(next_send_at(&core), None);
+    let attempts = core.operations().expect("operations");
+    let attempts: Vec<_> = attempts.iter().map(|edit| edit.attempts).collect();
+    assert_eq!(attempts, [0, 0]);
+    assert_eq!(send_all(&mut core), [older, failed]);
 }
 
 #[test]

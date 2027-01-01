@@ -45,6 +45,12 @@ fn used_records(changes: &[Change]) -> BTreeSet<RecordKey> {
     &changed_records(changes) | &referenced_records(changes)
 }
 
+/// Edits that go to the end of the line, each group in its old order.
+pub struct Moved {
+    pub before_correction: Vec<Edit>,
+    pub behind_correction: Vec<Edit>,
+}
+
 #[derive(Default)]
 pub struct Line {
     /// Edits in the order in which the person decided them.
@@ -232,46 +238,69 @@ impl Line {
         }
     }
 
-    /// Edits that move to the end of the line, in the same order, when these leave
-    /// it. No other edit may ever change its place.
-    ///
-    /// Behind a correction they follow the record that it creates. A discard takes
-    /// everything along that depends on the refused edit, so it moves only edits
-    /// that were blocked for a record which a pull has brought since. Such an edit
-    /// can move behind a newer one of the same column, and its older value then
-    /// wins.
-    fn held_back(&self, removed: &BTreeSet<Uuid>) -> BTreeSet<Uuid> {
-        let is_blocked_by_one =
-            |edit: &&Edit| edit.blocked_by.is_some_and(|id| removed.contains(&id));
-        let blocked = self.edits.iter().filter(is_blocked_by_one);
-        let mut held_back: BTreeSet<_> = blocked.map(|edit| edit.id).collect();
-        held_back.extend(self.dependents(&(removed | &held_back)));
-        &held_back - removed
+    /// The first edit that these blocked and that does not depend on them any more,
+    /// because a pull has brought the record that it was blocked for.
+    pub fn first_released(&self, removed: &BTreeSet<Uuid>) -> Option<Uuid> {
+        let dependents = self.dependents(removed);
+        let mut released = self.edits.iter().filter(|edit| {
+            let is_blocked_by_one = edit.blocked_by.is_some_and(|id| removed.contains(&id));
+            is_blocked_by_one && !removed.contains(&edit.id) && !dependents.contains(&edit.id)
+        });
+        released.next().map(|edit| edit.id)
     }
 
-    /// Records that a correction of this edit can refer to. Those of the edits that
-    /// go behind it are missing, because they cannot exist before it. Nothing shows
-    /// them, so nobody can choose them either.
+    /// Records that a correction of this edit can refer to, and that will exist
+    /// when it is sent.
     pub fn records_before_correction(&self, refused: Uuid) -> BTreeSet<RecordKey> {
-        let removed = BTreeSet::from([refused]);
-        let behind = self.held_back(&removed);
-        let edits = self.edits.iter();
-        let created_behind: BTreeSet<_> = edits
-            .filter(|edit| behind.contains(&edit.id))
+        &self.known_records() - &self.records_behind_correction(refused)
+    }
+
+    /// Records that the edits behind a correction of this edit create. They need
+    /// the corrected record, so each would need the other first if the correction
+    /// referred to one of them. The store accepts that and the server refuses the
+    /// correction. Nothing is lost, but no order would be right.
+    pub fn records_behind_correction(&self, refused: Uuid) -> BTreeSet<RecordKey> {
+        let behind = self.dependents(&BTreeSet::from([refused]));
+        let edits = behind.into_iter().map(|id| self.get(id));
+        edits
             .flat_map(|edit| created_records(&edit.changes))
-            .collect();
-        let hidden = &self.hidden_records() - &created_behind;
+            .collect()
+    }
+
+    /// Records that the person can know: those on the screen, and those that were
+    /// there before their create was refused.
+    pub fn known_records(&self) -> BTreeSet<RecordKey> {
+        let hidden = self.hidden_records();
         self.rows().into_keys().chain(hidden).collect()
     }
 
     /// Takes edits out of the line for good, and returns those that move to its
     /// end.
-    pub fn take_out(&mut self, removed: &BTreeSet<Uuid>) -> Vec<Edit> {
-        let held_back = self.held_back(removed);
-        self.edits.retain(|edit| !removed.contains(&edit.id));
-        let edits = std::mem::take(&mut self.edits).into_iter();
-        let (moved, stayed) = edits.partition(|edit| held_back.contains(&edit.id));
-        self.edits = stayed;
+    ///
+    /// Only a correction and the edits that depend on it may go behind an edit that
+    /// was saved later and not sent yet. So when the first edit is released that
+    /// the removed ones blocked, all unsent ones after it move with it.
+    pub fn take_out(&mut self, removed: &BTreeSet<Uuid>) -> Moved {
+        let dependents = self.dependents(removed);
+        let first_released = self.first_released(removed);
+        let mut moved = Moved {
+            before_correction: Vec::new(),
+            behind_correction: Vec::new(),
+        };
+        let mut is_after_released = false;
+        for edit in std::mem::take(&mut self.edits) {
+            is_after_released |= Some(edit.id) == first_released;
+            if removed.contains(&edit.id) {
+                continue;
+            }
+            if dependents.contains(&edit.id) {
+                moved.behind_correction.push(edit);
+            } else if is_after_released && edit.is_unsent() {
+                moved.before_correction.push(edit);
+            } else {
+                self.edits.push(edit);
+            }
+        }
         moved
     }
 }

@@ -29,7 +29,7 @@ const FIRST_SEED: &str = "SYNC_SIMULATION_FIRST_SEED";
 const EVENT_COUNT: &str = " came up: ";
 
 /// Every mistake that the simulation can make, with the check that it breaks.
-const MISTAKES: [(Rule, Check); 10] = [
+const MISTAKES: [(Rule, Check); 11] = [
     (Rule::ServerForgetsReceipts, Check::AppliedOnce),
     (Rule::QueueDropsUnknownEdits, Check::NoEditDisappears),
     (
@@ -46,6 +46,7 @@ const MISTAKES: [(Rule, Check); 10] = [
         Rule::CorrectionKeepsItsPlace,
         Check::CorrectionCountsFromNow,
     ),
+    (Rule::CorrectionUsesALaterRecord, Check::RecordComesFirst),
     (Rule::WebEditKeepsTheVersion, Check::RowsAgree),
     (Rule::PullMissesAcceptedEdits, Check::RowsAgree),
     (Rule::FileIsNeverReady, Check::EverythingArrives),
@@ -82,15 +83,21 @@ fn each_check_finds_a_mistake_within_200_schedules() {
 }
 
 #[test]
-fn a_failure_names_its_steps_and_the_seed_that_repeats_it() {
+fn a_failure_names_its_steps_and_how_to_repeat_it() {
     let failure = first_failure(Rule::ServerForgetsReceipts, Check::AppliedOnce);
-    let failure = failure.expect("a failure");
+    let mut failure = failure.expect("a failure");
     let again = simulate(failure.seed, STEPS, Rule::ServerForgetsReceipts);
     let text = failure.to_string();
     assert_eq!(again.expect_err("the same failure").to_string(), text);
     assert!(text.contains("the web client saves"), "{text}");
-    let hint = format!("SYNC_SIMULATION_SEED={}", failure.seed);
+    let seed = failure.seed;
+    let hint = format!("simulate({seed}, {STEPS}, Rule::ServerForgetsReceipts)");
     assert!(text.ends_with(&hint), "{text}");
+
+    // The variable of the largest test runs only the correct rule.
+    failure.rule = Rule::Correct;
+    let text = failure.to_string();
+    assert!(text.ends_with(&format!("{SEED}={seed}")), "{text}");
 }
 
 #[test]
@@ -138,7 +145,9 @@ fn run_on_all_cores() -> BTreeMap<String, u32> {
         let output = share.wait_with_output().expect("the end of a share");
         let text = String::from_utf8_lossy(&output.stdout);
         let failure = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{failure}");
+        // A share that another process ends leaves no other trace.
+        let status = output.status;
+        assert!(status.success(), "a share ended with {status}: {failure}");
         for (name, count) in text.lines().filter_map(|line| line.split_once(EVENT_COUNT)) {
             let count: u32 = count.parse().expect("a count");
             *events.entry(name.to_owned()).or_default() += count;

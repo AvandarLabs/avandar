@@ -43,6 +43,8 @@ pub enum Rule {
     QueueSkipsABlockedEdit,
     /// A corrected edit takes the place of the refused one.
     CorrectionKeepsItsPlace,
+    /// A correction uses a record that is created behind it.
+    CorrectionUsesALaterRecord,
     /// Pulls do not notice what another client changed.
     WebEditKeepsTheVersion,
     /// Pulls do not notice what an accepted edit changed.
@@ -61,12 +63,13 @@ pub enum Check {
     NoEditDisappears,
     /// No pull is installed while the server may have an edit without saying so.
     PullWaitsForAnUnknownDelivery,
-    /// Edits are sent in the order of the line, and none before the record that it
-    /// needs. Only edits that wait for a file are passed, and only the edits that
-    /// `Line::held_back` names move.
+    /// Edits are sent in the order of the line. Only edits that wait for a file are
+    /// passed, and only the edits that `Line::take_out` returns move.
     OrderHolds,
-    /// A correction stands behind every edit that was saved before it, and so does
-    /// every other edit that moves.
+    /// No edit is sent before the record that it needs.
+    RecordComesFirst,
+    /// A correction stands behind every edit that was saved before it, and only the
+    /// edits that depend on it stand behind it.
     CorrectionCountsFromNow,
     /// The screen shows the last pull with the line on top. In the end it shows
     /// the server's rows.
@@ -98,9 +101,11 @@ pub enum Event {
     ImpossibleUndo,
     Discard,
     OutdatedList,
-    /// A discard put an edit behind newer ones, because a pull had brought its
-    /// record.
-    OlderEditMoves,
+    /// A correction lets an edit wait again that does not depend on it, because a
+    /// pull had brought its record.
+    CorrectionReleasesAnEdit,
+    /// A discard does the same.
+    DiscardReleasesAnEdit,
     PullInstalled,
     PullMeetsUnknownDelivery,
     OutdatedPull,
@@ -113,7 +118,7 @@ pub enum Event {
 }
 
 impl Event {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::BlockedSave,
         Self::SaveWaitsForFile,
         Self::Repeat,
@@ -132,7 +137,8 @@ impl Event {
         Self::ImpossibleUndo,
         Self::Discard,
         Self::OutdatedList,
-        Self::OlderEditMoves,
+        Self::CorrectionReleasesAnEdit,
+        Self::DiscardReleasesAnEdit,
         Self::PullInstalled,
         Self::PullMeetsUnknownDelivery,
         Self::OutdatedPull,
@@ -173,6 +179,8 @@ type Step = Result<(), Violation>;
 #[derive(Debug)]
 pub struct InvariantError {
     pub seed: u64,
+    steps: usize,
+    pub rule: Rule,
     pub check: Check,
     detail: String,
     trace: Trace,
@@ -182,15 +190,28 @@ impl fmt::Display for InvariantError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self {
             seed,
+            steps,
+            rule,
             check,
             detail,
             trace,
         } = self;
-        writeln!(formatter, "seed {seed} breaks {check:?}: {detail}")?;
+        writeln!(
+            formatter,
+            "seed {seed} breaks {check:?} under the rule {rule:?}: {detail}"
+        )?;
         for (index, step) in trace.steps.iter().enumerate() {
             writeln!(formatter, "{:>4}. {step}", index + 1)?;
         }
-        write!(formatter, "Repeat it with SYNC_SIMULATION_SEED={seed}")
+        if *rule == Rule::Correct {
+            write!(formatter, "Repeat it with SYNC_SIMULATION_SEED={seed}")
+        } else {
+            // The variable runs only the correct rule.
+            write!(
+                formatter,
+                "Repeat it with simulate({seed}, {steps}, Rule::{rule:?})"
+            )
+        }
     }
 }
 
@@ -202,6 +223,8 @@ pub fn simulate(seed: u64, steps: usize, rule: Rule) -> Result<Trace, InvariantE
         Ok(()) => Ok(world.trace),
         Err(Violation { check, detail }) => Err(InvariantError {
             seed,
+            steps,
+            rule,
             check,
             detail,
             trace: world.trace,

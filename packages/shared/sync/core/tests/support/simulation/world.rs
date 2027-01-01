@@ -13,18 +13,19 @@ use super::line::Line;
 use super::random::Random;
 use super::records::{
     COMMENTS, INDIVIDUALS, REACTIONS, RecordKey, TABLES, changed_records, columns_of,
-    describe_changes, describe_record, id, number, record_of,
+    created_records, describe_changes, describe_record, id, number, record_of,
 };
 use super::server::Server;
 use super::{Check, Event, Rule, Step, Trace, Violation};
 
-/// The server refuses one request in so many without a reason in the records.
+/// Requests of which the server refuses one without a reason in the records.
 const REFUSE_ONE_IN: usize = 4;
 
 /// Sends and repairs after which one line must be empty at the end.
 const MAX_FINAL_STEPS: usize = 300;
 
 pub struct World {
+    rule: Rule,
     random: Random,
     server: Server,
     computers: [Computer; 2],
@@ -40,6 +41,7 @@ impl World {
         // Small pages make a pull take several requests.
         let max_changes_per_page = 1 + random.below(6);
         Self {
+            rule,
             random,
             server: Server::new(rule, id(3), max_changes_per_page),
             computers: [
@@ -54,11 +56,14 @@ impl World {
 
     pub fn run(&mut self, steps: usize) -> Step {
         for table in [INDIVIDUALS, COMMENTS, REACTIONS] {
-            let create = self.choose_web_create(table);
+            let create = self.choose_create(table);
             self.web_change(&create);
         }
         for index in 0..self.computers.len() {
             self.pull_all(index)?;
+        }
+        if self.random.one_in(3) {
+            self.start_with_refusal(0)?;
         }
         for _ in 0..steps {
             let index = self.random.below(self.computers.len());
@@ -71,7 +76,8 @@ impl World {
     /// Carries out one random step. Returns `false` if it was not possible.
     fn step(&mut self, index: usize) -> Result<bool, Violation> {
         match self.random.below(100) {
-            0..=23 => self.save(index),
+            0..=17 => self.save(index),
+            18..=23 => self.release_blocked_edits(index),
             24..=49 => self.send(index),
             50..=57 => self.pull_all(index),
             58..=66 => self.pull_one_request(index),
@@ -106,11 +112,21 @@ impl World {
 
     // Saves and repairs.
 
+    /// Lets the server refuse the first edit of a computer. What can happen to the
+    /// edits behind a refused one takes many steps.
+    fn start_with_refusal(&mut self, index: usize) -> Step {
+        let changes = [INDIVIDUALS, COMMENTS].map(|table| self.choose_create(table));
+        self.save_changes(index, changes.to_vec(), false)?;
+        self.claim(index)?;
+        let in_flight = self.computers[index].in_flight.take();
+        let in_flight = self.arrive(index, in_flight.expect("a request"), Some(1));
+        self.receive_reply(index, in_flight)
+    }
+
     fn save(&mut self, index: usize) -> Result<bool, Violation> {
         let line = &self.computers[index].line;
         let hidden: Vec<_> = line.hidden_records().into_iter().collect();
-        let mut known: Vec<_> = line.rows().into_keys().collect();
-        known.extend(hidden.iter().cloned());
+        let mut known: Vec<_> = line.known_records().into_iter().collect();
 
         let mut changes = vec![self.choose_change(&known, &hidden)];
         if self.random.one_in(4) {
@@ -120,8 +136,13 @@ impl World {
                 changes.push(second);
             }
         }
-        let edit = self.next_id();
         let waits_for_file = self.random.one_in(6);
+        self.save_changes(index, changes, waits_for_file)?;
+        Ok(true)
+    }
+
+    fn save_changes(&mut self, index: usize, changes: Vec<Change>, waits_for_file: bool) -> Step {
+        let edit = self.next_id();
         let file = if waits_for_file { " with a file" } else { "" };
         let (name, changes_text) = (number(edit), describe_changes(&changes));
         self.note(index, &format!("saves {name}{file}: {changes_text}"));
@@ -132,6 +153,49 @@ impl World {
         computer.save(edit, changes, waits_for_file)?;
         if computer.line.get(edit).state == Blocked {
             self.trace.count(Event::BlockedSave);
+        }
+        Ok(())
+    }
+
+    /// Lets somebody else create the record of a blocked edit, between edits of that
+    /// record. Later ones do not need the refused edit any more. Single random steps
+    /// hardly ever come in this order. Returns `false` if nothing can be blocked.
+    fn release_blocked_edits(&mut self, index: usize) -> Result<bool, Violation> {
+        let line = &self.computers[index].line;
+        let refused = line.edits.iter().filter(|edit| edit.state == Refused);
+        let created = refused.flat_map(|edit| created_records(&edit.changes));
+        let hidden = line.hidden_records();
+        let parents: Vec<_> = created
+            .filter(|record| record.0 != REACTIONS && hidden.contains(record))
+            .collect();
+        let Some(parent) = self.random.pick(&parents) else {
+            return Ok(false);
+        };
+        let (table, column) = if parent.0 == INDIVIDUALS {
+            (COMMENTS, "individual_id")
+        } else {
+            (REACTIONS, "comment_id")
+        };
+        let key = self.next_id();
+        let child = [(table.to_owned(), key.to_string())];
+        let columns = || columns_of(table).iter().map(|(name, _)| *name);
+        let mut data = self.choose_values(columns(), table, &[]);
+        data.insert(column.to_owned(), json!(parent.1));
+        let mut changes = vec![Change::insert(table, key, data)];
+        if self.random.one_in(2) {
+            changes.push(self.choose_create(&parent.0));
+        }
+        self.save_changes(index, changes, false)?;
+        for is_pulled in [false, true] {
+            if is_pulled {
+                let data = self.choose_values(columns(), table, &[]);
+                self.web_change(&Change::insert(table, key, data));
+                self.pull_all(index)?;
+            }
+            for _ in 0..2 {
+                let edit = self.choose_change(&child, &[]);
+                self.save_changes(index, vec![edit], false)?;
+            }
         }
         Ok(true)
     }
@@ -214,10 +278,13 @@ impl World {
     fn fix_edit(&mut self, index: usize, refused: Uuid) -> Result<bool, Violation> {
         let line = &self.computers[index].line;
         let mut changes = line.get(refused).changes.clone();
-        let known: Vec<_> = line
-            .records_before_correction(refused)
-            .into_iter()
-            .collect();
+        let has_released = line.first_released(&BTreeSet::from([refused])).is_some();
+        let known = if self.rule == Rule::CorrectionUsesALaterRecord {
+            line.records_behind_correction(refused)
+        } else {
+            line.records_before_correction(refused)
+        };
+        let known: Vec<_> = known.into_iter().collect();
         if !self.random.one_in(3) {
             for change in &mut changes {
                 let columns: Vec<_> = change.data.keys().cloned().collect();
@@ -234,6 +301,9 @@ impl World {
         } else {
             Event::ImpossibleCorrection
         });
+        if is_fixed && has_released {
+            self.trace.count(Event::CorrectionReleasesAnEdit);
+        }
         Ok(is_fixed)
     }
 
@@ -251,28 +321,23 @@ impl World {
     fn discard_edit(&mut self, index: usize, edit: Uuid, seen: &[Uuid], is_current: bool) -> Step {
         self.note(index, &format!("discards {}", number(edit)));
         let computer = &mut self.computers[index];
-        let before: Vec<_> = computer.line.edits.iter().map(|edit| edit.id).collect();
+        let removed = seen.iter().copied().chain([edit]).collect();
+        let has_released = computer.line.first_released(&removed).is_some();
         if !computer.discard(edit, seen, is_current)? {
             self.trace.count(Event::OutdatedList);
             return Ok(());
         }
-        let after = computer.line.edits.iter().map(|edit| edit.id);
-        let stayed = before
-            .iter()
-            .filter(|id| **id != edit && !seen.contains(id))
-            .copied();
-        let has_moved = !after.eq(stayed);
         self.trace.count(Event::Discard);
-        if has_moved {
-            self.trace.count(Event::OlderEditMoves);
+        if has_released {
+            self.trace.count(Event::DiscardReleasesAnEdit);
         }
         Ok(())
     }
 
     fn undo(&mut self, index: usize) -> Result<bool, Violation> {
         let line = &self.computers[index].line;
-        // Mostly an edit that can be undone, because others only test the refusal.
-        let states: &[_] = if self.random.one_in(4) {
+        // Often an edit that can be undone, because others only test the refusal.
+        let states: &[_] = if self.random.one_in(2) {
             &[Waiting, Sending, Accepted, Refused, Blocked]
         } else {
             &[Waiting]
@@ -334,7 +399,7 @@ impl World {
         };
         match self.random.below(10) {
             0..=1 if in_flight.reply.is_none() => {
-                let in_flight = self.arrive(index, in_flight, true);
+                let in_flight = self.arrive(index, in_flight, Some(REFUSE_ONE_IN));
                 let computer = &mut self.computers[index];
                 computer.in_flight = Some(in_flight);
                 // This must not start a second attempt beside the open one.
@@ -342,11 +407,11 @@ impl World {
                 self.trace.count(Event::LateReply);
             }
             0..=5 => {
-                let in_flight = self.arrive(index, in_flight, true);
+                let in_flight = self.arrive(index, in_flight, Some(REFUSE_ONE_IN));
                 self.receive_reply(index, in_flight)?;
             }
             6..=7 => {
-                let in_flight = self.arrive(index, in_flight, true);
+                let in_flight = self.arrive(index, in_flight, Some(REFUSE_ONE_IN));
                 self.note(index, "loses the reply");
                 self.trace.count(Event::LostReply);
                 let result = self.choose_unknown_result();
@@ -392,10 +457,16 @@ impl World {
         Ok(true)
     }
 
-    /// Lets a request arrive, if it has not yet, and keeps the server's answer.
-    fn arrive(&mut self, index: usize, mut in_flight: InFlight, may_refuse: bool) -> InFlight {
+    /// Lets a request arrive, if it has not yet, and keeps the server's answer. The
+    /// server refuses one in so many without a reason in the records, if any.
+    fn arrive(
+        &mut self,
+        index: usize,
+        mut in_flight: InFlight,
+        refuse_one_in: Option<usize>,
+    ) -> InFlight {
         if in_flight.reply.is_none() {
-            let is_refused = may_refuse && self.random.one_in(REFUSE_ONE_IN);
+            let is_refused = refuse_one_in.is_some_and(|count| self.random.one_in(count));
             let request = in_flight.attempt.request_bytes();
             let reply = self.server.apply(request, is_refused);
             let edit = number(in_flight.attempt.operation_id());
@@ -456,7 +527,7 @@ impl World {
 
     fn receive_abandoned(&mut self, index: usize, in_flight: InFlight) -> Step {
         let in_flight = if self.random.one_in(2) {
-            self.arrive(index, in_flight, true)
+            self.arrive(index, in_flight, Some(REFUSE_ONE_IN))
         } else {
             in_flight
         };
@@ -562,7 +633,7 @@ impl World {
             }
             5 => {
                 let table = self.random.pick(&TABLES).expect("a table").0;
-                let create = self.choose_web_create(table);
+                let create = self.choose_create(table);
                 self.web_change(&create);
                 return true;
             }
@@ -594,7 +665,7 @@ impl World {
         true
     }
 
-    fn choose_web_create(&mut self, table: &str) -> Change {
+    fn choose_create(&mut self, table: &str) -> Change {
         let known = self.server_records();
         let columns = columns_of(table).iter().map(|(name, _)| *name);
         let data = self.choose_values(columns, table, &known);
@@ -651,7 +722,7 @@ impl World {
         for _ in 0..MAX_FINAL_STEPS {
             let computer = &mut self.computers[index];
             if let Some(in_flight) = computer.in_flight.take() {
-                let in_flight = self.arrive(index, in_flight, false);
+                let in_flight = self.arrive(index, in_flight, None);
                 self.receive_reply(index, in_flight)?;
             } else if let Some(refused) = computer.line.ids_in(&[Refused]).first().copied() {
                 let is_fixed = self.random.one_in(3) && self.fix_edit(index, refused)?;
