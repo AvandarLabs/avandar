@@ -1,4 +1,5 @@
 /** The list menu preserves access rules and reports the outcome of its actions. */
+import { DirectionProvider } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -24,12 +25,14 @@ import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 const ACCOUNT = "author" as User.Id;
 const OTHER_ACCOUNT = "another-account" as User.Id;
 const WORKSPACE = "workspace" as Workspace.Id;
+const CHANGED = { status: "changed", updatedAt: "2026-03-02T12:00:00.000001Z" } as const;
 const PAGE = createPartialDoubleForTest<DataPage.T>({
   id: "source" as DataPage.Id,
   workspaceId: WORKSPACE,
   name: "Meals",
   pageType: "dashboard",
   visibility: "public",
+  updatedAt: "2026-03-01T12:00:00Z",
 });
 const OWN_ROW: DataPageRow = {
   dataPage: PAGE,
@@ -109,7 +112,7 @@ beforeEach(() => {
     createPartialDoubleForTest<Session>({ user: { id: mocks.accountId } }),
   );
   vi.spyOn(storedCopy, "copyStoredDataPage").mockResolvedValue(COPY);
-  vi.spyOn(pageTypeClient, "changeDataPageType").mockResolvedValue({ status: "changed" });
+  vi.spyOn(pageTypeClient, "changeDataPageType").mockResolvedValue(CHANGED);
   vi.spyOn(notifications, "show").mockReturnValue("notification");
   vi.spyOn(Logger, "error").mockImplementation(() => {});
 });
@@ -121,6 +124,7 @@ afterEach(() => {
 function renderList(
   rows: DataPageRow[] = [OWN_ROW],
   search: DataPageListSearch = {},
+  direction: "ltr" | "rtl" = "ltr",
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
@@ -138,7 +142,11 @@ function renderList(
     makeTable(rows),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <DirectionProvider initialDirection={direction} detectDirection={false}>
+            {children}
+          </DirectionProvider>
+        </QueryClientProvider>
       ),
     },
   );
@@ -397,6 +405,16 @@ it("offers all five types with the current type checked even when the list has o
   expect(await screen.findByText("Type changed to Article or blog post")).toBeInTheDocument();
 });
 
+it("opens the type submenu to the left in RTL", async () => {
+  const { trigger } = renderList([OWN_ROW], {}, "rtl");
+  await openMenu(trigger);
+  const submenu = screen.getByRole("menuitem", { name: "Change type" });
+  fireEvent.keyDown(submenu, { key: "ArrowLeft" });
+
+  const choice = await screen.findByRole("menuitemradio", { name: "Dashboard" });
+  expect(choice.closest("[data-position]")).toHaveAttribute("data-position", "left-start");
+});
+
 it("shows the pending type in the table and filter while the saved rows still share a type", async () => {
   const pending = Promise.withResolvers<{ status: "publishing" }>();
   vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
@@ -418,7 +436,7 @@ it("shows the pending type in the table and filter while the saved rows still sh
 });
 
 it("keeps the edited row focused in the active filter until the saved type changes", async () => {
-  const pending = Promise.withResolvers<{ status: "changed" }>();
+  const pending = Promise.withResolvers<typeof CHANGED>();
   vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
   const { trigger, refreshRows } = renderList([OWN_ROW, SECOND_ROW], {
     type: "dashboard",
@@ -431,9 +449,9 @@ it("keeps the edited row focused in the active filter until the saved type chang
   expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (0)");
   await waitFor(() => expect(trigger).toHaveFocus());
 
-  await act(() => pending.resolve({ status: "changed" }));
+  await act(() => pending.resolve(CHANGED));
   refreshRows([
-    { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article" } },
+    { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article", updatedAt: CHANGED.updatedAt } },
     SECOND_ROW,
   ]);
 
@@ -444,7 +462,7 @@ it("keeps the edited row focused in the active filter until the saved type chang
 it.each(["saved", "rejected"] as const)(
   "keeps the selected filter available while a change to the other existing type is %s",
   async (outcome) => {
-    const pending = Promise.withResolvers<{ status: "changed" }>();
+    const pending = Promise.withResolvers<typeof CHANGED>();
     vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
     const articleRow = {
       ...SECOND_ROW,
@@ -465,11 +483,11 @@ it.each(["saved", "rejected"] as const)(
     await waitFor(() => expect(trigger).toHaveFocus());
 
     if (outcome === "saved") {
-      await act(() => pending.resolve({ status: "changed" }));
+      await act(() => pending.resolve(CHANGED));
       await waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
       expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (0)");
       refreshRows([
-        { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article" } },
+        { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article", updatedAt: CHANGED.updatedAt } },
         articleRow,
       ]);
       await act(() => refresh.resolve());
@@ -508,7 +526,7 @@ it("keeps the new type visible during refresh and returns focus to the same row 
     newerRow,
     {
       ...OWN_ROW,
-      dataPage: { ...PAGE, pageType: "article" },
+      dataPage: { ...PAGE, pageType: "article", updatedAt: CHANGED.updatedAt },
       lastEditedAt: "2026-03-03T12:00:00Z",
     },
   ]);
@@ -517,6 +535,64 @@ it("keeps the new type visible during refresh and returns focus to the same row 
   expect(screen.getAllByRole("row")[1]).toHaveTextContent("Meals");
   expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
   expect(trigger).toHaveFocus();
+});
+
+it.each(["stale", "failed", "paused"] as const)(
+  "lets the user choose again from the confirmed type while list refresh is %s",
+  async (refreshState) => {
+    const { client, trigger, refreshRows } = renderList([OWN_ROW, SECOND_ROW]);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = Promise.withResolvers<void>();
+    invalidate.mockReturnValueOnce(refresh.promise).mockResolvedValue(undefined);
+    await openMenu(trigger);
+    const article = await openTypeChoices();
+    await act(async () => {
+      fireEvent.click(article);
+    });
+    await waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
+    await act(() => {
+      if (refreshState === "failed") {
+        refresh.reject(new Error("List refresh failed"));
+      } else if (refreshState === "stale") {
+        refresh.resolve();
+      }
+    });
+    refreshRows([{ ...OWN_ROW }, SECOND_ROW]);
+
+    expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+    await openMenu(trigger);
+    expect(await openTypeChoices()).toHaveAttribute("aria-checked", "true");
+    const dashboard = screen.getByRole("menuitemradio", { name: "Dashboard" });
+    expect(dashboard).toHaveAttribute("aria-checked", "false");
+    vi.mocked(pageTypeClient.changeDataPageType).mockRejectedValueOnce(new Error("Save failed"));
+    fireEvent.click(dashboard);
+
+    await waitFor(() => {
+      expect(vi.mocked(pageTypeClient.changeDataPageType).mock.lastCall?.[0]).toEqual({
+        dataPageId: PAGE.id,
+        pageType: "dashboard",
+      });
+      expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+    });
+    await act(() => refresh.resolve());
+  },
+);
+
+it("shows a newer saved type when the authoritative row arrives", async () => {
+  const { client, trigger, refreshRows } = renderList([OWN_ROW, SECOND_ROW]);
+  const refresh = Promise.withResolvers<void>();
+  vi.spyOn(client, "invalidateQueries").mockReturnValueOnce(refresh.promise);
+  await openMenu(trigger);
+  fireEvent.click(await openTypeChoices());
+  expect(await screen.findByText("Type changed to Article or blog post")).toBeInTheDocument();
+
+  const newerRow = { ...OWN_ROW, dataPage: { ...PAGE, updatedAt: "2026-03-02T12:00:00.000002Z" } };
+  refreshRows([newerRow, SECOND_ROW]);
+  expect(screen.getByRole("cell", { name: "Dashboard" })).toBeInTheDocument();
+
+  refreshRows([OWN_ROW, SECOND_ROW]);
+  expect(screen.getByRole("cell", { name: "Dashboard" })).toBeInTheDocument();
+  await act(() => refresh.resolve());
 });
 
 it.each([

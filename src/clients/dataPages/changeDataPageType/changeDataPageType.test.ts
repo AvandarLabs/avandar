@@ -13,8 +13,9 @@ vi.mock("$/db/supabase/AvaSupabase", () => ({
 
 const PAGE = "page" as DataPage.Id;
 const OPTIONS = { dataPageId: PAGE, pageType: "article" } as const;
+const UPDATED_AT = "2026-03-02T12:00:00.001Z";
 
-function mockUpdate(rows: { id: DataPage.Id }[]) {
+function mockUpdate(rows: { id: DataPage.Id; updated_at: string }[]) {
   const select = vi.fn(() => ({
     throwOnError: async () => ({ data: rows }),
   }));
@@ -38,15 +39,15 @@ afterEach(() => {
 });
 
 it("changes only the type when the row has no active snapshot transition", async () => {
-  const { from, update, eq, is, select } = mockUpdate([{ id: PAGE }]);
+  const { from, update, eq, is, select } = mockUpdate([{ id: PAGE, updated_at: UPDATED_AT }]);
   const read = vi.spyOn(DataPageClient, "getById");
 
-  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed" });
+  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed", updatedAt: UPDATED_AT });
   expect(from).toHaveBeenCalledExactlyOnceWith("data_pages");
   expect(update).toHaveBeenCalledExactlyOnceWith({ page_type: "article" });
   expect(eq).toHaveBeenCalledExactlyOnceWith("id", PAGE);
   expect(is).toHaveBeenCalledExactlyOnceWith("snapshot_transition_kind", null);
-  expect(select).toHaveBeenCalledExactlyOnceWith("id");
+  expect(select).toHaveBeenCalledExactlyOnceWith("updated_at");
   expect(read).not.toHaveBeenCalled();
 });
 
@@ -83,10 +84,10 @@ it("propagates a failed read when it cannot tell why the update did not run", as
 it("updates the local row on desktop without a web write", async () => {
   vi.mocked(platform.waitForPlatform).mockResolvedValue("desktop");
   const update = vi.spyOn(DataPageClient, "update").mockResolvedValue(
-    createPartialDoubleForTest<DataPage.T>({ id: PAGE, pageType: "article" }),
+    createPartialDoubleForTest<DataPage.T>({ id: PAGE, pageType: "article", updatedAt: UPDATED_AT }),
   );
 
-  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed" });
+  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed", updatedAt: UPDATED_AT });
   expect(update).toHaveBeenCalledExactlyOnceWith({
     id: PAGE,
     data: { pageType: "article" },

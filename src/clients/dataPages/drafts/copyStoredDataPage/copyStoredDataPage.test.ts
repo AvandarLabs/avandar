@@ -69,6 +69,7 @@ it("uses the stored draft title and copies the cover and picture block under the
     dataPageId: SOURCE,
     expectedAccountId: ACCOUNT,
     includePageType: true,
+    verifyCurrent: true,
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledExactlyOnceWith({
     sourceDataPageId: SOURCE,
@@ -153,6 +154,7 @@ it("reads once more under the same account when a draft appeared during a legacy
     dataPageId: SOURCE,
     expectedAccountId: ACCOUNT,
     includePageType: true,
+    verifyCurrent: true,
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
   expect(DataPageDraftClient.createPageCopy).toHaveBeenLastCalledWith(
@@ -168,4 +170,15 @@ it("stops after the second legacy copy refusal", async () => {
   await expect(copyStoredDataPage(OPTIONS)).rejects.toBe(refusal);
   expect(DataPageDraftClient.getDraft).toHaveBeenCalledTimes(2);
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
+});
+
+it("does not create a copy when the stored draft cannot be verified", async () => {
+  const error = new Error("Network unavailable");
+  vi.mocked(DataPageDraftClient.getDraft).mockImplementation((options) => {
+    return options.verifyCurrent ? Promise.reject(error) : Promise.resolve(DRAFT);
+  });
+
+  await expect(copyStoredDataPage(OPTIONS)).rejects.toBe(error);
+  expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+  expect(DataPagePictureClient.copyAll).not.toHaveBeenCalled();
 });

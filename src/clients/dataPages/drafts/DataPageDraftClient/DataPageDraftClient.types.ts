@@ -68,6 +68,8 @@ export type DataPageDraftClientApi = {
       includePageType?: boolean;
       /** Binds the read to the account that opened the editor. */
       expectedAccountId?: User.Id;
+      /** On web, requires the server to confirm draft presence and revision. */
+      verifyCurrent?: boolean;
     }>,
   ) => Promise<DataPageDraft | undefined>;
   /**

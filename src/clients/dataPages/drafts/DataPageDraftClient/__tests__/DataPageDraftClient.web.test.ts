@@ -183,6 +183,114 @@ describe("DataPageDraftClient on the web", () => {
     expect(queryOps).toEqual([]);
   });
 
+  it("rejects a cached draft whose revision is no longer readable on the server", async () => {
+    const { client, response, completeRequest, queryOps, requestHeaders } =
+      createTestClient();
+    response.data = {
+      data_page_id: DATA_PAGE_ID,
+      document: STORED,
+      revision: 3,
+      updated_at: "today",
+      updated_by: USER_ID,
+    };
+    completeRequest
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce({ data: null, error: null, count: 0 });
+
+    await expect(
+      client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: USER_ID as User.Id,
+        verifyCurrent: true,
+      }),
+    ).rejects.toThrow("Draft changed");
+    expect(queryOps.slice(-5)).toEqual([
+      ["from", "data_pages__drafts"],
+      ["select", "data_page_id", { head: true, count: "exact" }],
+      ["eq", "data_page_id", DATA_PAGE_ID],
+      ["eq", "revision", 3],
+      ["retry", false],
+    ]);
+    expect(requestHeaders).toEqual([
+      ["Authorization", "Bearer test-token"],
+      ["Authorization", "Bearer test-token"],
+    ]);
+  });
+
+  it("rejects a cached draft when live verification is unavailable", async () => {
+    const { client, response, completeRequest } = createTestClient();
+    response.data = {
+      data_page_id: DATA_PAGE_ID,
+      document: STORED,
+      revision: 3,
+      updated_at: "today",
+      updated_by: USER_ID,
+    };
+    const offline = new Error("Network unavailable");
+    completeRequest.mockResolvedValueOnce(response).mockRejectedValueOnce(offline);
+
+    await expect(
+      client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: USER_ID as User.Id,
+        verifyCurrent: true,
+      }),
+    ).rejects.toBe(offline);
+  });
+
+  it.each([
+    { count: 0, expected: "legacy" },
+    { count: 1, expected: "blocked" },
+  ])("treats a cached draft miss as $expected if the live count is $count", async ({ count, expected }) => {
+    const { client, completeRequest, queryOps } = createTestClient();
+    completeRequest
+      .mockResolvedValueOnce({ data: null, error: null, count: null })
+      .mockResolvedValueOnce({ data: null, error: null, count });
+
+    const read = client.getDraft({
+      dataPageId: DATA_PAGE_ID,
+      includePageType: true,
+      expectedAccountId: USER_ID as User.Id,
+      verifyCurrent: true,
+    });
+    if (expected === "legacy") {
+      await expect(read).resolves.toBeUndefined();
+    } else {
+      await expect(read).rejects.toThrow("Draft changed");
+    }
+    expect(queryOps.slice(-4)).toEqual([
+      ["from", "data_pages__drafts"],
+      ["select", "data_page_id", { head: true, count: "exact" }],
+      ["eq", "data_page_id", DATA_PAGE_ID],
+      ["retry", false],
+    ]);
+  });
+
+  it("returns the draft when the same revision is readable on the server", async () => {
+    const { client, response, completeRequest } = createTestClient();
+    response.data = {
+      data_page_id: DATA_PAGE_ID,
+      document: STORED,
+      revision: 3,
+      updated_at: "today",
+      updated_by: USER_ID,
+    };
+    completeRequest
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce({ data: null, error: null, count: 1 });
+
+    await expect(
+      client.getDraft({
+        dataPageId: DATA_PAGE_ID,
+        includePageType: true,
+        expectedAccountId: USER_ID as User.Id,
+        verifyCurrent: true,
+      }),
+    ).resolves.toMatchObject({ document: STORED, revision: 3 });
+  });
+
   it("rejects a failed read so offline is not taken for no draft", async () => {
     const { client, response } = createTestClient();
     response.error = new Error("Network unavailable");

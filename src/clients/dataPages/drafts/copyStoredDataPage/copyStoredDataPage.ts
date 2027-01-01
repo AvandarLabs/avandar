@@ -33,6 +33,7 @@ async function _copyStoredDataPage(
     dataPageId: dataPage.id,
     expectedAccountId,
     includePageType: true,
+    verifyCurrent: true,
   });
   if (draft === undefined) {
     const { name } = makeCopyNameAndTitleFromTitle({

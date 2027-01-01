@@ -8,11 +8,11 @@ import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 /** Changes a page's list type when its saved snapshot is not in transition. */
 export async function changeDataPageType(
   options: Readonly<{ dataPageId: DataPage.Id; pageType: DataPageType }>,
-): Promise<{ status: "changed" } | { status: "publishing" }> {
+): Promise<{ status: "changed"; updatedAt: string } | { status: "publishing" }> {
   const { dataPageId, pageType } = options;
   if ((await waitForPlatform()) === "desktop") {
-    await DataPageClient.update({ id: dataPageId, data: { pageType } });
-    return { status: "changed" };
+    const page = await DataPageClient.update({ id: dataPageId, data: { pageType } });
+    return { status: "changed", updatedAt: page.updatedAt };
   }
 
   try {
@@ -22,10 +22,11 @@ export async function changeDataPageType(
       .update({ page_type: pageType })
       .eq("id", dataPageId)
       .is("snapshot_transition_kind", null)
-      .select("id")
+      .select("updated_at")
       .throwOnError();
-    if (data.length > 0) {
-      return { status: "changed" };
+    const [page] = data;
+    if (page) {
+      return { status: "changed", updatedAt: page.updated_at };
     }
   } catch (error) {
     AppUpdateWait.reportError(error);

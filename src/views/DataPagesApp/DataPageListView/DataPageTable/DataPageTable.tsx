@@ -34,26 +34,27 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
       count: (previous?.count ?? 0) + 1,
     }));
   };
-  const { pendingTypes, changeType } = useChangeDataPageTypeAction({
+  const { displayedTypes, pendingTypes, changeType } = useChangeDataPageTypeAction({
+    rows,
     onTypeChanged: announceTypeChange,
   });
-  const counts = getDataPageTypeCounts(rows, pendingTypes);
+  const counts = getDataPageTypeCounts(rows, displayedTypes);
   const visible = sortDataPageRows({
     rows,
     search,
     locale: i18n.locale,
-    pendingTypes,
+    displayedTypes,
   });
   const showType =
     counts.length > 1 ||
-    visible.some(({ dataPage }) => pendingTypes.has(dataPage.id));
+    visible.some(({ dataPage }) => displayedTypes.has(dataPage.id));
   const activeType = search.type;
-  // A pending merge can leave one type before the saved filter stops matching.
+  // A merge can leave one type before the last refreshed row stops matching the filter.
   const filterCounts =
     activeType !== undefined &&
     !counts.some(({ type }) => type === activeType) &&
     visible.some(({ dataPage }) => {
-      return dataPage.pageType === activeType && pendingTypes.has(dataPage.id);
+      return dataPage.pageType === activeType && displayedTypes.has(dataPage.id);
     }) &&
     (counts.length > 1 || rows.some(({ dataPage }) => dataPage.pageType !== activeType))
       ? [...counts, { type: activeType, count: 0 }]
@@ -96,7 +97,8 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
                 workspaceSlug={workspaceSlug}
                 showType={showType}
                 offlineStatus={getOfflineStatus(row)}
-                pendingType={pendingTypes.get(row.dataPage.id)}
+                pageType={displayedTypes.get(row.dataPage.id) ?? row.dataPage.pageType}
+                isChangingType={pendingTypes.has(row.dataPage.id)}
                 onChangeType={(pageType) => changeType(row.dataPage, pageType)}
               />
             ))}

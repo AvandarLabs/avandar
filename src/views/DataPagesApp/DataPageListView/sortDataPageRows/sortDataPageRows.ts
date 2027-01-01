@@ -9,9 +9,9 @@ export function sortDataPageRows(options: {
   rows: readonly DataPageRow[];
   search: DataPageListSearch;
   locale: string;
-  pendingTypes?: ReadonlyMap<DataPage.Id, DataPageType>;
+  displayedTypes?: ReadonlyMap<DataPage.Id, DataPageType>;
 }): DataPageRow[] {
-  const { rows, search, locale, pendingTypes } = options;
+  const { rows, search, locale, displayedTypes } = options;
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
   const byNewest = (a: DataPageRow, b: DataPageRow): number => {
     return Date.parse(b.lastEditedAt) - Date.parse(a.lastEditedAt);
@@ -37,7 +37,7 @@ export function sortDataPageRows(options: {
     return (
       search.type === undefined ||
       dataPage.pageType === search.type ||
-      pendingTypes?.get(dataPage.id) === search.type
+      displayedTypes?.get(dataPage.id) === search.type
     );
   }).sort(compare);
 }
@@ -45,11 +45,11 @@ export function sortDataPageRows(options: {
 /** Counts the types available to page list filters in the chooser's order. */
 export function getDataPageTypeCounts(
   rows: readonly DataPageRow[],
-  pendingTypes?: ReadonlyMap<DataPage.Id, DataPageType>,
+  displayedTypes?: ReadonlyMap<DataPage.Id, DataPageType>,
 ): Array<{ type: DataPageType; count: number }> {
   return DataPageTypes.flatMap((type) => {
     const count = rows.filter(({ dataPage }) => {
-      return (pendingTypes?.get(dataPage.id) ?? dataPage.pageType) === type;
+      return (displayedTypes?.get(dataPage.id) ?? dataPage.pageType) === type;
     }).length;
     return count === 0 ? [] : [{ type, count }];
   });

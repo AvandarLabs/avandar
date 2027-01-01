@@ -14,16 +14,16 @@ type Props = {
   workspaceSlug: string;
   showType: boolean;
   offlineStatus: "none" | "partial" | "full";
-  pendingType: DataPageType | undefined;
+  pageType: DataPageType;
+  isChangingType: boolean;
   onChangeType: (pageType: DataPageType) => void;
 };
 
 /** A page link and its visibility, edit date and offline facts. */
 export function DataPageTableRow(props: Readonly<Props>): ReactNode {
-  const { row, workspaceSlug, showType, offlineStatus, pendingType, onChangeType } = props;
+  const { row, workspaceSlug, showType, offlineStatus, pageType, isChangingType, onChangeType } = props;
   const { t, i18n } = useLingui();
   const { dataPage } = row;
-  const pageType = pendingType ?? dataPage.pageType;
   const type = i18n._(getLabelFromDataPageType(pageType));
   const visibility = dataPage.visibility === "public" ? t`Public` : dataPage.visibility === "workspace" ? t`Published to workspace` : t`Not published`;
   const offline = offlineStatus === "full" ? t`Offline ready` : offlineStatus === "partial" ? t`Partially offline` : null;
@@ -50,7 +50,7 @@ export function DataPageTableRow(props: Readonly<Props>): ReactNode {
           row={row}
           workspaceSlug={workspaceSlug}
           pageType={pageType}
-          isChangingType={pendingType !== undefined}
+          isChangingType={isChangingType}
           onChangeType={onChangeType}
         />
       </td>

@@ -68,7 +68,7 @@ async function _getDraft(
 ): ReturnType<DataPageDraftClientApi["getDraft"]> {
   const { context, options } = params;
   const { getRequest, assertRequestAccount, rememberPageAccount } = context;
-  const { dataPageId, includePageType, expectedAccountId } = options;
+  const { dataPageId, includePageType, expectedAccountId, verifyCurrent } = options;
   const request = await getRequest();
   _assertDraftAccount({ expectedAccountId, request });
   assertRequestAccount(request);
@@ -87,6 +87,26 @@ async function _getDraft(
   }
   const { data } = await query.throwOnError();
   assertRequestAccount(request);
+  if (verifyCurrent) {
+    if (data !== null && data.data_page_id !== dataPageId) {
+      throw new Error("Draft changed before it could be copied");
+    }
+    // Draft GETs can fall back to a cached document. HEAD reaches the server.
+    const liveDraft = request.db
+      .from("data_pages__drafts")
+      .select("data_page_id", { head: true, count: "exact" })
+      .eq("data_page_id", dataPageId);
+    const { count } = await (
+      data === null ? liveDraft : liveDraft.eq("revision", data.revision)
+    )
+      .setHeader("Authorization", `Bearer ${request.accessToken}`)
+      .retry(false)
+      .throwOnError();
+    assertRequestAccount(request);
+    if (count !== (data === null ? 0 : 1)) {
+      throw new Error("Draft changed before it could be copied");
+    }
+  }
   if (data === null) {
     return undefined;
   }

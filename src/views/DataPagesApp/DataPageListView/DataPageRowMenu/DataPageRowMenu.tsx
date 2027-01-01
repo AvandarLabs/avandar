@@ -86,7 +86,6 @@ export function DataPageRowMenu(props: Readonly<Props>): ReactNode {
           </Menu.Item>
         ) : canEdit ? (
           <Menu.Sub
-            position="left-start"
             opened={isTypeMenuOpen}
             onChange={setIsTypeMenuOpen}
           >
