@@ -139,9 +139,10 @@ that were sent. It is stored before the request leaves.
   later are a new comment.
 - An attempt can be sent from two boxes, when one is closed during its post and
   the case is opened again. `PostedCaseActivity` remembers what this page
-  posted. The first answer empties an open box that still holds the text. A
-  second one changes nothing, because the person can already have written the
-  same words again, and a second send that fails shows no message.
+  posted. The first answer empties an open box that still holds the text, unless
+  that box is sending: then its own answer empties it. A later answer tells no
+  other box, because the person can already have written the same words again,
+  and a second send that fails shows no message.
 - Two browser tabs that both had the draft open before its first post can still
   make two comments.
 

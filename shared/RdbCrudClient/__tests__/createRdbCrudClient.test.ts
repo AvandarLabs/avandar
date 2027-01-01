@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
-import { createWidgetRdbClient } from "$/RdbCrudClient/createWidgetRdbClient.ts";
+import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import type { RequestEnvelope } from "$/platform/ipc/envelopes.ts";
 import type {
   Widget,
   WidgetClient,
-} from "$/RdbCrudClient/createWidgetRdbClient.ts";
+} from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 
 const REST_WIDGET: Widget = { id: "w1", name: "from REST" };
 const SQLITE_WIDGET: Widget = { id: "w1", name: "from SQLite" };

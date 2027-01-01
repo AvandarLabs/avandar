@@ -18,7 +18,7 @@ import {
   OTHER_CASE_COMPOSER,
   DELETED_COMMENT,
   REFUSAL,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";

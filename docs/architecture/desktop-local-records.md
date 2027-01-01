@@ -58,7 +58,7 @@ answer. `LocalRecordCaches` therefore keeps one cache per person and workspace.
   for when nobody is signed in. Text typed before a change is saved for its
   author. A post that finishes later removes only its author's draft, and a post
   that fails keeps it. A box that was opened again in the meantime empties
-  itself if it still holds the posted text.
+  itself if it still holds the posted text, unless it is sending.
 - The draft of a case comment also keeps what its last post sent, so the same
   text is posted once. See [Posting an update once](case-activity-architecture.md#posting-an-update-once).
 - The cache forgets its records when no screen shows them any more. A load that
@@ -201,7 +201,7 @@ account and one for each workspace. The synced tables use the same files.
 | `ChatSessionStore` | Local record | The list of a person's conversations. |
 | `AgentDashboardCardStore` | Local record | What a person did with the dashboard cards the assistant proposed in a conversation. |
 | `ChatContextTrayStore` | Local record | What a person attached to a conversation. |
-| `caseActivityDraftStorage` | Local record | A case comment that was not sent yet, and what its last post sent. |
+| `CaseActivityDraftStorage` | Local record | A case comment that was not sent yet, and what its last post sent. |
 | `DataAgentDatasetCache` | Cache that can be rebuilt | Dataset descriptions for the assistant, for one tab. |
 | `OfflineChatSchemaCache` | Cache that can be rebuilt | Table descriptions for the offline assistant, for one tab. |
 | Persisted React Query cache | Cache that can be rebuilt | Server answers, for offline use. Answers from local records are left out. |

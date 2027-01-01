@@ -121,7 +121,7 @@ describe("chat persistence across sign-ins and failures", () => {
       contextTray: [DATASET_REF],
     });
     await app.AgentDashboardCardStore.setStatus(cards, CARD_ID, cancelled);
-    app.saveCaseActivityDraft(draftScope, draft);
+    app.CaseActivityDraftStorage.save(draftScope, draft);
     await app.LocalRecordCaches.load(makeChatIdentityFromThreadOwner(ANA_CHAT));
     await vi.waitFor(() => {
       expect(device.storedText()).toContain("Unsent");
@@ -142,10 +142,10 @@ describe("chat persistence across sign-ins and failures", () => {
     expect(app.AgentDashboardCardStore.listUnreported(cards)).toEqual([
       { cardId: CARD_ID, status: cancelled },
     ]);
-    expect(app.loadCaseActivityDraft(draftScope)).toEqual({ document: draft });
+    expect(app.CaseActivityDraftStorage.load(draftScope)).toEqual({ document: draft });
     expect(await restoreThread(BEN_CHAT)).toBeUndefined();
     expect(
-      app.loadCaseActivityDraft({ ...draftScope, userId: "ben" }),
+      app.CaseActivityDraftStorage.load({ ...draftScope, userId: "ben" }),
     ).toBeUndefined();
     expect(
       app.AgentDashboardCardStore.listUnreported({ ...cards, userId: "ben" }),
@@ -305,19 +305,19 @@ describe("chat persistence across sign-ins and failures", () => {
       };
     };
     const close = await signIn(ANA_CHAT);
-    const posted = await app.beginCaseActivityAttempt(scope, {
+    const posted = await app.CaseActivityDraftStorage.beginAttempt({ scope,
       document: makeDraft("posted"),
       bodyText: "posted",
     });
-    app.saveCaseActivityDraft(scope, makeDraft("newer"));
+    app.CaseActivityDraftStorage.save(scope, makeDraft("newer"));
     await vi.waitFor(() => {
       expect(device.storedText()).toContain("newer");
     });
     close();
-    void app.clearPostedCaseActivityDraft(scope, posted);
+    void app.CaseActivityDraftStorage.clearPosted({ scope, posted });
     await signIn(ANA_CHAT);
 
-    expect(app.loadCaseActivityDraft(scope)).toEqual({
+    expect(app.CaseActivityDraftStorage.load(scope)).toEqual({
       document: makeDraft("newer"),
     });
   });

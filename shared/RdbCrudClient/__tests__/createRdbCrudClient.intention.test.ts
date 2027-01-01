@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient.ts";
-import { createWidgetRdbClient } from "$/RdbCrudClient/createWidgetRdbClient.ts";
+import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
-import type { Widget } from "$/RdbCrudClient/createWidgetRdbClient.ts";
+import type { Widget } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import type { SyncHost } from "@avandar/sync";
 import type { Intention } from "@avandar/utils";
 
@@ -34,7 +34,7 @@ const STORED_WIDGET: Widget = { id: INTENTION.recordId, name: "stored" };
  */
 function _stubRestInsert(options: {
   insert: (row: Widget) => Promise<Widget>;
-  read?: () => Promise<Widget | null>;
+  read?: () => Promise<Widget | undefined>;
 }): { insertedRows: Widget[]; readIds: string[] } {
   const insertedRows: Widget[] = [];
   const readIds: string[] = [];
@@ -122,7 +122,7 @@ describe("createRdbCrudClient insert with an intention", () => {
     [
       "finds nothing",
       async () => {
-        return null;
+        return undefined;
       },
     ],
     [
@@ -202,41 +202,50 @@ describe("createRdbCrudClient insert with an intention", () => {
     expect(readIds).toEqual([]);
   });
 
-  it.each([
-    { code: "row_already_exists", stored: true },
-    { code: "local_commit_failed", stored: false },
-  ])(
-    "answers $code of the local host with the record: $stored",
-    async ({ code, stored }) => {
-      const request = vi.fn<SyncHost["request"]>(async (op) => {
-        if ("changes" in op) {
-          throw Object.assign(new Error("refused"), { code });
-        }
-        return [STORED_WIDGET];
-      });
-      const registry: SyncTestHostRegistry = {
-        getHostForTable: () => {
-          return { request, observe: vi.fn() };
-        },
-      };
-      vi.stubGlobal(SYNC_TEST_HOST_GLOBAL_KEY, registry);
-      const inserted = createWidgetRdbClient().insert({
-        data,
-        intention: INTENTION,
-      });
-
-      if (stored) {
-        await expect(inserted).resolves.toEqual(STORED_WIDGET);
-      } else {
-        await expect(inserted).rejects.toMatchObject({ code });
+  /**
+   * Makes the local host refuse the insert with `code` and answer a read with
+   * the stored widget.
+   */
+  function _stubHostRefusingInsert(code: string) {
+    const request = vi.fn<SyncHost["request"]>(async (hostRequest) => {
+      if ("changes" in hostRequest) {
+        throw Object.assign(new Error("refused"), { code });
       }
-      expect(request.mock.calls[0]?.[0]).toMatchObject({
-        operationId: INTENTION.operationId,
-        changes: [{ key: INTENTION.recordId, kind: "insert" }],
-      });
-      expect(request).toHaveBeenCalledTimes(stored ? 2 : 1);
-    },
-  );
+      return [STORED_WIDGET];
+    });
+    const registry: SyncTestHostRegistry = {
+      getHostForTable: () => {
+        return { request, observe: vi.fn() };
+      },
+    };
+    vi.stubGlobal(SYNC_TEST_HOST_GLOBAL_KEY, registry);
+    return request;
+  }
+
+  const SENT_INSERT = {
+    operationId: INTENTION.operationId,
+    changes: [{ key: INTENTION.recordId, kind: "insert" }],
+  };
+
+  it("returns the record that the local host says exists already", async () => {
+    const request = _stubHostRefusingInsert("row_already_exists");
+
+    await expect(
+      createWidgetRdbClient().insert({ data, intention: INTENTION }),
+    ).resolves.toEqual(STORED_WIDGET);
+    expect(request.mock.calls[0]?.[0]).toMatchObject(SENT_INSERT);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects another local host error without reading the record", async () => {
+    const request = _stubHostRefusingInsert("local_commit_failed");
+
+    await expect(
+      createWidgetRdbClient().insert({ data, intention: INTENTION }),
+    ).rejects.toMatchObject({ code: "local_commit_failed" });
+    expect(request.mock.calls[0]?.[0]).toMatchObject(SENT_INSERT);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
 
   it("throws the refusal of an earlier attempt without reading the record", async () => {
     const request = vi.fn<SyncHost["request"]>().mockResolvedValue({

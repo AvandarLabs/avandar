@@ -107,6 +107,19 @@ export type CrudModelSpec = {
   Update: UnknownObject;
 };
 
+/** What `ModelCrudFunctions.insert` takes. */
+type ModelCrudInsertParams<M extends CrudModelSpec> = {
+  data: M["DBInsert"];
+  upsert?: boolean;
+  onConflict?: {
+    columnNames: string[];
+    ignoreDuplicates: boolean;
+  };
+  /** See `BaseModelCrudClient.insert`. */
+  intention?: Intention;
+  logger: ILogger;
+};
+
 /** Public type for model crud functions. */
 export type ModelCrudFunctions<M extends CrudModelSpec> = {
   // `Get` queries
@@ -130,17 +143,7 @@ export type ModelCrudFunctions<M extends CrudModelSpec> = {
   }) => Promise<Array<M["DBRead"]>>;
 
   // Mutations
-  insert: (params: {
-    data: M["DBInsert"];
-    upsert?: boolean;
-    onConflict?: {
-      columnNames: string[];
-      ignoreDuplicates: boolean;
-    };
-    /** See `BaseModelCrudClient.insert`. */
-    intention?: Intention;
-    logger: ILogger;
-  }) => Promise<M["DBRead"]>;
+  insert: (params: ModelCrudInsertParams<M>) => Promise<M["DBRead"]>;
   bulkInsert: (
     params: UpsertOptions & {
       data: ReadonlyArray<M["DBInsert"]>;

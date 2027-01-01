@@ -6,7 +6,7 @@ import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { CaseActivityDraftLoadError } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError";
 import { OfflineNotice } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/OfflineNotice";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
-import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
+import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft/useCaseActivityDraft";
 import { usePostCaseComment } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
@@ -35,7 +35,7 @@ async function _postUpdate({
   document: RichTextDocument.T;
   plainText: string;
 }>): Promise<boolean> {
-  const attempt = await draft.beginAttempt(document, plainText);
+  const attempt = await draft.beginAttempt({ document, plainText });
   const outcome = await postComment(attempt);
   if (outcome !== "needs_new_attempt") {
     return outcome === "posted";
@@ -44,7 +44,7 @@ async function _postUpdate({
   if (PostedCaseActivity.has(attempt)) {
     return true;
   }
-  const newAttempt = await draft.replaceAttempt(attempt, plainText);
+  const newAttempt = await draft.replaceAttempt({ replaced: attempt, plainText });
   return (await postComment(newAttempt)) === "posted";
 }
 

@@ -12,12 +12,8 @@ import { ChatSessionIndexProvider } from "@/components/ChatPanel/ChatSessionProv
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { commitChatSessionIndex } from "@/components/ChatPanel/ChatSessionStore/ChatSessionStore";
 import { act, fireEvent, render, renderHook, screen } from "@/test-utils";
-import {
-  beginCaseActivityAttempt,
-  clearPostedCaseActivityDraft,
-  saveCaseActivityDraft,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
-import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
+import { CaseActivityDraftStorage } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft/useCaseActivityDraft";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalDevice } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
@@ -190,7 +186,7 @@ describe("chat hydration", () => {
         { type: "paragraph", content: [{ type: "text", text: "Unsent" }] },
       ],
     };
-    saveCaseActivityDraft(
+    CaseActivityDraftStorage.save(
       { userId: "ana", workspaceId: "workspace-1", individualId: "case-1" },
       draft,
     );
@@ -227,7 +223,7 @@ describe("chat hydration", () => {
       workspaceId: "workspace-1",
       individualId: "case-1",
     };
-    const attempt = await beginCaseActivityAttempt(scope, {
+    const attempt = await CaseActivityDraftStorage.beginAttempt({ scope,
       document: posted,
       bodyText: "Posted",
     });
@@ -242,7 +238,7 @@ describe("chat hydration", () => {
         "case-1" as Individual.Id,
       );
     });
-    void clearPostedCaseActivityDraft(scope, attempt);
+    void CaseActivityDraftStorage.clearPosted({ scope, posted: attempt });
     await act(async () => {
       letListsGo();
       await sleep(0);

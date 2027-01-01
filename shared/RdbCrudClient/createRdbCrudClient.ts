@@ -130,15 +130,12 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
  * this code for every unique rule, so the record can be another one.
  */
 function _isRecordConflict(error: unknown): boolean {
-  if (isSyncBindError(error)) {
-    return error.code === "row_already_exists";
-  }
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
-  );
+  return isSyncBindError(error)
+    ? error.code === "row_already_exists"
+    : typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "23505";
 }
 
 /**
@@ -259,9 +256,10 @@ function _createCollectionClient<
  * An `insert` with an `intention` can be repeated with the same data after a
  * lost answer. It then returns the record that the earlier attempt created, as
  * it is now. The data is not compared, so begin a new intention when it
- * changes: with the old one, the earlier record can come back as a success. If
- * the server refused the earlier attempt, it throws a `SyncBindError` with the
- * code `operation_refused`, and the same data needs a new intention.
+ * changes: with the old one, the earlier record can come back as a success.
+ * Through a sync host, a repeat of an attempt that the server refused throws a
+ * `SyncBindError` with the code `operation_refused`, and the same data then
+ * needs a new intention.
  *
  * Custom `queries` and `mutations` receive the shared Supabase client, so the
  * ones that use it directly reach Supabase REST on both platforms.

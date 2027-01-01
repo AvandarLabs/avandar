@@ -15,7 +15,7 @@ import {
   COMPOSER,
   DELETED_COMMENT,
   REFUSAL,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -67,7 +67,7 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
   let post: PromiseWithResolvers<Comment.T>;
 
   /** Posts an update, leaves before the answer, and comes back. */
-  async function _postLeaveAndReturn(): Promise<void> {
+  const _postLeaveAndReturn = async (): Promise<void> => {
     post = Promise.withResolvers<Comment.T>();
     insert = spyOnInsert().mockReturnValue(post.promise);
     refreshFeed = spyOnFeedRefresh();
@@ -80,10 +80,10 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     unmount();
     render(COMPOSER, { wrapper: wrapper });
     expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
-  }
+  };
 
   /** Answers the first send, and waits until the answer was handled. */
-  async function _answer(comment: Comment.T): Promise<void> {
+  const _answer = async (comment: Comment.T): Promise<void> => {
     const refreshCount = refreshFeed.mock.calls.length;
     await act(async () => {
       post.resolve(comment);
@@ -91,11 +91,11 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     await waitFor(() => {
       expect(refreshFeed.mock.calls.length).toBeGreaterThan(refreshCount);
     });
-  }
+  };
 
-  function _succeed(): Promise<void> {
+  const _succeed = (): Promise<void> => {
     return _answer({} as Comment.T);
-  }
+  };
 
   it("inserts once and empties the box that came back", async () => {
     await _postLeaveAndReturn();
@@ -125,7 +125,7 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     });
   });
 
-  it("keeps newly typed text and gives it a new intention", async () => {
+  it("keeps newly typed text when the earlier post succeeds", async () => {
     await _postLeaveAndReturn();
     typeInBox("New: ");
     await waitUntilDraftIs("New: Called the clinic");
@@ -135,6 +135,13 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
       "New: Called the clinic",
     );
     expect(readDraftText("u1")).toBe("New: Called the clinic");
+  });
+
+  it("gives the posted words a new intention when typed again", async () => {
+    await _postLeaveAndReturn();
+    typeInBox("New: ");
+    await waitUntilDraftIs("New: Called the clinic");
+    await _succeed();
     // Typing back to the text that was posted starts another comment.
     act(() => {
       getEditor().commands.deleteRange({ from: 1, to: 6 });
@@ -318,32 +325,6 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
       expect(logError).toHaveBeenCalledWith(lostAnswer, expect.anything());
     });
     expect(notifyError).not.toHaveBeenCalled();
-  });
-
-  it("keeps the next box's text when the answer comes as the first box closes", async () => {
-    post = Promise.withResolvers<Comment.T>();
-    insert = spyOnInsert()
-      .mockReturnValueOnce(post.promise)
-      .mockRejectedValue(new Error("lost answer"));
-    const { unmount } = render(COMPOSER, { wrapper: wrapper });
-    typeInBox("Called the clinic");
-    fireEvent.click(screen.getByRole("button", { name: "Post" }));
-    await waitFor(() => {
-      expect(insert).toHaveBeenCalledTimes(1);
-    });
-    unmount();
-    await act(async () => {
-      post.resolve({} as Comment.T);
-    });
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("No answer");
-    await postAndSettle(insert);
-    // Longer than the delay after which a box stores what it holds.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 450);
-    });
-
-    expect(readDraftText("u1")).toBe("No answer");
   });
 
   it.each([

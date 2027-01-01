@@ -9,7 +9,7 @@ import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/Sing
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 
 type PostCaseCommentOptions = {
   workspaceId: Workspace.Id;

@@ -5,8 +5,8 @@ import { LocalDeviceFixture } from "@/clients/localRecords/__tests__/LocalDevice
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { render, renderHook, screen } from "@/test-utils";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
-import { saveCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
-import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
+import { CaseActivityDraftStorage } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft/useCaseActivityDraft";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -84,7 +84,7 @@ describe("CaseActivityComposer with a draft that cannot be read", () => {
       workspaces: [WORKSPACE_ID],
     });
     deviceRef.current = device;
-    saveCaseActivityDraft(
+    CaseActivityDraftStorage.save(
       { userId: "u1", workspaceId: WORKSPACE_ID, individualId: CASE_ID },
       _document("Unsent contact list"),
     );

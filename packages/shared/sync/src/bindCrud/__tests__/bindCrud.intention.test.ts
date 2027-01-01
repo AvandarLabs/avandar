@@ -1,7 +1,6 @@
 /**
- * Verifies `bindCrud` CRUD operations with structural parsers and typed
- * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
- * restart) without importing application modules.
+ * Verifies the IDs that `bindCrud` inserts send, with and without an
+ * intention, and the code it reports for a record that already exists.
  */
 import { beginIntention } from "@avandar/utils";
 import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";

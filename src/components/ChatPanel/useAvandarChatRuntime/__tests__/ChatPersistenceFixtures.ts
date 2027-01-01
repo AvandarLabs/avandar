@@ -22,7 +22,7 @@ async function _importApp() {
       import("@/components/ChatPanel/ChatSessionStore/ChatSessionStore"),
       import("@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore"),
       import("@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore"),
-      import("@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage"),
+      import("@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage"),
       import("@/clients/localRecords/LocalRecordCaches"),
       import("@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock"),
       import("@/clients/comments/CommentClient"),

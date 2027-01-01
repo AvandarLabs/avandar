@@ -2,7 +2,7 @@ import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocumen
 import type {
   CaseActivityAttempt,
   CaseActivityDraftScope,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 
 type PostedListener = (postedDocument: RichTextDocument.T) => void;
 
@@ -21,9 +21,9 @@ function _makeScopeKey(scope: Readonly<CaseActivityDraftScope>): string {
  * the open boxes about them. One attempt can be sent from two boxes, when one
  * is closed during its post and the case is opened again.
  *
- * `clearPostedCaseActivityDraft` adds each posted attempt,
- * `usePostCaseComment` asks for them, and `useCaseActivityDraft` subscribes
- * its box.
+ * `CaseActivityDraftStorage.clearPosted` adds each posted attempt,
+ * `usePostCaseComment` and `CaseActivityComposer` ask for them, and
+ * `useCaseActivityDraft` subscribes its box.
  */
 export const PostedCaseActivity = {
   /**
@@ -36,10 +36,13 @@ export const PostedCaseActivity = {
    * learns later that its comment was deleted or refused does not post the text
    * again.
    */
-  add: (
-    scope: Readonly<CaseActivityDraftScope>,
-    attempt: Readonly<CaseActivityAttempt>,
-  ): boolean => {
+  add: ({
+    scope,
+    attempt,
+  }: Readonly<{
+    scope: CaseActivityDraftScope;
+    attempt: CaseActivityAttempt;
+  }>): boolean => {
     const { intention, replacedOperationId } = attempt;
     const { operationId } = intention;
     if (POSTED_OPERATION_IDS.has(operationId)) {
@@ -64,10 +67,13 @@ export const PostedCaseActivity = {
    * Calls the listener with each text that this member posts to this case, so
    * that an open box can drop it. Returns the unsubscribe function.
    */
-  subscribe: (
-    scope: Readonly<CaseActivityDraftScope>,
-    onPosted: PostedListener,
-  ): (() => void) => {
+  subscribe: ({
+    scope,
+    onPosted,
+  }: Readonly<{
+    scope: CaseActivityDraftScope;
+    onPosted: PostedListener;
+  }>): (() => void) => {
     const scopeKey = _makeScopeKey(scope);
     const listeners = LISTENERS.get(scopeKey) ?? new Set();
     LISTENERS.set(scopeKey, listeners.add(onPosted));

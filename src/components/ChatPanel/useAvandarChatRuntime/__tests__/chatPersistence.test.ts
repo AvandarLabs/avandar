@@ -239,7 +239,7 @@ describe("chat persistence", () => {
       status: "cancelled",
       isReported: false,
     });
-    app.saveCaseActivityDraft(
+    app.CaseActivityDraftStorage.save(
       { ...makeChatIdentityFromThreadOwner(ANA_CHAT), individualId: "case-1" },
       document,
     );

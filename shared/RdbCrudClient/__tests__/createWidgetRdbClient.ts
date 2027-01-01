@@ -20,8 +20,8 @@ export type WidgetClient = {
 };
 
 /**
- * A client over a `widgets` table. Each test file mocks `AvaSupabase` itself,
- * and passes the `from` of that mock.
+ * A client over a `widgets` table for the `createRdbCrudClient` tests. Each
+ * test file mocks `AvaSupabase` before it calls this.
  */
 export function createWidgetRdbClient(): WidgetClient {
   const WidgetSchema = z.object({ id: z.string(), name: z.string() });

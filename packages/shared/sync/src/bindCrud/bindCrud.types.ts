@@ -143,6 +143,19 @@ export type SyncCrudSpec<M extends SyncCrudSpecTypes> = {
   workspaceColumn?: string;
 };
 
+/** What `SyncCrudFunctions.insert` takes. */
+type SyncInsertParams<M extends SyncCrudSpecTypes> = {
+  data: M["DBInsert"];
+  upsert?: boolean;
+  onConflict?: { columnNames: string[]; ignoreDuplicates: boolean };
+  /**
+   * The IDs of the operation and the record. Without it the operation ID is
+   * random, and the record keeps the row's own ID or gets a random one.
+   */
+  intention?: Intention;
+  logger?: unknown;
+};
+
 /** CRUD function set returned by `bindCrud`, matching `ModelCrudFunctions`. */
 export type SyncCrudFunctions<M extends SyncCrudSpecTypes> = {
   getById: (params: {
@@ -163,14 +176,7 @@ export type SyncCrudFunctions<M extends SyncCrudSpecTypes> = {
     pageNum: number;
     logger?: unknown;
   }) => Promise<Array<M["DBRead"]>>;
-  insert: (params: {
-    data: M["DBInsert"];
-    upsert?: boolean;
-    onConflict?: { columnNames: string[]; ignoreDuplicates: boolean };
-    /** The IDs of the operation and the record. Random when absent. */
-    intention?: Intention;
-    logger?: unknown;
-  }) => Promise<M["DBRead"]>;
+  insert: (params: SyncInsertParams<M>) => Promise<M["DBRead"]>;
   bulkInsert: (params: {
     data: ReadonlyArray<M["DBInsert"]>;
     upsert?: boolean;

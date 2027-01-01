@@ -2,14 +2,7 @@ import { noop } from "@avandar/utils";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useLocalRecords } from "@/clients/localRecords/useLocalRecords";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
-import {
-  beginCaseActivityAttempt,
-  clearPostedCaseActivityDraft,
-  forgetEmptiedCaseActivityDraft,
-  loadCaseActivityDraft,
-  replaceCaseActivityAttempt,
-  saveCaseActivityDraft,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import { CaseActivityDraftStorage } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
@@ -18,7 +11,7 @@ import type { LocalRecordCacheStatus } from "@/clients/localRecords/createLocalR
 import type {
   CaseActivityAttempt,
   CaseActivityDraftScope,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 
 /** How long typing must pause before the draft is written. */
 const SAVE_DELAY_MS = 300;
@@ -47,16 +40,14 @@ type CaseActivityDraft = {
    * The same text gets the same attempt until a post of it succeeds.
    */
   beginAttempt: (
-    document: RichTextDocument.T,
-    plainText: string,
+    update: Readonly<{ document: RichTextDocument.T; plainText: string }>,
   ) => Promise<CaseActivityAttempt>;
   /**
    * Returns a new attempt for the text of one whose comment was deleted or
    * refused, after it is stored with the draft.
    */
   replaceAttempt: (
-    replaced: CaseActivityAttempt,
-    plainText: string,
+    update: Readonly<{ replaced: CaseActivityAttempt; plainText: string }>,
   ) => Promise<CaseActivityAttempt>;
   /** Ends the attempt that was just posted, and forgets the posted text. */
   clearPostedDraft: (posted: CaseActivityAttempt) => void;
@@ -80,7 +71,7 @@ function _flushPendingDraft({
   const pendingDraft = pendingDraftRef.current;
   pendingDraftRef.current = undefined;
   if (pendingDraft) {
-    saveCaseActivityDraft(pendingDraft.scope, pendingDraft.document);
+    CaseActivityDraftStorage.save(pendingDraft.scope, pendingDraft.document);
   }
 }
 
@@ -110,12 +101,12 @@ function useStoredDraft({
   const initialDraft = useMemo(() => {
     return scope === undefined || status !== "ready"
       ? undefined
-      : loadCaseActivityDraft(scope)?.document;
+      : CaseActivityDraftStorage.load(scope)?.document;
   }, [scope, status]);
   useEffect(
     function forgetEmptiedDraft() {
       if (scope !== undefined && status === "ready") {
-        forgetEmptiedCaseActivityDraft(scope);
+        CaseActivityDraftStorage.forgetEmptied(scope);
       }
     },
     [scope, status],
@@ -156,7 +147,10 @@ function usePendingDraft(scope: CaseActivityDraftScope | undefined): {
   };
 }
 
-/** The steps of one post. Each first writes what was typed. */
+/**
+ * The steps of one post. Beginning and ending an attempt first write what was
+ * typed.
+ */
 function _makePostSteps({
   scope,
   flushDraft,
@@ -168,12 +162,17 @@ function _makePostSteps({
   "beginAttempt" | "replaceAttempt" | "clearPostedDraft"
 > {
   return {
-    beginAttempt: (document, plainText) => {
+    beginAttempt: ({ document, plainText }) => {
       flushDraft();
-      return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
+      return CaseActivityDraftStorage.beginAttempt({
+        scope,
+        document,
+        bodyText: plainText,
+      });
     },
-    replaceAttempt: (replaced, plainText) => {
-      return replaceCaseActivityAttempt(scope, {
+    replaceAttempt: ({ replaced, plainText }) => {
+      return CaseActivityDraftStorage.replaceAttempt({
+        scope,
         replaced,
         bodyText: plainText,
       });
@@ -181,7 +180,7 @@ function _makePostSteps({
     clearPostedDraft: (posted) => {
       flushDraft();
       if (scope !== undefined) {
-        void clearPostedCaseActivityDraft(scope, posted);
+        void CaseActivityDraftStorage.clearPosted({ scope, posted });
       }
     },
   };
@@ -207,7 +206,7 @@ export function useCaseActivityDraft(
     (onPosted) => {
       return scope === undefined
         ? noop
-        : PostedCaseActivity.subscribe(scope, onPosted);
+        : PostedCaseActivity.subscribe({ scope, onPosted });
     },
     [scope],
   );

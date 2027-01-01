@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";
-import { loadCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
-import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
+import { CaseActivityDraftStorage } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft/useCaseActivityDraft";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -49,11 +49,11 @@ describe("useCaseActivityDraft", () => {
       result.current.saveDraft(_document("first"));
       result.current.saveDraft(_document("first words"));
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toBeUndefined();
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toBeUndefined();
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toEqual({
       document: _document("first words"),
     });
   });
@@ -64,7 +64,7 @@ describe("useCaseActivityDraft", () => {
       result.current.saveDraft(_document("half a thought"));
     });
     unmount();
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toEqual({
       document: _document("half a thought"),
     });
   });
@@ -74,11 +74,8 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       result.current.saveDraft(_document("posted"));
     });
-    const attempt = await result.current.beginAttempt(
-      _document("posted"),
-      "posted",
-    );
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toEqual({
       document: _document("posted"),
       attempt,
     });
@@ -86,14 +83,11 @@ describe("useCaseActivityDraft", () => {
 
   it("finds the attempt of a box that was closed before its answer", async () => {
     const { result, unmount } = _renderDraft();
-    const attempt = await result.current.beginAttempt(
-      _document("posted"),
-      "posted",
-    );
+    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
     unmount();
     const { result: reopened } = _renderDraft();
     expect(
-      await reopened.current.beginAttempt(_document("posted"), "renamed"),
+      await reopened.current.beginAttempt({ document: _document("posted"), plainText: "renamed" }),
     ).toEqual(attempt);
   });
 
@@ -102,15 +96,12 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       result.current.saveDraft(_document("posted"));
     });
-    const attempt = await result.current.beginAttempt(
-      _document("posted"),
-      "posted",
-    );
+    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
     await act(async () => {
       result.current.clearPostedDraft(attempt);
       await vi.advanceTimersByTimeAsync(300);
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toBeUndefined();
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toBeUndefined();
   });
 
   it("never writes one case's text into another after a switch", async () => {
@@ -121,10 +112,7 @@ describe("useCaseActivityDraft", () => {
       { initialProps: { individualId: "i1" as Individual.Id } },
     );
     const firstCaseDraft = result.current;
-    const earlierAttempt = await firstCaseDraft.beginAttempt(
-      _document("posted earlier"),
-      "posted earlier",
-    );
+    const earlierAttempt = await firstCaseDraft.beginAttempt({ document: _document("posted earlier"), plainText: "posted earlier" });
     act(() => {
       firstCaseDraft.saveDraft(_document("first case"));
     });
@@ -137,10 +125,10 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(loadCaseActivityDraft(_scope("i1"))).toEqual({
+    expect(CaseActivityDraftStorage.load(_scope("i1"))).toEqual({
       document: _document("first case"),
     });
-    expect(loadCaseActivityDraft(_scope("i2"))).toEqual({
+    expect(CaseActivityDraftStorage.load(_scope("i2"))).toEqual({
       document: _document("second case"),
     });
   });

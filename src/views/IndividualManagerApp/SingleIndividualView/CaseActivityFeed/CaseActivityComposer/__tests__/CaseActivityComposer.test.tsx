@@ -1,3 +1,4 @@
+import { sleep } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommentClient } from "@/clients/comments/CommentClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
@@ -14,8 +15,8 @@ import {
   postAndSettle,
   COMPOSER,
   DELETED_COMMENT,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
-import { loadCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
+import { CaseActivityDraftStorage } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -255,14 +256,14 @@ describe("CaseActivityComposer when a comment that was deleted is posted again",
   let signInAs: (userId: string | undefined) => void;
 
   /** Ends the refresh after the first send, and waits for the second one. */
-  async function _finishRefresh(): Promise<void> {
+  const _finishRefresh = async (): Promise<void> => {
     await act(async () => {
       refresh.resolve();
     });
     await waitFor(() => {
       expect(refreshFeed).toHaveBeenCalledTimes(2);
     });
-  }
+  };
 
   beforeEach(async () => {
     vi.spyOn(Logger, "error").mockImplementation(() => {});
@@ -315,7 +316,7 @@ describe("CaseActivityComposer when a comment that was deleted is posted again",
     });
     expect(authors).toEqual(["ana", "ana"]);
     expect(storedAuthors).toEqual([]);
-    const anasDraft = loadCaseActivityDraft({
+    const anasDraft = CaseActivityDraftStorage.load({
       userId: "ana",
       workspaceId: "w1",
       individualId: "i1",
@@ -350,4 +351,30 @@ describe("CaseActivityComposer when a comment that was deleted is posted again",
       expect(readDraftText("ana")).toBeUndefined();
     },
   );
+});
+
+describe("CaseActivityComposer when a closed box's post is answered", () => {
+  it("keeps the next box's text when the answer comes as the first box closes", async () => {
+    const post = Promise.withResolvers<Comment.T>();
+    const insert = spyOnInsert()
+      .mockReturnValueOnce(post.promise)
+      .mockRejectedValue(new Error("lost answer"));
+    const { unmount } = render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+    unmount();
+    await act(async () => {
+      post.resolve({} as Comment.T);
+    });
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("No answer");
+    await postAndSettle(insert);
+    // Longer than the delay after which a box stores what it holds.
+    await sleep(450);
+
+    expect(readDraftText("u1")).toBe("No answer");
+  });
 });

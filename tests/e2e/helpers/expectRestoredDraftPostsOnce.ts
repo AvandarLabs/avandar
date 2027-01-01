@@ -33,7 +33,7 @@ export type FirstPostLocation =
 function _isCommentInsert({
   request,
   host,
-}: Readonly<{ request: Request; host: TestHost | undefined }>) {
+}: Readonly<{ request: Request; host: TestHost | undefined }>): boolean {
   if (request.method() !== "POST") {
     return false;
   }
@@ -120,15 +120,16 @@ async function _expectComposerText({
   );
 }
 
-type RestoredDraftOptions = Readonly<
-  Omit<OpenSyncCasePageOptions, "casePath" | "host" | "withGate"> & {
-    admin: ReturnType<typeof createSupabaseAdminClient>;
-    workspaceSlug: string;
-    firstPostLocation: FirstPostLocation;
-    /** A user who is no member of the workspace. */
-    otherUserEmail: string;
-  }
->;
+type RestoredDraftOptions = Omit<
+  OpenSyncCasePageOptions,
+  "casePath" | "host" | "withGate"
+> & {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  workspaceSlug: string;
+  firstPostLocation: FirstPostLocation;
+  /** A user who is no member of the workspace. */
+  otherUserEmail: string;
+};
 
 /** Starts the sync host of this computer, unless the web app posts. */
 async function _startHostFor(
@@ -152,18 +153,19 @@ async function _startHostFor(
   return host;
 }
 
-type DraftCase = RestoredDraftOptions &
-  Readonly<{
-    page: Page;
-    host: TestHost | undefined;
-    setup: SeedSyncCaseContextResult;
-  }>;
+type DraftCase = RestoredDraftOptions & {
+  page: Page;
+  host: TestHost | undefined;
+  setup: SeedSyncCaseContextResult;
+};
 
 /**
  * Posts an update whose answer is lost, brings its first copy to where the
  * case wants it, and reloads the page with the draft restored.
  */
-async function _postWithLostAnswerAndReload(options: DraftCase): Promise<void> {
+async function _postWithLostAnswerAndReload(
+  options: Readonly<DraftCase>,
+): Promise<void> {
   const { page, host, setup, admin, firstPostLocation } = options;
   await expect(page.getByText("No activity on this case yet")).toBeVisible({
     timeout: MEDIUM_WAIT,
@@ -180,7 +182,14 @@ async function _postWithLostAnswerAndReload(options: DraftCase): Promise<void> {
   ).toBeEnabled();
   await _expectComposerText({ page, text: COMMENT_TEXT });
   if (firstPostLocation === "computer_and_server") {
-    await host?.sync();
+    const synced = await host!.sync();
+    expect(synced.status).toMatchObject({ waitingCount: 0, refusedCount: 0 });
+    expect(
+      await SyncTestHostCaseOracles.countServerCaseComments({
+        admin,
+        individualId: setup.individualId,
+      }),
+    ).toBe(1);
   }
   if (firstPostLocation === "refused") {
     const { otherUserEmail } = options;
@@ -198,7 +207,7 @@ async function _postWithLostAnswerAndReload(options: DraftCase): Promise<void> {
 
 /** Posts the restored draft and asserts that one comment exists everywhere. */
 async function _postAgainAndExpectOneComment(
-  options: DraftCase,
+  options: Readonly<DraftCase>,
 ): Promise<void> {
   const { page, host, setup, admin, firstPostLocation } = options;
   const postButton = page.getByRole("button", { name: "Post", exact: true });
@@ -234,7 +243,7 @@ async function _postAgainAndExpectOneComment(
  * update that was refused meanwhile also stays in the queue of this computer.
  */
 export async function expectRestoredDraftPostsOnce(
-  options: RestoredDraftOptions,
+  options: Readonly<RestoredDraftOptions>,
 ): Promise<void> {
   const { admin, browser, baseURL, email, password } = options;
   let conceptId: string | undefined;

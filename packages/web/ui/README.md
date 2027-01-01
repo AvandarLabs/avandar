@@ -223,7 +223,9 @@ dot-notation key paths. Exports `FormType`, `UseFormInput`, `FormRule`,
 
 `form.getIntention()` returns the IDs to create a record with, an `Intention`
 from `@avandar/utils`. They stay the same until a value changes or the form is
-reset, so submitting again after a lost answer creates one record.
+reset. Pass them as `intention` to each attempt's `insert`: with a client that
+supports it (`createRdbCrudClient`, `bindCrud`), submitting again after a lost
+answer creates one record.
 
 ### `useCheckTruncatedText(ref)`
 

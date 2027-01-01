@@ -5,10 +5,11 @@ import { richTextToPlainText } from "$/models/RichTextDocument/RichTextDocument"
 import { CommentClient } from "@/clients/comments/CommentClient";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
+import { makeDocumentFromText } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityDocument.fixtures";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { Editor } from "@tiptap/core";
+import type { Editor, TiptapEditorHTMLElement } from "@tiptap/core";
 import type { ReactElement, ReactNode } from "react";
 import type { MockInstance } from "vitest";
 
@@ -57,10 +58,7 @@ export function storeDraft(
   const { userId, text } = options;
   window.localStorage.setItem(
     `ava:case-activity-draft:${userId}:w1:i1`,
-    JSON.stringify({
-      type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
-    }),
+    JSON.stringify(makeDocumentFromText(text)),
   );
 }
 
@@ -76,9 +74,11 @@ export function readDraftText(userId: string): string | undefined {
 
 /** The editor behind the box. */
 export function getEditor(): Editor {
-  // oxlint-disable-next-line avandar/no-double-assertion -- editor on DOM
-  const box = screen.getByRole("textbox") as unknown as { editor: Editor };
-  return box.editor;
+  const { editor } = screen.getByRole("textbox") as TiptapEditorHTMLElement;
+  if (!editor) {
+    throw new Error("The box has no editor");
+  }
+  return editor;
 }
 
 /** Types at the start of the box. */
@@ -95,7 +95,10 @@ export function deleteFirstCharacter(): void {
   });
 }
 
-/** Lets the delay pass after which typing is stored. */
+/**
+ * Waits until the stored draft of the first case, for member `u1`, has this
+ * text.
+ */
 export async function waitUntilDraftIs(text: string): Promise<void> {
   await waitFor(() => {
     expect(readDraftText("u1")).toBe(text);

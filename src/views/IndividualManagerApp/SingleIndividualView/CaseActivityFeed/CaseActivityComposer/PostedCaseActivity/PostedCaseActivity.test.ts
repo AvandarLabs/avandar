@@ -1,19 +1,15 @@
 import { beginIntention } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
-import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+import { makeDocumentFromText } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityDocument.fixtures";
+import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
 
 const SCOPE = { userId: "u1", workspaceId: "w1", individualId: "i1" };
 
 function _makeAttempt(): CaseActivityAttempt {
   return {
     intention: beginIntention(),
-    body: {
-      type: "doc",
-      content: [
-        { type: "paragraph", content: [{ type: "text", text: "No answer" }] },
-      ],
-    },
+    body: makeDocumentFromText("No answer"),
     bodyText: "No answer",
     bodySchemaVersion: 1,
   };
@@ -22,26 +18,26 @@ function _makeAttempt(): CaseActivityAttempt {
 describe("PostedCaseActivity", () => {
   it("knows only the attempts that were added", () => {
     const [posted, other] = [_makeAttempt(), _makeAttempt()];
-    PostedCaseActivity.add(SCOPE, posted);
+    PostedCaseActivity.add({ scope: SCOPE, attempt: posted });
     expect(PostedCaseActivity.has(posted)).toBe(true);
     expect(PostedCaseActivity.has(other)).toBe(false);
   });
 
   it("counts the attempt that a posted one replaced as posted", () => {
     const deleted = _makeAttempt();
-    PostedCaseActivity.add(SCOPE, {
+    PostedCaseActivity.add({ scope: SCOPE, attempt: {
       ..._makeAttempt(),
       replacedOperationId: deleted.intention.operationId,
-    });
+    } });
     expect(PostedCaseActivity.has(deleted)).toBe(true);
   });
 
   it("tells listeners only about the first answer to an attempt", () => {
     const attempt = _makeAttempt();
     const onPosted = vi.fn();
-    const unsubscribe = PostedCaseActivity.subscribe(SCOPE, onPosted);
-    expect(PostedCaseActivity.add(SCOPE, attempt)).toBe(true);
-    expect(PostedCaseActivity.add(SCOPE, attempt)).toBe(false);
+    const unsubscribe = PostedCaseActivity.subscribe({ scope: SCOPE, onPosted });
+    expect(PostedCaseActivity.add({ scope: SCOPE, attempt })).toBe(true);
+    expect(PostedCaseActivity.add({ scope: SCOPE, attempt })).toBe(false);
     expect(onPosted.mock.calls).toEqual([[attempt.body]]);
     unsubscribe();
   });
@@ -52,16 +48,16 @@ describe("PostedCaseActivity", () => {
     { whose: "another case", scope: { ...SCOPE, individualId: "i2" } },
   ])("tells no listener of $whose", ({ scope }) => {
     const onPosted = vi.fn();
-    const unsubscribe = PostedCaseActivity.subscribe(scope, onPosted);
-    PostedCaseActivity.add(SCOPE, _makeAttempt());
+    const unsubscribe = PostedCaseActivity.subscribe({ scope, onPosted });
+    PostedCaseActivity.add({ scope: SCOPE, attempt: _makeAttempt() });
     expect(onPosted).not.toHaveBeenCalled();
     unsubscribe();
   });
 
   it("tells a listener nothing after it unsubscribed", () => {
     const onPosted = vi.fn();
-    PostedCaseActivity.subscribe(SCOPE, onPosted)();
-    PostedCaseActivity.add(SCOPE, _makeAttempt());
+    PostedCaseActivity.subscribe({ scope: SCOPE, onPosted })();
+    PostedCaseActivity.add({ scope: SCOPE, attempt: _makeAttempt() });
     expect(onPosted).not.toHaveBeenCalled();
   });
 });
