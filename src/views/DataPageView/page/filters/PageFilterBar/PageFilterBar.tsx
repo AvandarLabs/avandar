@@ -1,7 +1,6 @@
 import { useEditorState } from "@tiptap/react";
 import { useMemo } from "react";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
-import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { useLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/useLiveGadgetDataSource";
 import {
@@ -9,10 +8,10 @@ import {
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
+import { getPageSources } from "@/views/DataPageView/page/filters/getPageSources/getPageSources";
 import { PageFilterChanges } from "@/views/DataPageView/page/filters/PageFilterChanges";
-import { useCountUnfollowed } from "./useCountUnfollowed";
+import { useCountUnfollowed } from "@/views/DataPageView/page/filters/useCountUnfollowed/useCountUnfollowed";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
 
@@ -36,34 +35,13 @@ function useGadgetBlocks(editor: Editor): DataPageDocument.GadgetBlock[] {
   });
 }
 
-/** Every source the page reads, listed once for each block that reads it. */
-function _getPageSources(
-  blocks: readonly DataPageDocument.GadgetBlock[],
-): GadgetSources {
-  const sources = blocks.flatMap((block) => {
-    const opened = GadgetDescriptors.openBlock(block);
-    return opened ? [opened.sources] : [];
-  });
-  return {
-    datasetIds: sources.flatMap(({ datasetIds }) => {
-      return datasetIds;
-    }),
-    caseTypeIds: sources.flatMap(({ caseTypeIds }) => {
-      return caseTypeIds;
-    }),
-    mapIds: sources.flatMap(({ mapIds }) => {
-      return mapIds;
-    }),
-  };
-}
-
 /** The filters of the open page, under its title. */
 export function PageFilterBar(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
   const data = useLiveGadgetDataSource();
   const filters = useDataPageAttribute("filters");
   const blocks = useGadgetBlocks(editor);
-  const sources = _getPageSources(blocks);
+  const sources = getPageSources(blocks);
   const choices = useMemo(() => {
     return FilterChoices.fromDefaults(filters);
   }, [filters]);

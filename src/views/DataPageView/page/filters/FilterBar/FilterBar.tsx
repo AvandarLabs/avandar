@@ -25,7 +25,7 @@ export function FilterBar({
   });
   const hasFilters = filters.length > 0;
   const canAdd = !!editing && editing.getSources().datasetIds.length > 0;
-  if (!hasFilters && !canAdd) {
+  if (!hasFilters && !canAdd && !itemsProps.reset) {
     return null;
   }
   return (

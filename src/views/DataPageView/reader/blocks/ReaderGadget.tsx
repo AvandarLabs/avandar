@@ -1,7 +1,8 @@
+import { assertIsDefined } from "@avandar/utils";
 import { useContext } from "react";
-import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { GadgetViews } from "../../gadgets/GadgetViews/GadgetViews";
+import { useBlockFilterScope } from "../../page/filters/useBlockFilterScope/useBlockFilterScope";
 import classes from "../Reader.module.css";
 import { ReaderContext } from "../ReaderContext";
 import { getReaderBlockProps } from "./getReaderBlockProps";
@@ -22,9 +23,14 @@ export function ReaderGadget({
   numberPlace,
 }: Readonly<Props>): ReactNode {
   const reader = useContext(ReaderContext);
-  if (!reader) {
-    throw new Error("ReaderGadget requires ReaderContext");
-  }
+  assertIsDefined(reader, "ReaderGadget requires ReaderContext");
+  const { data, filters, choices, mode, onChoose } = reader;
+  const { scope, isLoading, hasFailed, retry } = useBlockFilterScope({
+    block,
+    data,
+    filters,
+    choices,
+  });
   const { defaultHeight } = GadgetViews.get(block.kind) ?? {};
   return (
     <div
@@ -38,9 +44,10 @@ export function ReaderGadget({
     >
       <GadgetFrame
         block={block}
-        data={reader.data}
-        mode={reader.mode}
-        scope={BlockFilterScope.empty}
+        {...{ data, mode, scope, filters, choices, onChoose }}
+        isScopeLoading={isLoading}
+        hasScopeFailed={hasFailed}
+        retryScope={retry}
       />
     </div>
   );

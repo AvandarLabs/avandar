@@ -1,14 +1,16 @@
+import { useElementSize } from "@mantine/hooks";
 import cx from "clsx";
 import { useId, useMemo } from "react";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
 import textClasses from "../blocks/TextBlocks.module.css";
 import { DataPageFrame } from "../page/DataPageFrame/DataPageFrame";
 import { ReaderBlocks } from "./blocks/ReaderBlocks";
 import classes from "./Reader.module.css";
 import { ReaderContext } from "./ReaderContext";
+import { ReaderFilterBar } from "./ReaderFilterBar";
 import { ReaderHeader } from "./ReaderHeader";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import type { Reader } from "./ReaderContext";
 import type { ReactNode } from "react";
 
@@ -31,8 +33,14 @@ export function DataPageReader({
   footer,
 }: Readonly<Props>): ReactNode {
   const titleId = useId();
-  const { blocks, header, filters, style } = useMemo(() => {
-    return makeReaderDocument(document);
+  const { ref: pageRef, width: pageWidth } = useElementSize<HTMLElement>();
+  const { blocks, header, filters, style, gadgets, start } = useMemo(() => {
+    const readerDocument = makeReaderDocument(document);
+    return {
+      ...readerDocument,
+      gadgets: DataPageDocument.getGadgetBlocks(readerDocument),
+      start: FilterChoices.fromDocument(document),
+    };
   }, [document]);
   const reader = useMemo<Reader>(() => {
     return {
@@ -54,9 +62,16 @@ export function DataPageReader({
   return (
     <ReaderContext.Provider value={reader}>
       {notice}
-      <article className={classes.page} aria-labelledby={titleId}>
+      <article ref={pageRef} className={classes.page} aria-labelledby={titleId}>
         <DataPageFrame style={style}>
           <ReaderHeader header={header} titleId={titleId} />
+          <ReaderFilterBar
+            {...{ data, filters, choices, onChoose: reader.onChoose }}
+            blocks={gadgets}
+            pageWidth={pageWidth}
+            start={start}
+            onChoicesChange={onChoicesChange}
+          />
           <div className={cx(classes.part, textClasses.textBlocks)}>
             <ReaderBlocks blocks={blocks} isOnPage />
           </div>

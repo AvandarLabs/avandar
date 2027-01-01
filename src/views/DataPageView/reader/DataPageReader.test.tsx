@@ -7,13 +7,17 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { DATA_PAGE_CONTAINER_SURFACES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants";
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
-import { render, screen } from "@/test-utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import canvasClasses from "../blocks/CanvasBlock.module.css";
 import rowClasses from "../blocks/RowBlock.module.css";
 import { makeStubDataSource } from "../gadgets/data/makeStubDataSource.testUtils";
 import { DataPageReader } from "./DataPageReader";
 import { makeBox, makeHeading, makeParagraph } from "./makeReaderBlocks.testUtils";
-import type { GadgetLoad } from "../gadgets/GadgetDataSource.types";
+import { useFilterChoices } from "./useFilterChoices/useFilterChoices";
+import type {
+  GadgetDataSource,
+  GadgetLoad,
+} from "../gadgets/GadgetDataSource.types";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -24,6 +28,19 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
       useRouteContext: () => ({ user: undefined }),
     }),
   };
+});
+
+const pageWidth = vi.hoisted(() => ({ current: 0 }));
+
+vi.mock("@mantine/hooks", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@mantine/hooks")>()),
+    useElementSize: () => ({ ref: noop, width: pageWidth.current, height: 0 }),
+  };
+});
+
+vi.mock("../gadgets/ChartGadget/ChartGadgetWidget", () => {
+  return { ChartGadgetWidget: () => null };
 });
 
 const READY_NUMBER = {
@@ -46,6 +63,196 @@ const READY = async (): Promise<GadgetLoad> => {
     },
   };
 };
+
+const COUNTY_DATASET = "00000000-0000-4000-8000-000000000001";
+const OTHER_DATASET = "00000000-0000-4000-8000-000000000002";
+const COUNTY = {
+  id: "county",
+  label: "County",
+  targets: [{ datasetId: COUNTY_DATASET, columnName: "county" }],
+  mode: "select_single",
+  options: [],
+  defaults: ["Kern"],
+} satisfies DataPageDocument.Filter;
+const OWN_COUNTY = { ...COUNTY, id: "own-county" };
+const CHART: DataPageDocument.GadgetBlock = {
+  id: "county-chart",
+  name: "Cases by county",
+  type: "gadget",
+  kind: "chart",
+  settings: {
+    query: { sql: `SELECT county FROM "${COUNTY_DATASET}"` },
+    columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
+  },
+};
+const OTHER_CHART: DataPageDocument.GadgetBlock = {
+  ...CHART,
+  id: "other-chart",
+  name: "Other cases",
+  settings: {
+    ...CHART.settings,
+    query: { sql: `SELECT county FROM "${OTHER_DATASET}"` },
+  },
+};
+const NINE_FILTERS = Array.from({ length: 9 }, (_, index) => {
+  return { ...COUNTY, id: `filter-${index + 1}`, label: `Filter ${index + 1}` };
+});
+
+function ControlledReader({
+  document,
+  data,
+}: Readonly<{
+  document: DataPageDocument.T;
+  data: GadgetDataSource;
+}>): ReactNode {
+  const { choices, setChoices } = useFilterChoices(document);
+  return (
+    <DataPageReader
+      document={document}
+      data={data}
+      mode="read"
+      choices={choices}
+      onChoicesChange={setChoices}
+    />
+  );
+}
+
+/** Opens the real reader with county data and caller-owned choices. */
+function _renderFilterReader(document: DataPageDocument.T) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const data = makeStubDataSource({
+    load: async () => ({
+      status: "ready",
+      result: {
+        type: "rows",
+        rows: {
+          id: uuid<QueryResult.Id>(),
+          columns: [{ name: "county", dataType: "varchar" }],
+          data: [{ county: "Kern" }, { county: "Alpine" }],
+          numRows: 2,
+        },
+      },
+    }),
+  });
+  vi.mocked(data.getFields).mockResolvedValue({
+    datasets: { [COUNTY_DATASET]: ["county"], [OTHER_DATASET]: ["county"] },
+    caseTypes: {},
+  });
+  vi.mocked(data.getFieldValues).mockResolvedValue({
+    values: ["Kern", "Alpine"],
+    hasMore: false,
+  });
+  const element = <ControlledReader document={document} data={data} />;
+  return {
+    data,
+    ...render(element, {
+      wrapper: ({ children }: Readonly<{ children: ReactNode }>) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }),
+  };
+}
+
+it("starts at the author's choice and resets there after clearing it", () => {
+  _renderFilterReader({
+    ...DataPageDocument.makeEmpty(),
+    filters: [COUNTY],
+    blocks: [CHART],
+  });
+
+  expect(screen.getByRole("button", { name: "County, Kern" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear County" }));
+  expect(screen.getByRole("button", { name: "County, All" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(screen.getByRole("button", { name: "County, Kern" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+});
+
+it("reloads only the chart whose own filter changed", async () => {
+  const { data } = _renderFilterReader({
+    ...DataPageDocument.makeEmpty(),
+    blocks: [{ ...CHART, ownFilters: [OWN_COUNTY] }, OTHER_CHART],
+  });
+  const load = vi.mocked(data.load);
+  await waitFor(() => {
+    expect(load).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sources: expect.objectContaining({ datasetIds: [COUNTY_DATASET] }),
+      }),
+      [expect.objectContaining({ test: { in: ["Kern"] } })],
+    );
+  });
+  load.mockClear();
+
+  fireEvent.click(screen.getByRole("button", { name: "County, Kern" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Alpine" }));
+
+  await waitFor(() => {
+    expect(load.mock.calls.map(([request]) => request.sources.datasetIds)).toEqual([
+      [COUNTY_DATASET],
+    ]);
+  });
+  expect(load.mock.calls[0]?.[1]).toEqual([
+    expect.objectContaining({ test: { in: ["Alpine"] } }),
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(screen.getByRole("button", { name: "County, Kern" })).toBeVisible();
+});
+
+it("has no filter bar on a page without filters", () => {
+  _renderFilterReader({ ...DataPageDocument.makeEmpty(), blocks: [CHART] });
+  expect(screen.queryByRole("group", { name: "Page filters" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+});
+
+it("shows four filter slots on a narrow page and every filter on a wide page", ({ onTestFinished }) => {
+  onTestFinished(() => {
+    pageWidth.current = 0;
+  });
+  pageWidth.current = 375;
+  const page = {
+    ...DataPageDocument.makeEmpty(),
+    filters: NINE_FILTERS,
+  };
+  const { rerender, data } = _renderFilterReader(page);
+  const bar = screen.getByRole("group", { name: "Page filters" });
+  expect(within(bar).getByRole("button", { name: "6 more" })).toBeVisible();
+  expect(within(bar).getAllByRole("button", { name: /^Filter \d, Kern$/ })).toHaveLength(3);
+
+  pageWidth.current = 900;
+  rerender(<ControlledReader document={page} data={data} />);
+  expect(within(bar).queryByRole("button", { name: /^\d more$/ })).not.toBeInTheDocument();
+  expect(within(bar).getAllByRole("button", { name: /^Filter \d, Kern$/ })).toHaveLength(9);
+});
+
+it("shows that a chart skipped a page filter without showing author controls or reasons", async () => {
+  _renderFilterReader({
+    ...DataPageDocument.makeEmpty(),
+    filters: [COUNTY],
+    blocks: [CHART, OTHER_CHART],
+  });
+  expect(await screen.findByText("Not filtered by County.")).toBeVisible();
+  const chart = screen.getByRole("region", { name: "Other cases" });
+  const line = within(chart).getByTestId("filter-line");
+  expect(line).toHaveTextContent(/^Not filtered by County\.$/);
+  expect(within(line).queryByRole("button")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "County, Kern" }));
+  const dialog = await screen.findByRole("dialog", { name: "County" });
+  expect(await within(dialog).findByRole("option", { name: "Alpine" })).toBeInTheDocument();
+  expect(screen.queryByText("Readers start with what you choose here.")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Filter settings" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add page filter" })).not.toBeInTheDocument();
+
+  fireEvent.click(within(dialog).getByRole("option", { name: "Alpine" }));
+  const bar = screen.getByRole("group", { name: "Page filters" });
+  expect(within(bar).getByRole("status")).toHaveTextContent(
+    "County is Alpine. 1 block did not change.",
+  );
+});
 
 function _renderReader(
   blocks: DataPageDocument.Block[],

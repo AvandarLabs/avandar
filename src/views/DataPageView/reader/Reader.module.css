@@ -28,13 +28,21 @@
   font-weight: 650;
 }
 
+@media (pointer: coarse) {
+  .page [data-filter-chip],
+  .page [data-page-filter-bar] > button {
+    min-block-size: 40px;
+  }
+}
+
 /* `DataPageFrame` is the container, so the view "Phone" in the editor counts. */
 @container page (width < 600px) {
   /*
    * A container cannot change its own size. Set the margin and type scale
    * on each part so they can shrink with the page.
    */
-  .page .part {
+  .page .part,
+  .page [data-page-filter-bar] {
     --page-margin: 16px;
     --page-title-line-height: 1.25;
     --page-title-size: 26px;
