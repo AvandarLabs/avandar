@@ -93,8 +93,7 @@ function usePastePictureFile({
     ) => {
       if (
         !clipboard ||
-        PictureFileClipboard.hasHtmlText({ document, clipboard }) ||
-        clipboard.getData("text/plain")
+        PictureFileClipboard.hasHtmlText({ document, clipboard })
       ) {
         return;
       }

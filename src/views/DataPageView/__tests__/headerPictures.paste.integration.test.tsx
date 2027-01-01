@@ -34,6 +34,49 @@ it.each(["cover", "logo"] as const)("leaves text paste alone on %s", (part) => {
   expect(start).not.toHaveBeenCalled();
 });
 
+it.each([
+  { part: "cover", html: "", plain: "picture.png" },
+  { part: "logo", html: "", plain: "picture.png" },
+  {
+    part: "cover",
+    html: '<img src="https://example.invalid/picture.png">',
+    plain: "https://example.invalid/picture.png",
+  },
+  {
+    part: "logo",
+    html: '<img src="https://example.invalid/picture.png">',
+    plain: "https://example.invalid/picture.png",
+  },
+] as const)(
+  "uploads a picture pasted onto an empty $part with plain text $plain",
+  ({ part, html, plain }) => {
+    const { start, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: { picture: null, alt: "" } },
+    });
+    const spot = view.getByRole("button", { name: /Choose a picture/ });
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    act(() => {
+      spot.focus();
+    });
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", {
+      value: {
+        files: [file],
+        getData: (type: string) => {
+          if (type === "text/html") {
+            return html;
+          }
+          return type === "text/plain" ? plain : "";
+        },
+      },
+    });
+    fireEvent(spot, event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(start).toHaveBeenCalledOnce();
+    expect(start.mock.calls[0]?.[0].file).toBe(file);
+  },
+);
+
 it.each(["cover", "logo"] as const)(
   "shows a validation error for a PDF dropped on %s",
   async (part) => {
