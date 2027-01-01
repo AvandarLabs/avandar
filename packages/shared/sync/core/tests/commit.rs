@@ -84,6 +84,7 @@ fn records_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![
@@ -104,6 +105,7 @@ fn notes_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: true,
         columns: vec![
@@ -185,6 +187,7 @@ fn events_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![
@@ -234,7 +237,7 @@ fn insert_note_op(op_id: &str, note_id: &str, text: &str) -> Operation {
 
     Operation::new(
         parse_uuid(op_id),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![Change::insert("notes", parse_uuid(note_id), data)],
     )
 }
@@ -247,7 +250,7 @@ fn edit_note_op(op_id: &str, note_id: &str, text: &str) -> Operation {
 
     Operation::new(
         parse_uuid(op_id),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![Change::update("notes", parse_uuid(note_id), data)],
     )
 }
@@ -541,7 +544,7 @@ fn forced_rollback_leaves_nothing_partially_saved() {
 
     let failing_op = Operation::new(
         parse_uuid(INSERT_ID),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![
             Change::insert("notes", parse_uuid(NOTE_ID), insert_data),
             Change::update("notes", parse_uuid(NOTE_ID_TWO), bad_update),
@@ -615,7 +618,7 @@ fn submit_validates_uuids_catalog_types_and_idempotency() {
 
     let read_only_op = Operation::new(
         parse_uuid(INSERT_ID),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![Change::insert("records", parse_uuid(PARENT_ID), Map::new())],
     );
     assert!(matches!(
@@ -1077,6 +1080,20 @@ fn errors_and_last_error_never_leak_raw_user_data_or_sql() {
 }
 
 #[test]
+fn a_damaged_store_is_reported_as_such_and_left_alone() {
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("damaged.sqlite");
+    let damaged = [0x5A; 8192];
+    std::fs::write(&db_path, damaged).expect("write a damaged store");
+    let result = Core::open(&db_path, fixture_catalog()).map(drop);
+    assert!(
+        matches!(result, Err(SyncError::StorageDamaged(_))),
+        "{result:?}"
+    );
+    assert_eq!(std::fs::read(&db_path).expect("read the file"), damaged);
+}
+
+#[test]
 fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("workspace-isolation.sqlite");
@@ -1168,7 +1185,7 @@ fn catalog_rejects_updatable_identity_columns_and_normalizes_defaults() {
     assert!(matches!(
         core.submit(Operation::new(
             parse_uuid(EDIT_ID),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), pk_update)],
         )),
         Err(SyncError::ColumnNotWritable { .. })
@@ -1179,7 +1196,7 @@ fn catalog_rejects_updatable_identity_columns_and_normalizes_defaults() {
     assert!(matches!(
         core.submit(Operation::new(
             parse_uuid(THIRD_OP_ID),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), ws_update)],
         )),
         Err(SyncError::ColumnNotWritable { .. })
@@ -1241,7 +1258,7 @@ fn assert_fixture_timestamps_and_uuids(core: &mut Core, values: &Value) {
         data.insert("deleted_at".to_owned(), bad_ts.clone());
         let op = Operation::new(
             Uuid::new_v4(),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), data)],
         );
         assert!(
@@ -1258,7 +1275,7 @@ fn assert_fixture_timestamps_and_uuids(core: &mut Core, values: &Value) {
         data.insert("deleted_at".to_owned(), valid_ts.clone());
         let op = Operation::new(
             Uuid::new_v4(),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), data)],
         );
         core.submit(op).expect("valid timestamp must be accepted");
@@ -1314,7 +1331,7 @@ fn wire_fixture_values_round_trip_through_sqlite_without_loss() {
 
     core.submit(Operation::new(
         parse_uuid(INSERT_ID),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![Change::insert("notes", parse_uuid(NOTE_ID), insert_data)],
     ))
     .expect("submit structured document and explicit null");
@@ -1325,7 +1342,7 @@ fn wire_fixture_values_round_trip_through_sqlite_without_loss() {
         .clone();
     core.submit(Operation::new(
         parse_uuid(EDIT_ID),
-        parse_uuid(WORKSPACE_ID),
+        Some(parse_uuid(WORKSPACE_ID)),
         vec![Change::update("notes", parse_uuid(NOTE_ID), omit_update)],
     ))
     .expect("submit partial update");
@@ -1359,7 +1376,7 @@ fn wire_fixture_values_round_trip_through_sqlite_without_loss() {
     reopened
         .submit(Operation::new(
             parse_uuid(THIRD_OP_ID),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), null_update)],
         ))
         .expect("submit explicit null update");
@@ -1501,6 +1518,12 @@ fn change_events_are_bounded_and_noop_pull_emits_no_event() {
     }
     let events = core.changes_since(0);
     assert!(events.len() <= 256, "retained {} events", events.len());
+    assert!(
+        events[0].seq > 1,
+        "a caller at 0 can see that events are gone"
+    );
+    let oldest = events[0].seq;
+    assert_eq!(core.changes_since(oldest)[0].seq, oldest + 1);
     assert_eq!(
         events.last().map(|event| event.seq),
         Some(core.change_seq())

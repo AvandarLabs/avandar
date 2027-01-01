@@ -8,6 +8,7 @@ import {
   SYNC_OPERATION_OUTCOME_BY_STATE,
 } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
+import type { Intention } from "@avandar/utils";
 import type {
   Operation,
   Read,
@@ -70,8 +71,10 @@ async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
   ctx: Readonly<SyncBindingContext>;
   data: ReadonlyArray<M["DBInsert"]>;
   upsert?: boolean;
+  /** Names one record, so only an insert of a single row can have it. */
+  intention?: Intention;
 }): Promise<Array<M["DBRead"]>> {
-  const { ctx, data, upsert } = options;
+  const { ctx, data, upsert, intention } = options;
   if (upsert === true) {
     failSyncBind({
       code: "unsupported_operation",
@@ -83,7 +86,11 @@ async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
     return [];
   }
   const built = data.map((row) => {
-    return BindCrudHelpers.makeInsertChangeFromRow({ ctx, row });
+    return BindCrudHelpers.makeInsertChangeFromRow({
+      ctx,
+      row,
+      recordId: intention?.recordId,
+    });
   });
   const workspaceId = BindCrudHelpers.getSharedWorkspaceIdFromRows({
     ctx,
@@ -93,7 +100,7 @@ async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
     ctx,
     expectedCount: data.length,
     operation: {
-      operationId: crypto.randomUUID(),
+      operationId: intention?.operationId ?? crypto.randomUUID(),
       ...(workspaceId !== undefined ? { workspaceId } : {}),
       changes: built.map(prop("change")),
     },
@@ -219,6 +226,18 @@ async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
   return row!;
 }
 
+function _makeHardDeleteRejection(table: string): () => Promise<never> {
+  return () => {
+    return Promise.reject(
+      new SyncBindError({
+        code: "unsupported_operation",
+        message: "Hard delete is not supported by the sync binding.",
+        table,
+      }),
+    );
+  };
+}
+
 /**
  * Binds a table's structural CRUD spec to a local `SyncHost`, producing the
  * `ModelCrudFunctions` surface without naming application tables, reading the
@@ -238,15 +257,7 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     workspaceColumn: spec.workspaceColumn ?? DEFAULT_WORKSPACE_COLUMN,
     host,
   };
-  const rejectHardDelete = () => {
-    return Promise.reject(
-      new SyncBindError({
-        code: "unsupported_operation",
-        message: "Hard delete is not supported by the sync binding.",
-        table: ctx.tableName,
-      }),
-    );
-  };
+  const rejectHardDelete = _makeHardDeleteRejection(ctx.tableName);
   return {
     getById: async ({ id }) => {
       return _runGetById<M>({ ctx, id: id ?? undefined });
@@ -257,8 +268,13 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     getPage: (params) => {
       return _runGetPage<M>({ ctx, ...params });
     },
-    insert: async ({ data, upsert }) => {
-      const [row] = await _runBulkInsert<M>({ ctx, data: [data], upsert });
+    insert: async ({ data, upsert, intention }) => {
+      const [row] = await _runBulkInsert<M>({
+        ctx,
+        data: [data],
+        upsert,
+        intention,
+      });
       return row!;
     },
     bulkInsert: ({ data, upsert }) => {

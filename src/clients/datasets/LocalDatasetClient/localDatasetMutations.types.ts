@@ -1,6 +1,7 @@
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocalDatasetRecords } from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
   DuckDbColumnSchema,
@@ -35,7 +36,7 @@ export type LocalXlsxSniffResult = {
   previewRows: Array<Record<string, unknown>>;
 };
 
-/** Callback that inserts a LocalDataset row via the Dexie CRUD client. */
+/** Callback that inserts a LocalDataset row via the CRUD client. */
 export type InsertLocalDatasetFn = (options: {
   data: LocalDataset;
 }) => Promise<LocalDataset>;
@@ -45,6 +46,7 @@ export type LocalDatasetMutationContext = {
   logger: ILogger;
   downloads: Map<Dataset.Id, Promise<LocalDataset | undefined>>;
   insertLocalDataset: InsertLocalDatasetFn;
+  records: LocalDatasetRecords;
 };
 
 /** Mutation surface layered onto LocalDatasetClient. */

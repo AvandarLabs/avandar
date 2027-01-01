@@ -1,9 +1,12 @@
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { LocalRecordQueries } from "@/clients/localRecords/LocalRecordQueries";
+import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import {
   makeCacheBuster,
   queryPersister,
 } from "@/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { forgetProfilesOfOthers } from "@/hooks/auth/forgetProfilesOfOthers";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
 
@@ -39,6 +42,13 @@ export function AvandarQueryClientProvider({
   return (
     <PersistQueryClientProvider
       client={AvaQueryClient}
+      onSuccess={() => {
+        // Runs when the saved cache was restored. While nobody is known to be
+        // signed in, this is left to `useAuth`, which does it at sign-in.
+        if (SignedInPerson.getId() !== undefined) {
+          forgetProfilesOfOthers();
+        }
+      }}
       persistOptions={{
         persister: queryPersister,
         maxAge: PERSIST_MAX_AGE_MS,
@@ -55,6 +65,10 @@ export function AvandarQueryClientProvider({
             // `PERSIST_MAX_AGE_MS`, and connection state whose stale copy
             // would be read as the live one after a full page load.
             if (query.meta?.persist === false) {
+              return false;
+            }
+            // Answers from the records on this computer stay in memory.
+            if (LocalRecordQueries.includes(query)) {
               return false;
             }
             return query.state.status === "success";

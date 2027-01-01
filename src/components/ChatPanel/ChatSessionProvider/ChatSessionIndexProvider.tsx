@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocalRecords } from "@/clients/localRecords/useLocalRecords";
 import {
   addChatSession,
   reopenChatSession,
@@ -7,6 +8,7 @@ import {
 } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import {
   ChatSessionContext,
+  ChatSessionsLoadContext,
   type ChatSessionActions,
 } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import {
@@ -134,7 +136,11 @@ function _createActions({
   };
 }
 
-/** Provides the loaded chat session index and mutations for one workspace. */
+/**
+ * Provides the loaded chat session index and mutations for one workspace. The
+ * index stays undefined until the person's chats and trays can all be read,
+ * so no part of the panel shows an empty history before that.
+ */
 export function ChatSessionIndexProvider({
   workspaceId,
   children,
@@ -143,9 +149,13 @@ export function ChatSessionIndexProvider({
   const identityKey = `${workspaceId}:${userId}`;
   const identity = { workspaceId, userId };
   const [loaded, setLoaded] = useState<LoadedIndex>();
+  const { status, retry } = useLocalRecords(identity);
+  const load = useMemo(() => {
+    return { status, retry };
+  }, [retry, status]);
 
   useEffect(() => {
-    if (workspaceId.length === 0 || userId.length === 0) {
+    if (status !== "ready") {
       setLoaded(undefined);
       return;
     }
@@ -153,9 +163,12 @@ export function ChatSessionIndexProvider({
       identityKey,
       index: loadChatSessions({ workspaceId, userId }),
     });
-  }, [identityKey, userId, workspaceId]);
+  }, [identityKey, status, userId, workspaceId]);
 
-  const index = loaded?.identityKey === identityKey ? loaded.index : undefined;
+  const index =
+    status === "ready" && loaded?.identityKey === identityKey
+      ? loaded.index
+      : undefined;
   const value = index
     ? {
         index,
@@ -163,8 +176,10 @@ export function ChatSessionIndexProvider({
       }
     : undefined;
   return (
-    <ChatSessionContext.Provider value={value}>
-      {children}
-    </ChatSessionContext.Provider>
+    <ChatSessionsLoadContext.Provider value={load}>
+      <ChatSessionContext.Provider value={value}>
+        {children}
+      </ChatSessionContext.Provider>
+    </ChatSessionsLoadContext.Provider>
   );
 }

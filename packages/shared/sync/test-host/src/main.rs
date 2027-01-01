@@ -27,14 +27,15 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sync_core::pull::{PullResponse, PullStep, install, prepare};
+use sync_core::send::{claim, next_send_at, retry_now, settle};
 use sync_core::{
-    Catalog, Change, Core, DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord,
-    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport, send_next,
+    Catalog, Change, Core, DeliveryError, Filter, HostStatus, Operation, OperationRecord,
+    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
@@ -45,7 +46,7 @@ use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
     LocalPostgresTransport, TransportError, validate_loopback_bind_addr, validate_loopback_origin,
 };
-use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, Schedule};
+use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, DueSync, Schedule};
 use crate::signals_stdio::run_signals_stdio;
 use crate::stores::{Store, Stores, table_names};
 
@@ -110,6 +111,8 @@ struct SignalInput {
 #[serde(rename_all = "camelCase")]
 struct PendingOutcomeSummary {
     operation_id: String,
+    /// The workspace of the edit, or none for an edit of the account.
+    workspace_id: Option<String>,
     state: OperationState,
     outcome: &'static str,
 }
@@ -119,13 +122,16 @@ struct PendingOutcomeSummary {
 struct OperationRecordPayload {
     seq: i64,
     operation_id: String,
-    workspace_id: String,
+    workspace_id: Option<String>,
     state: OperationState,
     outcome: &'static str,
     request_bytes: Vec<u8>,
     attempts: i64,
     last_error: Option<String>,
     refusal_reason: Option<String>,
+    refused_change: Option<u32>,
+    blocked_by: Option<String>,
+    has_repeated_failures: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -173,10 +179,16 @@ impl HostState {
     fn spawn_scheduled_sync(state: &Arc<Self>) -> thread::JoinHandle<()> {
         let state = Arc::clone(state);
         thread::spawn(move || {
-            while state.schedule.wait_until_due() {
-                if state.transport.is_connected()
-                    && matches!(state.sync_cycle(), Err(SyncError::StoreRemoved))
-                {
+            while let Some(due) = state.schedule.wait_until_due() {
+                if !state.transport.is_connected() {
+                    continue;
+                }
+                let sync = |store: &Store| state.sync_store(store);
+                let synced = match due {
+                    DueSync::Planned => state.sync_in_turn(sync),
+                    DueSync::Signalled => state.send_in_turn(sync),
+                };
+                if matches!(synced, Err(SyncError::StoreRemoved)) {
                     state.schedule.stop();
                 }
             }
@@ -220,23 +232,30 @@ impl HostState {
             })
     }
 
+    /// Lists the edits of the workspace, then those of the account. Each line
+    /// counts its edits on its own.
     fn list_operations(&self) -> Result<Vec<OperationRecord>, SyncError> {
-        self.with_core(&self.stores.workspace, |core| core.list_operations())
+        let mut operations = Vec::new();
+        for store in self.stores.iter() {
+            operations.extend(self.with_core(store, |core| core.operations())?);
+        }
+        Ok(operations)
     }
 
     fn status_payload(&self) -> Result<StatusResponsePayload, SyncError> {
-        let (mut status, operations) = self.with_core(&self.stores.workspace, |core| {
-            Ok((core.status()?, core.list_operations()?))
-        })?;
+        let read = |core: &mut Core| Ok((core.status()?, core.operations()?));
+        let (mut status, mut operations) = self.with_core(&self.stores.workspace, read)?;
         if let Some(account) = &self.stores.account {
-            let account = self.with_core(account, |core| core.status())?;
-            status.last_pull_complete &= account.last_pull_complete;
+            let (account_status, account_operations) = self.with_core(account, read)?;
+            add_status(&mut status, &account_status);
+            operations.extend(account_operations);
         }
         status.change_seq = self.change_seq()?;
         let pending_outcomes = operations
-            .iter()
+            .into_iter()
             .map(|op| PendingOutcomeSummary {
                 operation_id: op.operation_id.to_string(),
+                workspace_id: op.workspace_id.map(|id| id.to_string()),
                 state: op.state,
                 outcome: outcome_for_state(op.state),
             })
@@ -248,60 +267,107 @@ impl HostState {
         })
     }
 
-    /// Runs `attempt` once every earlier sync attempt has ended.
+    /// Runs `attempt` on the account and then on the workspace, once every
+    /// earlier sync attempt has ended. A failure in one store does not stop the
+    /// other. The first one is reported, unless the workspace was removed: that
+    /// ends its syncs, so no other failure may hide it.
     fn sync_in_turn(
         &self,
-        attempt: impl FnOnce() -> Result<(), SyncError>,
-    ) -> Result<StatusResponsePayload, SyncError> {
+        attempt: impl Fn(&Store) -> Result<(), SyncError>,
+    ) -> Result<(), SyncError> {
         let turn = self.sync_turn.lock().map_err(|_| SyncError::CorruptState {
             detail: "sync turn lock poisoned".to_owned(),
         })?;
-        attempt()?;
+        let account = self.stores.account.as_ref().map_or(Ok(()), &attempt);
+        let workspace = attempt(&self.stores.workspace);
+        self.plan_next_send();
         drop(turn);
-        self.status_payload()
+        match workspace {
+            Err(SyncError::StoreRemoved) => workspace,
+            Ok(()) | Err(_) => account.and(workspace),
+        }
     }
 
-    /// Sends the waiting edits, then pulls. An edit that cannot be sent keeps
-    /// the workspace from updating, but not the account, which has no edits.
-    /// The send error is the one reported.
-    fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
-        self.sync_in_turn(|| {
-            let sent = self.send_waiting();
-            let account = self.pull_account();
-            sent?;
-            self.pull_store(&self.stores.workspace).and(account)
+    /// Like [`Self::sync_in_turn`], without waiting until a failed edit may be
+    /// sent again, unless the server asked for that wait.
+    fn send_in_turn(
+        &self,
+        attempt: impl Fn(&Store) -> Result<(), SyncError>,
+    ) -> Result<(), SyncError> {
+        self.sync_in_turn(|store| {
+            self.with_core(store, |core| {
+                retry_now(core);
+                Ok(())
+            })?;
+            attempt(store)
         })
     }
 
-    fn send_waiting(&self) -> Result<(), SyncError> {
-        let max_sends = self.list_operations()?.len().saturating_add(4);
-        for _ in 0..max_sends {
-            let has_sent = self.with_core(&self.stores.workspace, |core| {
-                let has_sendable = core.list_operations()?.iter().any(|op| {
-                    matches!(op.state, OperationState::Sending | OperationState::Waiting)
-                });
-                if has_sendable {
-                    send_next(core, &self.transport)?;
-                }
-                Ok(has_sendable)
-            })?;
-            if !has_sent {
-                break;
-            }
+    /// Makes the schedule run when the wait of a failed edit ends.
+    fn plan_next_send(&self) {
+        let mut send_times = Vec::new();
+        for store in self.stores.iter() {
+            // A removed store fails here and has nothing to send.
+            let send_at = self.with_core(store, |core| Ok(next_send_at(core)));
+            send_times.extend(send_at.ok().flatten());
         }
-        Ok(())
+        self.schedule.plan_sends(&send_times);
     }
 
-    /// Pulls the account first. A failure there does not keep the workspace
-    /// from updating.
-    fn pull_stores(&self) -> Result<(), SyncError> {
-        let account = self.pull_account();
-        self.pull_store(&self.stores.workspace).and(account)
+    /// Syncs soon when a signal means that the server may have changed
+    /// unnoticed or can be reached again. Returns whether the schedule will act
+    /// on it.
+    fn signal(&self, signal: SignalKind) -> bool {
+        match signal {
+            SignalKind::Start | SignalKind::Foreground | SignalKind::Wake | SignalKind::Network => {
+                self.schedule.request_sync(DueSync::Signalled)
+            }
+            SignalKind::BeforeClose | SignalKind::BeforeUpdate => false,
+        }
     }
 
-    fn pull_account(&self) -> Result<(), SyncError> {
-        let account = self.stores.account.as_ref();
-        account.map_or(Ok(()), |store| self.pull_store(store))
+    /// Brings one store up to date with the server.
+    ///
+    /// The core refuses a pull while it is unknown whether the server stored an
+    /// edit, so that edit is sent again first. If that fails, nothing is pulled.
+    /// Otherwise the waiting edits are sent, also after a failed pull, and a
+    /// second pull brings back what the server made of them.
+    fn sync_store(&self, store: &Store) -> Result<(), SyncError> {
+        let mut pulled = self.pull_store(store);
+        if matches!(pulled, Err(SyncError::UnknownOperationInFlight { .. })) {
+            self.send_store(store)?;
+            pulled = self.pull_store(store);
+        }
+        let mut has_sent = false;
+        let sent = loop {
+            match self.send_store(store) {
+                Ok(true) => has_sent = true,
+                Ok(false) => break Ok(()),
+                Err(error) => break Err(error),
+            }
+        };
+        let pulled_again = if has_sent {
+            self.pull_store(store)
+        } else {
+            Ok(())
+        };
+        pulled.and(sent).and(pulled_again)
+    }
+
+    /// Sends the next edit of one store without holding it while the server
+    /// answers. Returns whether there was one that may be sent now.
+    fn send_store(&self, store: &Store) -> Result<bool, SyncError> {
+        let claimed = self.with_core(store, |core| claim(core, Instant::now()))?;
+        let Some(attempt) = claimed else {
+            return Ok(false);
+        };
+        if let Some(barrier) = &self.barrier {
+            barrier.trigger_if(BarrierPoint::BeforeDispatch);
+        }
+        let reply = Transport::request(&self.transport, Route::Apply, attempt.request_bytes());
+        // Settle also after an error, because the line waits for it.
+        self.with_core(store, |core| settle(core, attempt, reply, Instant::now()))?;
+        Ok(true)
     }
 
     /// Pulls one store without holding it while the server answers.
@@ -317,11 +383,28 @@ impl HostState {
         }
     }
 
+    /// Removes the workspace from the computer and ends the schedule, also when
+    /// some of its files remain. A refused removal leaves both in use.
     fn remove_workspace(&self, discard_unsent: bool) -> Result<(), SyncError> {
-        self.stores.workspace.remove(discard_unsent)?;
-        self.schedule.stop();
-        Ok(())
+        let workspace = &self.stores.workspace;
+        let removed = workspace.remove(discard_unsent);
+        let status = self.with_core(workspace, |core| core.status());
+        if matches!(status, Err(SyncError::StoreRemoved)) {
+            self.schedule.stop();
+        }
+        removed
     }
+}
+
+/// Adds the account's line to the status of the workspace.
+fn add_status(status: &mut HostStatus, account: &HostStatus) {
+    status.waiting_count += account.waiting_count;
+    status.sending_count += account.sending_count;
+    status.accepted_count += account.accepted_count;
+    status.refused_count += account.refused_count;
+    status.blocked_count += account.blocked_count;
+    status.last_pull_complete &= account.last_pull_complete;
+    status.pause = status.pause.or(account.pause);
 }
 
 const fn outcome_for_state(state: OperationState) -> &'static str {
@@ -513,8 +596,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
             .map_err(|err| err.to_string())?;
     }
 
-    let stores = Stores::open(&config.db_path, config.workspace_id, &catalog)
-        .map_err(|err| err.to_string())?;
+    let stores = Stores::open(&config.db_path, &catalog).map_err(|err| err.to_string())?;
     let mut store_seqs = Vec::new();
     for store in stores.iter() {
         let core = store.lock().map_err(|err| err.to_string())?;
@@ -706,22 +788,20 @@ fn handle_control_route(
                 return;
             }
             state.transport.set_connected(true);
-            respond_sync_result(request, state.sync_cycle(), cors_origin);
+            let result = state.send_in_turn(|store| state.sync_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/sync") => {
-            respond_sync_result(request, state.sync_cycle(), cors_origin);
+            let result = state.send_in_turn(|store| state.sync_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/pull") => {
-            let result = state.sync_in_turn(|| state.pull_stores());
-            respond_sync_result(request, result, cors_origin);
+            let result = state.sync_in_turn(|store| state.pull_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/send-next") => {
-            let result = state.sync_in_turn(|| {
-                state.with_core(&state.stores.workspace, |core| {
-                    send_next(core, &state.transport)
-                })
-            });
-            respond_sync_result(request, result, cors_origin);
+            let result = state.send_in_turn(|store| state.send_store(store).map(drop));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/remove") => {
             handle_remove(state, request, cors_origin);
@@ -795,7 +875,7 @@ fn handle_signal(state: &HostState, request: Request, cors_origin: Option<&str>)
     let Some((request, input)) = read_control_input::<SignalInput>(request, cors_origin) else {
         return;
     };
-    let body = json!({ "syncs": state.schedule.signal(input.signal) });
+    let body = json!({ "syncs": state.signal(input.signal) });
     let _ = respond_json(request, 200, &body, cors_origin);
 }
 
@@ -885,6 +965,10 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::RowAlreadyExists { .. } => "target row already exists",
         SyncError::RowNotFound { .. } => "target row not found",
         SyncError::OperationIdReused { .. } => "operation ID reused with different request payload",
+        SyncError::DependentsChanged => "the edits that depend on this one have changed",
+        SyncError::NotUndoable => "edit is not waiting to be sent",
+        SyncError::NotRefused => "edit was not refused",
+        SyncError::CorrectionMismatch => "correction changes other records than the refused edit",
         SyncError::UnknownOperationInFlight { .. } => {
             "cannot pull while an operation has an unconfirmed delivery outcome"
         }
@@ -894,11 +978,14 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::UpdateRequired => "server requires a newer version of the app",
         SyncError::TableBusy { .. } => "a table changed too often to finish the pull",
         SyncError::RequestTooLarge => "pull request exceeds the size limit",
+        SyncError::SendSuperseded => "send attempt is no longer open",
         SyncError::PullSuperseded => "pull was replaced by a newer one",
         SyncError::IncompletePull { .. } => "incomplete pull response",
-        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream request not sent",
+        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream stored nothing",
         SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
         SyncError::InvalidResponse { .. } => "invalid server response",
+        SyncError::StorageFull(_) => "no space left to store data",
+        SyncError::StorageDamaged(_) => "stored data is damaged",
         SyncError::Storage(_) => "local storage error",
         SyncError::Json(_) => "JSON encoding error",
     }
@@ -908,11 +995,15 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
 const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
     match err {
         SyncError::NotDownloaded => Some((409, "not_downloaded")),
+        SyncError::RowAlreadyExists { .. } => Some((409, "row_already_exists")),
         SyncError::StoreRemoved => Some((410, "store_removed")),
         SyncError::UnsentEdits { .. } => Some((409, "unsent_edits")),
         SyncError::UpdateRequired => Some((426, "update_required")),
         SyncError::TableBusy { .. } => Some((503, "table_busy")),
         SyncError::RequestTooLarge => Some((413, "request_too_large")),
+        SyncError::SendSuperseded => Some((409, "send_superseded")),
+        SyncError::StorageFull(_) => Some((507, "storage_full")),
+        SyncError::StorageDamaged(_) => Some((500, "storage_damaged")),
         _ => None,
     }
 }
@@ -957,16 +1048,17 @@ fn handle_page_operation(
     let store = state
         .stores
         .holding(parsed.changes.iter().map(|change| change.table.as_str()));
-    let operation = Operation {
-        operation_id: parsed.operation_id,
-        workspace_id: parsed
-            .workspace_id
-            .filter(|id| !id.trim().is_empty())
-            .unwrap_or_else(|| state.stores.workspace_id.to_string()),
-        changes: parsed.changes,
-    };
     let submit_result = state
-        .with_core(store, |core| core.submit(operation))
+        .with_core(store, |core| {
+            let given_id = parsed.workspace_id.filter(|id| !id.trim().is_empty());
+            // The account store has no workspace to fill in.
+            let store_id = core.catalog().workspace_id.map(|id| id.to_string());
+            core.submit(Operation {
+                operation_id: parsed.operation_id,
+                workspace_id: given_id.or(store_id),
+                changes: parsed.changes,
+            })
+        })
         .and_then(|receipt| {
             Ok(Receipt {
                 change_seq: state.change_seq()?,
@@ -979,6 +1071,7 @@ fn handle_page_operation(
             if let Some(barrier) = &state.barrier {
                 barrier.trigger_if(BarrierPoint::AfterLocalCommit);
             }
+            state.schedule.request_sync(DueSync::Planned);
             let _ = respond_json(request, 200, &receipt, cors_origin);
         }
         Err(err) => {
@@ -1088,12 +1181,14 @@ fn handle_changes(state: &HostState, request: Request, query_str: &str, cors_ori
     );
 }
 
+/// Answers with the status after a sync attempt, or with its error.
 fn respond_sync_result(
+    state: &HostState,
     request: Request,
-    result: Result<StatusResponsePayload, SyncError>,
+    result: Result<(), SyncError>,
     cors_origin: Option<&str>,
 ) {
-    match result {
+    match result.and_then(|()| state.status_payload()) {
         Ok(payload) => {
             let _ = respond_json(request, 200, &payload, cors_origin);
         }
@@ -1133,13 +1228,16 @@ fn to_operation_payload(record: OperationRecord) -> OperationRecordPayload {
     OperationRecordPayload {
         seq: record.seq,
         operation_id: record.operation_id.to_string(),
-        workspace_id: record.workspace_id.to_string(),
+        workspace_id: record.workspace_id.map(|id| id.to_string()),
         state: record.state,
         outcome: outcome_for_state(record.state),
         request_bytes: record.request_bytes,
         attempts: record.attempts,
         last_error: record.last_error,
         refusal_reason: record.refusal_reason,
+        refused_change: record.refused_change,
+        blocked_by: record.blocked_by.map(|id| id.to_string()),
+        has_repeated_failures: record.has_repeated_failures,
     }
 }
 

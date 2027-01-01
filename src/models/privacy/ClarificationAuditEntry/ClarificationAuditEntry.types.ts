@@ -19,6 +19,8 @@ export type ClarificationResponseShapeLabel =
 export type ClarificationAuditEntryRead = {
   id: ClarificationAuditEntryId;
   workspaceId: string;
+  /** The person who was asked. Only they can see the entry. */
+  userId: string;
   threadId: string | null;
   timestamp: number;
   turnNumber: 1 | 2 | 3;

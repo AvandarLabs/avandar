@@ -31,7 +31,7 @@ fn generated_catalog_binds_scoped_defaults_and_preserves_replay_after_reopen() {
         let insert = |operation, key| {
             Operation::new(
                 parse_uuid(operation),
-                parse_uuid(WORKSPACE_ID),
+                Some(parse_uuid(WORKSPACE_ID)),
                 vec![Change::insert(
                     "comments",
                     parse_uuid(key),

@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use sync_core::{Catalog, Core, SyncError};
-use uuid::Uuid;
 
 /// One database, open until its workspace is removed from the computer.
 pub struct Store {
@@ -69,18 +68,13 @@ fn delete_database(path: &Path) -> io::Result<()> {
 /// Workspace database, with the account database beside it when the catalog
 /// has account tables.
 pub struct Stores {
-    pub(crate) workspace_id: Uuid,
     pub(crate) workspace: Store,
     pub(crate) account: Option<Store>,
     account_tables: BTreeSet<String>,
 }
 
 impl Stores {
-    pub(crate) fn open(
-        workspace_path: &Path,
-        workspace_id: Uuid,
-        catalog: &Catalog,
-    ) -> Result<Self, SyncError> {
+    pub(crate) fn open(workspace_path: &Path, catalog: &Catalog) -> Result<Self, SyncError> {
         let account_catalog = catalog.for_account();
         let account_tables: BTreeSet<_> = table_names(&account_catalog).collect();
         let account = if account_tables.is_empty() {
@@ -90,7 +84,6 @@ impl Stores {
             Some(Store::open(1, path, account_catalog)?)
         };
         Ok(Self {
-            workspace_id,
             workspace: Store::open(0, workspace_path.to_owned(), catalog.for_workspace())?,
             account,
             account_tables,

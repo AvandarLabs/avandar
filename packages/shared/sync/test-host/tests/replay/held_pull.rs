@@ -1,5 +1,7 @@
 use super::*;
 
+const PULL_REPLY: &str = "after_pull_reply";
+
 /// One workspace store that several hosts open in turn.
 pub struct Workspace {
     pub fixture: LocalDbFixture,
@@ -50,7 +52,7 @@ impl Workspace {
                 page_token: &self.page_token,
                 control_token: &self.control_token,
                 port: 0,
-                dispatch_log: &self.dir.path().join("dispatch.jsonl"),
+                dispatch_log: &self.dispatch_log(),
                 barrier: None,
                 start_disconnected: false,
             },
@@ -59,17 +61,22 @@ impl Workspace {
         )
     }
 
-    /// Starts a host whose first pull reply waits for [`Self::release_pull`].
-    fn spawn_holding_a_pull(&self, poll_ms: u64) -> SpawnedHost {
+    /// Starts a host that waits for [`Self::release`] when it first reaches
+    /// `point`.
+    pub fn spawn_held_at(&self, point: &str, poll_ms: u64) -> SpawnedHost {
         self.spawn(poll_ms, |command| {
             command
-                .env("SYNC_TEST_HOST_BARRIER_POINT", "after_pull_reply")
+                .env("SYNC_TEST_HOST_BARRIER_POINT", point)
                 .env("SYNC_TEST_HOST_BARRIER_DIR", self.dir.path());
         })
     }
 
-    fn release_pull(&self) {
-        fs::write(self.dir.path().join("release"), "").expect("release the held pull");
+    pub fn release(&self) {
+        fs::write(self.dir.path().join("release"), "").expect("release the held host");
+    }
+
+    pub fn dispatch_log(&self) -> PathBuf {
+        self.dir.path().join("dispatch.jsonl")
     }
 
     pub fn rename_individual(&self, name: &str) {
@@ -82,8 +89,8 @@ impl Workspace {
             .expect("rename on the server");
     }
 
-    fn pull_count(&self) -> usize {
-        fs::read_to_string(self.dir.path().join("dispatch.jsonl"))
+    pub fn pull_count(&self) -> usize {
+        fs::read_to_string(self.dispatch_log())
             .expect("dispatch log")
             .lines()
             .filter(|line| line.contains(r#""route":"pull""#))
@@ -114,7 +121,10 @@ pub fn change_seq(host: &SpawnedHost) -> u64 {
         .expect("change sequence")
 }
 
-fn post_in_background(host: &SpawnedHost, path: &'static str) -> thread::JoinHandle<(u16, Value)> {
+pub fn post_in_background(
+    host: &SpawnedHost,
+    path: &'static str,
+) -> thread::JoinHandle<(u16, Value)> {
     let (port, token) = (host.port, host.control_token.clone());
     thread::spawn(move || {
         let headers = [("X-Sync-Control-Token", token.as_str())];
@@ -122,7 +132,7 @@ fn post_in_background(host: &SpawnedHost, path: &'static str) -> thread::JoinHan
     })
 }
 
-fn assert_quick<T>(label: &str, work: impl FnOnce() -> T) -> T {
+pub fn assert_quick<T>(label: &str, work: impl FnOnce() -> T) -> T {
     let started = Instant::now();
     let result = work();
     let elapsed = started.elapsed();
@@ -136,7 +146,7 @@ fn reads_and_saves_finish_while_the_server_delays_a_pull() {
         let workspace = Workspace::downloaded();
         workspace.rename_individual("Renamed on the server");
         let is_polling = trigger == "poll loop";
-        let mut host = workspace.spawn_holding_a_pull(if is_polling { 50 } else { 0 });
+        let mut host = workspace.spawn_held_at(PULL_REPLY, if is_polling { 50 } else { 0 });
         let request = (!is_polling).then(|| post_in_background(&host, trigger));
         wait_for_barrier(workspace.dir.path(), &mut host.child);
 
@@ -148,7 +158,7 @@ fn reads_and_saves_finish_while_the_server_delays_a_pull() {
         });
         let since = change_seq(&host);
 
-        workspace.release_pull();
+        workspace.release();
         wait_for_change(&host, since);
         if let Some(request) = request {
             let (status, body) = request.join().expect("request thread");
@@ -160,7 +170,7 @@ fn reads_and_saves_finish_while_the_server_delays_a_pull() {
     }
 }
 
-fn assert_code(response: &(u16, Value), status: u16, code: &str) {
+pub fn assert_code(response: &(u16, Value), status: u16, code: &str) {
     assert_eq!(response.0, status, "{}", response.1);
     assert_eq!(response.1["code"], code, "{}", response.1);
 }
@@ -169,7 +179,7 @@ fn assert_code(response: &(u16, Value), status: u16, code: &str) {
 fn a_workspace_removed_during_a_held_pull_ignores_the_late_reply() {
     let workspace = Workspace::downloaded();
     workspace.rename_individual("Late");
-    let mut host = workspace.spawn_holding_a_pull(0);
+    let mut host = workspace.spawn_held_at(PULL_REPLY, 0);
     submit_comment(&host, &workspace.fixture, workspace.fixture.individual_id);
     let request = post_in_background(&host, "/control/pull");
     wait_for_barrier(workspace.dir.path(), &mut host.child);
@@ -183,7 +193,7 @@ fn a_workspace_removed_during_a_held_pull_ignores_the_late_reply() {
     let discard = json!({ "discardUnsent": true });
     let (status, body) = host.control_post_body("/control/remove", &discard);
     assert_eq!(status, 200, "remove: {body}");
-    workspace.release_pull();
+    workspace.release();
 
     let late = request.join().expect("request thread");
     assert_code(&late, 410, "store_removed");

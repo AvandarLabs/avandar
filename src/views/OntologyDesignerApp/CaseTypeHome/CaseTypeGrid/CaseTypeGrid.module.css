@@ -1,0 +1,11 @@
+.caseTypeGrid {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  grid-template-columns: 1fr;
+}
+
+@media (width >= 48em) {
+  .caseTypeGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -8,6 +8,7 @@ use crate::store::{SyncError, ValueOrigin, validate_and_normalize_value};
 const RESERVED_TABLES: &[&str] = &[
     "operations",
     "operation_keys",
+    "operation_references",
     "base_rows",
     "row_versions",
     "pull_rows",
@@ -148,15 +149,14 @@ fn validate_columns(table: &mut TableSpec) -> Result<(), SyncError> {
                 ),
             });
         }
-        if let Some(values) = &col.enum_values {
-            if col.column_type != ColumnType::Text
+        if let Some(values) = &col.enum_values
+            && (col.column_type != ColumnType::Text
                 || values.is_empty()
-                || values.iter().collect::<BTreeSet<_>>().len() != values.len()
-            {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!("invalid enum for {}.{}", table.name, col.name),
-                });
-            }
+                || values.iter().collect::<BTreeSet<_>>().len() != values.len())
+        {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!("invalid enum for {}.{}", table.name, col.name),
+            });
         }
         validate_and_normalize_column_default(&table.name, col)?;
     }

@@ -3,6 +3,7 @@ import type {
   AnyFunctionWithSignature,
   EmptyObject,
   FiltersByColumn,
+  Intention,
   UnknownObject,
 } from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
@@ -106,6 +107,19 @@ export type CrudModelSpec = {
   Update: UnknownObject;
 };
 
+/** What `ModelCrudFunctions.insert` takes. */
+type ModelCrudInsertParams<M extends CrudModelSpec> = {
+  data: M["DBInsert"];
+  upsert?: boolean;
+  onConflict?: {
+    columnNames: string[];
+    ignoreDuplicates: boolean;
+  };
+  /** See `BaseModelCrudClient.insert`. */
+  intention?: Intention;
+  logger: ILogger;
+};
+
 /** Public type for model crud functions. */
 export type ModelCrudFunctions<M extends CrudModelSpec> = {
   // `Get` queries
@@ -129,15 +143,7 @@ export type ModelCrudFunctions<M extends CrudModelSpec> = {
   }) => Promise<Array<M["DBRead"]>>;
 
   // Mutations
-  insert: (params: {
-    data: M["DBInsert"];
-    upsert?: boolean;
-    onConflict?: {
-      columnNames: string[];
-      ignoreDuplicates: boolean;
-    };
-    logger: ILogger;
-  }) => Promise<M["DBRead"]>;
+  insert: (params: ModelCrudInsertParams<M>) => Promise<M["DBRead"]>;
   bulkInsert: (
     params: UpsertOptions & {
       data: ReadonlyArray<M["DBInsert"]>;
@@ -272,6 +278,10 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
    * @param params.onConflict.ignoreDuplicates - What to do if a conflict is
    * found on `conflictNames`. If true, the duplicate row is ignored. If
    * false, duplicate rows are merged with existing rows (an Update operation).
+   * @param params.intention - The IDs of this save and of the new record, from
+   * `beginIntention`. Pass the same ones to repeat an insert whose answer was
+   * lost, and no second record is created. This depends on the client's
+   * `crudFunctions`: ones that do not support it ignore it.
    *
    * @returns A promise resolving to the created model instance
    */
@@ -282,6 +292,7 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
       columnNames: string[];
       ignoreDuplicates: boolean;
     };
+    intention?: Intention;
   }): Promise<M["Read"]>;
 
   /**

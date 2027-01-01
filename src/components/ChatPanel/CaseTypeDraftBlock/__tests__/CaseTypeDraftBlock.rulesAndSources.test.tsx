@@ -35,12 +35,14 @@ import type { PermissionKey } from "$/models/Permissions/Permissions";
 const {
   applyCreatedCaseTypesMock,
   hasPermissionMock,
+  removeCreatedCaseTypeDraftMock,
   setPendingCaseTypeDraftMock,
   useChatPanelStateMock,
 } = vi.hoisted(() => {
   return {
     applyCreatedCaseTypesMock: vi.fn().mockResolvedValue(undefined),
     hasPermissionMock: vi.fn<(permissionKey: PermissionKey) => boolean>(),
+    removeCreatedCaseTypeDraftMock: vi.fn(),
     setPendingCaseTypeDraftMock: vi.fn(),
     useChatPanelStateMock: vi.fn(),
   };
@@ -59,7 +61,10 @@ vi.mock(
       ChatPanelStateManager: {
         useState: useChatPanelStateMock,
         useDispatch: () => {
-          return { setPendingCaseTypeDraft: setPendingCaseTypeDraftMock };
+          return {
+            setPendingCaseTypeDraft: setPendingCaseTypeDraftMock,
+            removeCreatedCaseTypeDraft: removeCreatedCaseTypeDraftMock,
+          };
         },
       },
     };

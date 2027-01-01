@@ -5,6 +5,7 @@ import { ClarificationAuditEntryParsers } from "./ClarificationAuditEntryParsers
 const row: ClarificationAuditEntry.T = {
   id: "00000000-0000-4000-8000-000000000002" as ClarificationAuditEntry.Id,
   workspaceId: "workspace-1",
+  userId: "user-1",
   threadId: null,
   timestamp: 1_700_000_000_000,
   turnNumber: 1,

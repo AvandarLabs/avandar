@@ -42,6 +42,7 @@ fn individuals_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![
@@ -67,6 +68,7 @@ fn comments_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: true,
         columns: vec![
@@ -155,6 +157,7 @@ fn activity_events_table_spec() -> TableSpec {
         scope: TableScope::Workspace {
             column: "workspace_id".to_owned(),
         },
+        foreign_keys: Vec::new(),
         deletable: false,
         writable: false,
         columns: vec![

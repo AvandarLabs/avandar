@@ -300,4 +300,59 @@ describe("useForm", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Ada L");
     expect(onOwnerRender).not.toHaveBeenCalled();
   });
+
+  it("returns the same intention while no value changes", () => {
+    const { result, rerender } = renderHook(() => {
+      return useForm<ProfileValues>({ initialValues: _makeProfileValues() });
+    });
+    const intention = result.current.getIntention();
+    rerender();
+
+    expect(result.current.getIntention()).toEqual(intention);
+  });
+
+  it.each<[name: string, change: (form: ProfileForm) => void]>([
+    [
+      "a field is written",
+      (form) => {
+        form.setFieldValue("name", "Grace");
+      },
+    ],
+    [
+      "a list changes",
+      (form) => {
+        form.insertListItem("contacts", { email: "", isPrimary: true });
+      },
+    ],
+    [
+      "the form is reset",
+      (form) => {
+        form.reset();
+      },
+    ],
+  ])("begins a new intention after %s", (_name, change) => {
+    const result = _renderProfileForm();
+    const intention = result.current.getIntention();
+    act(() => {
+      change(result.current);
+    });
+
+    const nextIntention = result.current.getIntention();
+    expect(nextIntention.operationId).not.toBe(intention.operationId);
+    expect(nextIntention.recordId).not.toBe(intention.recordId);
+  });
+
+  it("still tells the caller's `onValuesChange` about a change", () => {
+    const onValuesChange = vi.fn();
+    const { result } = renderHook(() => {
+      return useForm({ initialValues: { name: "Ada" }, onValuesChange });
+    });
+    act(() => {
+      result.current.setFieldValue("name", "Grace");
+    });
+
+    expect(onValuesChange.mock.calls).toEqual([
+      [{ name: "Grace" }, { name: "Ada" }],
+    ]);
+  });
 });

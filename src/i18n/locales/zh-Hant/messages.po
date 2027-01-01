@@ -1361,6 +1361,10 @@ msgstr "Avandar 無法確認此查詢只會讀取您的資料集，因此未執�
 msgid "Removing offline models"
 msgstr "正在移除離線模型"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "Could not check for an unsent update"
+msgstr "無法檢查是否有未送出的更新內容"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Source value for {value}"
 msgstr "{value} 的來源值"
@@ -3688,6 +3692,7 @@ msgid "The boundaries and names shown do not imply official endorsement or "
 "acceptance."
 msgstr "所顯示的邊界和名稱不代表官方認可或接受。"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Try again. If it keeps failing, reload the page."
 msgstr "請再試一次。如果持續失敗，請重新載入頁面。"
@@ -8484,12 +8489,14 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
@@ -8687,11 +8694,6 @@ msgstr "地圖名稱"
 #: src/views/DataExplorerApp/QueryResultsError/QueryResultsErrorToggles.tsx
 msgid "Hide SQL"
 msgstr "隱藏 SQL"
-
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-msgid "Permanently delete all consent decisions on this device? This action "
-"cannot be undone, and the log on other devices is not affected."
-msgstr "是否永久刪除此設備上的所有同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter.tsx
 msgid "<0>Enter</0> link"
@@ -10042,6 +10044,10 @@ msgstr "顯示 {datasetName} 中每月的 {measureColumn} 總計"
 msgid "Keep apart"
 msgstr "保持分開"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Could not open the chats on this device"
+msgstr "無法開啟此裝置上的聊天"
+
 #. placeholder {0}: operationalState.featureCount
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyOperationalStatus.tsx
 msgid "{0} no data"
@@ -10632,6 +10638,11 @@ msgstr "來源沒有資料列。"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Target values become source values"
 msgstr "目標值會變成來源值"
+
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Permanently delete your consent decisions on this device? This action "
+"cannot be undone, and the log on other devices is not affected."
+msgstr "是否永久刪除您在此設備上的同意決策？此操作無法撤銷，其他設備上的日誌不受影響。"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Unmapped rows are still counted in this layer's totals. They are "
@@ -12495,6 +12506,10 @@ msgstr "地點已儲存。"
 msgid "Dataset failed to load"
 msgstr "數據集加載失敗"
 
+#: src/components/ChatPanel/ChatPanel/ChatSessionsPlaceholder.tsx
+msgid "Loading your chats"
+msgstr "正在載入您的聊天"
+
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "Decimal"
@@ -13177,6 +13192,11 @@ msgstr "手繪"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsPage.tsx
 msgid "Settings"
 msgstr "設置"
+
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftLoadError/CaseActivityDraftLoadError.tsx
+msgid "This device may still have an update that you started for this case. Try "
+"again before you write a new one. If it keeps failing, reload the page."
+msgstr "此裝置上可能仍有您為此案件開始撰寫的更新內容。請先再試一次，再撰寫新的更新內容。如果持續失敗，請重新載入頁面。"
 
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a column named \"{columnName}\" that isn't in the data."

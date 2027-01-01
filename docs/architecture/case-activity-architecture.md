@@ -104,6 +104,48 @@ adds `https://` to a bare domain and `mailto:` to a bare email address, and
 refuses any other scheme, so the editor never makes a link the save would
 reject.
 
+## Posting an update once
+
+An answer can get lost after the comment was stored, and the person then posts
+the same text again. The draft therefore keeps its last attempt beside the
+text: an intention (the operation ID and the comment ID) and the exact values
+that were sent. It is stored before the request leaves.
+
+- The same text is sent again with the same IDs and values, also after a reload,
+  after typing and undoing, or after emptying the box and undoing. Other text
+  is a new comment with new IDs.
+- The server or the computer may answer that the comment ID exists already.
+  `createRdbCrudClient` then reads that comment with the person's own access.
+  If they can read it, the post succeeded. If not, the post fails and the text
+  stays in the box.
+- A deleted comment stays readable. If the person deleted the comment that an
+  earlier send stored, the composer posts the text as a new comment with new
+  IDs. It does not when this page already posted that comment from another box,
+  because the deletion then came after the post, or when another box already
+  posted the text again.
+- The server can refuse an update that this computer has saved. If the page never
+  learned of the save and the person posts the text again, `bindCrud` reports
+  `operation_refused`. The composer then posts the text once more with new IDs,
+  as it does for a deleted comment. The refused edit stays in the queue.
+- An update that still waits for the server, or for another edit that the server
+  refused, counts as posted.
+- An intention belongs to one text. The computer refuses its operation ID with
+  other content only while it keeps that operation. After that, and on the web,
+  nothing compares the content, and the comment with that ID counts as posted.
+  So other text always needs a new intention, as the composer gives it.
+- A successful post ends the attempt. Emptying the box keeps it beside an empty
+  document only while that box is open, so that undo can bring the text back.
+  A box that opens on an empty document forgets both, so the same words written
+  later are a new comment.
+- An attempt can be sent from two boxes, when one is closed during its post and
+  the case is opened again. `PostedCaseActivity` remembers what this page
+  posted. The first answer empties an open box that still holds the text, unless
+  that box is sending: then its own answer empties it. A later answer tells no
+  other box, because the person can already have written the same words again,
+  and a second send that fails shows no message.
+- Two browser tabs that both had the draft open before its first post can still
+  make two comments.
+
 ## Gadget references
 
 A comment can reference a dashboard, a dashboard tile, a dataset, a map, a

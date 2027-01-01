@@ -5,7 +5,8 @@ import { ChatPanelHeaderActions } from "./ChatPanelHeaderActions";
 import type { ReactNode } from "react";
 
 type Props = {
-  onNewChatClick: () => void;
+  /** Omitted while no chat can be started, to disable the New chat button. */
+  onNewChatClick?: () => void;
   onClose: () => void;
   children?: ReactNode;
 };

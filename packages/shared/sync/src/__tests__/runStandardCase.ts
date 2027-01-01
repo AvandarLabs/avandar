@@ -1,4 +1,4 @@
-import { matchLiteral, pickProps } from "@avandar/utils";
+import { matchLiteral, pickProps, prop } from "@avandar/utils";
 import { TEST_AUTHOR_ID } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { expect } from "vitest";
 import type { StandardHostControls } from "@sync/src/__tests__/StandardCasesHost.ts";
@@ -100,18 +100,27 @@ async function _runRefuse({
     reason: "forbidden",
   });
   expect(refusal.error).toBeNull();
-  expect(await api.getById({ id })).toMatchObject({ [field]: "North" });
+  expect(await api.getById({ id })).toMatchObject({ [field]: "West" });
   expect(
     (await controls.operations()).map(pickProps(["state", "refusalReason"])),
   ).toEqual([
     { state: "accepted", refusalReason: null },
     { state: "refused", refusalReason: "forbidden" },
-    { state: "blocked", refusalReason: `blocked_by:${edit.operationId}` },
+    { state: "waiting", refusalReason: null },
     { state: "waiting", refusalReason: null },
   ]);
+  const later = await controls.accept();
+  expect(
+    JSON.parse(Buffer.from(later.requests[0]!.bytes).toString()).changes[0],
+  ).toMatchObject({ key: id, kind: "update", data: { [field]: "West" } });
   await controls.accept();
   expect(await api.getById({ id: String(other.id) })).toEqual(other);
-  expect((await controls.operations())[3]!.state).toBe("accepted");
+  expect((await controls.operations()).map(prop("state"))).toEqual([
+    "accepted",
+    "refused",
+    "accepted",
+    "accepted",
+  ]);
 }
 async function _runNamedCase({
   context,

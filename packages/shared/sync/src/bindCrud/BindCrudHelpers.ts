@@ -82,11 +82,20 @@ function _classifyHostRequestError(error: unknown): {
   if (hostCode === "local_commit_failed") {
     return { code: "local_commit_failed", detail: "Local commit failed" };
   }
+  if (hostCode === "row_already_exists") {
+    return { code: "row_already_exists", detail: "Record already exists" };
+  }
   if (hostCode === "invalid_input" || hostCode === "invalid_request") {
     return { code: "invalid_input", detail: "Sync host rejected input" };
   }
   if (hostCode === "not_downloaded") {
     return { code: "not_downloaded", detail: "Rows are not downloaded yet" };
+  }
+  if (hostCode === "storage_full") {
+    return { code: "storage_full", detail: "No disk space left" };
+  }
+  if (hostCode === "storage_damaged") {
+    return { code: "storage_damaged", detail: "Stored data is damaged" };
   }
   if (hostCode === "transport_error") {
     return { code: "transport_error", detail: "Sync host transport failed" };
@@ -256,15 +265,16 @@ function _validateSyncRows<DBRead extends SyncRow>(options: {
 function _makeInsertChangeFromRow(options: {
   ctx: Readonly<SyncBindingContext>;
   row: unknown;
+  recordId?: string;
 }): { change: SyncChange; workspaceId: string | undefined } {
-  const { ctx, row } = options;
+  const { ctx, row, recordId } = options;
   const clean = _makeCleanSyncRowFromInput({ row, table: ctx.tableName });
-  const existingKey = clean[ctx.primaryKey];
+  const suppliedKey = recordId ?? clean[ctx.primaryKey];
   const key =
-    existingKey === undefined
+    suppliedKey === undefined
       ? crypto.randomUUID()
       : _assertSyncUuid({
-          value: existingKey,
+          value: suppliedKey,
           label: ctx.primaryKey,
           table: ctx.tableName,
         });
@@ -315,8 +325,19 @@ async function _submitSyncOperation<DBRead extends SyncRow>(options: {
 }): Promise<DBRead[]> {
   const { ctx, operation, expectedCount } = options;
   const raw = await _sendHostRequest({ ctx, request: operation });
+  const receipt = _isPlainObject(raw) ? raw : {};
+  // Only a repeated operation can be refused already. Every other state means
+  // that the edit is saved, also when it waits for another one.
+  if (receipt.state === "refused") {
+    failSyncBind({
+      code: "operation_refused",
+      message: `The server refused this operation on ${ctx.tableName}.`,
+      operationId: operation.operationId,
+      table: ctx.tableName,
+    });
+  }
   return _validateSyncRows<DBRead>({
-    rows: _isPlainObject(raw) ? raw.rows : undefined,
+    rows: receipt.rows,
     table: ctx.tableName,
     operationId: operation.operationId,
     expectedCount,
@@ -349,7 +370,10 @@ export const BindCrudHelpers = {
   /** Strips `undefined` entries from an input row for `bindCrud` writes. */
   makeCleanSyncRowFromInput: _makeCleanSyncRowFromInput,
 
-  /** Builds an insert `SyncChange` and optional workspace id from a row. */
+  /**
+   * Builds an insert `SyncChange` and optional workspace id from a row. The
+   * record gets `recordId`, else the row's own ID, else a random one.
+   */
   makeInsertChangeFromRow: _makeInsertChangeFromRow,
 
   /** Converts CRUD `where` filter clauses into `SyncHost` read filters. */
@@ -361,7 +385,10 @@ export const BindCrudHelpers = {
   /** Sends a request to a `SyncHost` and gives its failure a stable code. */
   sendHostRequest: _sendHostRequest,
 
-  /** Submits a write `Operation` to a `SyncHost` and validates reply rows. */
+  /**
+   * Submits a write `Operation` to a `SyncHost` and validates reply rows.
+   * Fails with `operation_refused` if the server refused it earlier.
+   */
   submitSyncOperation: _submitSyncOperation,
 
   /** Validates that a `SyncHost` reply holds plain row objects. */

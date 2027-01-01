@@ -1,42 +1,107 @@
+import { isSyncBindError } from "@avandar/sync";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RICH_TEXT_SCHEMA_VERSION } from "$/models/RichTextDocument/RichTextDocument";
 import { CommentClient } from "@/clients/comments/CommentClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
+import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+
+type PostCaseCommentOptions = {
+  workspaceId: Workspace.Id;
+  individualId: Individual.Id;
+  /**
+   * Whose box it is. The server stores the comment only while this person is
+   * signed in. Undefined while nobody is known.
+   */
+  authorUserId: User.Id | undefined;
+  /** Called as soon as an attempt is posted, before the feed is refreshed. */
+  onPosted: (attempt: CaseActivityAttempt) => void;
+};
+
+/**
+ * What became of an attempt. It is `needs_new_attempt` when an earlier send
+ * stored the comment, and since then the member deleted it or the server
+ * refused it. Repeating the same attempt can then never post the text.
+ */
+type PostOutcome = "posted" | "needs_new_attempt" | "failed";
 
 type PostCaseComment = {
-  /** Resolves `true` once posted; on failure says so and resolves `false`. */
-  postComment: (
-    document: RichTextDocument.T,
-    plainText: string,
-  ) => Promise<boolean>;
+  /**
+   * Sends exactly what the attempt holds. The outcome is `posted` also when
+   * another send of the same attempt succeeded. On a failure it tells the
+   * member that the update was not posted.
+   */
+  postComment: (attempt: CaseActivityAttempt) => Promise<PostOutcome>;
   isPosting: boolean;
 };
 
+/**
+ * Inserts the comment of an attempt. Returns whether that comment is there,
+ * and not deleted or refused since an earlier send of the attempt.
+ */
+async function _insertComment(
+  params: Parameters<typeof CommentClient.insert>[0],
+): Promise<boolean> {
+  try {
+    const { deletedAt } = await CommentClient.insert(params);
+    return deletedAt === undefined;
+  } catch (error) {
+    if (isSyncBindError(error) && error.code === "operation_refused") {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Sends one attempt as its author, to the case that it was written for. */
+async function _postAttempt({
+  attempt,
+  workspaceId,
+  individualId,
+  authorUserId,
+  onPosted,
+}: PostCaseCommentOptions & {
+  attempt: CaseActivityAttempt;
+}): Promise<PostOutcome> {
+  const { intention, body, bodyText, bodySchemaVersion } = attempt;
+  const isCommentThere = await _insertComment({
+    data: {
+      body,
+      bodyText,
+      bodySchemaVersion,
+      individualId,
+      workspaceId,
+      authorUserId,
+    },
+    intention,
+  });
+  // If another box of this page already posted the update, the post is over:
+  // the member deleted it on purpose, the server refused it afterwards, or
+  // that box posted it again as a new comment.
+  if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
+    return "needs_new_attempt";
+  }
+  onPosted(attempt);
+  return "posted";
+}
+
 /** Posts a comment to a case and refreshes only that case's feed. */
-export function usePostCaseComment(options: {
-  workspaceId: Workspace.Id;
-  individualId: Individual.Id;
-}): PostCaseComment {
-  const { workspaceId, individualId } = options;
+export function usePostCaseComment(
+  options: Readonly<PostCaseCommentOptions>,
+): PostCaseComment {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
-    mutationFn: (variables: { body: RichTextDocument.T; bodyText: string }) => {
-      return CommentClient.insert({
-        data: {
-          ...variables,
-          bodySchemaVersion: RICH_TEXT_SCHEMA_VERSION,
-          individualId,
-          workspaceId,
-        },
-      });
-    },
-    onSettled: () => {
+    // The member can open another case or sign out before the update is sent,
+    // and a mutation runs with the newest render. So the case and the author
+    // come with each call.
+    mutationFn: _postAttempt,
+    onSettled: (_outcome, _error, { individualId }) => {
       return queryClient.invalidateQueries({
         queryKey: buildCaseActivityFeedQueryKey(individualId),
       });
@@ -44,15 +109,18 @@ export function usePostCaseComment(options: {
   });
 
   return {
-    postComment: async (document, plainText) => {
+    postComment: async (attempt) => {
       try {
-        await mutateAsync({ body: document, bodyText: plainText });
-        return true;
-      } catch {
+        return await mutateAsync({ ...options, attempt });
+      } catch (error) {
+        Logger.error(error, { devMsg: "Posting a case comment failed" });
+        if (PostedCaseActivity.has(attempt)) {
+          return "posted";
+        }
         notifyError(
           t`Your update was not posted. It is still in the box, so you can try again.`,
         );
-        return false;
+        return "failed";
       }
     },
     isPosting: isPending,

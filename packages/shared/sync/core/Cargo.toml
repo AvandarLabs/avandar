@@ -2,7 +2,7 @@
 name = "sync-core"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -20,5 +20,14 @@ sha2 = "=0.11.0"
 thiserror = "=2.0.20"
 uuid = { version = "=1.24.0", features = ["rng", "serde", "v4"] }
 
+[features]
+# Lets a test open thousands of stores without flushing them to the disk. Only
+# this crate's own tests may enable it.
+simulation = []
+
 [dev-dependencies]
 tempfile = "=3.27.0"
+
+[[test]]
+name = "schedules"
+required-features = ["simulation"]

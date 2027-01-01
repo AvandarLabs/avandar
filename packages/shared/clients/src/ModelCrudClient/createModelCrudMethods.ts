@@ -1,6 +1,6 @@
 import { omit } from "@avandar/utils";
 import type { ILogger } from "@avandar/logger";
-import type { FiltersByColumn } from "@avandar/utils";
+import type { FiltersByColumn, Intention } from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
 import type {
   CrudModelSpec,
@@ -149,17 +149,17 @@ async function _insert<M extends CrudModelSpec>({
   params,
 }: {
   ctx: Readonly<ModelCrudMethodContext<M>>;
-  params: UpsertOptions & { data: M["Insert"] };
+  params: UpsertOptions & { data: M["Insert"]; intention?: Intention };
 }): Promise<M["Read"]> {
   const logger = ctx.baseLogger.appendName("insert");
   logger.log("Calling `insert` with params", params);
-  const { data, ...upsertOptions } = params;
+  const { data, ...insertOptions } = params;
   const dbDataToInsert = ctx.parsers.fromModelInsertToDBInsert(data);
   logger.log(`Sending ${ctx.modelName} DBInsert to database`, dbDataToInsert);
   const insertedData = await ctx.crudFunctions.insert({
     data: dbDataToInsert,
     logger,
-    ...upsertOptions,
+    ...insertOptions,
   });
   logger.log(`Received ${ctx.modelName} DBRead`, insertedData);
   const insertedModel = ctx.parsers.fromDBReadToModelRead(insertedData);
@@ -284,7 +284,9 @@ type ModelCrudReadMethods<M extends CrudModelSpec> = {
 };
 
 type ModelCrudWriteMethods<M extends CrudModelSpec> = {
-  insert: (params: UpsertOptions & { data: M["Insert"] }) => Promise<M["Read"]>;
+  insert: (
+    params: UpsertOptions & { data: M["Insert"]; intention?: Intention },
+  ) => Promise<M["Read"]>;
   bulkInsert: (
     params: UpsertOptions & { data: ReadonlyArray<M["Insert"]> },
   ) => Promise<Array<M["Read"]>>;

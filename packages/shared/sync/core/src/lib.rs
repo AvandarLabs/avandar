@@ -3,11 +3,13 @@
 //! Catalog-driven local-first sync core.
 
 pub mod catalog;
+pub mod local_records;
 pub mod ports;
 pub mod pull;
 pub mod send;
 pub mod store;
 
+pub use local_records::{LocalProfile, LocalRecord, LocalRecordError, LocalRecords, LocalScope};
 pub use ports::{
     CompleteFileRef, DeliveryError, Files, Host, HostStatus, ImportHandle, LocalDataEngine,
     PortError, Profile, ProfileLocation, QueryHandle, Route, Session, SessionError, SessionState,

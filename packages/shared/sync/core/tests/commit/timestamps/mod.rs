@@ -1,3 +1,5 @@
+use sync_core::store::Resolution;
+
 use super::*;
 
 #[test]
@@ -64,7 +66,7 @@ fn pull_accepts_server_infinity_and_extended_year_timestamps_while_submit_still_
         let data = Map::from_iter([("deleted_at".to_owned(), json!(invalid))]);
         let op = Operation::new(
             Uuid::new_v4(),
-            parse_uuid(WORKSPACE_ID),
+            Some(parse_uuid(WORKSPACE_ID)),
             vec![Change::update("notes", parse_uuid(NOTE_ID), data)],
         );
         assert!(matches!(
@@ -304,6 +306,40 @@ fn read_note_id_timestamps(core: &Core) -> Vec<(String, String, String)> {
             (id, created_at, updated_at)
         })
         .collect()
+}
+
+#[test]
+fn a_correction_gets_a_new_submission_time_and_its_dependents_keep_theirs() {
+    let dir = TempDir::new().expect("tempdir");
+    let path = dir.path().join("correction.sqlite");
+    let mut core = open_downloaded(&path, submitted_at_catalog());
+    core.submit(insert_note_op(INSERT_ID, NOTE_ID, "refused"))
+        .expect("save the first note");
+    // This operation creates a note and depends on the first one.
+    let mut dependent = insert_note_op(EDIT_ID, NOTE_ID_TWO, "dependent");
+    let edit = edit_note_op(EDIT_ID, NOTE_ID, "edited").changes.remove(0);
+    dependent.changes.push(edit);
+    core.submit(dependent).expect("save the second note");
+    let before = read_note_id_timestamps(&core);
+    let [(_, second_time, _), (_, first_time, _)] = before.as_slice() else {
+        panic!("expected two notes: {before:?}");
+    };
+    assert!(first_time < second_time);
+    let refusal = refused_response(INSERT_ID, "constraint_violation");
+    let server = RecordingTransport::new(vec![Ok(refusal)]);
+    send_next(&mut core, &server).expect("settle the refusal");
+
+    let correction = insert_note_op(THIRD_OP_ID, NOTE_ID, "corrected");
+    core.resolve(parse_uuid(INSERT_ID), Resolution::Fix(correction))
+        .expect("correct the first note");
+
+    let after = read_note_id_timestamps(&core);
+    let [(latest, corrected_time, _), (earliest, kept_time, _)] = after.as_slice() else {
+        panic!("expected two notes: {after:?}");
+    };
+    assert_eq!([latest.as_str(), earliest.as_str()], [NOTE_ID, NOTE_ID_TWO]);
+    assert!(corrected_time > second_time);
+    assert_eq!(kept_time, second_time);
 }
 
 fn assert_retirement_preserves_submitted_at_watermark(

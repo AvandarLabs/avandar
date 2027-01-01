@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** Behavioral tests for the per-session dashboard card status store. */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import {
   AgentDashboardCardStore,
   useAgentDashboardCardStatus,
@@ -73,19 +74,25 @@ describe("AgentDashboardCardStore", () => {
     ]);
   });
 
-  it("returns false and keeps the old value when storage refuses a write", () => {
+  it("keeps showing what the user did when storage refuses it", async () => {
+    const close = LocalRecordCaches.open(IDENTITY);
     AgentDashboardCardStore.setStatus(IDENTITY, "card-1", CONFIRMED);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
 
-    expect(
-      AgentDashboardCardStore.setStatus(IDENTITY, "card-1", {
-        status: "cancelled",
-        isReported: false,
-      }),
-    ).toBe(false);
-    expect(_statusOf("card-1")).toEqual(CONFIRMED);
+    const didWrite = await AgentDashboardCardStore.setStatus(
+      IDENTITY,
+      "card-1",
+      { status: "cancelled", isReported: false },
+    );
+
+    expect(didWrite).toBe(false);
+    expect(_statusOf("card-1")).toEqual({
+      status: "cancelled",
+      isReported: false,
+    });
+    close();
   });
 
   it("makes a failed card pending again", () => {

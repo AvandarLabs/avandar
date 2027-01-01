@@ -24,6 +24,7 @@ import {
   apiPostMock,
   harness,
   runQueryMock,
+  signInAs,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/useAvandarChatRuntime.mocks";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Route as WorkspaceRootRoute } from "@/routes/_auth/$workspaceSlug/route";
@@ -66,6 +67,13 @@ function _createTestRouter(initialPath: string) {
     ]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   });
+}
+
+/** Returns the name in the browser of a chat's thread. */
+export function getThreadNameFromChat(
+  chat: Readonly<{ workspaceId: string; userId: string; sessionId: string }>,
+): string {
+  return `ava.chat.thread.${chat.workspaceId}.${chat.userId}.${chat.sessionId}`;
 }
 
 /** The router the app is mounted under. */
@@ -227,4 +235,5 @@ export function resetHarness(): void {
   Object.keys(harness).forEach((key) => {
     delete harness[key as keyof typeof harness];
   });
+  signInAs();
 }

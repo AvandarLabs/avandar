@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { RichTextComposerTestFixtures } from "./RichTextComposerTestFixtures";
+import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 
 const {
   RichTextComposer,
@@ -73,6 +74,34 @@ describe("RichTextComposer", () => {
       setTimeout(resolve, 0);
     });
     expect(screen.getByText("Lab results are in")).toBeInTheDocument();
+  });
+
+  it("empties itself when another editor saved its text, but not while it saves that text itself", async () => {
+    const onSaved = vi.fn<(savedDocument: RichTextDocument.T) => void>();
+    const save = Promise.withResolvers<boolean>();
+    _renderComposer({
+      onSubmit: () => {
+        return save.promise;
+      },
+      subscribeToSaved: (listener) => {
+        onSaved.mockImplementation(listener);
+        return vi.fn();
+      },
+    });
+    const savedDocument = _getEditor().getJSON() as RichTextDocument.T;
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    act(() => {
+      onSaved(savedDocument);
+    });
+    expect(_getEditingArea()).toHaveTextContent("Lab results are in");
+
+    await act(async () => {
+      save.resolve(false);
+    });
+    act(() => {
+      onSaved(savedDocument);
+    });
+    expect(_getEditingArea()).toHaveTextContent(/^$/);
   });
 
   it("disables posting when the caller blocks it", () => {

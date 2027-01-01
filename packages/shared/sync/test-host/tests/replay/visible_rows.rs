@@ -10,11 +10,12 @@ mod roles;
 #[path = "visible_rows/shared_workspace.rs"]
 mod shared_workspace;
 
-use super::held_pull::Workspace;
+pub use roles::Role;
+pub use shared_workspace::SharedWorkspace;
+
+use super::held_pull::{Workspace, read_names};
 use super::*;
 use compare::*;
-use roles::Role;
-use shared_workspace::SharedWorkspace;
 
 /// Name of the dataset that follows the workspace-wide roles.
 const OPEN_DATASET: &str = "Open list";
@@ -35,6 +36,26 @@ fn has_row(host: &SpawnedHost, table: &str, column: &str, id: Uuid) -> bool {
     read_table(host, table)
         .iter()
         .any(|row| row[column] == json!(id))
+}
+
+/// Replaces the request of the only stored edit with the value of a SQL
+/// expression.
+pub fn damage_waiting_edit(store: &Path, expression: &str) {
+    let num_damaged = rusqlite::Connection::open(store)
+        .expect("open the store")
+        .execute(
+            &format!("UPDATE operations SET request_bytes = {expression}"),
+            [],
+        )
+        .expect("damage the waiting request");
+    assert_eq!(num_damaged, 1);
+}
+
+/// Parses the stored request of an entry of the operations list.
+fn read_request(operation: &Value) -> Value {
+    let bytes: Vec<u8> =
+        serde_json::from_value(operation["requestBytes"].clone()).expect("request bytes");
+    serde_json::from_slice(&bytes).expect("request JSON")
 }
 
 /// Tells whether the person sees the layout, and checks its mapping agrees.
@@ -69,47 +90,69 @@ fn account_and_workspace_tables_answer_only_after_their_first_download() {
 }
 
 #[test]
-fn a_save_to_an_account_table_is_refused_and_leaves_nothing_waiting() {
-    let shared = SharedWorkspace::new();
+fn a_save_to_an_account_table_names_no_workspace_and_arrives_on_the_server() {
+    let shared = SharedWorkspace::with_role(Role::Owner);
     let host = shared.spawn(false);
     host.download();
-    let workspace_id = shared.fixture().workspace_id;
 
-    let (status, body) = host.page_request(&json!({
-        "operationId": Uuid::new_v4(),
-        "workspaceId": workspace_id,
-        "changes": [{
-            "table": "workspaces",
-            "key": workspace_id,
-            "kind": "update",
-            "data": { "name": "Renamed" },
-        }],
-    }));
+    shared.rename_workspace_locally(&host, "Renamed");
 
-    assert_eq!(
-        (status, &body["code"]),
-        (422, &json!("local_commit_failed"))
-    );
-    let (_, operations) = host.control_get("/control/operations");
-    assert_eq!(operations, json!([]));
+    let operations = list_operations(&host);
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].get("workspaceId"), Some(&Value::Null));
+    assert_eq!(read_request(&operations[0])["workspaceId"], Value::Null);
+    let (status, body) = host.control_post("/control/sync");
+    assert_eq!(status, 200, "send the edit: {body}");
+    assert_eq!(list_operations(&host), Vec::<Value>::new());
+    assert_eq!(shared.read_workspace_name(), "Renamed");
+    shared.assert_same_as_server(&host);
 }
 
 #[test]
-fn account_data_updates_while_a_workspace_edit_cannot_be_sent() {
+fn a_save_that_mixes_account_and_workspace_records_is_refused_and_stores_nothing() {
+    let shared = SharedWorkspace::with_role(Role::Owner);
+    let host = shared.spawn(false);
+    host.download();
+    let workspace_id = shared.fixture().workspace_id;
+    let mut changes = [
+        json!({ "table": "workspaces", "key": workspace_id, "kind": "update",
+            "data": { "name": "Mixed" } }),
+        json!({ "table": "datasets", "key": shared.readable_dataset, "kind": "update",
+            "data": { "name": "Mixed" } }),
+    ];
+
+    for named_workspace in [json!(workspace_id), Value::Null] {
+        let (status, body) = host.page_request(&json!({
+            "operationId": Uuid::new_v4(),
+            "workspaceId": named_workspace,
+            "changes": changes,
+        }));
+        assert_eq!(
+            (status, &body["code"]),
+            (422, &json!("local_commit_failed"))
+        );
+        changes.reverse();
+    }
+
+    assert_eq!(list_operations(&host), Vec::<Value>::new());
+    shared.assert_same_as_server(&host);
+}
+
+#[test]
+fn both_stores_update_while_a_workspace_edit_cannot_be_sent() {
     let shared = SharedWorkspace::new();
     let host = shared.spawn(false);
     host.download();
     shared.rename_dataset_locally(&host, "Unsendable");
-    // The server cannot read this request, so every attempt to send it fails.
-    let damaged = rusqlite::Connection::open(shared.workspace.db_path())
-        .expect("open the store")
-        .execute(
-            "UPDATE operations SET request_bytes = CAST('{}' AS BLOB)",
-            [],
-        )
-        .expect("damage the waiting request");
-    assert_eq!(damaged, 1);
+    // The server cannot store this character, so every attempt fails.
+    damage_waiting_edit(
+        &shared.workspace.db_path(),
+        r"CAST(replace(CAST(request_bytes AS TEXT), 'Unsendable', '\u0000') AS BLOB)",
+    );
     shared.rename_workspaces(&mut shared.connect(), "Renamed on the server");
+    shared
+        .workspace
+        .rename_individual("Also renamed on the server");
 
     let (status, body) = host.control_post("/control/sync");
 
@@ -119,8 +162,9 @@ fn account_data_updates_while_a_workspace_edit_cannot_be_sent() {
         .map(|row| row["name"].clone())
         .collect();
     assert_eq!(names, ["Renamed on the server"]);
-    let (_, operations) = host.control_get("/control/operations");
-    assert_eq!(operations[0]["state"], "waiting", "{operations}");
+    assert_eq!(read_names(&host), ["Also renamed on the server"]);
+    let operations = list_operations(&host);
+    assert_eq!(operations[0]["state"], "waiting", "{operations:?}");
 }
 
 #[test]
