@@ -1,3 +1,4 @@
+import { sendClosingDraft } from "./sendClosingDraft";
 import { WebDraftOperations } from "./WebDraftOperations";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
@@ -5,6 +6,7 @@ import type {
   ClosingDraftOptions,
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
+  RefreshDraftWhileClosing,
 } from "./DataPageDraftClient.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
@@ -18,7 +20,8 @@ export type PageRequest = {
   accessToken: string;
 };
 
-type WebDraftState = {
+/** Tracks web draft requests against the current authenticated account. */
+export type WebDraftState = {
   lastAccessToken: string | undefined;
   currentAccountId: string | undefined;
   authGeneration: number;
@@ -151,87 +154,6 @@ function _rememberPageAccount(
   state.pageAccounts.set(dataPageId, request.accountId);
 }
 
-type ReadClosingReplyOptions = {
-  response: Response;
-  state: WebDraftState;
-  currentAccountId: string;
-  accountGeneration: number;
-  expectedRevision: number;
-  expectsReply: boolean;
-};
-
-async function _readClosingReply(
-  options: ReadClosingReplyOptions,
-): Promise<number | undefined> {
-  const {
-    response,
-    state,
-    currentAccountId,
-    accountGeneration,
-    expectedRevision,
-    expectsReply,
-  } = options;
-
-  if (!response.ok || !expectsReply) {
-    return undefined;
-  }
-  const revision: unknown = await response.json();
-  if (
-    state.currentAccountId !== currentAccountId ||
-    state.accountGeneration !== accountGeneration ||
-    typeof revision !== "number" ||
-    revision !== expectedRevision + 1 ||
-    !Number.isSafeInteger(revision)
-  ) {
-    return undefined;
-  }
-  return revision;
-}
-
-type SendClosingDraftOptions = {
-  state: WebDraftState;
-  dependencies: Readonly<DataPageDraftClientDependencies>;
-  draftOptions: Readonly<ClosingDraftOptions>;
-  body: string;
-  currentAccountId: string;
-  accessToken: string;
-};
-
-function _sendClosingDraft(
-  options: SendClosingDraftOptions,
-): Promise<number | undefined> {
-  const { state, dependencies, draftOptions, currentAccountId } = options;
-  const { accountGeneration } = state;
-  const { expectedRevision, onHandoff } = draftOptions;
-  return dependencies
-    .fetch(
-      `${dependencies.getApiUrl()}/rest/v1/rpc/rpc_data_pages__save_draft`,
-      {
-        method: "POST",
-        keepalive: true,
-        body: options.body,
-        headers: {
-          apikey: dependencies.getApiKey(),
-          authorization: `Bearer ${options.accessToken}`,
-          "content-type": "application/json",
-        },
-      },
-    )
-    .then((response) => {
-      return _readClosingReply({
-        response,
-        state,
-        currentAccountId,
-        accountGeneration,
-        expectedRevision,
-        expectsReply: Boolean(onHandoff),
-      });
-    })
-    .catch(() => {
-      return undefined;
-    });
-}
-
 function _handoffDraft(
   params: Readonly<{
     state: WebDraftState;
@@ -255,7 +177,7 @@ function _handoffDraft(
     ) {
       return false;
     }
-    const reply = _sendClosingDraft({
+    const reply = sendClosingDraft({
       state,
       dependencies,
       body,
@@ -264,6 +186,47 @@ function _handoffDraft(
       accessToken: state.lastAccessToken,
     });
     options.onHandoff?.(reply);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function _refreshDraftWhileClosing(
+  params: Readonly<{
+    state: WebDraftState;
+    dependencies: Readonly<DataPageDraftClientDependencies>;
+    options: Parameters<RefreshDraftWhileClosing>[0];
+  }>,
+): boolean {
+  const { state, dependencies, options } = params;
+  const { dataPageId, expectedAccountId } = options;
+  const { lastAccessToken, currentAccountId, pageAccounts } = state;
+  if (
+    lastAccessToken === undefined ||
+    currentAccountId !== expectedAccountId ||
+    pageAccounts.get(dataPageId) !== expectedAccountId
+  ) {
+    return false;
+  }
+  try {
+    const url = WebDraftOperations.getPreferredDraftUrl({
+      apiUrl: dependencies.getApiUrl(),
+      dataPageId,
+    });
+    void dependencies
+      .fetch(url, {
+        method: "GET",
+        keepalive: true,
+        headers: {
+          apikey: dependencies.getApiKey(),
+          authorization: `Bearer ${lastAccessToken}`,
+          "accept-profile": "public",
+        },
+      })
+      .catch(() => {
+        // The confirmed revision still protects against an older offline copy.
+      });
     return true;
   } catch {
     return false;
@@ -308,6 +271,9 @@ function _createRequestApi(
     hasDraft: (options) => {
       return WebDraftOperations.hasDraft({ context, options });
     },
+    getLocalDrafts: () => {
+      return WebDraftOperations.getLocalDrafts({ context });
+    },
     getDraftSummaries: (options) => {
       return WebDraftOperations.getDraftSummaries({ context, options });
     },
@@ -333,6 +299,7 @@ export function createWebDrafts(
 ): {
   createRequest: () => DataPageDraftClientApi;
   saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
+  refreshDraftWhileClosing: RefreshDraftWhileClosing;
 } {
   const state: WebDraftState = {
     lastAccessToken: undefined,
@@ -352,5 +319,8 @@ export function createWebDrafts(
       return _createRequestApi({ state, dependencies, saveDraftWhileClosing });
     },
     saveDraftWhileClosing,
+    refreshDraftWhileClosing: (options) => {
+      return _refreshDraftWhileClosing({ state, dependencies, options });
+    },
   };
 }

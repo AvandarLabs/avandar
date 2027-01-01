@@ -21,7 +21,7 @@ export type MapDatasetAccess = "loading" | "granted" | "denied";
 export type LiveMapViewerState = {
   config: AvaMapConfig.T;
   rendering: MapLayerRendering;
-  initialView: AvaMapConfig.ViewState;
+  view: AvaMapConfig.ViewState;
   onViewChange: (view: AvaMapConfig.ViewState) => void;
   placesDatasetIds: ReadonlySet<Dataset.Id>;
 };
@@ -46,6 +46,41 @@ export function useMapDatasetAccess(avaMap: AvaMap.T): MapDatasetAccess {
     : "denied";
 }
 
+function useViewerCamera({
+  avaMap,
+  camera,
+}: Readonly<{ avaMap: AvaMap.T; camera: MapViewerCamera }>): Pick<
+  LiveMapViewerState,
+  "view" | "onViewChange"
+> {
+  const openingView = mapViewerCameraToViewState({
+    camera,
+    config: avaMap.config,
+  });
+  const openingKey = [
+    avaMap.id,
+    camera.type === "bookmark" ? camera.bookmarkId : camera.type,
+    ...openingView.center,
+    openingView.zoom,
+  ].join(":");
+  const [cameraState, setCameraState] = useState({
+    openingKey,
+    view: openingView,
+  });
+  const openingChanged = openingKey !== cameraState.openingKey;
+  const view = openingChanged ? openingView : cameraState.view;
+  if (openingChanged) {
+    // Apply a changed authored camera to the canvas and layer queries together.
+    setCameraState({ openingKey, view: openingView });
+  }
+  return {
+    view,
+    onViewChange: (changedView) => {
+      setCameraState({ openingKey, view: changedView });
+    },
+  };
+}
+
 /**
  * Hydrates and renders a live map exactly like the GIS app, keyed by
  * `jitterSalt`, but keeps derived legends and camera moves in
@@ -60,10 +95,7 @@ export function useLiveMapViewerState(
 ): LiveMapViewerState {
   const { avaMap, camera } = options;
   useRequestSpatialExtension();
-  const initialView = useMemo(() => {
-    return mapViewerCameraToViewState({ camera, config: avaMap.config });
-  }, [camera, avaMap.config]);
-  const [currentView, setCurrentView] = useState(initialView);
+  const { view, onViewChange } = useViewerCamera({ avaMap, camera });
   const hydration = useHydratedMapConfig({
     config: avaMap.config,
     workspaceId: avaMap.workspaceId,
@@ -71,7 +103,7 @@ export function useLiveMapViewerState(
   const rendering = useMapLayerRendering({
     mapConfig: hydration.config,
     workspaceId: avaMap.workspaceId,
-    view: currentView,
+    view,
     jitterSalt: options.jitterSalt,
   });
   const config = useMemo(() => {
@@ -83,8 +115,8 @@ export function useLiveMapViewerState(
   return {
     config,
     rendering,
-    initialView,
-    onViewChange: setCurrentView,
+    view,
+    onViewChange,
     placesDatasetIds: VirtualPlacesStore.usePlacesDatasetIds(
       avaMap.workspaceId,
     ),

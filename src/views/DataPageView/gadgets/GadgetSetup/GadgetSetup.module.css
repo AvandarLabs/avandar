@@ -7,6 +7,7 @@
   overflow: auto;
 }
 
+/* A button whose label is long is as tall as the label needs. */
 .wrapButton {
   block-size: auto;
   max-inline-size: 100%;

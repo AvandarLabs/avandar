@@ -1,5 +1,11 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
+import { DraftAppearedError } from "./DraftAppearedError";
+import { getLocalWebDrafts } from "./getLocalWebDrafts";
+import {
+  DRAFT_COLUMNS,
+  DRAFT_COLUMNS_WITH_PAGE_TYPE,
+} from "./webDraftProjection";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
@@ -12,11 +18,19 @@ import type {
 import type { PageRequest, RequestContext } from "./webDrafts";
 
 const SUMMARY_PAGE_SIZE = 1_000;
-const DRAFT_COLUMNS =
-  "data_page_id, document, revision, updated_at, updated_by";
-
-const DRAFT_COLUMNS_WITH_PAGE_TYPE =
-  `${DRAFT_COLUMNS}, data_pages(page_type)` as const;
+function _getPreferredDraftUrl({
+  apiUrl,
+  dataPageId,
+}: Readonly<{ apiUrl: string; dataPageId: DataPage.Id }>): string {
+  const base = apiUrl.endsWith("/") ? apiUrl : `${apiUrl}/`;
+  const url = new URL("rest/v1/data_pages__drafts", base);
+  url.searchParams.set(
+    "select",
+    DRAFT_COLUMNS_WITH_PAGE_TYPE.replace(/\s/g, ""),
+  );
+  url.searchParams.set("data_page_id", `eq.${dataPageId}`);
+  return url.href;
+}
 
 function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
@@ -59,18 +73,49 @@ function _assertDraftAccount({
   }
 }
 
-async function _getDraft(
-  params: Readonly<{
-    context: Readonly<RequestContext>;
-    options: Parameters<DataPageDraftClientApi["getDraft"]>[0];
-  }>,
-): ReturnType<DataPageDraftClientApi["getDraft"]> {
-  const { context, options } = params;
-  const { getRequest, assertRequestAccount, rememberPageAccount } = context;
-  const { dataPageId, includePageType, expectedAccountId } = options;
-  const request = await getRequest();
-  _assertDraftAccount({ expectedAccountId, request });
+async function _verifyDraftIsCurrent({
+  data,
+  dataPageId,
+  request,
+  assertRequestAccount,
+}: Readonly<{
+  data: { data_page_id: string; revision: number } | undefined;
+  dataPageId: DataPage.Id;
+  request: PageRequest;
+  assertRequestAccount: RequestContext["assertRequestAccount"];
+}>): Promise<void> {
+  if (data !== undefined && data.data_page_id !== dataPageId) {
+    throw new Error("Draft changed before it could be copied");
+  }
+  // Draft GETs can fall back to a cached document. HEAD reaches the server.
+  const liveDraft = request.db
+    .from("data_pages__drafts")
+    .select("data_page_id", { head: true, count: "exact" })
+    .eq("data_page_id", dataPageId);
+  const { count } = await (
+    data === undefined ? liveDraft : liveDraft.eq("revision", data.revision)
+  )
+    .setHeader("Authorization", `Bearer ${request.accessToken}`)
+    .retry(false)
+    .throwOnError();
   assertRequestAccount(request);
+  if (data === undefined && count === 1) {
+    throw new DraftAppearedError();
+  }
+  if (count !== (data === undefined ? 0 : 1)) {
+    throw new Error("Draft changed before it could be copied");
+  }
+}
+
+function _readDraftRow({
+  request,
+  dataPageId,
+  includePageType,
+}: Readonly<{
+  request: PageRequest;
+  dataPageId: DataPage.Id;
+  includePageType: boolean | undefined;
+}>) {
   const drafts = request.db.from("data_pages__drafts");
   const projection = includePageType
     ? drafts.select(DRAFT_COLUMNS_WITH_PAGE_TYPE)
@@ -84,8 +129,36 @@ async function _getDraft(
   if (includePageType) {
     query.retry(false);
   }
-  const { data } = await query.throwOnError();
+  return query.throwOnError();
+}
+
+async function _getDraft(
+  params: Readonly<{
+    context: Readonly<RequestContext>;
+    options: Parameters<DataPageDraftClientApi["getDraft"]>[0];
+  }>,
+): ReturnType<DataPageDraftClientApi["getDraft"]> {
+  const { context, options } = params;
+  const { getRequest, assertRequestAccount, rememberPageAccount } = context;
+  const { dataPageId, includePageType, expectedAccountId, verifyCurrent } =
+    options;
+  const request = await getRequest();
+  _assertDraftAccount({ expectedAccountId, request });
   assertRequestAccount(request);
+  const { data } = await _readDraftRow({
+    request,
+    dataPageId,
+    includePageType,
+  });
+  assertRequestAccount(request);
+  if (verifyCurrent) {
+    await _verifyDraftIsCurrent({
+      data: data ?? undefined,
+      dataPageId,
+      request,
+      assertRequestAccount,
+    });
+  }
   if (data === null) {
     return undefined;
   }
@@ -277,12 +350,16 @@ async function _createPageCopy(
 
 /** Gives createWebDrafts the reads and writes for its pinned web account. */
 export const WebDraftOperations = {
+  /** Gives the closing GET the same address as getDraft with the page type. */
+  getPreferredDraftUrl: _getPreferredDraftUrl,
   /** Builds the named save RPC arguments for normal and closing writes. */
   getSaveArguments: _getSaveArguments,
   /** Reads a stored draft without altering its JSON. */
   getDraft: _getDraft,
   /** Checks the draft row without requesting its contents. */
   hasDraft: _hasDraft,
+  /** Reads cached documents for the pinned account. */
+  getLocalDrafts: getLocalWebDrafts,
   /** Reads every summary page for the pinned account. */
   getDraftSummaries: _getDraftSummaries,
   /** Saves the next revision with the pinned access token. */

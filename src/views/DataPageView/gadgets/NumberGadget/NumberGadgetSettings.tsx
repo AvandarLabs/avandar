@@ -21,7 +21,9 @@ export function NumberGadgetSettings({
   settings: Settings;
   onChange: (nextSettings: Settings) => void;
 }>): ReactNode {
-  const { blockId, showTitleControl } = useContext(GadgetSettingsContext);
+  const { blockId, showTitleControl, filterSettings } = useContext(
+    GadgetSettingsContext,
+  );
   const [chooseData, setChooseData] = useState(false);
   const chooseDataset = (dataset: Dataset.WithColumns): void => {
     setChooseData(false);
@@ -49,6 +51,7 @@ export function NumberGadgetSettings({
       />
       <NumberUnitSettings settings={settings} onChange={onChange} />
       {showTitleControl}
+      {filterSettings}
       <NumberQueryOptions
         {...{ blockId, baseQueryKey, query: settings.query, writeQuery }}
       />

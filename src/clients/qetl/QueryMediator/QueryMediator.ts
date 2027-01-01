@@ -27,6 +27,7 @@ export type IQueryMediator = Module<
   {
     /** Get the necessary relation to answer the given SQL query. */
     getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
+    workspaceDictionaryScope?: QetlRunnerOptions["workspaceDictionaryScope"];
     /**
      * Plan the concept relations the query names, refusing any the caller may
      * not read. Optional: a session with no ontology access supplies none.
@@ -115,6 +116,7 @@ export type IQueryMediator = Module<
 export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   defaultState: {
     planConceptRelations: undefined,
+    workspaceDictionaryScope: undefined,
     getDuckDbLeaseDatasetIds: undefined,
     getDuckDbLeaseConceptIds: undefined,
     duckDbReadMode: undefined,

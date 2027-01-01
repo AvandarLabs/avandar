@@ -55,7 +55,10 @@ function _openSavedCopy(options: Readonly<SavedCopyNavigation>): void {
   void navigate({
     to: "/$workspaceSlug/dashboards/edit/$dataPageId",
     params: { workspaceSlug, dataPageId: copy.dataPageId },
-    state: { startInTitle: true, openDataPageCopy: true },
+    state: {
+      startInTitle: copy.selectTitle ? "select-all" : true,
+      openDataPageCopy: true,
+    },
   });
 }
 
@@ -184,7 +187,7 @@ function useSavedCopyNotifications(
     if (workspaceSlug === undefined) {
       return;
     }
-    copies.forEach(({ dataPageId, name, missingPictureCount }) => {
+    copies.forEach(({ dataPageId, name, missingPictureCount, selectTitle }) => {
       _showCopyNotification({
         title: t`Your version is saved as ${name}`,
         missingPictureCount,
@@ -202,7 +205,7 @@ function useSavedCopyNotifications(
             navigate={navigate}
             dataPageId={dataPageId}
             label={name}
-            startInTitle
+            startInTitle={selectTitle ? "select-all" : true}
           />
         ),
       });

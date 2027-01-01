@@ -22,6 +22,7 @@ export function MapGadgetWidget({
             heightPx: height,
             showLegend: settings.showLegend,
             isInteractive: settings.isInteractive,
+            useOfflineBasemap: true,
           }}
         />
       ) : null}

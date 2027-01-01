@@ -86,14 +86,15 @@ it("offers nothing to add or resize while a page cannot be edited", () => {
   expect(_getControls(editor)).toEqual(READ_ONLY);
 });
 
-it("hints at nothing when an area empties on a read-only page", () => {
+it("keeps an area as it is when a read-only page is told to empty it", () => {
   const editor = _open(false);
   const { doc, tr } = editor.state;
   const area = doc.child(0);
 
   editor.view.dispatch(tr.delete(1, area.nodeSize - 1));
 
+  expect(editor.state.doc.eq(doc)).toBe(true);
   expect(_getControls(editor)).toEqual(READ_ONLY);
   editor.setEditable(true);
-  expect(_getControls(editor).hints).toBe(2);
+  expect(_getControls(editor)).toEqual(EDITABLE);
 });

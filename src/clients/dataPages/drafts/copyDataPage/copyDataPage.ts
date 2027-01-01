@@ -12,6 +12,7 @@ type CopyDataPageOptions = Parameters<
 export type CopiedDataPage = {
   dataPageId: DataPage.Id;
   missingPictureCount: number;
+  selectTitle?: true;
 };
 
 /**

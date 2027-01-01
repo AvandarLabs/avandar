@@ -2,7 +2,10 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
+import type {
+  DataPageDraftClientApi,
+  RefreshDraftWhileClosing,
+} from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
 import type { SaveDataPageResult } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -16,7 +19,7 @@ export type WorkspaceDataPageStoreOptions = {
   client?: Pick<
     DataPageDraftClientApi,
     "getDraft" | "saveDraft" | "saveDraftWhileClosing"
-  >;
+  > & { refreshDraftWhileClosing?: RefreshDraftWhileClosing };
   getCurrentAccountId?: () => Promise<User.Id | undefined>;
   getPageType?: () => Promise<DataPageType | undefined>;
 };
@@ -47,7 +50,10 @@ export type AcknowledgedDraftSave = DraftSaveAttempt & { revision: number };
 
 type DraftTypeEvidence = {
   selectedType: DataPageType;
-  expectedStoredType: DataPageType;
+  /**
+   * Unknown when a save omits the type and the stored type could not be read.
+   */
+  expectedStoredType: DataPageType | undefined;
 };
 
 /** The last selected type sent and the known stored draft base. */

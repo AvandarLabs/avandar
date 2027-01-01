@@ -31,9 +31,13 @@ export function DataPageEditorContent({
   const { workspaceSlug } = useParams({ strict: false });
   return loading.status === "loading" ? (
     <DataPageSkeleton />
-  ) : loading.status === "failed" ? (
+  ) : loading.status === "failed" ||
+    loading.status === "unavailable-offline" ? (
     <DataPageMessage>
-      <DataPageProblem onRetry={onLoadAgain} />
+      <DataPageProblem
+        onRetry={onLoadAgain}
+        unavailableOffline={loading.status === "unavailable-offline"}
+      />
     </DataPageMessage>
   ) : loading.result.status === "invalid" ? (
     <DataPageMessage>

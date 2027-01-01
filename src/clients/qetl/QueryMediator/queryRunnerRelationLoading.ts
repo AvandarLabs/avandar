@@ -56,18 +56,21 @@ async function _getNeededParquetColumnsForQuery(
   });
 }
 
+type ReadQueryCatalogOptions = {
+  datasetColumnSource: DatasetColumnSource;
+  queryDependencies: readonly Dataset.Id[];
+  skipsVirtualDefinitions: boolean;
+  freshColumnCatalog?: FreshColumnCatalog;
+  workspaceDictionaryScope?: QetlRunnerOptions["workspaceDictionaryScope"];
+};
+
 /**
  * Reads each dataset's renames, casts, and conversions, with the projection
  * key its loaded view is checked against, and each virtual dataset's
  * definition.
  */
 async function _readQueryCatalog(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    queryDependencies: readonly Dataset.Id[];
-    skipsVirtualDefinitions: boolean;
-    freshColumnCatalog?: FreshColumnCatalog;
-  }>,
+  options: Readonly<ReadQueryCatalogOptions>,
 ): Promise<QueryCatalog> {
   if (
     options.datasetColumnSource === "stored" ||
@@ -78,6 +81,7 @@ async function _readQueryCatalog(
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
     loadColumnReplacements(options.queryDependencies, {
       freshCatalog: options.freshColumnCatalog,
+      workspaceDictionaryScope: options.workspaceDictionaryScope,
     }),
     options.skipsVirtualDefinitions
       ? {}
@@ -310,6 +314,7 @@ export async function loadQueryRelations(
   const catalog = await _readQueryCatalog({
     skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
     freshColumnCatalog: queryOptions.freshColumnCatalog,
+    workspaceDictionaryScope: runnerOptions.workspaceDictionaryScope,
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });

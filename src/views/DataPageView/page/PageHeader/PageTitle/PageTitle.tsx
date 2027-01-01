@@ -51,25 +51,62 @@ function _onTitleKeyDown(options: {
   }
 }
 
+type UsePageTitleFocusOptions = {
+  editor: Editor;
+  input: Props["input"];
+  isReadOnly: boolean;
+  startInTitle: ReturnType<typeof useDataPageEditorSession>["startInTitle"];
+  titleSelectAllConsumed: RefObject<boolean>;
+};
+
+function usePageTitleFocus({
+  editor,
+  input,
+  isReadOnly,
+  startInTitle,
+  titleSelectAllConsumed,
+}: Readonly<UsePageTitleFocusOptions>): void {
+  useEffect(
+    function focusPageTitle() {
+      const field = input.current;
+      const isNewPage = editor.isEmpty && !field?.value;
+      const selectAll =
+        startInTitle === "select-all" && !titleSelectAllConsumed.current;
+      if (
+        field &&
+        !isReadOnly &&
+        (startInTitle === true || selectAll || isNewPage)
+      ) {
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(
+          selectAll ? 0 : field.value.length,
+          field.value.length,
+        );
+        if (selectAll) {
+          titleSelectAllConsumed.current = true;
+        }
+      }
+    },
+    [editor, input, isReadOnly, startInTitle, titleSelectAllConsumed],
+  );
+}
+
 /**
  * The page's title, edited in place. It is part of the page, so undo covers
  * it. Enter and the down arrow go on to the text. A new page starts here.
  */
 export function PageTitle({ input, onEnterBody }: Props): ReactNode {
   const { t } = useLingui();
-  const { editor, isReadOnly, startInTitle } = useDataPageEditorSession();
+  const { editor, isReadOnly, startInTitle, titleSelectAllConsumed } =
+    useDataPageEditorSession();
   const { title } = useDataPageAttribute("header");
-  useEffect(
-    function focusPageTitle() {
-      const field = input.current;
-      const isNewPage = editor.isEmpty && !field?.value;
-      if (field && !isReadOnly && (startInTitle || isNewPage)) {
-        field.focus({ preventScroll: true });
-        field.setSelectionRange(field.value.length, field.value.length);
-      }
-    },
-    [editor, input, isReadOnly, startInTitle],
-  );
+  usePageTitleFocus({
+    editor,
+    input,
+    isReadOnly,
+    startInTitle,
+    titleSelectAllConsumed,
+  });
   return (
     <Textarea
       ref={input}

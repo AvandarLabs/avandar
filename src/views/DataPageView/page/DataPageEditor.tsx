@@ -34,7 +34,7 @@ import type { ContextType, ReactNode } from "react";
 
 type Props = {
   expectedAccountId?: User.Id;
-  startInTitle?: boolean;
+  startInTitle?: boolean | "select-all";
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
   askToDropHeldVersion: (id: string) => void;
   isLeaveDialogActive: boolean;
@@ -146,7 +146,7 @@ function useEditorGuardControls(
 }
 
 type EditorSessionOptions = {
-  startInTitle: boolean;
+  startInTitle: boolean | "select-all";
   editor: ReturnType<typeof useDataPageEditor>["editor"];
   widgetHosts: ReturnType<typeof useDataPageEditor>["widgetHosts"];
   interactions: ReturnType<typeof useDataPageEditor>["interactions"];
@@ -159,31 +159,37 @@ type EditorSessionOptions = {
   isLeaveDialogActive: boolean;
 };
 
-function useEditorSession(
-  options: Readonly<EditorSessionOptions>,
-): NonNullable<ContextType<typeof DataPageEditorSessionContext>> {
-  const {
-    startInTitle,
-    editor,
-    widgetHosts,
-    interactions,
-    saving,
-    isReadOnly,
-    page,
-    heldVersions,
-    onOpenCopy,
-    askToDropHeldVersion,
-    isLeaveDialogActive,
-  } = options;
+function _saveHasStopped(
+  status: EditorSessionOptions["saving"]["status"],
+): boolean {
+  return status === "stale" || status === "refused";
+}
+
+function useEditorSession({
+  startInTitle,
+  editor,
+  widgetHosts,
+  interactions,
+  saving,
+  isReadOnly,
+  page,
+  heldVersions,
+  onOpenCopy,
+  askToDropHeldVersion,
+  isLeaveDialogActive,
+}: Readonly<EditorSessionOptions>): NonNullable<
+  ContextType<typeof DataPageEditorSessionContext>
+> {
+  const titleSelectAllConsumed = useRef(false);
   return useMemo(() => {
     return {
       startInTitle,
+      titleSelectAllConsumed,
       editor,
       widgetHosts,
       interactions,
       saving,
-      isReadOnly:
-        isReadOnly || saving.status === "stale" || saving.status === "refused",
+      isReadOnly: isReadOnly || _saveHasStopped(saving.status),
       page,
       heldVersions,
       onOpenCopy,

@@ -154,12 +154,13 @@ describe("createWorkspaceDataPageStore", () => {
     "keeps a competing same-account type after an unanswered type-omitting save and a %s retry",
     async (retryType) => {
       const { store, client } = setUpWorkspaceStore();
+      client.getDraft.mockResolvedValueOnce({ ...DRAFT, pageType: retryType });
       await store.load();
       client.saveDraft
         .mockRejectedValueOnce(new TypeError("Failed to fetch"))
         .mockResolvedValueOnce({ status: "stale" })
         .mockResolvedValueOnce({ status: "saved", revision: 6 });
-      await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
+      await expect(store.save(PAGE, 4, retryType)).resolves.toEqual({
         status: "failed",
       });
       client.getDraft.mockImplementationOnce(async ({ includePageType }) => {
@@ -170,10 +171,18 @@ describe("createWorkspaceDataPageStore", () => {
         };
       });
       await expect(store.save(PAGE, 4, retryType)).resolves.toEqual({
-        status: "stale",
-        updatedBy: ACCOUNT_ID,
+        status: "saved",
+        revision: 5,
       });
-      expect(client.saveDraft).toHaveBeenCalledTimes(2);
+      await expect(store.save(PAGE, 5, retryType)).resolves.toEqual({
+        status: "saved",
+        revision: 6,
+      });
+      expect(
+        client.saveDraft.mock.calls.map(([request]) => {
+          return Object.hasOwn(request, "pageType");
+        }),
+      ).toEqual([false, false, false]);
     },
   );
 
@@ -185,7 +194,8 @@ describe("createWorkspaceDataPageStore", () => {
       client.saveDraft
         .mockResolvedValueOnce({ status: "saved", revision: 5 })
         .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-        .mockResolvedValueOnce({ status: "stale" });
+        .mockResolvedValueOnce({ status: "stale" })
+        .mockResolvedValueOnce({ status: "saved", revision: 7 });
       await store.save(PAGE, 4, "article");
       client.getDraft.mockResolvedValueOnce({
         ...DRAFT,
@@ -201,9 +211,18 @@ describe("createWorkspaceDataPageStore", () => {
         pageType: "article",
       });
       await expect(store.save(PAGE, 5, "article")).resolves.toEqual({
-        status: "stale",
-        updatedBy: ACCOUNT_ID,
+        status: "saved",
+        revision: 6,
       });
+      await expect(store.save(PAGE, 6, "article")).resolves.toEqual({
+        status: "saved",
+        revision: 7,
+      });
+      expect(
+        client.saveDraft.mock.calls.slice(1).map(([request]) => {
+          return Object.hasOwn(request, "pageType");
+        }),
+      ).toEqual([false, false, false]);
     },
   );
 

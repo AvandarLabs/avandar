@@ -56,6 +56,10 @@ msgstr "ما يجب فعله"
 msgid "Close chat panel"
 msgstr "إغلاق لوحة الدردشة"
 
+#: src/views/DataPageView/page/filters/FilterEditors/TextEditor.tsx
+msgid "Contains"
+msgstr "يحتوي على"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm.ts
 msgid "ID field is required"
 msgstr "حقل المعرف مطلوب"
@@ -65,6 +69,7 @@ msgid "No records yet"
 msgstr "لا توجد سجلات بعد"
 
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Return online to view or make the page available offline."
 msgstr "عد إلى الإنترنت لعرض الصفحة أو جعلها متاحة دون اتصال."
 
@@ -90,6 +95,7 @@ msgid "Numbers in prose"
 msgstr "الأرقام في النصوص"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormStackedLayout.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort by"
 msgstr "ترتيب حسب"
@@ -183,6 +189,10 @@ msgstr "الكلمات المفتاحية"
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query isn't written correctly, so it couldn't be read."
 msgstr "هذا الاستعلام غير مكتوب بشكل صحيح، لذا تعذّرت قراءته."
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {value}."
+msgstr "لا يوجد شيء لـ {value}."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetSection.tsx
 msgid "Its conversions follow the dictionaries, so later edits to them show up "
@@ -495,6 +505,10 @@ msgstr "اختر محور X وسلسلة واحدة على الأقل لرسمه
 msgid "steps order"
 msgstr "خطوات ترتيب"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
+msgid "Not filtered by the page's {names}."
+msgstr "لم تتم التصفية حسب {names} في الصفحة."
+
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
 "off this dashboard, or change what you publish from \"{datasetName}\"."
@@ -517,6 +531,9 @@ msgstr "اختيار بيانات أخرى"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Type"
 msgstr "النوع"
 
@@ -990,6 +1007,7 @@ msgstr "رفض"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowOpenItem.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
@@ -1726,6 +1744,10 @@ msgid "You can choose to let everyone in your workspace see your dashboard, or "
 msgstr "يمكنك اختيار السماح للجميع في مساحة عملك برؤية لوحة المعلومات، أو "
 "لأشخاص محددين فقط، أو حتى لك وحدك. ويمكنك تغيير هذا الإعداد متى شئت."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
+msgid "Filter this too"
+msgstr "صفِّ هذا أيضًا"
+
 #: src/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages.ts
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Add at least one status."
@@ -2148,6 +2170,7 @@ msgid "The example could not be read. The column is still filled this way."
 msgstr "تعذّرت قراءة المثال. لا يزال العمود مملوءًا بهذه الطريقة."
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Published to workspace"
 msgstr "تم النشر في مساحة العمل"
 
@@ -2444,6 +2467,10 @@ msgstr "CSV"
 msgid "Preset"
 msgstr "إعداد مسبق"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Filter this block by"
+msgstr "صفِّ هذه الكتلة حسب"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
 "The list below may change."
@@ -2581,6 +2608,7 @@ msgstr "الفهرس متاح في <0/> وينمو استنادًا إلى ما 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterNameInput.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/RoleGroupEditorModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
@@ -2676,6 +2704,7 @@ msgstr "طبيعي"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Public"
 msgstr "عام"
 
@@ -2766,9 +2795,14 @@ msgstr "{0, plural, zero {تمت إضافة قائمة بلا عناصر إلى 
 msgid "User groups"
 msgstr "مجموعات المستخدمين"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTable.tsx
 msgid "Actions"
 msgstr "الإجراءات"
+
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
+msgid "Several values"
+msgstr "عدة قيم"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "Assignment not changed"
@@ -2832,6 +2866,10 @@ msgstr "اسم المستخدم"
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Column name in SQL"
 msgstr "اسم العمود في SQL"
+
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
+msgid "Search fields"
+msgstr "البحث في الحقول"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
 msgid "Show on map, match {ordinal}"
@@ -2948,8 +2986,8 @@ msgstr "أنت غير متصل بالإنترنت، لذا لا يمكن إرس�
 msgid "No values found in this column."
 msgstr "لم يتم العثور على قيم في هذا العمود."
 
+#: src/views/DataPagesApp/DataPageListView/CreateDashboardButton.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Create a dashboard"
 msgstr "إنشاء لوحة معلومات"
 
@@ -2980,6 +3018,11 @@ msgstr "Liberty"
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "Nothing picked yet"
 msgstr "لم يتم اختيار أي شيء بعد"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Partially offline"
+msgstr "غير متصل جزئيًا"
 
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
@@ -3101,6 +3144,10 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 msgstr "فعّل هذا الخيار للقيم التي تعني أنه لم تُسجّل إجابة، مثل \"غير معروف\" "
 "أو 99. لن تتغير بياناتك. تُعلَّم القيمة بأنها مفقودة أينما ظهر القاموس، "
 "ويُبلَّغ Avandar's AI بأنها مفقودة، لذا لن يتعامل معها كإجابة فعلية."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+msgid "Usual order"
+msgstr "الترتيب المعتاد"
 
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's save your results now"
@@ -3277,6 +3324,10 @@ msgstr "مزامنة مجموعة البيانات عبر الإنترنت؟"
 msgid "Prints the layer's features as a table after the map."
 msgstr "يطبع معالم الطبقة في جدول بعد الخريطة."
 
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
+msgid "From {from}"
+msgstr "من {from}"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/PrivateResourceRow.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/ReassignOwnerModal.tsx
 msgid "Reassign"
@@ -3405,6 +3456,10 @@ msgstr "نطاق حول طبقة"
 #: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Your version from {time} is still here."
 msgstr "لا يزال إصدارك من {time} موجودًا هنا."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "This block only has totals."
+msgstr "هذه الكتلة تحتوي على المجاميع فقط."
 
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
@@ -3538,6 +3593,8 @@ msgstr "العنوان الفرعي"
 msgid "Map values"
 msgstr "مطابقة القيم"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
 msgid "Search"
 msgstr "بحث"
@@ -3633,6 +3690,11 @@ msgstr "أنت توفر {discount}% مقارنة بالفوترة الشهرية
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
 msgid "Source values"
 msgstr "قيم المصدر"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
+msgid "Last edited"
+msgstr "آخر تعديل"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Built-in presets"
@@ -4134,6 +4196,10 @@ msgstr "تطبيق قاموس"
 msgid "Date column"
 msgstr "عمود التاريخ"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {values}."
+msgstr "لا يوجد شيء لـ {values}."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Are you sure you want to remove this user from the workspace?"
 msgstr "هل أنت متأكد أنك تريد إزالة هذا المستخدم من مساحة العمل؟"
@@ -4262,6 +4328,10 @@ msgstr "استبدال SQL بتغييرات النموذج"
 msgid "Chosen from the data: these are target values."
 msgstr "مُختارة من البيانات: هذه هي قيم الهدف."
 
+#: src/views/DataPageView/page/filters/FilterEditors/ValueSearchInput.tsx
+msgid "Search {label}"
+msgstr "البحث في {label}"
+
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Gray background"
 msgstr "خلفية رمادية"
@@ -4329,6 +4399,10 @@ msgstr "تحرير الحالات"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Review columns"
 msgstr "مراجعة الأعمدة"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "This block has its own."
+msgstr "لهذه الكتلة عامل تصفية خاص بها."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
@@ -4513,6 +4587,10 @@ msgstr "انشره"
 msgid "Prod reporting replica"
 msgstr "نسخة متماثلة لإعداد تقارير الإنتاج"
 
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
+msgid "People can choose"
+msgstr "يمكن للأشخاص اختيار"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingAdminGate.tsx
 msgid "Ask a workspace admin to choose which records this plugin reads."
 msgstr "اطلب من مسؤول مساحة العمل اختيار السجلات التي يقرأها هذا المكوّن "
@@ -4602,6 +4680,10 @@ msgstr "يدوي"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Understanding your question…"
 msgstr "جارٍ فهم سؤالك…"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "The {names} in {dataName} isn't linked yet."
+msgstr "{names} في {dataName} غير مرتبط بعد."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
@@ -4924,7 +5006,7 @@ msgstr "تم حذف جدول المطابقة"
 msgid "Step"
 msgstr "خطوة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/getAutomaticTitle.ts
 msgid "Block"
 msgstr "كتلة"
 
@@ -4971,6 +5053,7 @@ msgid "Import data"
 msgstr "استيراد البيانات"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "تنازلي"
@@ -5048,6 +5131,10 @@ msgstr "تعطيل"
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 msgid "How it is filled"
 msgstr "كيفية تعبئتها"
+
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
+msgid "contains \"{text}\""
+msgstr "يحتوي على \"{text}\""
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is no longer in the download. Choose another one."
@@ -5139,6 +5226,7 @@ msgstr "عادي"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogDetailOverlays.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsToolbar.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogView.tsx
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
 msgid "Filters"
 msgstr "عوامل التصفية"
 
@@ -5524,6 +5612,10 @@ msgstr "لا يزال يجري تنزيل دعم الأشكال الهندسية
 msgid "Cancel"
 msgstr "إلغاء"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for the {count} chosen in {label}."
+msgstr "لا يوجد شيء للقيم المختارة ({count}) في {label}."
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "No attributes or dataset are configured."
 msgstr "لم يتم إعداد أي سمات أو مجموعة بيانات."
@@ -5567,6 +5659,10 @@ msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة ن�
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "نطاق البيانات"
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{label} is {value}."
+msgstr "{label}: {value}."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "Delete crosswalk"
@@ -5760,6 +5856,10 @@ msgstr "تمت إضافة {label}"
 msgid "and is also equal to..."
 msgstr "ويساوي أيضًا..."
 
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{label} is {from} to {to}."
+msgstr "{label}: من {from} إلى {to}."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsFooter.tsx
 msgid "Only column names and the distinct values of short columns are read. "
 "Rows never leave this device for suggestions."
@@ -5796,6 +5896,10 @@ msgstr "تم حفظ السجلات لـ {slotTitle}"
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "Using your custom URL."
 msgstr "استخدام عنوان URL المخصص."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+msgid "More for {title}"
+msgstr "المزيد من الخيارات لـ {title}"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields.tsx
 msgid "Address"
@@ -6019,6 +6123,10 @@ msgid "Offline mode needs the offline models. Download them from the Offline "
 msgstr "يحتاج وضع عدم الاتصال إلى النماذج غير المتصلة. نزّلها من زر «دون اتصال» "
 "أسفل مربع الرسالة، أو أوقف وضع عدم الاتصال."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
+msgid "Needs a connection"
+msgstr "يتطلب اتصالًا بالإنترنت"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Comment actions"
 msgstr "إجراءات التعليق"
@@ -6036,6 +6144,10 @@ msgstr "البدء {completedCount}/{totalMilestoneCount}"
 msgid "The dictionary failed to load. Please try again later or reach out to "
 "support."
 msgstr "تعذر تحميل القاموس. يرجى المحاولة مرة أخرى لاحقًا أو التواصل مع الدعم."
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
+msgid "Today"
+msgstr "اليوم"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid "Each point moves by the same amount every time this map is opened, so a "
@@ -6093,6 +6205,10 @@ msgstr "سيُطلب منك تأكيد كلمة المرور الحالية."
 msgid "Set by your question: ''{0}''"
 msgstr "حدّده سؤالك: «{0}»"
 
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
+msgid "{count} chosen"
+msgstr "تم اختيار {count}"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Which file should Avandar import?"
 msgstr "ما الملف الذي تريد من Avandar استيراده؟"
@@ -6138,6 +6254,10 @@ msgstr "الإدخالات"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Multiplied by {factor}"
 msgstr "مضروبًا في {factor}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "This page is being published. Try again when that is done."
+msgstr "يجري نشر هذه الصفحة. حاول مرة أخرى بعد اكتمال النشر."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Rows {rowIndexes}."
@@ -6220,6 +6340,7 @@ msgstr "يُرجى استخدام عنوان بريد إلكتروني دائم.
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/DatasetSelect.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/DateRangeEditor.tsx
 msgid "From"
 msgstr "من"
 
@@ -6421,6 +6542,7 @@ msgid "Data source"
 msgstr "مصدر البيانات"
 
 #: src/components/caseFields/ValueShapeControl.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "One value"
 msgstr "قيمة واحدة"
 
@@ -6445,6 +6567,10 @@ msgstr "أدرِج جدول بيانات في Avandar."
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate country location"
 msgstr "موقع تقريبي على مستوى البلد"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "Maps don't follow filters yet."
+msgstr "الخرائط لا تتبع عوامل التصفية بعد."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
@@ -6641,6 +6767,10 @@ msgstr "استخدم اليوم"
 msgid "Y axis maximum"
 msgstr "الحد الأقصى للمحور Y"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
+msgid "Only for this block"
+msgstr "لهذه الكتلة فقط"
+
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Create dashboard & save"
 msgstr "إنشاء لوحة & حفظ"
@@ -6695,6 +6825,10 @@ msgstr "تسجيل"
 msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "تعذّر تحميل البيانات اللازمة للتحقق مما ستنشره لوحة المعلومات هذه."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowFilterSwitch.tsx
+msgid "Follow {label}"
+msgstr "اتباع {label}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
@@ -7331,6 +7465,10 @@ msgstr "اكتب اسم مساحة العمل للتأكيد"
 msgid "This entry has no values, so only its description is attached."
 msgstr "لا تحتوي هذه الإدخالة على قيم، لذلك أُرفق وصفها فقط."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
+msgid "Who can see it"
+msgstr "من يمكنه رؤيتها"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Save failed"
@@ -7598,6 +7736,10 @@ msgstr "يُبقي القيم الأصلية في {originalName}"
 msgid "More space above"
 msgstr "مسافة أكبر أعلاه"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
+msgid "You can view this page, not change it"
+msgstr "يمكنك عرض هذه الصفحة دون تعديلها"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not start with"
 msgstr "لا يبدأ بـ"
@@ -7637,6 +7779,10 @@ msgstr "تم اكتشاف بيانات شخصية"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Coordinate validation report"
 msgstr "تقرير التحقق من الإحداثيات"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "All types"
+msgstr "كل الأنواع"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and your plan's "
@@ -7823,6 +7969,10 @@ msgstr "لا توجد مؤسسات"
 msgid "Hide X axis"
 msgstr "إخفاء المحور X"
 
+#: src/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches.tsx
+msgid "Follow page filters"
+msgstr "اتباع عوامل تصفية الصفحة"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "All data"
 msgstr "كل البيانات"
@@ -7923,6 +8073,7 @@ msgstr "تم الإبقاء على النتائج المستندة إلى الق
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
 #: src/lib/hooks/browser/useOfflineGate/useOfflineGate.ts
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Unavailable offline"
 msgstr "غير متاح دون اتصال"
 
@@ -7944,6 +8095,10 @@ msgstr "تفاصيل مجموعة البيانات"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotSourceLabels.ts
 msgid "Case type: {name}"
 msgstr "نوع الحالة: {name}"
+
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
+msgid "{from} to {to}"
+msgstr "من {from} إلى {to}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useActiveCatalogFilters/useActiveCatalogFilters.ts
 msgid "Updated in the past year"
@@ -8423,6 +8578,7 @@ msgstr "خطي"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/FilterSettingsView.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader.tsx
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
@@ -8529,6 +8685,10 @@ msgstr "ألوان الفئات"
 msgid "<0>Shift</0> <1>Enter</1> embed"
 msgstr "<0>Shift</0> <1>Enter</1> للتضمين"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
+msgid "Turn on"
+msgstr "تشغيل"
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid " m"
 msgstr " م"
@@ -8582,6 +8742,11 @@ msgstr "أي شخص في {app}"
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Failed to delete dataset"
 msgstr "فشل في حذف مجموعة البيانات"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageTypeSubmenu.tsx
+msgid "Change type"
+msgstr "تغيير النوع"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -8698,6 +8863,10 @@ msgstr "القيم المعيّنة"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Count how many rows there are in {datasetName}"
 msgstr "احسب عدد الصفوف الموجودة في {datasetName}"
+
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
+msgid "No values found."
+msgstr "لم يتم العثور على قيم."
 
 #: src/views/DataPageView/editor/copy/canvasLayerAnnouncement.ts
 msgid "Layer {place} of {count}"
@@ -9262,6 +9431,10 @@ msgid "Parts of this SQL could not be represented in the Manual form. The form "
 msgstr "تعذّر تمثيل أجزاء من SQL في النموذج اليدوي. يعرض النموذج تقريبًا بأفضل "
 "جهد؛ أما SQL فهو ما يُنفَّذ فعليًا."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "This data has no {names}."
+msgstr "لا تحتوي هذه البيانات على {names}."
+
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
@@ -9465,6 +9638,10 @@ msgstr "أفلِت لإضافة الصورة"
 msgid "Create new dashboard"
 msgstr "إنشاء لوحة تحكم جديدة"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't make a copy. Try again."
+msgstr "تعذّر إنشاء نسخة. حاول مرة أخرى."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTab.tsx
 msgid "No datasets use this dictionary yet"
 msgstr "لا تستخدم أي مجموعة بيانات هذا القاموس حتى الآن"
@@ -9489,11 +9666,13 @@ msgstr "إنشاء مساحة عمل"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
 #: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureUploadError/HeaderPictureUploadError.tsx
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpot.tsx
@@ -9687,6 +9866,10 @@ msgstr "عمود الوقت"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel}: {0} قيمة"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
+msgid "No pages of this type"
+msgstr "لا توجد صفحات من هذا النوع"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
@@ -9742,6 +9925,11 @@ msgstr "حقل جديد"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "تم إنشاء مساحة العمل بنجاح!"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableTitleCell.tsx
+msgid "Untitled page"
+msgstr "صفحة بلا عنوان"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -9823,6 +10011,10 @@ msgstr " لم يتم النشر بعد."
 #: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "إضافة أدناه"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Type changed to {typeLabel}"
+msgstr "تغيّر النوع إلى {typeLabel}"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
@@ -9937,6 +10129,10 @@ msgstr "موضع الوحدة"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "تعديل مجموعة المستخدمين"
+
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} until {to}."
+msgstr "لا يوجد شيء في {label} حتى {to}."
 
 #: src/components/layouts/AuthLayout/AuthFooter.tsx
 msgid "Privacy Policy"
@@ -10189,6 +10385,10 @@ msgstr "تم تحميل مجموعة البيانات بنجاح"
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout.tsx
 msgid "Every status needs a name."
 msgstr "يجب أن يكون لكل حالة اسم."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
+msgid "Show all pages"
+msgstr "عرض كل الصفحات"
 
 #: src/components/privacy/ConsentModal/ConsentPiiPanel.tsx
 msgid "I have legal authority to share this data with the AI provider"
@@ -10530,6 +10730,8 @@ msgstr "اسأل عن بياناتك..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
@@ -10623,6 +10825,13 @@ msgstr "إنشاء مجموعة بيانات مرتبطة"
 #: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Edit map"
 msgstr "تعديل الخريطة"
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{count, plural, one {# block did not change.} other {# blocks did not "
+"change.}}"
+msgstr "{count, plural, zero {لم تبق أي كتلة دون تغيير.} one {لم تتغير كتلة "
+"واحدة.} two {لم تتغير كتلتان.} few {لم تتغير # كتل.} many {لم تتغير # "
+"كتلة.} other {لم تتغير # كتلة.}}"
 
 #: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
@@ -10812,6 +11021,10 @@ msgstr "المقاطعة أو المنطقة، الاسم أو الرمز"
 msgid "Created {0}"
 msgstr "تم الإنشاء {0}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgid "Not published"
+msgstr "غير منشورة"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"
@@ -10849,6 +11062,7 @@ msgid "Next: describe columns"
 msgstr "التالي: وصف الأعمدة"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
 msgid "recently"
 msgstr "مؤخرًا"
 
@@ -10949,6 +11163,7 @@ msgstr "فارغ"
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
 msgid "All"
 msgstr "الكل"
 
@@ -11405,7 +11620,12 @@ msgstr "اختر مصدر السجلات"
 msgid "Unique per row"
 msgstr "فريدة لكل صف"
 
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
+msgid "We couldn't load your pages."
+msgstr "تعذّر تحميل صفحاتك."
+
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Ascending"
 msgstr "تصاعدي"
@@ -11421,6 +11641,10 @@ msgstr "مقترح"
 msgid "You changed this page, and someone else did too. Your version is not "
 "saved yet."
 msgstr "لقد غيّرت هذه الصفحة، وكذلك فعل شخص آخر. لم يُحفظ إصدارك بعد."
+
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
+msgid "You don't have any maps yet."
+msgstr "ليست لديك أي خرائط بعد."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsSectionBody.tsx
 msgid "Pick datasets that use the same values. Avandar reads each column, finds "
@@ -11494,6 +11718,11 @@ msgstr "تم تلوين الخريطة «{mapName}» باستخدام عمود �
 msgid "Y axis tick color"
 msgstr "لون تدريجات المحور Y"
 
+#: src/views/DataPageView/page/filters/FilterEditors/ValuesLoadError.tsx
+msgid "The values of {label} could not load. Check your internet connection, "
+"then try again."
+msgstr "تعذر تحميل قيم {label}. تحقق من اتصالك بالإنترنت ثم أعد المحاولة."
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} color"
 msgstr "لون الفئة {classNumber}"
@@ -11517,6 +11746,14 @@ msgstr "تعذّر تحميل القواميس"
 #: src/views/DataManagerApp/CrosswalkView/SavedCrosswalkView.tsx
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "ربما تم حذفه. افتح قاموسًا آخر من مصادر البيانات."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This is the copy. The other page stays as it was."
+msgstr "هذه هي النسخة. تبقى الصفحة الأخرى كما كانت."
+
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
+msgid "No fields found."
+msgstr "لم يتم العثور على حقول."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Open case"
@@ -11646,6 +11883,7 @@ msgstr "لا يوجد رمز P مطابق."
 
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
 #: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Reset"
 msgstr "إعادة تعيين"
 
@@ -11716,6 +11954,10 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 msgstr "تعذر على Avandar الوصول إلى ذلك المضيف والمنفذ. تحقق من العنوان ومن أن "
 "الخادم يسمح بالاتصالات من Avandar."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "We couldn't change the page type. Try again."
+msgstr "تعذّر تغيير نوع الصفحة. حاول مرة أخرى."
+
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
 msgid "Not available"
@@ -11765,6 +12007,10 @@ msgstr "تمت إضافة فاصل إلى لوحة المعلومات."
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "متراص"
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{label} contains \"{text}\"."
+msgstr "{label} يحتوي على \"{text}\"."
 
 #: src/components/permissions/useShareButtonState.ts
 msgid "Share this {resourceLabel}"
@@ -11824,6 +12070,10 @@ msgstr "إزالة {datasetName}"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove {listName}"
 msgstr "إزالة {listName}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't open the copy. Open it from the page list."
+msgstr "تعذّر فتح النسخة. افتحها من قائمة الصفحات."
 
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
@@ -12114,6 +12364,10 @@ msgstr "{featureCount, plural, one {# منطقة} other {# مناطق}}"
 msgid "Buffer of {sourceName}"
 msgstr "نطاق حول {sourceName}"
 
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
+msgid "Make a map"
+msgstr "أنشئ خريطة"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "{linkedDatasetName} reads this dataset, so converting it here would "
 "convert twice. Change the linked dataset instead."
@@ -12402,6 +12656,10 @@ msgstr "يحذف مساحة العمل هذه وجميع بياناتها نها
 msgid "Click a point on the axis"
 msgstr "انقر على نقطة على المحور"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterButton.tsx
+msgid "Filter this page by"
+msgstr "صفِّ هذه الصفحة حسب"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
 msgstr "استخراج باستخدام المساعد"
@@ -12522,6 +12780,10 @@ msgstr "من {dictionaryName} › {entryName}. تم تحويل القيم إلى
 msgid "Update now"
 msgstr "التحديث الآن"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} containing \"{text}\"."
+msgstr "لا يوجد شيء في {label} يحتوي على \"{text}\"."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "المتوسط"
@@ -12563,6 +12825,10 @@ msgstr "جارٍ تسجيل دخولك مرة أخرى…"
 msgid "Natural breaks"
 msgstr "الفواصل الطبيعية"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListLoading.tsx
+msgid "Loading pages"
+msgstr "جارٍ تحميل الصفحات"
+
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "This source value is already in the list. Source values are matched "
 "ignoring capitalization."
@@ -12595,6 +12861,11 @@ msgstr "فشل استعلام الطبقة. يعني هذا عادةً أن مج
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Your name"
 msgstr "اسمك"
+
+#: src/views/DataPageView/page/filters/FilterBar/ShowMoreFiltersButton.tsx
+msgid "{hiddenCount, plural, other {# more}}"
+msgstr "{hiddenCount, plural, zero {# إضافية} one {# إضافي} two {# إضافيان} few "
+"{# إضافية} many {# إضافيًا} other {# إضافي}}"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout isn't set up yet"
@@ -12920,6 +13191,10 @@ msgstr "و"
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "المغادرة على أي حال"
+
+#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+msgid "Filter settings"
+msgstr "إعدادات عامل التصفية"
 
 #: src/utils/notifications/notifyNotImplemented.ts
 msgid "This feature is not implemented yet."
@@ -13306,6 +13581,12 @@ msgstr "اجعلها متاحة فقط عند عدم الاتصال"
 msgid "Re-apply {dictionaryName} to {datasetName}"
 msgstr "إعادة تطبيق {dictionaryName} على {datasetName}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This page was made with a newer version of Avandar. Reload, then copy "
+"it."
+msgstr "أُنشئت هذه الصفحة باستخدام إصدار أحدث من Avandar. أعد تحميل الصفحة، ثم "
+"أنشئ نسخة منها."
+
 #: src/views/GisApp/places/usePlacesErrorMessage.ts
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "مجموعة البيانات هذه ليست مجموعة بيانات للأماكن، لذا لا يمكن إضافة أماكن "
@@ -13340,6 +13621,10 @@ msgstr "تعذّر العثور على لوحة معلومات قابلة للت
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
 msgstr "النموذج تقريبي"
+
+#: src/views/DataPageView/page/filters/FilterSettings/FilterSettings.tsx
+msgid "Remove filter"
+msgstr "إزالة عامل التصفية"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -13531,6 +13816,10 @@ msgstr "مرحبًا بعودتك!"
 msgid "Dictionaries"
 msgstr "القواميس"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} on."
+msgstr "لا يوجد شيء في {label} ابتداءً من {from}."
+
 #: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete my version"
 msgstr "حذف إصداري"
@@ -13598,6 +13887,10 @@ msgstr "أصغر نصف قطر"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsAccessDenied.tsx
 msgid "Access denied"
 msgstr "تم رفض الوصول"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
+msgid "Make a copy"
+msgstr "إنشاء نسخة"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Target value for {value}"
@@ -13679,7 +13972,7 @@ msgstr "يجب علينا دمج البيانات في نفس {conceptName} عن
 msgid "Pay What You Want"
 msgstr "ادفع ما تريد"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "من {first} إلى {last}"
 
@@ -13770,6 +14063,10 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 "the options or tell me what to create."
 msgstr "سأقترح أنواع الحالات استنادًا إلى أسماء مجموعات البيانات والأعمدة فيها. "
 "اختر من الخيارات أو أخبرني بما تريد إنشاءه."
+
+#: src/views/DataPageView/page/filters/FilterEditors/FilterPopover.tsx
+msgid "Readers start with what you choose here."
+msgstr "يبدأ القراء بما تختاره هنا."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate city location"
@@ -13972,6 +14269,10 @@ msgstr "تطبيق المعايرة"
 msgid "Could not generate QR code"
 msgstr "تعذر إنشاء رمز الاستجابة السريعة"
 
+#: src/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues.ts
+msgid "{label}: {described}"
+msgstr "{label}: {described}"
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction.tsx
 msgid "Remove condition"
 msgstr "إزالة الشرط"
@@ -14093,6 +14394,10 @@ msgstr "خيارات متقدمة"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source no longer has this dataset."
 msgstr "لم تعد مجموعة البيانات هذه متوفرة في المصدر."
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "Filters cleared."
+msgstr "تم مسح عوامل التصفية."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/useSelectPlanAction.ts
@@ -14228,6 +14533,10 @@ msgstr "صغير جدًا"
 #: src/components/permissions/ShareResourceModal/SharePrincipalList.tsx
 msgid "People with access"
 msgstr "الأشخاص الذين لديهم وصول"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkippedFilterLine.tsx
+msgid "Not filtered by {names}."
+msgstr "لم تتم التصفية حسب {names}."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -14415,6 +14724,10 @@ msgstr "تم الوصول إلى الحد الأقصى لمجموعة البيا
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/PluginInstallButton.tsx
 msgid "Install"
 msgstr "تثبيت"
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{label} is until {to}."
+msgstr "{label}: حتى {to}."
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
@@ -14738,6 +15051,10 @@ msgstr "افتحه على {serviceName}"
 msgid "Optional. You can choose these records later on the plugin's card."
 msgstr "اختياري. يمكنك اختيار هذه السجلات لاحقًا من بطاقة المكوّن الإضافي."
 
+#: src/views/DataPageView/page/filters/FilterBar/FilterBarFrame.tsx
+msgid "Page filters"
+msgstr "عوامل تصفية الصفحة"
+
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is outside the valid range"
 msgstr "الإحداثي خارج النطاق الصالح"
@@ -14756,6 +15073,7 @@ msgid "Avandar can't add this kind of dataset yet."
 msgstr "لا يستطيع Avandar إضافة هذا النوع من مجموعات البيانات حتى الآن."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ResetFiltersButton.tsx
 msgid "Clear filters"
 msgstr "مسح عوامل التصفية"
 
@@ -14851,6 +15169,7 @@ msgid "billing portal."
 msgstr "بوابة الفوترة."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 msgid "Dates"
 msgstr "التواريخ"
 
@@ -14970,6 +15289,10 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "تعذّر الوصول إلى خدمة البحث عن العناوين. حاول مرة أخرى أو اختر نقطة على "
 "الخريطة."
 
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "Filters reset."
+msgstr "تمت إعادة تعيين عوامل التصفية."
+
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "خريطة"
@@ -15033,6 +15356,14 @@ msgstr "يتعلم القيم ومعاني الأعمدة التي تستخدم�
 #: src/views/GisApp/shell/MapToolCluster/IsochroneMapTool.tsx
 msgid "Isochrone from a point"
 msgstr "منطقة زمن الوصول من نقطة"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/SkipReason.tsx
+msgid "{count, plural, one {It is turned off for this block.} other {They are "
+"turned off for this block.}}"
+msgstr "{count, plural, zero {إنها متوقفة لهذه الكتلة.} one {إنه متوقف لهذه "
+"الكتلة.} two {إنهما متوقفان لهذه الكتلة.} few {إنها متوقفة لهذه "
+"الكتلة.} many {إنها متوقفة لهذه الكتلة.} other {إنها متوقفة لهذه "
+"الكتلة.}}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
@@ -15309,6 +15640,10 @@ msgstr "إذا كانت هناك قيم متعددة لـ {attributeName} لوا
 msgid "This dataset has no columns yet."
 msgstr "لا تحتوي مجموعة البيانات هذه على أعمدة بعد."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/LinkFilterButtons.tsx
+msgid "Filter {label} too"
+msgstr "صفِّ {label} أيضًا"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "تعبير عمود غير مُسمّى في SELECT؛ تم تخطيه."
@@ -15316,6 +15651,10 @@ msgstr "تعبير عمود غير مُسمّى في SELECT؛ تم تخطيه."
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Building match"
 msgstr "مبنى مطابق"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/TurnOnFilterButtons.tsx
+msgid "Turn on {label}"
+msgstr "تشغيل {label}"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Added to the dashboard."
@@ -15422,6 +15761,8 @@ msgid "Smallest heading"
 msgstr "عنوان أصغر"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldOptions.tsx
+#: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldSearchInput.tsx
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
 msgstr "الحقول"
@@ -15751,6 +16092,11 @@ msgstr "خلفية فاتحة"
 msgid "Block options"
 msgstr "خيارات الكتلة"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgctxt "Data page list"
+msgid "Offline ready"
+msgstr "جاهز للعمل دون اتصال"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogToolbar.tsx
@@ -15798,6 +16144,10 @@ msgstr "فشل في تحديث اسم العرض"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect.tsx
 msgid "Code list"
 msgstr "قائمة الرموز"
+
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
+msgid "{label} is from {from}."
+msgstr "{label}: ابتداءً من {from}."
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "Could not parse SQL: {message}"
@@ -16069,6 +16419,10 @@ msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 msgstr "تسمح خطتك الحالية فقط بمشاركة {maxAllowed, plural, one {لوحة معلومات "
 "واحدة} other {# من لوحات المعلومات}} أو نشرها. قم بالترقية إلى خطة "
 "Impact لمشاركة العدد الذي تريده من لوحات المعلومات."
+
+#: src/views/DataPageView/page/filters/BlockFilterSettings/BlockFilterSettings.tsx
+msgid "Filtering changes what the shares are part of."
+msgstr "تغيّر التصفية الكلّ الذي تُحسب منه الحصص."
 
 #: src/components/badges/BetaBadge/BetaBadge.tsx
 msgid "Avandar is still in beta. Some features may not work as expected and "
@@ -16682,6 +17036,10 @@ msgstr "تم حفظ مجموعة البيانات"
 msgid "Use a PNG, JPEG or WebP picture"
 msgstr "استخدم صورة بتنسيق PNG أو JPEG أو WebP"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for {label} from {from} to {to}."
+msgstr "لا يوجد شيء في {label} من {from} إلى {to}."
+
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "Connection timed out"
 msgstr "انتهت مهلة الاتصال"
@@ -16703,6 +17061,7 @@ msgstr "فجوة الأشرطة"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+#: src/views/DataPageView/page/filters/FilterSettings/FilterModeChoice.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16744,6 +17103,8 @@ msgid "Save Dataset"
 msgstr "حفظ مجموعة البيانات"
 
 #. placeholder {0}: copy.missingPictureCount
+#. placeholder {0}: result.missingPictureCount
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
 #: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
 msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
 "page.} other {# pictures could not be copied. Choose them again on this "
@@ -17022,6 +17383,10 @@ msgstr "اختر عمود القيم لرسم هذا المخطط."
 msgid "Entry name"
 msgstr "اسم الإدخال"
 
+#: src/views/DataPageView/page/filters/describeNothingForChoice.ts
+msgid "Nothing for this choice: {values}."
+msgstr "لا يوجد شيء لهذا الاختيار: {values}."
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط دائري."
@@ -17070,6 +17435,10 @@ msgstr "الدعم"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ شرط"
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited/formatLastEdited.ts
+msgid "Yesterday"
+msgstr "أمس"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceLocationStep.tsx
 msgid "Click the map"
@@ -17250,6 +17619,10 @@ msgstr "الحد الأقصى"
 msgid "Color mode"
 msgstr "وضع الألوان"
 
+#: src/views/DataPageView/page/filters/AddFilterButton/AddFilterTrigger.tsx
+msgid "Add page filter"
+msgstr "إضافة عامل تصفية للصفحة"
+
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
@@ -17278,6 +17651,10 @@ msgid "{valueCount, plural, one {# value} other {# values}} · {entryCount, "
 "plural, one {used by # entry} other {used by # entries}}"
 msgstr "{valueCount, plural, one {# قيمة} other {# قيم}} · {entryCount, plural, "
 "one {مستخدم بواسطة إدخال واحد} other {مستخدم بواسطة # إدخالات}}"
+
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
+msgid "Type to find more"
+msgstr "اكتب للعثور على المزيد"
 
 #: src/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip.tsx
 msgid "Delete chat"
@@ -17503,6 +17880,7 @@ msgid "Start with"
 msgstr "ابدأ بـ"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/page/filters/FilterEditors/ValueListNotes.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Loading"
@@ -17548,6 +17926,8 @@ msgid "Average {name}"
 msgstr "متوسط {name}"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/NothingForChoice.tsx
+#: src/views/DataPageView/page/filters/FilterBar/ClearFilterButton.tsx
 msgid "Clear {label}"
 msgstr "مسح {label}"
 
@@ -17719,6 +18099,7 @@ msgstr "تمت إزالة حالات لا تزال السجلات تستخدمه
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Shared with you"
 msgstr "مشارك معك"
 
@@ -17781,6 +18162,10 @@ msgstr "أي شخص"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "Removed the records for {slotTitle}"
 msgstr "تمت إزالة السجلات الخاصة بـ {slotTitle}"
+
+#: src/views/DataPageView/page/filters/describeFilterTest.ts
+msgid "Until {to}"
+msgstr "حتى {to}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewDrawerBody.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombinedPreview/CombinedPreview.tsx
@@ -17853,6 +18238,10 @@ msgstr "مخطط مساحي"
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Invalid date"
 msgstr "تاريخ غير صالح"
+
+#: src/views/DataPageView/page/filters/FilterEditors/DateRangeEditor.tsx
+msgid "Until"
+msgstr "حتى"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"

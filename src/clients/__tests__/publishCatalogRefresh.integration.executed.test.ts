@@ -1,4 +1,3 @@
-/** Published virtual snapshots read the current workspace catalog. */
 import "fake-indexeddb/auto";
 import { createWebLogger } from "@avandar/logger";
 import { prop, where } from "@avandar/utils";
@@ -10,11 +9,15 @@ import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
 import { prepareMapSnapshots } from "@/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapSnapshots";
 import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { OfflineColumnCatalog } from "@/clients/datasets/OfflineColumnCatalog/OfflineColumnCatalog";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { getParquetNeededByDatasetId } from "@/clients/qetl/QueryMediator/relationLoading/getParquetNeededByDatasetId";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import { readUploadedNotes } from "./dataPageVirtualChartCache.helpers";
 import { virtualChartCacheMocks as mocks } from "./dataPageVirtualChartCache.mocks";
 import {
@@ -39,9 +42,11 @@ beforeEach(async () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   await resetCurrentSqlFixture();
 });
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
 afterAll(async () => {
   AvaQueryClient.clear();
   await AvaDexie.DB.delete();
@@ -280,3 +285,36 @@ it("reads fresh workspace datasets while an earlier dataset list fetch is in fli
     },
   });
 });
+
+it("uses the exact cached dataset columns for offline projections when a page catalog disagrees", async () => {
+  const { id: datasetId, workspaceId } = primary.dataset;
+  await OfflineColumnCatalog.rememberWorkspaceColumns({
+    workspaceId,
+    read: async () => {
+      return { datasets: [primary.dataset], columns: primary.datasetColumns };
+    },
+  });
+  AvaQueryClient.setQueryData(
+    DatasetColumnClient.QueryKeys.getAll(
+      where("dataset_id", "in", [datasetId]),
+    ),
+    primary.datasetColumns.map((column) => {
+      return column.name === "notes" ? { ...column, name: "note" } : column;
+    }),
+  );
+  mocks.online = false;
+
+  const parquetColumns = await getParquetNeededByDatasetId({
+    datasetColumnSource: "catalog",
+    datasetIds: [datasetId],
+    neededByDatasetId: { [datasetId]: ["note"] },
+  });
+  const replacements = await loadColumnReplacements([datasetId]);
+  expect.soft(parquetColumns[datasetId]).toEqual(["notes"]);
+  expect.soft(replacements.replacementsByDatasetId[datasetId]).toContainEqual({
+    originalName: "notes",
+    alias: "note",
+  });
+});
+
+await import("./publishCatalogRefresh.dictionaryCases");

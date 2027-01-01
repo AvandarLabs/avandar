@@ -30,7 +30,7 @@ export type DataPageIdentity = {
 
 type Props = {
   store: DataPageStore;
-  startInTitle?: boolean;
+  startInTitle?: boolean | "select-all";
   page?: DataPageIdentity;
   onReady?: () => void;
   onOpenCopy?: (copy: CopiedDataPage) => void;

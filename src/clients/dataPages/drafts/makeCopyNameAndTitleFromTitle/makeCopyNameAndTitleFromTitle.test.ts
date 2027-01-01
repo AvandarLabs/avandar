@@ -6,8 +6,8 @@ import { makeCopyNameAndTitleFromTitle } from "./makeCopyNameAndTitleFromTitle";
 describe("makeCopyNameAndTitleFromTitle", () => {
   it.each([
     ["Meals", "Meals (copy)", "Meals (copy)"],
-    ["", "Untitled page (copy)", ""],
-    ["   ", "Untitled page (copy)", ""],
+    ["", "Untitled page (copy)", "Untitled page (copy)"],
+    ["   ", "Untitled page (copy)", "Untitled page (copy)"],
     ["Meals (copy)", "Meals (copy) (copy)", "Meals (copy) (copy)"],
   ])("gives %j its own copy name and title", (title, name, copyTitle) => {
     expect(

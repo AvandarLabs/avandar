@@ -10,6 +10,7 @@ import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/use
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
+import type { RefObject } from "react";
 
 /** The loaded editor's save controls, kept by DataPageView across reloads. */
 export type DataPageEditorGuardControls = {
@@ -21,7 +22,9 @@ export type DataPageEditorGuardControls = {
 
 /** What every part of an open page shares. */
 export type DataPageEditorSession = {
-  startInTitle?: boolean;
+  startInTitle?: boolean | "select-all";
+  /** Tracks the copy-title selection for this editor visit. */
+  titleSelectAllConsumed: RefObject<boolean>;
   editor: Editor;
   widgetHosts: WidgetHostRegistry;
 

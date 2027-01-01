@@ -3,7 +3,7 @@ import {
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { DataPageFrame } from "@/views/DataPageView/page/DataPageFrame/DataPageFrame";
-import { PageFilterBar } from "@/views/DataPageView/page/filters/PageFilterBar";
+import { PageFilterBar } from "@/views/DataPageView/page/filters/PageFilterBar/PageFilterBar";
 import { PageBody } from "@/views/DataPageView/page/PageBody/PageBody";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";

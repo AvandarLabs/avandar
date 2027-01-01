@@ -1,0 +1,26 @@
+/* Says when the bar has reached the top of the page. */
+.filterBarMarker {
+  block-size: 1px;
+  margin-block-end: -1px;
+}
+
+.filterBarFrame {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.filterBarFrame[data-sticky] {
+  /* The page's own, so that blocks pass under it unseen. */
+  background: var(--ava-surface-raised);
+  border-block-end: 1px solid transparent;
+  inset-block-start: var(--data-page-sticky-offset, 0);
+  position: sticky;
+  z-index: var(--mantine-z-index-app);
+}
+
+.filterBarFrame[data-stuck] {
+  border-block-end-color: var(--ava-border-default);
+}

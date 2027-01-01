@@ -1,0 +1,10 @@
+.choosableFilterChip {
+  display: flex;
+  max-inline-size: 280px;
+  min-inline-size: 0;
+  position: relative;
+}
+
+:global([data-page-filter-bar][data-limited]) .choosableFilterChip {
+  max-inline-size: min(280px, calc(50% - 4px));
+}

@@ -1,0 +1,11 @@
+.dataPageTableMobileSort {
+  display: none;
+}
+
+@media (width <= 48em) {
+  .dataPageTableMobileSort {
+    align-items: end;
+    display: flex;
+    gap: var(--mantine-spacing-xs);
+  }
+}

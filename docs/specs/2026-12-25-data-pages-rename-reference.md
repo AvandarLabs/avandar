@@ -193,6 +193,7 @@ After the clean-up, step 1 copies every file. Database backups do not contain fi
 | Published pages from every storage form, opened signed out | Public links work |
 | Going back, then forward again | The way back works |
 | The whole thing on staging, with the interruption timed | The real release path |
+| The page parser's tests for a chart's current query pass after the rename, for insert and update | A chart's settings keep only its current query |
 
 `exact_data_api_grants.test.sql` lists the table by name. The older upgrade tests `dashboard_visibility` and `dashboard_snapshot_revision` build a table with the old name, and must be adapted or retired. The `data_pages_publish_settings` upgrade test is retired with them: M01's migration is released to production with P1, at least 14 days before the rename's P2, and M04 must not be released before M01 is applied in production.
 

@@ -147,6 +147,25 @@ describe("createWebLogger", () => {
       const firstArg = spy.mock.calls[0]![0] as string;
       expect(firstArg).toContain("callerUnderReview");
     });
+
+    it("warns even when the stack has no caller frame", () => {
+      const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const logger = createWebLogger();
+      const originalStackLimit = Error.stackTraceLimit;
+      try {
+        Error.stackTraceLimit = 1;
+        logger.warn("The network request failed");
+      } finally {
+        Error.stackTraceLimit = originalStackLimit;
+      }
+
+      expect(spy).toHaveBeenCalledWith(
+        expect.stringContaining("Unknown caller"),
+        expect.any(String),
+        expect.any(String),
+        "The network request failed",
+      );
+    });
   });
 
   describe("log", () => {

@@ -14,6 +14,7 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import { PictureKeys } from "@/views/DataPageView/pictures/PictureKeys/PictureKeys";
@@ -187,6 +188,49 @@ const DataPagePlaceholder = Extension.create({
 });
 
 /**
+ * Refuses every change to a page that cannot be edited, and takes back the add
+ * line that was open when it stopped being editable.
+ */
+const DataPageReadOnly = Extension.create({
+  name: "dataPageReadOnly",
+  addProseMirrorPlugins() {
+    const { editor } = this;
+    let wasEditable = editor.isEditable;
+    return [
+      new Plugin({
+        filterTransaction: (tr) => {
+          return (
+            !tr.docChanged ||
+            editor.isEditable ||
+            AddLine.isTemporaryTransaction(tr)
+          );
+        },
+        view: () => {
+          return {
+            update: (view) => {
+              const isClosing = wasEditable && !editor.isEditable;
+              wasEditable = editor.isEditable;
+              if (!isClosing) {
+                return;
+              }
+              // A view cannot take a change while it is being updated.
+              queueMicrotask(() => {
+                if (view.isDestroyed) {
+                  return;
+                }
+                AddLine.cancel(view);
+                // Any change of state lets an open menu see it must close.
+                view.dispatch(view.state.tr);
+              });
+            },
+          };
+        },
+      }),
+    ];
+  },
+});
+
+/**
  * Everything the data page editor is made of: what a page can hold, how it is
  * drawn, and what the keyboard does. `useDataPageEditor` installs it.
  */
@@ -196,6 +240,7 @@ export function createDataPageExtensions(
   const { interactions, onEnterGadget, onEnterTitle } = context;
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
+    DataPageReadOnly,
     DataPageEditability.extension,
     PictureFilesExtension.configure(context.pictureFiles),
     PictureKeys,

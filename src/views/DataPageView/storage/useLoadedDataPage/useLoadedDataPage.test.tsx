@@ -5,9 +5,16 @@ import {
   dehydrate,
 } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import "fake-indexeddb/auto";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import {
+  ACCOUNT_ID,
+  DATA_PAGE_ID,
+  PAGE,
+  setUpWorkspaceStore,
+} from "../createWorkspaceDataPageStore/__tests__/createWorkspaceDataPageStore.fixtures";
 import { useLoadedDataPage } from "./useLoadedDataPage";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageStore } from "../DataPageStore.types";
@@ -136,6 +143,37 @@ it("offers another load after a rejected read", async () => {
       status: "loaded",
       result: { revision: 3 },
     });
+  });
+});
+
+it("checks the confirmed revision on an immediate remount", async () => {
+  session.id = ACCOUNT_ID;
+  const { store, queryClient } = setUpWorkspaceStore();
+  const first = _setUp({
+    store,
+    dataPageId: DATA_PAGE_ID,
+    client: queryClient,
+  });
+  await waitFor(() => {
+    expect(first.result.current.loading).toMatchObject({
+      status: "loaded",
+      result: { revision: 4 },
+    });
+  });
+  await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
+    status: "saved",
+    revision: 5,
+  });
+
+  first.unmount();
+  const reopened = _setUp({
+    store,
+    dataPageId: DATA_PAGE_ID,
+    client: queryClient,
+  });
+  expect(reopened.result.current.loading.status).toBe("loading");
+  await waitFor(() => {
+    expect(reopened.result.current.loading.status).toBe("unavailable-offline");
   });
 });
 

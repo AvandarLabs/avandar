@@ -35,6 +35,13 @@ vi.mock("@/hooks/users/useCurrentUser", () => {
     },
   };
 });
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "workspace" };
+    },
+  };
+});
 vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {

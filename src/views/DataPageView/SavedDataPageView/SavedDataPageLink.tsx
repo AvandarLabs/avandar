@@ -9,7 +9,7 @@ type Props = {
   navigate: ReturnType<typeof useNavigate>;
   dataPageId: DataPage.Id;
   label: string;
-  startInTitle?: true;
+  startInTitle?: true | "select-all";
 };
 
 /** Links a copy notification to the saved original or its new copy. */

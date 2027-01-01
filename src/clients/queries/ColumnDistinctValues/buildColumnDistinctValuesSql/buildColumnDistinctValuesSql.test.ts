@@ -1,6 +1,6 @@
+import { buildTrimmedTextSql } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
 import { buildColumnDistinctValuesSql } from "@/clients/queries/ColumnDistinctValues/buildColumnDistinctValuesSql/buildColumnDistinctValuesSql";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 
 describe("buildColumnDistinctValuesSql", () => {
   it("trims varchar values, excludes blanks, and returns total_distinct_count", () => {

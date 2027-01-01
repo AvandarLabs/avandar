@@ -204,6 +204,23 @@ function _createGetWorkspaceLeaseConceptIds({
   };
 }
 
+function _createGetWorkspaceQueryDependencies({
+  workspaceId,
+  getWorkspaceDatasetIds,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  getWorkspaceDatasetIds: (() => Promise<Dataset.Id[]>) | undefined;
+}>): (rawSql: string) => ReturnType<typeof assertWorkspaceRelations> {
+  // Membership is checked per run. This checks each relation the SQL names.
+  return async (rawSql) => {
+    return await assertWorkspaceRelations({
+      workspaceId,
+      referencedDatasetIds: DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
+      ...(getWorkspaceDatasetIds ? { getWorkspaceDatasetIds } : {}),
+    });
+  };
+}
+
 function _createWorkspaceQetlClient(
   options: Readonly<
     WorkspaceQetlClientOptions & { catalogReaders?: WorkspaceCatalogReaders }
@@ -213,20 +230,12 @@ function _createWorkspaceQetlClient(
     _getWorkspaceCatalogReaders(options);
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
-      // The per-relation half of authorization. Membership is checked once per
-      // `runQuery` above; this checks what the statement actually named, and
-      // refuses rather than silently dropping a reference the workspace does
-      // not own.
-      getQueryDependencies: async (rawSql) => {
-        return await assertWorkspaceRelations({
-          workspaceId: options.workspaceId,
-          referencedDatasetIds:
-            DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
-          ...(options.catalogReaders
-            ? { getWorkspaceDatasetIds: getAllDatasetIds }
-            : {}),
-        });
-      },
+      getQueryDependencies: _createGetWorkspaceQueryDependencies({
+        workspaceId: options.workspaceId,
+        getWorkspaceDatasetIds: options.catalogReaders
+          ? getAllDatasetIds
+          : undefined,
+      }),
       planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
         return await getConceptRelationPlansFromSql({
           rawSql,
@@ -246,6 +255,10 @@ function _createWorkspaceQetlClient(
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
       // reach the other's entries by construction rather than by a predicate.
       relationCache: DexieRelationCache,
+      workspaceDictionaryScope: {
+        workspaceId: options.workspaceId,
+        userId: options.userId,
+      },
       principalKey: makePrincipalKeyFromWorkspaceSession({
         workspaceId: options.workspaceId,
         userId: options.userId,

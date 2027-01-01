@@ -1,4 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
+import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
+import { mapSemanticColors } from "@/views/GisApp/basemap/mapColors";
 import { MapViewerFrame } from "@/views/GisApp/MapViewer/MapViewerFrame";
 import { MapViewerState } from "@/views/GisApp/MapViewer/MapViewerState";
 import {
@@ -6,6 +8,7 @@ import {
   useMapDatasetAccess,
 } from "@/views/GisApp/MapViewer/useLiveMapViewerState";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapViewerDisplay } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
 
@@ -16,22 +19,37 @@ type Props = {
   display: MapViewerDisplay;
 };
 
+const OFFLINE_BASEMAP: AvaMapConfig.Basemap = {
+  type: "none",
+  background: mapSemanticColors.background,
+};
+
 function LiveMapViewerCanvas({
   avaMap,
   jitterSalt,
   display,
 }: Props): ReactNode {
+  const isOnline = useIsOnline();
   const state = useLiveMapViewerState({
     avaMap,
     jitterSalt,
     camera: display.camera,
   });
+  // A tile-free style lets MapLibre draw local layers while the map's
+  // furniture continues to use the authored basemap attribution.
+  const canvasBasemap =
+    display.useOfflineBasemap &&
+    !isOnline &&
+    state.config.basemap.type !== "none"
+      ? OFFLINE_BASEMAP
+      : undefined;
   return (
     <MapViewerFrame
       mapName={avaMap.name}
       config={state.config}
+      canvasBasemap={canvasBasemap}
       rendering={state.rendering}
-      initialView={state.initialView}
+      view={state.view}
       onViewChange={state.onViewChange}
       display={display}
       placesDatasetIds={state.placesDatasetIds}

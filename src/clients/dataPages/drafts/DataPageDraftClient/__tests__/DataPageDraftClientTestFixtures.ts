@@ -48,12 +48,14 @@ function _createRestRequests() {
   const queryOps: Array<[string, ...unknown[]]> = [];
   const requestHeaders: Array<[string, string]> = [];
   const response = { data: null as unknown, error: null as unknown };
-  const completeRequest = vi.fn(async () => {
-    if (response.error) {
-      throw response.error;
-    }
-    return response;
-  });
+  const completeRequest = vi.fn(
+    async (): Promise<typeof response & { count?: number | null }> => {
+      if (response.error) {
+        throw response.error;
+      }
+      return response;
+    },
+  );
   const rpc = vi.fn(() => {
     const request = Object.assign(Promise.resolve(response), {
       setHeader: (name: string, value: string) => {

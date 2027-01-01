@@ -8,7 +8,9 @@ import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindC
 import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
 import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
-import { ChartResultPeriod } from "./ChartResultPeriod";
+import { ChartResultPeriod } from "./ChartResultPeriod/ChartResultPeriod";
+import { getPeriodField } from "./getPeriodField/getPeriodField";
+import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ReactNode } from "react";
@@ -17,6 +19,9 @@ type ChartResultProps = Readonly<{
   blockId: string;
   settings: ChartGadgetSettings;
   result: QueryResult.T;
+
+  /** The filters that narrowed `result`. */
+  filters?: readonly AppliedFilter[];
 }>;
 
 type LimitPivotGroupsOptions = {
@@ -99,11 +104,10 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     result,
     vizType: bound.vizConfig.vizType,
   });
-  const candidate = cutToTopGroups({
-    rows: result.data,
-    groupColumn,
-    count: numTopGroups,
-  });
+  const cutTo = (count: number | undefined) => {
+    return cutToTopGroups({ rows: result.data, groupColumn, count });
+  };
+  const candidate = cutTo(numTopGroups);
   const candidateInput = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...candidate.rows],
@@ -117,18 +121,19 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     candidate,
     inputLength: candidateInput.data.length,
   });
-  const cut =
-    finalCount === numTopGroups
-      ? candidate
-      : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
+  const cut = finalCount === numTopGroups ? candidate : cutTo(finalCount);
   const period = getResultPeriodFromRows({ rows: result.data, dateColumns });
+  const periodField = getPeriodField({
+    form: settings.query.form,
+    dateColumns,
+  });
   const input = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...cut.rows],
     dateColumns,
     vizConfig: bound.vizConfig,
   });
-  return { input, cut, period, oversizedFirstGroup };
+  return { input, cut, period, periodField, oversizedFirstGroup };
 }
 
 /** Draws a loaded result for ChartGadgetWidget. */
@@ -136,15 +141,13 @@ export function ChartResult({
   blockId,
   settings,
   result,
+  filters = [],
 }: ChartResultProps): ReactNode {
-  const { input, cut, period, oversizedFirstGroup } = useChartResult({
-    blockId,
-    settings,
-    result,
-  });
+  const { input, cut, period, periodField, oversizedFirstGroup } =
+    useChartResult({ blockId, settings, result });
   return (
     <Stack h="100%" gap="xs">
-      <ChartResultPeriod period={period} />
+      <ChartResultPeriod {...{ period, periodField, filters }} />
       <Box flex={1} mih={0}>
         <VisualizationContainer
           columns={input.columns}

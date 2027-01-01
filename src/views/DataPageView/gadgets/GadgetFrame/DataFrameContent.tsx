@@ -9,14 +9,17 @@ import type { ReactNode } from "react";
 
 type DataFrameContentProps = Pick<
   GadgetFrameProps,
-  "block" | "data" | "mode" | "scope"
+  "block" | "data" | "mode" | "onChoose"
 > & {
+  /** The block and filters that the drawing on screen was loaded with. */
+  shown: Pick<GadgetFrameProps, "block" | "scope">;
   drawing?: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   state: GadgetFrameState;
   retry: () => void;
-  saveSettings: (settings: Json) => void;
+  /** Absent when the block cannot be changed, as is `chooseSettings`. */
+  saveSettings?: (settings: Json) => void;
   added: (message: string) => void;
-  chooseSettings: () => void;
+  chooseSettings?: () => void;
 };
 
 /** Renders the data, setup, or status inside the data gadget's boundary. */

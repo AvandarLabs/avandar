@@ -32,6 +32,7 @@ function setup(isReadOnly = false) {
   const session: DataPageEditorSession = {
     editor,
     isReadOnly,
+    titleSelectAllConsumed: { current: false },
     widgetHosts: createWidgetHostRegistry(),
     page: undefined,
     heldVersions: _mockHeldVersions(),

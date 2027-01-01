@@ -58,6 +58,11 @@ export type ClosingDraftOptions = SaveDraftOptions & {
   onHandoff?: (reply: Promise<number | undefined>) => void;
 };
 
+/** Queues the web editor's preferred draft GET while its document closes. */
+export type RefreshDraftWhileClosing = (
+  options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>,
+) => boolean;
+
 /** Draft storage used by page editors on the web and desktop. */
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */
@@ -68,6 +73,8 @@ export type DataPageDraftClientApi = {
       includePageType?: boolean;
       /** Binds the read to the account that opened the editor. */
       expectedAccountId?: User.Id;
+      /** On web, requires the server to confirm draft presence and revision. */
+      verifyCurrent?: boolean;
     }>,
   ) => Promise<DataPageDraft | undefined>;
   /**
@@ -80,6 +87,8 @@ export type DataPageDraftClientApi = {
   hasDraft: (
     options: Readonly<{ dataPageId: DataPage.Id }>,
   ) => Promise<boolean>;
+  /** Drafts available on this computer without a server request. */
+  getLocalDrafts: () => Promise<ReadonlyMap<DataPage.Id, unknown>>;
   /** Reads the titles and dates of drafts editable in this workspace. */
   getDraftSummaries: (
     options: Readonly<{ workspaceId: Workspace.Id }>,

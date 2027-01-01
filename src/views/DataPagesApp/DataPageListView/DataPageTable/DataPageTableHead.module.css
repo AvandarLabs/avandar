@@ -1,0 +1,42 @@
+.dataPageTableHead {
+  align-items: center;
+  border-bottom: 1px solid var(--ava-border-default);
+  display: grid;
+  grid-template-columns: var(--data-page-table-columns);
+  min-height: 32px;
+}
+
+.dataPageTableHead th {
+  color: var(--mantine-color-neutral-7);
+  font-size: 13px;
+  font-weight: 500;
+  min-inline-size: 0;
+  padding-inline: var(--mantine-spacing-xs);
+  text-align: start;
+}
+
+.dataPageTableHead button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+@media (width <= 48em) {
+  .dataPageTableHead {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .dataPageTableHead button {
+    display: none;
+  }
+}

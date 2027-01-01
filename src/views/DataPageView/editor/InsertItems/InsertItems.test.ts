@@ -7,11 +7,17 @@ import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems
 import type { SupportedLocale } from "@/i18n/locales";
 import type { Messages } from "@lingui/core";
 
-function _find(query: string): string[] {
+function _find({
+  query,
+  translations = {},
+}: {
+  query: string;
+  translations?: Readonly<Record<string, string>>;
+}): string[] {
   return InsertItems.find({
     query,
-    translate: ({ message }) => {
-      return message ?? "";
+    translate: ({ message = "" }) => {
+      return translations[message] ?? message;
     },
   }).map(({ id }) => {
     return id;
@@ -38,11 +44,11 @@ describe("InsertItems", () => {
     });
     expect(chart).toBeDefined();
     expect(chart?.makeBlock()).toMatchObject({ type: "gadget", kind: "chart" });
-    expect(_find("chart")).toContain("chart");
+    expect(_find({ query: "chart" })).toContain("chart");
   });
 
   it("offers pictures in search", () => {
-    expect(_find("photo")).toContain("picture");
+    expect(_find({ query: "photo" })).toContain("picture");
     expect(
       InsertItems.all
         .find(({ id }) => {
@@ -53,8 +59,8 @@ describe("InsertItems", () => {
   });
 
   it("offers distinct warning and info callouts", () => {
-    expect(_find("warning")).toEqual(["warning"]);
-    expect(_find("callout")[0]).toBe("callout");
+    expect(_find({ query: "warning" })).toEqual(["warning"]);
+    expect(_find({ query: "callout" })[0]).toBe("callout");
     expect(
       InsertItems.all
         .find(({ id }) => {
@@ -72,16 +78,35 @@ describe("InsertItems", () => {
   });
 
   it("offers everything before someone types", () => {
-    expect(_find("")).toHaveLength(InsertItems.all.length);
+    expect(_find({ query: "" })).toHaveLength(InsertItems.all.length);
   });
 
   it("puts names that start with the search first", () => {
-    expect(_find("li")).toEqual(["bulletedList", "numberedList", "divider"]);
-    expect(_find("quo")[0]).toBe("quote");
+    expect(_find({ query: "li" })).toEqual([
+      "bulletedList",
+      "numberedList",
+      "divider",
+    ]);
+    expect(_find({ query: "quo" })[0]).toBe("quote");
+  });
+
+  it("puts the item whose name is the search first", () => {
+    expect(_find({ query: "Number" }).slice(0, 2)).toEqual([
+      "number",
+      "numberedList",
+    ]);
+  });
+
+  it("matches a whole name in the reader's own language", () => {
+    const spanish = { Number: "Número", "Numbered list": "Número de pasos" };
+
+    expect(
+      _find({ query: "número", translations: spanish }).slice(0, 2),
+    ).toEqual(["number", "numberedList"]);
   });
 
   it("finds a name by several of its words", () => {
-    expect(_find("Large head")).toEqual(["heading1"]);
+    expect(_find({ query: "Large head" })).toEqual(["heading1"]);
   });
 
   it.each([
@@ -94,15 +119,15 @@ describe("InsertItems", () => {
     "caption",
     "label",
   ])("finds the canvas area by what people type: %s", (query) => {
-    expect(_find(query)).toContain("canvas");
+    expect(_find({ query: query })).toContain("canvas");
   });
 
   it("lists the callouts first for a box", () => {
-    expect(_find("box").slice(0, 2)).toEqual(["callout", "warning"]);
+    expect(_find({ query: "box" }).slice(0, 2)).toEqual(["callout", "warning"]);
   });
 
   it("finds nothing for words that are not there", () => {
-    expect(_find("xyz")).toEqual([]);
+    expect(_find({ query: "xyz" })).toEqual([]);
   });
 });
 

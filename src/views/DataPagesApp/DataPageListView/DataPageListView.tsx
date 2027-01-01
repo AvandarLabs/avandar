@@ -1,9 +1,7 @@
 import { Model } from "@avandar/models";
 import { useMutation } from "@avandar/query-hooks";
 import { prop, where } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -27,16 +25,16 @@ import { DataPageGrid } from "@/views/DataPagesApp/DataPageListView/DataPageGrid
 import { DataPageListEmptyState } from "@/views/DataPagesApp/DataPageListView/DataPageListEmptyState";
 import { getDataPageOfflineStatus } from "@/views/DataPagesApp/DataPageListView/getDataPageOfflineStatus";
 import { sortDataPagesForList } from "@/views/DataPagesApp/DataPageListView/sortDataPagesForList/sortDataPagesForList";
+import { CreateDashboardButton } from "./CreateDashboardButton";
+import { NewDataPageList } from "./NewDataPageList";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { UserId } from "$/models/User/User.types";
 import type { UserProfile } from "$/models/User/UserProfile";
+import type { DataPageListProps } from "./NewDataPageList";
 import type { DataPageOfflineStatus } from "@/views/DataPagesApp/DataPageListView/DataPageCard/DataPageCard";
 import type { ReactNode } from "react";
 
-type Props = {
-  dataPages: DataPage.T[];
-  workspaceSlug: string;
-};
+type Props = DataPageListProps;
 
 type DataPageListViewState = {
   orderedDataPages: DataPage.T[];
@@ -241,31 +239,25 @@ function useDataPageListViewState(
 }
 
 /** The workspace's data pages, as a grid of cards. */
-export function DataPageListView({
-  dataPages,
-  workspaceSlug,
-}: Readonly<Props>): ReactNode {
+export function DataPageListView(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const state = useDataPageListViewState({ dataPages, workspaceSlug });
+  const state = useDataPageListViewState(props);
 
   return (
     <AppSlate
       title={t`Dashboards`}
       toolbarButtonSection={
-        <Button
-          leftSection={<IconPlus size={18} />}
-          onClick={state.onCreateDataPage}
-          size="compact-sm"
-          variant="light"
-          loading={state.isCreatePending}
-          disabled={state.isCreateDisabled}
-        >
-          <Trans>Create a dashboard</Trans>
-        </Button>
+        <CreateDashboardButton
+          onCreateDataPage={state.onCreateDataPage}
+          isCreatePending={state.isCreatePending}
+          isCreateDisabled={state.isCreateDisabled}
+        />
       }
       containerProps={{ p: "md" }}
     >
-      {dataPages.length === 0 ? (
+      {isFlagEnabled(FeatureFlag.EnableDataPages) ? (
+        <NewDataPageList {...props} state={state} />
+      ) : props.dataPages.length === 0 ? (
         <DataPageListEmptyState
           isCreatePending={state.isCreatePending}
           isCreateDisabled={state.isCreateDisabled}

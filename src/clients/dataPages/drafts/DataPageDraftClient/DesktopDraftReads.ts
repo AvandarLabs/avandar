@@ -150,6 +150,41 @@ async function _getDraftSummaries(
   });
 }
 
+async function _getLocalDrafts({
+  request,
+}: {
+  request: Readonly<DesktopDraftRequest>;
+}): ReturnType<DataPageDraftClientApi["getLocalDrafts"]> {
+  const { getUserId, scope, readOwnedRows, assertRequestAccount } = request;
+  const accountId = await getUserId(scope);
+  const rows = await readOwnedRows({
+    account: { accountId, generation: scope.generation },
+    sql: `select o."account_id" as "draft_account_id", d."data_page_id", d."document"
+      from "_data_page_drafts_owner" o left join "data_pages__drafts" d
+        on o."account_id" = ? where o."singleton" = 1`,
+    params: [accountId],
+  });
+  assertRequestAccount(scope);
+  const result = new Map<DataPage.Id, unknown>();
+  rows.forEach((row) => {
+    if (
+      typeof row.data_page_id !== "string" ||
+      typeof row.document !== "string"
+    ) {
+      return;
+    }
+    try {
+      result.set(
+        row.data_page_id as DataPage.Id,
+        JSON.parse(row.document) as unknown,
+      );
+    } catch {
+      // Skip a broken local document.
+    }
+  });
+  return result;
+}
+
 /** Gives createDesktopDrafts its account-scoped reads from SQLite. */
 export const DesktopDraftReads = {
   /** Reads the draft document from the requesting account's SQLite mirror. */
@@ -158,6 +193,8 @@ export const DesktopDraftReads = {
   isCreatedLocally: _isCreatedLocally,
   /** Checks SQLite for a draft without reading the document. */
   hasDraft: _hasDraft,
+  /** Reads documents owned by the requesting account. */
+  getLocalDrafts: _getLocalDrafts,
   /** Reads the requesting account's workspace draft summaries. */
   getDraftSummaries: _getDraftSummaries,
 };

@@ -1,0 +1,48 @@
+.dataPageTableRow {
+  align-items: center;
+  border-bottom: 1px solid var(--ava-border-default);
+  display: grid;
+  grid-template-columns: var(--data-page-table-columns);
+  min-height: 48px;
+  position: relative;
+  transition: background 140ms;
+}
+
+.dataPageTableRow[data-has-facts="true"] {
+  min-height: 64px;
+}
+
+.dataPageTableRow:hover {
+  background: var(--mantine-color-neutral-1);
+}
+
+.dataPageTableRow td {
+  min-inline-size: 0;
+  padding-block: var(--mantine-spacing-xs);
+  padding-inline: var(--mantine-spacing-xs);
+}
+
+/*
+ * The positioned ActionIcon paints above the link. The cell padding stays
+ * clickable.
+ */
+.dataPageTableRowActions {
+  text-align: end;
+}
+
+.dataPageTableRowDetail {
+  color: var(--mantine-color-neutral-8);
+  font-size: 14px;
+}
+
+@media (width <= 48em) {
+  .dataPageTableRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 64px;
+  }
+
+  .dataPageTableRowDetail {
+    display: none;
+  }
+}

@@ -37,7 +37,7 @@ export function SnapshotMapViewerContent({
     layerQueryStates,
     jitterSalt: SNAPSHOT_JITTER_SALT,
   });
-  const initialView = useMemo(() => {
+  const view = useMemo(() => {
     return mapViewerCameraToViewState({
       camera: display.camera,
       config: snapshot.config,
@@ -48,7 +48,7 @@ export function SnapshotMapViewerContent({
       mapName={snapshot.mapName}
       config={snapshot.config}
       rendering={rendering}
-      initialView={initialView}
+      view={view}
       onViewChange={noop}
       display={display}
       placesDatasetIds={NO_PLACES_DATASET_IDS}

@@ -40,6 +40,14 @@
   margin-block: calc(var(--block-gap) + var(--block-space-above)) 0;
 }
 
+/* A link to a block lands it under the filters that stick to the top. */
+.textBlocks [data-tile-id] {
+  scroll-margin-top: calc(
+    var(--data-page-sticky-offset, 0px) +
+      var(--data-page-filter-bar-height, 0px) + 8px
+  );
+}
+
 .textBlocks > :first-child {
   margin-block-start: var(--block-space-above);
 }

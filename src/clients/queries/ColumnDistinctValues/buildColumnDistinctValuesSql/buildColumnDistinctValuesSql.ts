@@ -1,19 +1,13 @@
 import {
+  buildTrimmedTextSql,
+  escapeLikePattern,
   normalizeSqlForSubquery,
   quoteSqlIdentifier,
   quoteSqlLiteral,
 } from "@avandar/utils/sql";
 import { match } from "ts-pattern";
-import { buildTrimmedTextSql } from "@/lib/sql/buildTrimmedTextSql/buildTrimmedTextSql";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ColumnDistinctValuesRelation } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
-
-function _escapeLikePattern(search: string): string {
-  return search
-    .replaceAll("\\", "\\\\")
-    .replaceAll("%", "\\%")
-    .replaceAll("_", "\\_");
-}
 
 function _buildFromClause(relation: ColumnDistinctValuesRelation): string {
   if (relation.type === "table") {
@@ -116,7 +110,7 @@ export function buildColumnDistinctValuesSql(
   const clampedLimit = Math.max(1, Math.floor(limit));
   const searchClause =
     search !== undefined && search.length > 0
-      ? ` AND lower(CAST(${valueExpr} AS VARCHAR)) LIKE lower(${quoteSqlLiteral(`%${_escapeLikePattern(search)}%`)}) ESCAPE '\\'`
+      ? ` AND lower(CAST(${valueExpr} AS VARCHAR)) LIKE lower(${quoteSqlLiteral(`%${escapeLikePattern(search)}%`)}) ESCAPE '\\'`
       : "";
 
   return [
