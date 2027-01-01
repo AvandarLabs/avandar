@@ -37,6 +37,9 @@ type GetAgreementEndingOptions = {
   saved: SavedAddressSettings | null;
   services: FindLocationsServices;
   newestSeenAt: string | undefined;
+
+  /** The last agreement the settings ended, which nothing revives. */
+  endedAgreementId: string | undefined;
   startFailure: RunStartFailure["kind"] | undefined;
 };
 
@@ -56,7 +59,8 @@ function _getAgreementEnding(
   // which sorts by time. A `Date` would drop the microseconds that tell two
   // quick saves apart.
   const agreedAt = agreed.expectedBinding.updatedAt;
-  return startFailure === "geocoding_settings_changed" ||
+  return agreed.agreementId === options.endedAgreementId ||
+    startFailure === "geocoding_settings_changed" ||
     startFailure === "no_binding" ||
     newestSeenAt > agreedAt ||
     (saved === null && newestSeenAt === agreedAt)
@@ -79,13 +83,24 @@ function useAgreementEnding(
   if (saved !== null && saved.updatedAt > (newestSeenAt ?? "")) {
     setNewestSeenAt(saved.updatedAt);
   }
-  return _getAgreementEnding({
+  const [endedAgreementId, setEndedAgreementId] = useState<string>();
+  const ending = _getAgreementEnding({
     agreed,
     saved,
     services,
     newestSeenAt,
+    endedAgreementId,
     startFailure,
   });
+  // Kept during render, so removed settings that return never show the
+  // agreement as usable, not even for one render.
+  if (
+    ending?.status === "settingsChanged" &&
+    agreed?.agreementId !== endedAgreementId
+  ) {
+    setEndedAgreementId(agreed?.agreementId);
+  }
+  return ending;
 }
 
 /** Looks the examples up, or sends nothing when this agreement already did. */

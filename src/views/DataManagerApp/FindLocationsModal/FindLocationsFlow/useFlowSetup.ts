@@ -62,16 +62,22 @@ function _getStatus(
  * outlive that: one of them may hold an agreement that is being saved.
  */
 function useLastKnownSetup(
-  latest: KnownSetup | undefined,
+  latest: Readonly<Partial<KnownSetup>>,
 ): KnownSetup | undefined {
-  const [known, setKnown] = useState(latest);
-  const hasChanged =
-    latest !== undefined &&
-    (latest.columns !== known?.columns || latest.saved !== known.saved);
-  if (hasChanged) {
-    setKnown(latest);
+  const [known, setKnown] = useState<KnownSetup | undefined>(undefined);
+  // New settings can end an agreement, so they never wait for columns that
+  // could not be read. New columns do wait for the settings, which tell the
+  // filled location columns apart from the address ones.
+  const { columns = known?.columns, saved } = latest;
+  if (
+    columns === undefined ||
+    saved === undefined ||
+    (columns === known?.columns && saved === known.saved)
+  ) {
+    return known;
   }
-  return hasChanged ? latest : known;
+  setKnown({ columns, saved });
+  return { columns, saved };
 }
 
 /**
@@ -111,7 +117,7 @@ export function useFlowSetup(
       ? undefined
       : { columns, saved };
   return {
-    known: useLastKnownSetup(latest),
+    known: useLastKnownSetup({ columns, saved }),
     status: _getStatus({ latest, results: [columnsResult, savedResult] }),
     readAgain: () => {
       void columnsResult.refetch();
