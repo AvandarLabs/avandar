@@ -280,6 +280,26 @@ fn a_refused_second_create_blocks_nothing_when_the_first_was_accepted() {
 }
 
 #[test]
+fn a_refused_create_blocks_an_edit_that_stands_before_a_second_create() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let edit = update("comments", COMMENT, json!({"body_text": "Edited"}));
+    core.submit(edit).expect("keep the edit");
+    let again = json!({"body_text": "Called again"});
+    core.submit(insert(Uuid::new_v4(), "comments", COMMENT, again))
+        .expect("keep the edit");
+    correct_refused_comment(&computer);
+
+    refuse_next(&mut core, "forbidden");
+
+    assert_eq!(states(&core), [Refused, Blocked, Blocked]);
+    let comment = Some(COMMENT_OPERATION);
+    assert_eq!(blockers(&core), [None, comment, comment]);
+    assert_eq!(row(&core, "comments", COMMENT), None);
+}
+
+#[test]
 fn a_blocked_edit_of_a_record_on_the_server_returns_no_value_of_the_refused_create() {
     const PERSON_IN_CASE: Uuid = id(21);
     let (mut core, _computer) = downloaded_core();

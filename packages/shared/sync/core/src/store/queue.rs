@@ -548,7 +548,8 @@ fn load_changed_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<Recor
 }
 
 /// Records that do not exist without a refused or blocked operation: it creates
-/// them, the server has none, and no operation that reads show creates them.
+/// them, the server has none, and no other create was accepted or comes first.
+/// A create further down the line is sent too late for the edits before it.
 fn load_missing_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
     load_records(
         tx,
@@ -562,7 +563,8 @@ fn load_missing_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<Recor
              JOIN operations o ON o.seq = other.operation_seq
              WHERE other.table_name = k.table_name AND other.row_key = k.row_key
                AND other.change_kind = 'insert'
-               AND o.state IN ('sending', 'accepted', 'waiting'))",
+               AND (o.state = 'accepted'
+                 OR (o.state IN ('sending', 'waiting') AND o.seq < k.operation_seq)))",
         seq,
     )
 }
