@@ -21,7 +21,7 @@ use avandar_query::{
 };
 
 use self::{sheet_cells::SheetCells, sheet_table::SheetContents, table_rows::TableRows};
-use super::{Failure, PREVIEW_ROWS, Reader, parquet::table_of};
+use super::{Failure, Reader, parquet::table_of};
 
 /// Keeps the rows of one sheet.
 pub(super) fn import(
@@ -47,7 +47,7 @@ pub(super) fn import(
         (ImportAction::Convert, None) => return Err(ImportError::NoRows.into()),
         (ImportAction::Inspect, Some(table)) => {
             let cells = SheetCells::open(reader, &mut book, &sheet)?;
-            TableRows::new(reader, cells, table).keep(PREVIEW_TABLE, PREVIEW_ROWS.into())?;
+            TableRows::new(reader, cells, table).keep_preview()?;
             reader.describe(&format!("FROM temp.main.{PREVIEW_TABLE}"))?
         }
         (ImportAction::Convert, Some(table)) => {

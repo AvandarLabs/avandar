@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use avandar_query::ImportError;
+use avandar_query::{ImportError, wire::PREVIEW_TABLE};
 use duckdb::{
     appender_params_from_iter,
     types::{TimeUnit, ToSqlOutput, Value as SqlValue, ValueRef},
@@ -14,7 +14,7 @@ use super::{
     sheet_cells::{Cell, SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
-use crate::reader::{Failure, MOST_PART_BYTES, Reader, group_rows, not_kept};
+use crate::reader::{Failure, MOST_PART_BYTES, PREVIEW_ROWS, Reader, group_rows, not_kept};
 
 /// The temporary table that has the rows of one part before they are written.
 const ROWS_TABLE: &str = "import_rows";
@@ -44,11 +44,16 @@ impl<'a> TableRows<'a> {
         }
     }
 
+    /// Keeps the first rows in [`PREVIEW_TABLE`], however long they are.
+    pub(super) fn keep_preview(mut self) -> Result<(), Failure> {
+        self.keep(PREVIEW_TABLE, PREVIEW_ROWS.into(), usize::MAX)
+    }
+
     /// Creates the temporary table `name` and fills it with the next rows, at
-    /// most `most_rows`, or fewer when their texts reach [`MOST_PART_BYTES`].
-    /// Every value has the type of its column before the engine gets it, so a row
-    /// that the engine does not keep is never the fault of the file.
-    pub(super) fn keep(&mut self, name: &str, most_rows: u64) -> Result<(), Failure> {
+    /// most `most_rows`, or fewer when their texts reach `most_bytes`. Every value
+    /// has the type of its column before the engine gets it, so a row that the
+    /// engine does not keep is never the fault of the file.
+    fn keep(&mut self, name: &str, most_rows: u64, most_bytes: usize) -> Result<(), Failure> {
         create_table(self.reader, &self.table.columns, name)?;
         let connection = self.reader.engine.connection();
         let mut appender = connection
@@ -56,7 +61,7 @@ impl<'a> TableRows<'a> {
             .map_err(not_kept)?;
         let end_row = self.table.end_row.min(self.row + most_rows);
         let mut num_bytes = 0;
-        while self.row < end_row && num_bytes < MOST_PART_BYTES {
+        while self.row < end_row && num_bytes < most_bytes {
             let values = self.next_row()?;
             num_bytes += values.iter().map(text_bytes).sum::<usize>();
             appender
@@ -76,7 +81,7 @@ impl<'a> TableRows<'a> {
         let mut most_rows = group_rows(num_columns);
         while self.row < self.table.end_row {
             let first_row = self.row;
-            self.keep(ROWS_TABLE, group_rows(num_columns))?;
+            self.keep(ROWS_TABLE, group_rows(num_columns), MOST_PART_BYTES)?;
             // The last part has fewer rows also when they are short.
             if self.row < self.table.end_row {
                 most_rows = most_rows.min(self.row - first_row);

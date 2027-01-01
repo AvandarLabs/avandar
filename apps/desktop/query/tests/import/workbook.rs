@@ -137,6 +137,26 @@ fn a_late_text_changes_the_type_in_the_preview_too() {
     assert_eq!(rows(&importer, &staged)[..200], shown);
 }
 
+/// The first 200 rows have more text than is written together in an import.
+#[test]
+fn a_preview_has_as_many_rows_when_they_are_long() {
+    let importer = importer();
+    let long = "x".repeat(200_000);
+    let mut sheet = Sheet::new("Long");
+    sheet.row(&[HEADER, "<c t=\"str\"><v>body</v></c>"]);
+    for row in 0..201 {
+        let id = format!("<c><v>{row}</v></c>");
+        sheet.row(&[&id, &format!("<c t=\"str\"><v>{long}</v></c>")]);
+    }
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let preview = inspect(&importer, file).unwrap();
+
+    let shown = cells(&preview_batches(preview));
+    let expected: Vec<_> = (0..200).map(|row: u32| row.to_string()).collect();
+    assert_eq!(column(&shown, 0), expected);
+}
+
 #[test]
 fn a_sheet_with_many_columns_of_texts_fits_the_memory() {
     let importer = importer();
