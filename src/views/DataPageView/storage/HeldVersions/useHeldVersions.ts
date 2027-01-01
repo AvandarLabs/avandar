@@ -10,6 +10,7 @@ import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { reduceHeldVersions } from "./HeldVersions";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { HeldVersion } from "./HeldVersions";
 import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
@@ -23,7 +24,7 @@ export type HeldVersions = {
   versions: readonly HeldVersion[];
   /** Only a workspace page in the web app can be copied. */
   canCopy: boolean;
-  hold: (document: DataPageDocument.T) => void;
+  hold: (document: DataPageDocument.T, pageType: DataPageType) => void;
   /** Loads the newer page while keeping the held versions. */
   showTheirs: () => void;
   /** Shares pending copies by version and releases only stored versions. */
@@ -133,6 +134,7 @@ async function _copyVersion(
       sourceDataPageId: page.dataPageId,
       expectedAccountId: accountId,
       name,
+      pageType: version.pageType,
       document: {
         ...version.document,
         header: { ...version.document.header, title },
@@ -218,11 +220,12 @@ function _makeHeldVersionApi(
     get versions() {
       return versions.current;
     },
-    hold: (document) => {
+    hold: (document, pageType) => {
       dispatch({
         type: "hold",
         id: crypto.randomUUID(),
         document,
+        pageType,
         heldAt: Date.now(),
       });
     },

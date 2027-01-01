@@ -10,6 +10,7 @@ import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePict
 import { Logger } from "@/utils/Logger";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
@@ -30,13 +31,16 @@ type WorkspaceDataPageStoreOptions = {
     "getDraft" | "saveDraft" | "saveDraftWhileClosing"
   >;
   getCurrentAccountId?: () => Promise<User.Id | undefined>;
+  getPageType?: () => Promise<DataPageType | undefined>;
 };
 
 type PendingSave = {
   editorRevision: number;
   expectedRevision: number;
-  unconfirmed: Set<string>;
+  unconfirmed: Map<string, Set<DataPageType>>;
 };
+
+type DraftSaveIdentity = { documentHash: string; pageType: DataPageType };
 
 type AccountFailure = Extract<
   SaveDataPageResult,
@@ -56,14 +60,26 @@ type DraftStoreResources = {
   client: NonNullable<WorkspaceDataPageStoreOptions["client"]>;
   account: DraftStoreAccount;
   refreshLists: () => void;
+  getPageType: NonNullable<WorkspaceDataPageStoreOptions["getPageType"]>;
+  typeState: { lastSent: DataPageType };
 };
 
 function _makePendingSave(revision: number): PendingSave {
   return {
     editorRevision: revision,
     expectedRevision: revision,
-    unconfirmed: new Set(),
+    unconfirmed: new Map(),
   };
+}
+
+function _recordUnconfirmedSave(
+  attempt: PendingSave,
+  sent: Readonly<DraftSaveIdentity>,
+): void {
+  const { documentHash, pageType } = sent;
+  const types = attempt.unconfirmed.get(documentHash) ?? new Set<DataPageType>();
+  types.add(pageType);
+  attempt.unconfirmed.set(documentHash, types);
 }
 
 function _trackAccount(
@@ -135,16 +151,18 @@ function _writeDraft(
     resources: Readonly<DraftStoreResources>;
     document: DataPageDocument.T;
     expectedRevision: number;
+    pageType: DataPageType;
   }>,
 ): Promise<SaveDataPageResult | undefined> {
-  const { resources, document, expectedRevision } = options;
-  const { dataPageId, client, accountId } = resources;
+  const { resources, document, expectedRevision, pageType } = options;
+  const { dataPageId, client, accountId, typeState } = resources;
   return client
     .saveDraft({
       dataPageId,
       document,
       expectedRevision,
       expectedAccountId: accountId,
+      ...(pageType !== typeState.lastSent ? { pageType } : {}),
     })
     .catch((error: unknown) => {
       if (isDataPageEditRefusal(error)) {
@@ -158,22 +176,30 @@ function _writeDraft(
 function _createSaveDraft(
   resources: Readonly<DraftStoreResources>,
 ): DataPageStore["save"] {
-  const { account, refreshLists } = resources;
+  const { account, refreshLists, typeState } = resources;
   const { getPending, getAccountFailure, clearPending } = account;
-  const save: DataPageStore["save"] = async (document, revision) => {
+  const save: DataPageStore["save"] = async (document, revision, pageType) => {
     const beforeWrite = await getAccountFailure();
     if (beforeWrite) {
       return beforeWrite;
     }
     const attempt = getPending(revision);
-    const { expectedRevision, unconfirmed } = attempt;
+    const { expectedRevision } = attempt;
     // Stored JSON may have the same keys in a different order.
-    const sent = hashKey([DataPageDocument.toJson(document)]);
-    const result = await _writeDraft({ resources, document, expectedRevision });
+    const sent = {
+      documentHash: hashKey([DataPageDocument.toJson(document)]),
+      pageType,
+    };
+    const result = await _writeDraft({
+      resources,
+      document,
+      expectedRevision,
+      pageType,
+    });
     const afterWrite = await getAccountFailure();
     if (result === undefined || afterWrite) {
       if (result?.status !== "stale") {
-        unconfirmed.add(sent);
+        _recordUnconfirmedSave(attempt, sent);
       }
       return afterWrite ?? { status: "failed" };
     }
@@ -182,6 +208,9 @@ function _createSaveDraft(
       return result;
     }
     if (result.status === "saved") {
+      // A snapshot transition can save the draft while skipping the type write.
+      // Only a later change of type sends it again after this acknowledgment.
+      typeState.lastSent = pageType;
       clearPending();
       refreshLists();
       return result;
@@ -192,7 +221,7 @@ function _createSaveDraft(
       expectedRevision,
       sent,
       retry: () => {
-        return save(document, revision);
+        return save(document, revision, pageType);
       },
     });
   };
@@ -203,7 +232,7 @@ type ReconcileDraftOptions = {
   resources: Readonly<DraftStoreResources>;
   attempt: PendingSave;
   expectedRevision: number;
-  sent: string;
+  sent: DraftSaveIdentity;
   retry: () => Promise<SaveDataPageResult>;
 };
 
@@ -211,7 +240,8 @@ async function _reconcileDraftSave(
   options: Readonly<ReconcileDraftOptions>,
 ): Promise<SaveDataPageResult> {
   const { resources, attempt, expectedRevision, sent, retry } = options;
-  const { client, dataPageId, accountId, account, refreshLists } = resources;
+  const { client, dataPageId, accountId, account, refreshLists, getPageType, typeState } =
+    resources;
   const { getAccountFailure, clearPending } = account;
   const { unconfirmed } = attempt;
   const stored = await client
@@ -236,11 +266,32 @@ async function _reconcileDraftSave(
     return { status: "stale", updatedBy: stored.updatedBy };
   }
   const storedHash = hashKey([stored.document]);
-  if (!unconfirmed.has(storedHash)) {
+  const unconfirmedTypes = unconfirmed.get(storedHash);
+  if (!unconfirmedTypes) {
     return { status: "stale", updatedBy: stored.updatedBy };
   }
+  let confirmedType = typeState.lastSent;
+  // A type-only write shares a document hash with the original version.
+  if (unconfirmedTypes.size !== 1 || !unconfirmedTypes.has(confirmedType)) {
+    const storedType = await getPageType().catch((error: unknown) => {
+      Logger.warn("The page type could not be read", { dataPageId, error });
+      return undefined;
+    });
+    const afterTypeRead = await getAccountFailure();
+    if (afterTypeRead) {
+      return afterTypeRead;
+    }
+    if (storedType === undefined) {
+      return { status: "failed" };
+    }
+    if (!unconfirmedTypes.has(storedType)) {
+      return { status: "stale", updatedBy: stored.updatedBy };
+    }
+    confirmedType = storedType;
+  }
+  typeState.lastSent = confirmedType;
   refreshLists();
-  if (storedHash === sent) {
+  if (storedHash === sent.documentHash && confirmedType === sent.pageType) {
     clearPending();
     return { status: "saved", revision: stored.revision };
   }
@@ -252,19 +303,27 @@ async function _reconcileDraftSave(
 async function _loadDraft(
   resources: Readonly<DraftStoreResources>,
 ): ReturnType<DataPageStore["load"]> {
-  const { client, dataPageId, account, accountId } = resources;
+  const { client, dataPageId, account, accountId, getPageType, typeState } =
+    resources;
   const { getAccountFailure } = account;
   if (await getAccountFailure()) {
     throw new Error("The page's account is no longer signed in");
   }
   // Workbox owns the account-scoped offline copy of the draft.
-  const draft = await client.getDraft({ dataPageId });
+  const [draft, pageType] = await Promise.all([
+    client.getDraft({ dataPageId }),
+    getPageType(),
+  ]);
   if (await getAccountFailure()) {
     throw new Error("The page's account is no longer signed in");
   }
   if (draft === undefined) {
     throw new Error("The page has no readable draft");
   }
+  if (pageType === undefined) {
+    throw new Error("The page has no readable metadata");
+  }
+  typeState.lastSent = pageType;
   const parsedDraft = DataPageDocument.fromJson(draft.document, {
     isGadgetReadable,
   });
@@ -285,6 +344,7 @@ async function _loadDraft(
   return {
     ...parsedDraft,
     revision: draft.revision,
+    pageType,
   };
 }
 
@@ -293,23 +353,28 @@ function _handoffDraft(
     resources: Readonly<DraftStoreResources>;
     document: DataPageDocument.T;
     revision: number;
+    pageType: DataPageType;
   }>,
 ): boolean {
-  const { resources, document, revision } = options;
-  const { account, accountId, client, dataPageId } = resources;
+  const { resources, document, revision, pageType } = options;
+  const { account, accountId, client, dataPageId, typeState } = resources;
   if (!account.canHandOff()) {
     return false;
   }
-  const { expectedRevision, unconfirmed } = account.getPending(revision);
-  const sent = hashKey([DataPageDocument.toJson(document)]);
+  const attempt = account.getPending(revision);
+  const sent = {
+    documentHash: hashKey([DataPageDocument.toJson(document)]),
+    pageType,
+  };
   const handedOver = client.saveDraftWhileClosing({
     dataPageId,
     document,
-    expectedRevision,
+    expectedRevision: attempt.expectedRevision,
     expectedAccountId: accountId,
+    ...(pageType !== typeState.lastSent ? { pageType } : {}),
   });
   if (handedOver) {
-    unconfirmed.add(sent);
+    _recordUnconfirmedSave(attempt, sent);
   }
   return handedOver;
 }
@@ -327,6 +392,9 @@ export function createWorkspaceDataPageStore(
     accountId,
     queryClient,
     client = DataPageDraftClient,
+    getPageType = async () => {
+      return (await DataPageClient.getById({ id: dataPageId }))?.pageType;
+    },
     getCurrentAccountId = async () => {
       return (await AuthClient.getCurrentSession())?.user.id as
         | User.Id
@@ -334,11 +402,13 @@ export function createWorkspaceDataPageStore(
     },
   } = options;
   const account = _trackAccount({ accountId, getCurrentAccountId });
-  const resources = {
+  const resources: DraftStoreResources = {
     account,
     accountId,
     client,
     dataPageId,
+    getPageType,
+    typeState: { lastSent: "blank" },
     refreshLists: () => {
       _refreshPageLists({ queryClient, workspaceId });
     },
@@ -349,8 +419,8 @@ export function createWorkspaceDataPageStore(
       return _loadDraft(resources);
     },
     save: _createSaveDraft(resources),
-    saveWhileClosing: (document, revision) => {
-      return _handoffDraft({ resources, document, revision });
+    saveWhileClosing: (document, revision, pageType) => {
+      return _handoffDraft({ resources, document, revision, pageType });
     },
   };
 }

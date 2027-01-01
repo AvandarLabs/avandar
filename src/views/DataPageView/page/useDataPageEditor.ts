@@ -7,6 +7,7 @@ import { createDataPageExtensions } from "@/views/DataPageView/editor/createData
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -36,6 +37,7 @@ function _focusGadget(options: {
 
 function _createEditorSetup(options: {
   document: DataPageDocument.T;
+  pageType: DataPageType;
   onEnterTitle: () => void;
   pictureFiles: PictureFilesOptions;
 }) {
@@ -43,10 +45,14 @@ function _createEditorSetup(options: {
     maxParkedHosts: MAX_PARKED_HOSTS,
   });
   const interactions = createPageInteractions();
+  const content = DataPageEditorAdapter.toEditor(options.document);
   return {
     widgetHosts,
     interactions,
-    content: DataPageEditorAdapter.toEditor(options.document),
+    content: {
+      ...content,
+      attrs: { ...content.attrs, pageType: options.pageType },
+    },
     extensions: createDataPageExtensions({
       widgetHosts,
       interactions,
@@ -61,6 +67,7 @@ function _createEditorSetup(options: {
 
 type UseDataPageEditorOptions = {
   document: DataPageDocument.T;
+  pageType: DataPageType;
   ariaLabel: string;
   isReadOnly: boolean;
   onEnterTitle: () => void;

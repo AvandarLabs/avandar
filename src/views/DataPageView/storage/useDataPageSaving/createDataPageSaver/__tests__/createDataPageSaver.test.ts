@@ -89,7 +89,7 @@ describe("createDataPageSaver", () => {
     expect(save).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(save).toHaveBeenCalledTimes(2);
-    expect(save).toHaveBeenLastCalledWith(document, 4);
+    expect(save).toHaveBeenLastCalledWith(document, 4, "article");
     expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
   });
 
@@ -220,7 +220,7 @@ describe("createDataPageSaver", () => {
     expect(saver.getSnapshot().status).toBe("saving");
 
     await vi.advanceTimersByTimeAsync(100);
-    expect(save.mock.calls).toEqual([[document, 4]]);
+    expect(save.mock.calls).toEqual([[document, 4, "article"]]);
     expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
   });
 

@@ -28,8 +28,8 @@ function _setUp(results: SaveDataPageResult[]) {
   const saver = createDataPageSaver({
     store: { save, load: vi.fn() },
     revision: 4,
-    getDocument: () => {
-      return document;
+    getPage: () => {
+      return { document, pageType: "article" };
     },
   });
   return { save, saver, document };

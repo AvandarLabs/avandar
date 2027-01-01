@@ -10,6 +10,7 @@ import {
 import { AppDropzoneEditors } from "@/components/AppDropzone/AppDropzoneEditors";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
@@ -19,6 +20,7 @@ import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useConnectPictures } from "@/views/DataPageView/pictures/useConnectPictures";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type {
@@ -40,6 +42,7 @@ type Props = {
   heldVersions: HeldVersions;
   onOpenCopy?: DataPageEditorSession["onOpenCopy"];
   document: DataPageDocument.T;
+  pageType: DataPageType;
 
   /** The revision `document` was loaded at. */
   revision: number;
@@ -114,6 +117,7 @@ function useEditorGuardControls(
         DataPageEditorAdapter.fromEditor(
           AddLine.getCleanDoc(editor.view).toJSON(),
         ),
+        getDataPageAttribute(editor.state, "pageType"),
       );
     }
   }, [editor, heldVersions]);
@@ -200,6 +204,7 @@ function useEditorSession(
 type OpenEditorOptions = Pick<
   Props,
   | "document"
+  | "pageType"
   | "store"
   | "revision"
   | "heldVersions"
@@ -216,6 +221,7 @@ function useOpenEditor(options: Readonly<OpenEditorOptions>) {
     options;
   const { editor, widgetHosts, interactions } = useDataPageEditor({
     document: options.document,
+    pageType: options.pageType,
     ariaLabel: options.ariaLabel,
     isReadOnly,
     pictureFiles: {

@@ -65,7 +65,7 @@ it("shows loading, the loaded document, and a fresh revision on request", async 
     load: vi
       .fn()
       .mockReturnValueOnce(pending.promise)
-      .mockResolvedValue({ status: "ready", document, revision: 2 }),
+      .mockResolvedValue({ status: "ready", document, revision: 2, pageType: "article" }),
     save: vi.fn(),
   };
   const { result, client } = _setUp({
@@ -73,7 +73,7 @@ it("shows loading, the loaded document, and a fresh revision on request", async 
     dataPageId: "page" as DataPage.Id,
   });
   expect(result.current.loading.status).toBe("loading");
-  pending.resolve({ status: "ready", document, revision: 1 });
+  pending.resolve({ status: "ready", document, revision: 1, pageType: "blank" });
   await waitFor(() => {
     return expect(result.current.loading).toMatchObject({
       status: "loaded",
@@ -113,6 +113,7 @@ it("offers another load after a rejected read", async () => {
         status: "ready",
         document: DataPageDocument.makeEmpty(),
         revision: 3,
+        pageType: "blank",
       }),
     save: vi.fn(),
   };
@@ -137,6 +138,7 @@ it("stops the originating store when the account changes, including retry", asyn
       status: "ready",
       document: DataPageDocument.makeEmpty(),
       revision: 1,
+      pageType: "blank",
     }),
     save: vi.fn(),
   };
@@ -174,6 +176,7 @@ it("cancels a pending read before another account mounts with the same cache", a
     status: "ready",
     document: DataPageDocument.makeEmpty(),
     revision: 9,
+    pageType: "blank",
   });
   await act(async () => {
     await pending.promise;
@@ -200,6 +203,7 @@ it("does not read a real page before authentication, but keeps browser storage i
       status: "ready",
       document: DataPageDocument.makeEmpty(),
       revision: 1,
+      pageType: "blank",
     }),
     save: vi.fn(),
   };

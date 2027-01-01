@@ -1,4 +1,5 @@
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 
 /** What storing a page came to. */
@@ -11,12 +12,15 @@ export type SaveDataPageResult =
 
 /** Where one page is kept. The editor knows nothing else about storage. */
 export type DataPageStore = {
-  load: () => Promise<DataPageDocument.ReadResult & { revision: number }>;
+  load: () => Promise<
+    DataPageDocument.ReadResult & { revision: number; pageType: DataPageType }
+  >;
 
   /** Stores the page if `revision` is still the latest one. */
   save: (
     document: DataPageDocument.T,
     revision: number,
+    pageType: DataPageType,
   ) => Promise<SaveDataPageResult>;
 
   /**
@@ -25,6 +29,7 @@ export type DataPageStore = {
   saveWhileClosing?: (
     document: DataPageDocument.T,
     revision: number,
+    pageType: DataPageType,
   ) => boolean;
 
   /** A queued closing save still needs confirmation before silently leaving. */

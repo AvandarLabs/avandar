@@ -29,6 +29,7 @@ it("disposes the editor and its pending leave question when the originating acco
   act(() => {
     conflictFixtureState.session!.heldVersions.hold(
       DataPageDocument.makeEmpty(),
+      "blank",
     );
   });
   await waitFor(() => {
@@ -57,6 +58,7 @@ it("does not open a late copy in another account's editor", async () => {
   act(() => {
     conflictFixtureState.session!.heldVersions.hold(
       DataPageDocument.makeEmpty(),
+      "blank",
     );
   });
   pending.resolve("copy" as DataPageIdentity["dataPageId"]);

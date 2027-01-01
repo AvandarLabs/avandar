@@ -27,7 +27,8 @@ describe("createWorkspaceDataPageStore", () => {
   });
 
   it("loads the draft directly without retaining a page-only query cache", async () => {
-    const { store, queryClient } = setUpWorkspaceStore();
+    const { store, queryClient, getPageType } = setUpWorkspaceStore();
+    getPageType.mockResolvedValueOnce("dashboard");
     queryClient.setQueryData(dataPageDraftKeys.draft(DATA_PAGE_ID), {
       ...DRAFT,
       revision: 99,
@@ -36,6 +37,7 @@ describe("createWorkspaceDataPageStore", () => {
       status: "ready",
       document: PAGE,
       revision: 4,
+      pageType: "dashboard",
     });
     expect(
       queryClient.getQueryData(dataPageDraftKeys.draft(DATA_PAGE_ID)),
@@ -111,6 +113,6 @@ describe("createWorkspaceDataPageStore", () => {
     });
     await expect(store.load()).rejects.toThrow("account");
     expect(DataPagePictureClient.deleteUnused).not.toHaveBeenCalled();
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
   });
 });

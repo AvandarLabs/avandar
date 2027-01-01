@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/createDataPageSaver";
 import type {
@@ -138,10 +139,13 @@ export function useDataPageSaving(
     return createDataPageSaver({
       store: options.store,
       revision: options.revision,
-      getDocument: () => {
-        return DataPageEditorAdapter.fromEditor(
-          AddLine.getCleanDoc(editor.view).toJSON(),
-        );
+      getPage: () => {
+        return {
+          document: DataPageEditorAdapter.fromEditor(
+            AddLine.getCleanDoc(editor.view).toJSON(),
+          ),
+          pageType: getDataPageAttribute(editor.state, "pageType"),
+        };
       },
     });
   });

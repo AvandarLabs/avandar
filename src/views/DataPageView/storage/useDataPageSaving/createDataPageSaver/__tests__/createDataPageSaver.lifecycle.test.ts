@@ -21,8 +21,8 @@ describe("createDataPageSaver", () => {
     const saver = createDataPageSaver({
       store: { save, saveWhileClosing, load: vi.fn() },
       revision: 4,
-      getDocument: () => {
-        return document;
+      getPage: () => {
+        return { document, pageType: "article" };
       },
     });
     saver.markChanged();
@@ -30,7 +30,11 @@ describe("createDataPageSaver", () => {
     expect(saver.canSaveWhileClosing()).toBe(true);
     expect(saver.saveWhileClosing()).toBe(true);
     expect(saver.saveWhileClosing()).toBe(false);
-    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(document, 4);
+    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(
+      document,
+      4,
+      "article",
+    );
     await vi.advanceTimersByTimeAsync(1000);
     expect(save).not.toHaveBeenCalled();
   });
@@ -46,18 +50,22 @@ describe("createDataPageSaver", () => {
     const saver = createDataPageSaver({
       store: { save, saveWhileClosing, load: vi.fn() },
       revision: 4,
-      getDocument: () => {
-        return document;
+      getPage: () => {
+        return { document, pageType: "article" };
       },
     });
     saver.markChanged();
     expect(saver.saveWhileClosing("beforeunload")).toBe(true);
-    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(document, 4);
+    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(
+      document,
+      4,
+      "article",
+    );
     await expect(saver.saveNow()).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
-    expect(save).toHaveBeenCalledExactlyOnceWith(document, 4);
+    expect(save).toHaveBeenCalledExactlyOnceWith(document, 4, "article");
     expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
   });
 
@@ -72,8 +80,8 @@ describe("createDataPageSaver", () => {
     const saver = createDataPageSaver({
       store: { save, saveWhileClosing, load: vi.fn() },
       revision: 4,
-      getDocument: () => {
-        return document;
+      getPage: () => {
+        return { document, pageType: "article" };
       },
     });
     saver.markChanged();
@@ -89,7 +97,7 @@ describe("createDataPageSaver", () => {
       status: "saved",
       revision: 6,
     });
-    expect(save).toHaveBeenCalledExactlyOnceWith(document, 4);
+    expect(save).toHaveBeenCalledExactlyOnceWith(document, 4, "article");
 
     document = { ...document, header: { title: "One more edit" } };
     saver.markChanged();
@@ -97,7 +105,7 @@ describe("createDataPageSaver", () => {
     expect(saver.saveWhileClosing("beforeunload")).toBe(true);
     expect(saver.saveWhileClosing()).toBe(true);
     expect(saveWhileClosing).toHaveBeenCalledTimes(2);
-    expect(saveWhileClosing).toHaveBeenLastCalledWith(document, 6);
+    expect(saveWhileClosing).toHaveBeenLastCalledWith(document, 6, "article");
   });
 
   it.each(["failed", "running", "unreadable", "unstorable", "rejected"])(
@@ -113,14 +121,15 @@ describe("createDataPageSaver", () => {
       const saver = createDataPageSaver({
         store: { save, saveWhileClosing, load: vi.fn() },
         revision: 4,
-        getDocument: () => {
+        getPage: () => {
           if (condition === "unreadable") {
             throw new Error("Editor unavailable");
           }
           const document = DataPageDocument.makeEmpty();
-          return condition === "unstorable"
-            ? { ...document, blocks: [] }
-            : document;
+          return {
+            document: condition === "unstorable" ? { ...document, blocks: [] } : document,
+            pageType: "article",
+          };
         },
       });
       saver.markChanged();
@@ -165,16 +174,19 @@ describe("createDataPageSaver", () => {
     const save = vi
       .fn<DataPageStore["save"]>()
       .mockResolvedValue({ status: "saved", revision: 1 });
-    const getDocument = vi
+    const getPage = vi
       .fn()
       .mockImplementationOnce(() => {
         throw new Error("extract");
       })
-      .mockReturnValue(DataPageDocument.makeEmpty());
+      .mockReturnValue({
+        document: DataPageDocument.makeEmpty(),
+        pageType: "article",
+      });
     const saver = createDataPageSaver({
       store: { save, load: vi.fn() },
       revision: 0,
-      getDocument,
+      getPage,
     });
     saver.markChanged();
     await expect(saver.saveNow()).resolves.toEqual({ status: "failed" });
@@ -192,11 +204,11 @@ describe("createDataPageSaver", () => {
     const saver = createDataPageSaver({
       store: { save, load: vi.fn() },
       revision: 4,
-      getDocument: () => {
+      getPage: () => {
         if (!document) {
           throw new Error("Editor unavailable");
         }
-        return document;
+        return { document, pageType: "article" };
       },
     });
     saver.markChanged();
@@ -221,7 +233,7 @@ describe("createDataPageSaver", () => {
     };
     saver.resume();
     await vi.advanceTimersByTimeAsync(2000);
-    expect(save).toHaveBeenLastCalledWith(document, 5);
+    expect(save).toHaveBeenLastCalledWith(document, 5, "article");
     expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 6 });
   });
 
@@ -235,8 +247,8 @@ describe("createDataPageSaver", () => {
     const saver = createDataPageSaver({
       store: { save, load: vi.fn() },
       revision: 4,
-      getDocument: () => {
-        return document;
+      getPage: () => {
+        return { document, pageType: "article" };
       },
     });
     saver.markChanged();
@@ -252,7 +264,7 @@ describe("createDataPageSaver", () => {
     await expect(leaving).resolves.toEqual({ status: "saved", revision: 6 });
     await vi.advanceTimersByTimeAsync(2000);
     expect(save).toHaveBeenCalledTimes(2);
-    expect(save).toHaveBeenLastCalledWith(document, 5);
+    expect(save).toHaveBeenLastCalledWith(document, 5, "article");
   });
 
   it("stops retries after disposal and resumes them when reactivated", async () => {

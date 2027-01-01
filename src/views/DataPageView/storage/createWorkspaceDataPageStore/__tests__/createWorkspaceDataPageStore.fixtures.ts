@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createWorkspaceDataPageStore } from "../createWorkspaceDataPageStore";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -45,6 +46,7 @@ export function setUpWorkspaceStore(): {
   store: ReturnType<typeof createWorkspaceDataPageStore>;
   queryClient: QueryClient;
   getCurrentAccountId: Mock<() => Promise<User.Id | undefined>>;
+  getPageType: Mock<() => Promise<DataPageType>>;
 } {
   const client = {
     getDraft: vi
@@ -61,6 +63,7 @@ export function setUpWorkspaceStore(): {
   const getCurrentAccountId = vi
     .fn<() => Promise<User.Id | undefined>>()
     .mockResolvedValue(ACCOUNT_ID);
+  const getPageType = vi.fn<() => Promise<DataPageType>>().mockResolvedValue("blank");
   const store = createWorkspaceDataPageStore({
     dataPageId: DATA_PAGE_ID,
     workspaceId: WORKSPACE_ID,
@@ -68,6 +71,7 @@ export function setUpWorkspaceStore(): {
     queryClient,
     client,
     getCurrentAccountId,
+    getPageType,
   });
-  return { client, store, queryClient, getCurrentAccountId };
+  return { client, store, queryClient, getCurrentAccountId, getPageType };
 }

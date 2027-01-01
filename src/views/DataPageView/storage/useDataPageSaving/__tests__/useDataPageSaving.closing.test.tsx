@@ -50,6 +50,19 @@ describe("useDataPageSaving", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("hands over a type-only change on pagehide", () => {
+    const { editor, saveWhileClosing } = setUpSavingTest();
+    act(() => {
+      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ header: { title: "" } }),
+      4,
+      "article",
+    );
+  });
+
   it("keeps the normal save scheduled when another guard cancels navigation", async () => {
     const { change, save, saveWhileClosing, result } = setUpSavingTest();
     change();

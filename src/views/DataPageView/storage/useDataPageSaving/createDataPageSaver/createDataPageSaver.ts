@@ -1,6 +1,7 @@
 import { match } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { Logger } from "@/utils/Logger";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type {
   DataPageStore,
@@ -56,9 +57,18 @@ export type DataPageSaver = {
   saveNow: () => Promise<SaveDataPageResult>;
 };
 
-type SaverState = {
+type PageSnapshot = {
+  document: DataPageDocument.T;
+  pageType: DataPageType;
+};
+
+type SaverOptions = {
   store: DataPageStore;
-  getDocument: () => DataPageDocument.T;
+  revision: number;
+  getPage: () => PageSnapshot;
+};
+
+type SaverState = Pick<SaverOptions, "store" | "getPage"> & {
   listeners: Set<() => void>;
   snapshot: DataPageSavingState;
   hasChanges: boolean;
@@ -68,7 +78,7 @@ type SaverState = {
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
   finalRead:
-    | { generation: number; document: DataPageDocument.T | undefined }
+    | { generation: number; page: PageSnapshot | undefined }
     | undefined;
   generation: number;
   handedOverGeneration: number | undefined;
@@ -76,9 +86,9 @@ type SaverState = {
   holds: number;
 };
 
-function _readDocument(state: SaverState): DataPageDocument.T | undefined {
+function _readPage(state: SaverState): PageSnapshot | undefined {
   try {
-    return state.getDocument();
+    return state.getPage();
   } catch (error) {
     Logger.error(error, { devMsg: "A page could not be read from the editor" });
     return undefined;
@@ -88,13 +98,14 @@ function _readDocument(state: SaverState): DataPageDocument.T | undefined {
 async function _trySave(state: SaverState): Promise<SaveDataPageResult> {
   const { finalRead, store } = state;
   const { revision } = state.snapshot;
-  const document =
+  const page =
     finalRead?.generation === state.generation
-      ? finalRead.document
-      : _readDocument(state);
-  if (document === undefined) {
+      ? finalRead.page
+      : _readPage(state);
+  if (page === undefined) {
     return { status: "failed" };
   }
+  const { document, pageType } = page;
   try {
     const problems = DataPageDocument.getStorageProblems(document);
     if (problems.length > 0) {
@@ -103,7 +114,7 @@ async function _trySave(state: SaverState): Promise<SaveDataPageResult> {
       });
       return { status: "failed" };
     }
-    return await store.save(document, revision);
+    return await store.save(document, revision, pageType);
   } catch (error) {
     Logger.error("A page could not be saved", { error });
     return { status: "failed" };
@@ -269,12 +280,12 @@ function _queueClosingSave(state: SaverState): boolean {
     return true;
   }
   try {
-    const document = state.getDocument();
+    const { document, pageType } = state.getPage();
     if (DataPageDocument.getStorageProblems(document).length > 0) {
       return false;
     }
     const { revision } = state.snapshot;
-    if (state.store.saveWhileClosing?.(document, revision) !== true) {
+    if (state.store.saveWhileClosing?.(document, revision, pageType) !== true) {
       return false;
     }
   } catch (error) {
@@ -287,17 +298,11 @@ function _queueClosingSave(state: SaverState): boolean {
   return true;
 }
 
-function _createSaverState(
-  options: Readonly<{
-    store: DataPageStore;
-    revision: number;
-    getDocument: () => DataPageDocument.T;
-  }>,
-): SaverState {
-  const { store, revision, getDocument } = options;
+function _createSaverState(options: Readonly<SaverOptions>): SaverState {
+  const { store, revision, getPage } = options;
   return {
     store,
-    getDocument,
+    getPage,
     listeners: new Set(),
     snapshot: { status: "saved", revision },
     hasChanges: false,
@@ -328,7 +333,7 @@ function _disposeSaver(state: SaverState): void {
     // Keep even a failed read so we never fall back to a detached editor.
     state.finalRead = {
       generation: state.generation,
-      document: _readDocument(state),
+      page: _readPage(state),
     };
   }
   state.disposed = true;
@@ -355,11 +360,7 @@ function _saveWhileClosing(
  * editor.
  */
 export function createDataPageSaver(
-  options: Readonly<{
-    store: DataPageStore;
-    revision: number;
-    getDocument: () => DataPageDocument.T;
-  }>,
+  options: Readonly<SaverOptions>,
 ): DataPageSaver {
   const state = _createSaverState(options);
   return {

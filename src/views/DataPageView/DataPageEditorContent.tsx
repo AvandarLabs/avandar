@@ -16,7 +16,7 @@ type Props = {
   page: DataPageIdentity | undefined;
   editorProps: Omit<
     ComponentProps<typeof DataPageEditor>,
-    "document" | "revision" | "page" | "isReadOnly"
+    "document" | "revision" | "page" | "pageType" | "isReadOnly"
   >;
 };
 
@@ -53,6 +53,7 @@ export function DataPageEditorContent({
       startInTitle={attempt === 0 && editorProps.startInTitle}
       page={page}
       document={loading.result.document}
+      pageType={loading.result.pageType}
       revision={loading.result.revision}
       isReadOnly={loading.result.status === "newer"}
     />

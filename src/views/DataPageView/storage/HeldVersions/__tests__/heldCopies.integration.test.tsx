@@ -76,7 +76,7 @@ function _setUp(document = DataPageDocument.makeEmpty()) {
     },
   );
   act(() => {
-    return hook.result.current.hold(document);
+    return hook.result.current.hold(document, "article");
   });
   return { ...hook, onLoadAgain };
 }
@@ -102,6 +102,9 @@ it("keeps the snapshot until the copy was stored, including rejected copies", as
       missingPictureCount: 0,
     });
   });
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenLastCalledWith(
+    expect.objectContaining({ pageType: "article" }),
+  );
   expect(result.current.versions).toHaveLength(0);
 });
 
@@ -113,7 +116,7 @@ it("shares simultaneous requests for one version while another version saves ind
   const first = result.current.versions[0]!.id;
   act(() => {
     result.current.showTheirs();
-    result.current.hold(DataPageDocument.makeEmpty());
+    result.current.hold(DataPageDocument.makeEmpty(), "blank");
   });
   const second = result.current.versions[1]!.id;
   const pending = Promise.withResolvers<DataPageIdentity["dataPageId"]>();

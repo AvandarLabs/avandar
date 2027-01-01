@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act } from "@testing-library/react";
+import { undo } from "@tiptap/pm/history";
 import { PluginKey } from "@tiptap/pm/state";
 import { describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -14,6 +15,25 @@ import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPage
 import type { SaveDataPageResult } from "@/views/DataPageView/storage/DataPageStore.types";
 
 describe("useDataPageSaving", () => {
+  it("saves a type-only edit and saves the previous type after undo", async () => {
+    const { editor, result, save } = setUpSavingTest();
+    save.mockResolvedValueOnce({ status: "saved", revision: 5 });
+    await act(async () => {
+      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
+      await result.current.saveNow();
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]?.slice(1)).toEqual([4, "article"]);
+
+    await act(async () => {
+      expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+      await result.current.saveNow();
+    });
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.slice(1)).toEqual([5, "blank"]);
+    expect(save.mock.calls[1]?.[0]).toEqual(save.mock.calls[0]?.[0]);
+  });
+
   it("hands the page over only once on repeated pagehide events", async () => {
     const { change, save, saveWhileClosing } = setUpSavingTest();
     change();
@@ -83,6 +103,7 @@ describe("useDataPageSaving", () => {
     });
     act(() => {
       editor.commands.insertContent(" revised");
+      editor.view.dispatch(editor.state.tr.setDocAttribute("pageType", "article"));
       AddLine.open(editor.view, 0);
     });
     expect(editor.getText()).toContain("/");
@@ -94,6 +115,7 @@ describe("useDataPageSaving", () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(save).toHaveBeenCalledTimes(2);
     expect(save.mock.calls[1]?.[1]).toBe(5);
+    expect(save.mock.calls[1]?.[2]).toBe("article");
     expect(save.mock.calls[1]?.[0].blocks).toMatchObject([
       {
         type: "paragraph",

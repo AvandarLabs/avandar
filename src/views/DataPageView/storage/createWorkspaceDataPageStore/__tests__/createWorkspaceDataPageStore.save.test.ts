@@ -14,6 +14,120 @@ import {
 import type { User } from "$/models/User/User";
 
 describe("createWorkspaceDataPageStore", () => {
+  it("sends the type only when it differs from the loaded or last confirmed type", async () => {
+    const { store, client, getPageType } = setUpWorkspaceStore();
+    getPageType.mockResolvedValue("dashboard");
+    await store.load();
+    client.saveDraft
+      .mockResolvedValueOnce({ status: "saved", revision: 5 })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 })
+      .mockResolvedValueOnce({ status: "saved", revision: 7 })
+      .mockResolvedValueOnce({ status: "saved", revision: 8 });
+
+    await store.save(PAGE, 4, "dashboard");
+    await store.save(PAGE, 5, "article");
+    await store.save(PAGE, 6, "article");
+    await store.save(PAGE, 7, "dashboard");
+
+    const requests = client.saveDraft.mock.calls.map(([request]) => request);
+    expect(requests[0]).not.toHaveProperty("pageType");
+    expect(requests[1]).toHaveProperty("pageType", "article");
+    expect(requests[2]).not.toHaveProperty("pageType");
+    expect(requests[3]).toHaveProperty("pageType", "dashboard");
+  });
+
+  it("sends a changed type again if its first write failed", async () => {
+    const { store, client } = setUpWorkspaceStore();
+    client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "saved", revision: 5 });
+    expect(client.saveDraft.mock.calls.map(([request]) => request.pageType)).toEqual([
+      "article",
+      "article",
+    ]);
+  });
+
+  it("waits for the next type change when a successful draft write skips the type", async () => {
+    const { store, client } = setUpWorkspaceStore();
+    await store.load();
+    let storedType = "blank";
+    let hasPublishClaim = true;
+    client.saveDraft.mockImplementation(async ({ expectedRevision, pageType }) => {
+      if (!hasPublishClaim && pageType !== undefined) {
+        storedType = pageType;
+      }
+      return { status: "saved", revision: expectedRevision + 1 };
+    });
+
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "saved", revision: 5 });
+    expect(client.saveDraft.mock.lastCall?.[0]).toHaveProperty("pageType", "article");
+    expect(storedType).toBe("blank");
+    hasPublishClaim = false;
+    await store.save(PAGE, 5, "article");
+    expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty("pageType");
+    expect(storedType).toBe("blank");
+    await store.save(PAGE, 6, "donor_report");
+    expect(storedType).toBe("donor_report");
+    expect(client.saveDraft).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops sending a changed type once a lost reply is reconciled", async () => {
+    const { store, client, getPageType } = setUpWorkspaceStore();
+    client.saveDraft
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ status: "stale" })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
+    getPageType.mockResolvedValue("article");
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "saved", revision: 5 });
+    await store.save(PAGE, 5, "article");
+    expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty("pageType");
+  });
+
+  it("writes the undone type after recovering a type-only save with a lost reply", async () => {
+    const { store, client, getPageType } = setUpWorkspaceStore();
+    client.saveDraft
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ status: "stale" })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
+    getPageType.mockResolvedValue("article");
+
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "saved", revision: 6 });
+    expect(client.saveDraft).toHaveBeenLastCalledWith({
+      dataPageId: DATA_PAGE_ID,
+      document: PAGE,
+      expectedRevision: 5,
+      expectedAccountId: ACCOUNT_ID,
+      pageType: "blank",
+    });
+  });
+
+  it("refuses to replace an identical document saved with a different type", async () => {
+    const { store, client, getPageType } = setUpWorkspaceStore();
+    client.saveDraft
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ status: "stale" });
+    await store.save(PAGE, 4, "article");
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
+    getPageType.mockResolvedValue("donor_report");
+
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
+      status: "stale",
+      updatedBy: ACCOUNT_ID,
+    });
+  });
+
+  it("hands over a changed type while closing and omits an unchanged one", () => {
+    const { store, client } = setUpWorkspaceStore();
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(true);
+    expect(store.saveWhileClosing?.(PAGE, 4, "article")).toBe(true);
+    expect(client.saveDraftWhileClosing.mock.calls[0]?.[0]).not.toHaveProperty("pageType");
+    expect(client.saveDraftWhileClosing.mock.calls[1]?.[0]).toHaveProperty("pageType", "article");
+  });
+
   it.each([ACCOUNT_ID, "another-account" as User.Id, undefined])(
     "returns the author of the conflicting revision: %s",
     async (updatedBy) => {
@@ -24,7 +138,7 @@ describe("createWorkspaceDataPageStore", () => {
         revision: 5,
         updatedBy,
       });
-      const result = await store.save(PAGE, 4);
+      const result = await store.save(PAGE, 4, "blank");
       expect(result).toMatchObject({ status: "stale" });
       if (result.status === "stale") {
         expect(result.updatedBy).toBe(updatedBy);
@@ -41,7 +155,7 @@ describe("createWorkspaceDataPageStore", () => {
     ];
     queryClient.setQueryData(pagesKey, []);
     queryClient.setQueryData(summariesKey, []);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
@@ -58,7 +172,7 @@ describe("createWorkspaceDataPageStore", () => {
   it("counts a save as done when its answer was lost despite stored key order", async () => {
     const { store, client } = setUpWorkspaceStore();
     client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    expect(await store.save(PAGE, 4)).toEqual({ status: "failed" });
+    expect(await store.save(PAGE, 4, "blank")).toEqual({ status: "failed" });
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     const json = DataPageDocument.toJson(PAGE);
     if (json === null || typeof json !== "object" || Array.isArray(json)) {
@@ -69,20 +183,20 @@ describe("createWorkspaceDataPageStore", () => {
       revision: 5,
       document: Object.fromEntries(Object.entries(json).reverse()),
     });
-    expect(await store.save(PAGE, 4)).toEqual({ status: "saved", revision: 5 });
+    expect(await store.save(PAGE, 4, "blank")).toEqual({ status: "saved", revision: 5 });
     expect(client.saveDraft).toHaveBeenCalledTimes(2);
   });
 
   it("saves newer typing from the revision whose answer was lost", async () => {
     const { store, client } = setUpWorkspaceStore();
     client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await store.save(PAGE, 4);
+    await store.save(PAGE, 4, "blank");
     client.saveDraft
       .mockResolvedValueOnce({ status: "stale" })
       .mockResolvedValueOnce({ status: "saved", revision: 6 });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
     const changed = { ...PAGE, header: { title: "More cases" } };
-    await expect(store.save(changed, 4)).resolves.toEqual({
+    await expect(store.save(changed, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 6,
     });
@@ -102,7 +216,7 @@ describe("createWorkspaceDataPageStore", () => {
     async ({ updatedBy }) => {
       const { store, client } = setUpWorkspaceStore();
       client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-      await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
+      await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
       client.getDraft.mockResolvedValueOnce({
         ...DRAFT,
         revision: 5,
@@ -113,7 +227,7 @@ describe("createWorkspaceDataPageStore", () => {
         .mockResolvedValueOnce({ status: "saved", revision: 6 });
 
       const changed = { ...PAGE, header: { title: "More cases" } };
-      await expect(store.save(changed, 4)).resolves.toMatchObject({
+      await expect(store.save(changed, 4, "blank")).resolves.toMatchObject({
         status: "stale",
       });
       expect(
@@ -149,8 +263,8 @@ describe("createWorkspaceDataPageStore", () => {
         },
       );
 
-      await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
-      await expect(store.save(changed, 4)).resolves.toEqual({
+      await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
+      await expect(store.save(changed, 4, "blank")).resolves.toEqual({
         status: "failed",
       });
       expect(stored.revision).toBe(outcome === "committed" ? 6 : 5);
@@ -167,7 +281,7 @@ describe("createWorkspaceDataPageStore", () => {
           ? { status: "saved", revision: expectedRevision + 1 }
           : { status: "stale" };
       });
-      await expect(store.save(changed, 4)).resolves.toEqual(
+      await expect(store.save(changed, 4, "blank")).resolves.toEqual(
         outcome === "conflict"
           ? { status: "stale", updatedBy: "another-editor" }
           : { status: "saved", revision: 6 },
@@ -184,9 +298,9 @@ describe("createWorkspaceDataPageStore", () => {
     const { store, client } = setUpWorkspaceStore();
     client.saveDraft.mockResolvedValue({ status: "stale" });
     client.getDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
   });
@@ -199,10 +313,10 @@ describe("createWorkspaceDataPageStore", () => {
     async (stored) => {
       const { store, client } = setUpWorkspaceStore();
       client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-      await store.save(PAGE, 4);
+      await store.save(PAGE, 4, "blank");
       client.saveDraft.mockResolvedValueOnce({ status: "stale" });
       client.getDraft.mockResolvedValueOnce({ ...DRAFT, ...stored });
-      await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+      await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
         status: "stale",
       });
       expect(client.saveDraft).toHaveBeenCalledTimes(2);
@@ -215,13 +329,13 @@ describe("createWorkspaceDataPageStore", () => {
       const { store, client } = setUpWorkspaceStore();
       client.saveDraft.mockResolvedValueOnce({ status: "stale" });
       client.getDraft.mockResolvedValueOnce(stored);
-      await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
+      await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
     },
   );
 
   it("recognizes a closing handoff when the restored tab checks its revision", async () => {
     const { store, client } = setUpWorkspaceStore();
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(true);
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(true);
     expect(client.saveDraftWhileClosing).toHaveBeenCalledExactlyOnceWith({
       dataPageId: DATA_PAGE_ID,
       document: PAGE,
@@ -230,7 +344,7 @@ describe("createWorkspaceDataPageStore", () => {
     });
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
@@ -239,10 +353,10 @@ describe("createWorkspaceDataPageStore", () => {
   it("does not claim another save when the closing handoff was refused", async () => {
     const { store, client } = setUpWorkspaceStore();
     client.saveDraftWhileClosing.mockReturnValueOnce(false);
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
   });
@@ -250,14 +364,14 @@ describe("createWorkspaceDataPageStore", () => {
   it("expires an old store before any ordinary save or later handoff", async () => {
     const { store, client, getCurrentAccountId } = setUpWorkspaceStore();
     getCurrentAccountId.mockResolvedValue("account-b" as User.Id);
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
     getCurrentAccountId.mockResolvedValue(ACCOUNT_ID);
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
   });
@@ -265,12 +379,12 @@ describe("createWorkspaceDataPageStore", () => {
   it("waits for the same account to return before sending a save", async () => {
     const { store, client, getCurrentAccountId } = setUpWorkspaceStore();
     getCurrentAccountId.mockResolvedValueOnce(undefined);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
 
-    await expect(store.save(PAGE, 4)).resolves.toEqual({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
@@ -287,10 +401,10 @@ describe("createWorkspaceDataPageStore", () => {
     getCurrentAccountId
       .mockResolvedValueOnce(ACCOUNT_ID)
       .mockResolvedValueOnce(undefined);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
@@ -301,14 +415,14 @@ describe("createWorkspaceDataPageStore", () => {
     getCurrentAccountId
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce("account-b" as User.Id);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
-    await expect(store.save(PAGE, 4)).resolves.toMatchObject({
+    await expect(store.save(PAGE, 4, "blank")).resolves.toMatchObject({
       status: "stale",
     });
-    expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
+    expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
   });

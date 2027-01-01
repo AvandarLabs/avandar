@@ -6,8 +6,11 @@ import {
   within,
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
+import { replaceDataPage } from "@/views/DataPageView/editor/replaceDataPage/replaceDataPage";
 import {
   CopyNeedsWebError,
+  DataPageDocument,
   DataPageDraftClient,
   AddLine,
   openConflictEditor,
@@ -15,6 +18,43 @@ import {
   conflictFixtureState,
 } from "./savedPageConflictFixture";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
+
+it("copies the held type after reloading the conflicting version", async () => {
+  const { onOpenCopy } = await openConflictEditor();
+  const { editor } = conflictFixtureState.session!;
+  expect(getDataPageAttribute(editor.state, "pageType")).toBe("dashboard");
+  const template = {
+    ...DataPageDocument.makeEmpty(),
+    header: { title: "Quarterly cases" },
+  };
+  act(() => {
+    replaceDataPage(editor, template, { pageType: "article" });
+  });
+  await act(async () => {
+    await conflictFixtureState.session!.saving.saveNow();
+  });
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Show their version" }),
+  );
+  await screen.findByText("This is the newer version. Yours is still here.");
+  expect(
+    getDataPageAttribute(conflictFixtureState.session!.editor.state, "pageType"),
+  ).toBe("dashboard");
+
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce(
+    "copy" as DataPageIdentity["dataPageId"],
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await waitFor(() => {
+    expect(onOpenCopy).toHaveBeenCalledWith({
+      dataPageId: "copy",
+      missingPictureCount: 0,
+    });
+  });
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ pageType: "article", name: "Quarterly cases (copy)" }),
+  );
+});
 
 it("focuses the conflict band, freezes every editor control, and clears its sticky offset on reload", async () => {
   await openConflictEditor();

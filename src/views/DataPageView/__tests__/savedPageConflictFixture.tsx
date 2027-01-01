@@ -155,6 +155,7 @@ function _createConflictStore(save: DataPageStore["save"] | undefined) {
         status: "ready" as const,
         document,
         revision: 1,
+        pageType: "dashboard" as const,
       };
     }),
     save:

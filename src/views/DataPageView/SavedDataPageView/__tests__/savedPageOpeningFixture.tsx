@@ -179,6 +179,7 @@ export const PAGE = createPartialDoubleForTest<DataPage.T>({
   workspaceId: WORKSPACE_ID,
   name: "Meals",
   config: {},
+  pageType: "dashboard",
 });
 /** Legacy content used by legacy routing regression tests. */
 export const OLD_CONFIG = {

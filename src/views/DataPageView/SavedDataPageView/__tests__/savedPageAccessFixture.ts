@@ -68,7 +68,8 @@ export function makeLocalDraftDatabase(): DatabaseSync {
     create table _data_pages_local (data_page_id text primary key, account_id text not null);
     create table data_pages (
       id text primary key, workspace_id text, owner_id text, owner_profile_id text,
-      name text, config text, created_at text, updated_at text
+      name text, config text, created_at text, updated_at text,
+      page_type text not null default 'dashboard'
     );
     create table data_pages__drafts (
       data_page_id text primary key, document text, revision integer,
