@@ -1,14 +1,8 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CommentClient } from "@/clients/comments/CommentClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
-import type { Comment } from "$/models/comments/Comment/Comment";
-import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { MockInstance } from "vitest";
 import {
   wrapper,
   readDraftText,
@@ -22,6 +16,12 @@ import {
   DELETED_COMMENT,
   REFUSAL,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
+import type { Comment } from "$/models/comments/Comment/Comment";
+import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { CommentClient } from "@/clients/comments/CommentClient";
+import type { QueryClient } from "@tanstack/react-query";
+import type { MockInstance } from "vitest";
 
 const { isOnline, signedInUser } = vi.hoisted(() => {
   return {

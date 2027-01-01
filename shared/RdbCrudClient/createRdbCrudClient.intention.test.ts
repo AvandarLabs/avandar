@@ -1,14 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient.ts";
+import { createWidgetRdbClient } from "$/RdbCrudClient/createWidgetRdbClient.ts";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
+import type { Widget } from "$/RdbCrudClient/createWidgetRdbClient.ts";
 import type { SyncHost } from "@avandar/sync";
 import type { Intention } from "@avandar/utils";
-
-import { createWidgetRdbClient } from "$/RdbCrudClient/createWidgetRdbClient.ts";
-import type {
-  Widget,
-} from "$/RdbCrudClient/createWidgetRdbClient.ts";
 
 const { restFrom } = vi.hoisted(() => {
   return { restFrom: vi.fn() };

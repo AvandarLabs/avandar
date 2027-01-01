@@ -40,7 +40,9 @@ export const OTHER_CASE_COMPOSER = (
 );
 
 /** What a repeated send finds when the comment was deleted since. */
-export const DELETED_COMMENT = { deletedAt: "2027-01-01T09:00:00Z" } as Comment.T;
+export const DELETED_COMMENT = {
+  deletedAt: "2027-01-01T09:00:00Z",
+} as Comment.T;
 
 /** What a repeated send finds when the server refused the first one since. */
 export const REFUSAL = new SyncBindError({
@@ -106,7 +108,9 @@ export function spyOnInsert(): MockInstance<typeof CommentClient.insert> {
 }
 
 /** Watches the refresh of a feed, which starts once an answer was handled. */
-export function spyOnFeedRefresh(): MockInstance<QueryClient["invalidateQueries"]> {
+export function spyOnFeedRefresh(): MockInstance<
+  QueryClient["invalidateQueries"]
+> {
   return vi.spyOn(QueryClient.prototype, "invalidateQueries");
 }
 

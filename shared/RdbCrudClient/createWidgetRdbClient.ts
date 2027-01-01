@@ -44,9 +44,15 @@ export function createWidgetRdbClient(): WidgetClient {
         return model;
       },
     } as never),
-    queries: ({ dbClient }: { dbClient: { from: (table: string) => {
-      select: (column: string) => Promise<{ data: unknown }>;
-    } } }) => {
+    queries: ({
+      dbClient,
+    }: {
+      dbClient: {
+        from: (table: string) => {
+          select: (column: string) => Promise<{ data: unknown }>;
+        };
+      };
+    }) => {
       return {
         getNamesFromRest: async () => {
           const { data } = await dbClient.from("widgets").select("name");

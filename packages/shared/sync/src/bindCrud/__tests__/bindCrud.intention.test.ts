@@ -5,7 +5,11 @@
  */
 import { beginIntention } from "@avandar/utils";
 import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
-import { BindCrudWireFixture, TEST_INDIVIDUAL_ID, TEST_WORKSPACE_ID } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
+import {
+  BindCrudWireFixture,
+  TEST_INDIVIDUAL_ID,
+  TEST_WORKSPACE_ID,
+} from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { describe, expect, it } from "vitest";
 
 describe("bindCrud insert with an intention", () => {

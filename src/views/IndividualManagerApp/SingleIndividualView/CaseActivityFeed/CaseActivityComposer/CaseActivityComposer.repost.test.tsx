@@ -3,10 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
-import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
-import type { Comment } from "$/models/comments/Comment/Comment";
-import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import {
   wrapper,
   storeDraft,
@@ -23,6 +19,10 @@ import {
   DELETED_COMMENT,
   REFUSAL,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
+import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
+import type { Comment } from "$/models/comments/Comment/Comment";
+import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { isOnline, signedInUser } = vi.hoisted(() => {
   return {
