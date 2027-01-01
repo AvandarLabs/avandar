@@ -1,7 +1,7 @@
 import { createContext } from "react";
-import type { LiveMapViewerResult } from "@/views/GisApp/MapViewer/MapViewer.types";
+import type { ReaderLiveMapViewerResult } from "@/views/GisApp/MapViewer/MapViewer.types";
 
-type DrawMap = Extract<LiveMapViewerResult, { kind: "ready" }>["draw"];
+type DrawMap = Extract<ReaderLiveMapViewerResult, { kind: "ready" }>["draw"];
 
 /**
  * Shares the drawing from ReaderMapAccess with MapGadgetWidget. A live drawing

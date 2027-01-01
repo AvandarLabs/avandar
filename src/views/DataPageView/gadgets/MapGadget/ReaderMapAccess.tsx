@@ -1,14 +1,17 @@
-import { LiveMapViewer } from "@/views/GisApp/MapViewer/LiveMapViewer";
 import { MapViewer } from "@/views/GisApp/MapViewer/MapViewer";
+import { ReaderLiveMapViewer } from "@/views/GisApp/MapViewer/ReaderLiveMapViewer";
 import { MapGadgetDrawingContext } from "./MapGadgetDrawingContext";
 import type { GadgetDataSource } from "../GadgetDataSource.types";
-import type { LiveMapViewerResult } from "@/views/GisApp/MapViewer/MapViewer.types";
+import type { ReaderLiveMapViewerResult } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
 
 type Props = {
   data: GadgetDataSource;
   mapId: string;
-  renderFrame: (access: LiveMapViewerResult["kind"]) => ReactNode;
+  renderFrame: (
+    access: ReaderLiveMapViewerResult["kind"],
+    retry?: () => void,
+  ) => ReactNode;
 };
 
 /**
@@ -21,12 +24,15 @@ export function ReaderMapAccess({
   renderFrame,
 }: Readonly<Props>): ReactNode {
   const source = data.getMapSource(mapId);
-  const render = (result: LiveMapViewerResult): ReactNode => {
+  const render = (result: ReaderLiveMapViewerResult): ReactNode => {
     return (
       <MapGadgetDrawingContext.Provider
         value={result.kind === "ready" ? result.draw : undefined}
       >
-        {renderFrame(result.kind)}
+        {renderFrame(
+          result.kind,
+          result.kind === "failed" ? result.retry : undefined,
+        )}
       </MapGadgetDrawingContext.Provider>
     );
   };
@@ -38,5 +44,5 @@ export function ReaderMapAccess({
       },
     });
   }
-  return <LiveMapViewer source={source} render={render} />;
+  return <ReaderLiveMapViewer source={source} render={render} />;
 }

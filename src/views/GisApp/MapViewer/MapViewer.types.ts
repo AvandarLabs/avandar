@@ -31,6 +31,7 @@ export type MapViewerDisplay = {
 };
 
 /** The live map's access decision and the drawing it authorizes. */
-export type LiveMapViewerResult =
+export type ReaderLiveMapViewerResult =
   | { kind: "loading" | "noAccess" }
+  | { kind: "failed"; retry: () => void }
   | { kind: "ready"; draw: (display: MapViewerDisplay) => ReactNode };

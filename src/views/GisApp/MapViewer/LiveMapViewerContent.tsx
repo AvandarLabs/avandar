@@ -1,71 +1,37 @@
-import { MapViewerFrame } from "@/views/GisApp/MapViewer/MapViewerFrame";
-import {
-  useLiveMapViewerState,
-  useMapDatasetAccess,
-} from "@/views/GisApp/MapViewer/useLiveMapViewerState";
+import { LiveMapViewerCanvas } from "@/views/GisApp/MapViewer/LiveMapViewerCanvas";
+import { MapViewerState } from "@/views/GisApp/MapViewer/MapViewerState";
+import { useMapDatasetAccess } from "@/views/GisApp/MapViewer/useLiveMapViewerState";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type {
-  LiveMapViewerResult,
-  MapViewerDisplay,
-} from "@/views/GisApp/MapViewer/MapViewer.types";
+import type { MapViewerDisplay } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
 
-type MapProps = {
+type Props = {
   avaMap: AvaMap.T;
   /** The salt that displaces the map's jittered points. */
   jitterSalt: string;
+  display: MapViewerDisplay;
 };
 
-function LiveMapViewerCanvas({
-  avaMap,
-  jitterSalt,
-  display,
-}: Readonly<MapProps & { display: MapViewerDisplay }>): ReactNode {
-  const state = useLiveMapViewerState({
-    avaMap,
-    jitterSalt,
-    camera: display.camera,
-  });
-  return (
-    <MapViewerFrame
-      mapName={avaMap.name}
-      config={state.config}
-      rendering={state.rendering}
-      initialView={state.initialView}
-      onViewChange={state.onViewChange}
-      display={display}
-      placesDatasetIds={state.placesDatasetIds}
-    />
-  );
-}
-
-/**
- * Supplies LiveMapViewer with the drawing only while every layer dataset
- * of this map is readable.
- */
+/** Gates the standalone live map's drawing on the viewer's dataset access. */
 export function LiveMapViewerContent({
   avaMap,
   jitterSalt,
-  render,
-}: Readonly<
-  MapProps & { render: (result: LiveMapViewerResult) => ReactNode }
->): ReactNode {
+  display,
+}: Readonly<Props>): ReactNode {
   const datasetAccess = useMapDatasetAccess(avaMap);
   if (datasetAccess !== "granted") {
-    return render({
-      kind: datasetAccess === "loading" ? "loading" : "noAccess",
-    });
+    return (
+      <MapViewerState
+        kind={datasetAccess === "loading" ? "loading" : "noAccess"}
+        heightPx={display.heightPx}
+      />
+    );
   }
-  return render({
-    kind: "ready",
-    draw: (display) => {
-      return (
-        <LiveMapViewerCanvas
-          avaMap={avaMap}
-          jitterSalt={jitterSalt}
-          display={display}
-        />
-      );
-    },
-  });
+  return (
+    <LiveMapViewerCanvas
+      avaMap={avaMap}
+      jitterSalt={jitterSalt}
+      display={display}
+    />
+  );
 }

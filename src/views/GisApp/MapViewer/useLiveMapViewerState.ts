@@ -1,9 +1,10 @@
-import { prop, where } from "@avandar/utils";
+import { where } from "@avandar/utils";
 import { useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { VirtualPlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
+import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
 import { useMapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering";
 import { mapViewerCameraToViewState } from "@/views/GisApp/MapViewer/mapViewerCameraToViewState/mapViewerCameraToViewState";
 import { useHydratedMapConfig } from "@/views/GisApp/useGisApp/MapSourceHydration/useHydratedMapSources/useHydratedMapConfig";
@@ -38,10 +39,7 @@ export function useMapDatasetAccess(avaMap: AvaMap.T): MapDatasetAccess {
   if (isLoading || !datasets) {
     return "loading";
   }
-  const readableIds = new Set(datasets.map(prop("id")));
-  return getDatasetIdsFromMapConfig(avaMap.config).every((datasetId) => {
-    return readableIds.has(datasetId);
-  })
+  return hasMapDatasetAccess(getDatasetIdsFromMapConfig(avaMap.config), datasets)
     ? "granted"
     : "denied";
 }

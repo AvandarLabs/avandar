@@ -54,7 +54,10 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
   ) {
     return null;
   }
-  const renderFrame = (presented: GadgetFrameState): ReactNode => {
+  const renderFrame = (
+    presented: GadgetFrameState,
+    retry = frame.retry,
+  ): ReactNode => {
     const privateUnavailable =
       mode !== "edit" &&
       presented.kind === "unavailable" &&
@@ -91,6 +94,7 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
           {...gadgetProps}
           {...frame}
           state={presented}
+          retry={retry}
           saveSettings={onChange && frame.saveSettings}
           chooseSettings={
             onChange &&
@@ -115,15 +119,20 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
       <ReaderMapAccess
         data={data}
         mapId={shownRequest.mapId}
-        renderFrame={(access) => {
-          if (access === "ready") {
-            return renderFrame(state);
+        renderFrame={(access, retry) => {
+          switch (access) {
+            case "ready":
+              return renderFrame(state);
+            case "loading":
+              return renderFrame({ kind: "loading" });
+            case "noAccess":
+              return renderFrame({ kind: "unavailable", reason: "restricted" });
+            case "failed":
+              return renderFrame(
+                { kind: "unavailable", reason: "failed" },
+                retry,
+              );
           }
-          return renderFrame(
-            access === "loading"
-              ? { kind: "loading" }
-              : { kind: "unavailable", reason: "restricted" },
-          );
         }}
       />
     </ResettableGadgetBoundary>
