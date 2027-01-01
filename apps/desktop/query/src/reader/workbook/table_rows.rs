@@ -14,7 +14,9 @@ use super::{
     sheet_cells::{Cell, SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
-use crate::reader::{Failure, MOST_PART_BYTES, PREVIEW_ROWS, Reader, group_rows, not_kept};
+use crate::reader::{
+    Failure, MOST_GROUP_ROWS, MOST_PART_BYTES, PREVIEW_ROWS, Reader, group_rows, not_kept,
+};
 
 /// The temporary table that has the rows of one part before they are written.
 const ROWS_TABLE: &str = "import_rows";
@@ -87,7 +89,8 @@ impl<'a> TableRows<'a> {
                 most_rows = most_rows.min(self.row - first_row);
             }
             let select = format!("FROM temp.main.{ROWS_TABLE}");
-            self.reader.write_part(&select, num_columns, &mut parts)?;
+            self.reader
+                .write_part(&select, num_columns, MOST_GROUP_ROWS, &mut parts)?;
             // Removing only the rows would not give the memory back.
             self.reader
                 .execute(&format!("DROP TABLE temp.main.{ROWS_TABLE}"))?;

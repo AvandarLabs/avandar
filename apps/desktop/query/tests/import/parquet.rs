@@ -16,6 +16,24 @@ fn wide_select(num_columns: usize, num_rows: usize) -> String {
     )
 }
 
+/// Selects `num_rows` rows of texts with more than `text_bytes` bytes each, which
+/// start with the number of the row and a space. They are all different.
+fn select_texts(num_columns: usize, num_rows: u64, text_bytes: usize) -> String {
+    let texts: Vec<_> = (0..num_columns)
+        .map(|column| {
+            format!(
+                "i || ' ' || substr(digits, 1 + (hash(i, {column}) % 16000)::BIGINT, {text_bytes}) \
+                 AS text_{column}"
+            )
+        })
+        .collect();
+    format!(
+        "SELECT {} FROM range({num_rows}) numbers(i), \
+         (SELECT string_agg(md5(part::VARCHAR), '') AS digits FROM range(1000) parts(part))",
+        texts.join(", ")
+    )
+}
+
 #[test]
 fn a_preview_has_the_columns_and_the_first_rows_in_order() {
     let importer = importer();
@@ -107,6 +125,34 @@ fn rows_with_long_texts_do_not_fill_the_memory() {
     let staged = convert(&importer, importer.admit(&path).unwrap());
 
     assert_eq!(staged.map(|staged| staged.rows()), Ok(50_000));
+}
+
+/// Rows of which the engine has no room for a whole group.
+#[test]
+fn different_long_texts_fit_a_small_budget() {
+    let importer = importer_with(limits_for_long_texts());
+    let path = importer.store_parquet(
+        "different.parquet",
+        &select_texts(1, LONG_TEXTS, LONG_TEXT_BYTES),
+        ", ROW_GROUP_SIZE 2048",
+    );
+
+    let staged = convert(&importer, importer.admit(&path).unwrap()).unwrap();
+
+    assert_eq!(num_in_place(&importer, &staged, "text_0"), LONG_TEXTS);
+}
+
+#[test]
+fn long_texts_in_many_columns_fit_a_small_budget() {
+    const NUM_ROWS: u64 = 5_000;
+    let importer = importer_with(limits_for_long_texts());
+    let select = select_texts(200, NUM_ROWS, 100);
+    let path = importer.store_parquet("texts.parquet", &select, "");
+
+    let staged = convert(&importer, importer.admit(&path).unwrap()).unwrap();
+
+    assert_eq!(staged.columns().len(), 200);
+    assert_eq!(num_in_place(&importer, &staged, "text_199"), NUM_ROWS);
 }
 
 /// The engine reads a whole row group of every column that a statement names.

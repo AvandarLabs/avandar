@@ -135,24 +135,27 @@ impl Reader<'_> {
     }
 
     /// Writes a part of a table with `num_columns` columns to a file of its own
-    /// in the scratch folder. `parts` are the ones before it.
+    /// in the scratch folder, at most `most_rows` together. `parts` are the ones
+    /// before it.
     fn write_part(
         &self,
         select: &str,
         num_columns: u64,
+        most_rows: u64,
         parts: &mut Vec<PathBuf>,
     ) -> Result<(), Failure> {
         let name = format!("part-{}.parquet", parts.len());
         let part = self.engine.scratch().join(name);
-        self.write(select, &part, num_columns, MOST_GROUP_ROWS)?;
+        self.write(select, &part, num_columns, most_rows)?;
         parts.push(part);
         Ok(())
     }
 
-    /// Writes the result with a `select` that puts `parts` together, deletes
-    /// them and describes the result. When [`MOST_PART_BYTES`] ended a part,
-    /// `most_rows` is how many rows the smallest such part has. Otherwise the
-    /// long texts of several parts would be in memory together.
+    /// Writes the result with a `select` that puts `parts` together, at most
+    /// `most_rows` rows together, deletes them and describes the result. When
+    /// [`MOST_PART_BYTES`] ended a part, `most_rows` is how many rows the smallest
+    /// such part has. Otherwise the long texts of several parts would be in memory
+    /// together.
     fn stage_parts(
         &self,
         select: &str,

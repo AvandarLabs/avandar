@@ -1,19 +1,26 @@
 //! Reads a Parquet file.
 
-use std::{path::PathBuf, slice};
+use std::{
+    path::{Path, PathBuf},
+    slice,
+};
 
 use avandar_query::{
     Details,
     wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE},
 };
 
-use super::{Failure, Kept, MOST_GROUP_ROWS, Reader};
+use super::{Failure, Kept, MOST_GROUP_ROWS, MOST_PART_BYTES, Reader};
 use crate::engine::literal;
 
 /// How many columns of a file are read together. The engine takes a whole row
 /// group of each of them into memory, and the program that wrote the file chose
 /// how many rows that is.
-const COLUMNS_AT_ONCE: usize = 100;
+const COLUMNS_AT_ONCE: usize = 50;
+
+/// How large a row group of the chosen file is at least when it says how long its
+/// rows are. Most of a smaller one is not rows.
+const LEAST_GROUP_BYTES: u64 = 1024 * 1024;
 
 /// Keeps the file's rows in their order. The result is a file of its own, never
 /// a copy, because the chosen file can hold metadata that is nobody else's
@@ -27,10 +34,15 @@ pub(super) fn import(reader: &Reader<'_>, task: &ImportTask) -> Result<Imported,
     let (columns, rows) = match task.action {
         ImportAction::Inspect if is_wide => keep_wide_preview(reader, &file, num_columns),
         ImportAction::Inspect => reader.keep_preview(&select),
-        ImportAction::Convert if is_wide => stage_wide(reader, &file, num_columns),
-        ImportAction::Convert => reader
-            .stage(&select, MOST_GROUP_ROWS)
-            .and_then(|()| reader.staged()),
+        ImportAction::Convert => {
+            let most_rows = most_rows(reader, &task.source)?;
+            if is_wide {
+                stage_wide(reader, &file, num_columns, most_rows)
+            } else {
+                reader.stage(&select, most_rows)?;
+                reader.staged()
+            }
+        }
     }?;
     Ok(Imported {
         columns,
@@ -54,18 +66,37 @@ fn keep_wide_preview(reader: &Reader<'_>, file: &str, num_columns: u64) -> Resul
     Ok(kept)
 }
 
+/// Returns how many rows are written together at most. The file says how large
+/// its row groups are, but not which rows are the long ones, so a group of the
+/// result gets only half of [`MOST_PART_BYTES`].
+fn most_rows(reader: &Reader<'_>, source: &Path) -> Result<u64, Failure> {
+    reader.value(&format!(
+        "SELECT coalesce(min(greatest({} * rows // bytes, 1)), {MOST_GROUP_ROWS})::UBIGINT \
+         FROM (SELECT any_value(row_group_num_rows) AS rows, \
+         sum(total_uncompressed_size) AS bytes FROM parquet_metadata({}) \
+         GROUP BY row_group_id) WHERE bytes >= {LEAST_GROUP_BYTES}",
+        MOST_PART_BYTES / 2,
+        literal(&source.to_string_lossy())
+    ))
+}
+
 /// Writes each group of columns to a file of its own, and then the result from
 /// all of them.
-fn stage_wide(reader: &Reader<'_>, file: &str, num_columns: u64) -> Result<Kept, Failure> {
+fn stage_wide(
+    reader: &Reader<'_>,
+    file: &str,
+    num_columns: u64,
+    most_rows: u64,
+) -> Result<Kept, Failure> {
     let mut parts = Vec::new();
     for select in column_groups(file, num_columns) {
-        reader.write_part(&select, num_columns, &mut parts)?;
+        reader.write_part(&select, num_columns, most_rows, &mut parts)?;
     }
     let groups: Vec<_> = parts
         .iter()
         .map(|part| table_of(slice::from_ref(part)))
         .collect();
-    reader.stage_parts(&side_by_side(&groups), &parts, MOST_GROUP_ROWS)
+    reader.stage_parts(&side_by_side(&groups), &parts, most_rows)
 }
 
 /// Selects the columns of `file` in groups that fit the memory. A column goes by

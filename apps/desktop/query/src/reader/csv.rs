@@ -597,7 +597,12 @@ impl<'a> Table<'a> {
                 break;
             }
             let num_columns = self.columns.len() as u64;
-            reader.write_part(&self.statements.values, num_columns, &mut parts)?;
+            reader.write_part(
+                &self.statements.values,
+                num_columns,
+                MOST_GROUP_ROWS,
+                &mut parts,
+            )?;
             let num_written = reader.value::<u64>(&format!(
                 "SELECT num_rows::UBIGINT FROM parquet_file_metadata({})",
                 literal(&parts[parts.len() - 1].to_string_lossy())
