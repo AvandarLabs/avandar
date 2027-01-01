@@ -18,6 +18,11 @@ export function makeVirtualRelationDefinition(
   return { kind: VIRTUAL_SQL_DEFINITION_KIND, text: rawSql };
 }
 
+/** Whether cached rows of this definition kind are a virtual dataset's. */
+export function isVirtualDefinitionKind(kind: string | undefined): boolean {
+  return kind === VIRTUAL_SQL_DEFINITION_KIND;
+}
+
 /**
  * Each virtual dataset's definition among `datasetIds`, read from the same
  * cached virtual records acquisition reads, so a probe's token and the rows

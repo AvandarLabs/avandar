@@ -5,113 +5,30 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import {
-  CONCEPT_ID,
   CONCEPT_PLAN,
   DATASET_ID,
   datasetGetAllMock,
   datasetColumnGetAllMock,
   createConceptQetlClient,
-  getTableOrViewNamesMock,
   loadCsvMock,
   loadParquetMock,
   PRINCIPAL_KEY,
   resetConceptMediatorMocks,
   runRawQueryMock,
-  SPINE_TABLE,
   VIRTUAL_DATASET_ID,
   virtualSourceDatasetGetAllMock,
 } from "./QueryMediator.concepts.fixtures";
 import {
   CONCEPT_SQL,
-  MATERIALIZED_BYTES,
   configureCachedDatasetMocks,
-  seedRelationCache,
+  createCachedQuery,
+  CURRENT_BYTES,
+  MATERIALIZED_BYTES,
+  MATERIALIZED_SOURCES,
+  OUTER_SQL,
 } from "./QueryMediator.virtualConceptCacheTestHelpers";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { QueryRelationCheck } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-
-const OUTER_SQL = `SELECT * FROM "${VIRTUAL_DATASET_ID}"`;
-const CURRENT_BYTES = new Blob(["current collection"]);
-
-function _configureCachedQueryMocks(loaded: Map<string, Blob>): void {
-  getTableOrViewNamesMock.mockImplementation(async () => {
-    return [...loaded.keys()];
-  });
-  configureCachedDatasetMocks();
-  loadParquetMock.mockImplementation(
-    async ({
-      tableName,
-      blob,
-      datasetDuckDbLease,
-    }: {
-      tableName: string;
-      blob: Blob;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }) => {
-      expect(datasetDuckDbLease.datasetIds.has(tableName)).toBe(true);
-      loaded.set(tableName, blob);
-    },
-  );
-  runRawQueryMock.mockImplementation(
-    async (
-      rawSql: string,
-      options?: { datasetDuckDbLease: DatasetDuckDbLease },
-    ) => {
-      if (rawSql === CONCEPT_SQL) {
-        expect(options?.datasetDuckDbLease.datasetIds.has(SPINE_TABLE)).toBe(
-          true,
-        );
-        return CURRENT_BYTES;
-      }
-      return rawSql === OUTER_SQL
-        ? { data: [{ value: await loaded.get(VIRTUAL_DATASET_ID)?.text() }] }
-        : { data: [] };
-    },
-  );
-}
-
-async function createCachedQuery(tier: "queryable" | "storage") {
-  const { createQetlQueryRunner } =
-    await import("@/clients/qetl/QueryMediator/queryRunner");
-  const relationCache = await seedRelationCache();
-  const loaded = new Map<string, Blob>();
-  if (tier === "queryable") {
-    loaded.set(VIRTUAL_DATASET_ID, MATERIALIZED_BYTES);
-    QueryableRelationColumns.remember({
-      datasetId: VIRTUAL_DATASET_ID,
-      columns: "all",
-      staleAt: undefined,
-    });
-  }
-  _configureCachedQueryMocks(loaded);
-  const planConceptRelations = vi.fn(async ({ rawSql }: { rawSql: string }) => {
-    return rawSql === CONCEPT_SQL ? [CONCEPT_PLAN] : [];
-  });
-  const getDuckDbLeaseConceptIds = vi.fn(async () => {
-    return [CONCEPT_ID];
-  });
-  const runQuery = createQetlQueryRunner({
-    relationCache,
-    principalKey: PRINCIPAL_KEY,
-    getQueryDependencies: async (rawSql) => {
-      return rawSql === OUTER_SQL ? [VIRTUAL_DATASET_ID] : [];
-    },
-    planConceptRelations,
-    getDuckDbLeaseDatasetIds: async () => {
-      return [VIRTUAL_DATASET_ID, DATASET_ID];
-    },
-    getDuckDbLeaseConceptIds,
-  });
-  return {
-    loaded,
-    relationCache,
-    runQuery,
-    planConceptRelations,
-    getDuckDbLeaseConceptIds,
-    readPayload: vi.spyOn(relationCache, "readPayload"),
-    write: vi.spyOn(relationCache, "write"),
-  };
-}
 
 beforeEach(() => {
   resetConceptMediatorMocks();
@@ -189,7 +106,7 @@ describe.each(["queryable", "storage"] as const)(
   "virtual concept validation with a warm %s tier",
   (tier) => {
     it("validates nested contributors before reading or writing virtual bytes", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       const assertQueryRelations = vi.fn(
         ({ conceptRelations: plans }: Readonly<QueryRelationCheck>) => {
           if (
@@ -229,7 +146,7 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("materializes the allowed plan and uses its exact bytes on a warm connection", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       const assertQueryRelations = vi.fn();
       const result = await query.runQuery({
         rawSql: OUTER_SQL,
@@ -257,6 +174,8 @@ describe.each(["queryable", "storage"] as const)(
         columns: "all",
         payload: CURRENT_BYTES,
         staleAt: undefined,
+        locationSources: MATERIALIZED_SOURCES,
+        assertCurrent: expect.any(Function),
       });
       expect(query.loaded.get(VIRTUAL_DATASET_ID)).toBe(CURRENT_BYTES);
       expect(QueryableRelationColumns.getColumns(VIRTUAL_DATASET_ID)).toBe(
@@ -271,7 +190,7 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("serves ordinary queries from the existing cache without nested planning", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       const result = await query.runQuery({ rawSql: OUTER_SQL });
       expect(result.data).toEqual([{ value: "materialized collection" }]);
       expect(query.planConceptRelations).toHaveBeenCalledExactlyOnceWith({
@@ -286,7 +205,7 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("retains virtual cache state when nested execution rejects", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       const execute = runRawQueryMock.getMockImplementation()!;
       runRawQueryMock.mockImplementation(
         async (
@@ -315,7 +234,7 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("propagates source lookup failures before a guarded cache read", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       datasetGetAllMock.mockRejectedValueOnce(
         new Error("Dataset catalog is unavailable"),
       );
@@ -328,7 +247,7 @@ describe.each(["queryable", "storage"] as const)(
     });
 
     it("requires a readable virtual source before a guarded cache read", async () => {
-      const query = await createCachedQuery(tier);
+      const query = await createCachedQuery({ tier, virtualSources: MATERIALIZED_SOURCES });
       virtualSourceDatasetGetAllMock.mockResolvedValue([]);
       await expect(
         query.runQuery({ rawSql: OUTER_SQL, assertQueryRelations: vi.fn() }),
@@ -341,7 +260,10 @@ describe.each(["queryable", "storage"] as const)(
 );
 
 it("holds the virtual relation lease while its asynchronous concept assertion settles", async () => {
-  const query = await createCachedQuery("queryable");
+  const query = await createCachedQuery({
+    tier: "queryable",
+    virtualSources: MATERIALIZED_SOURCES,
+  });
   const assertionGate = Promise.withResolvers<void>();
   const assertionEntered = Promise.withResolvers<void>();
   const guarded = query.runQuery({

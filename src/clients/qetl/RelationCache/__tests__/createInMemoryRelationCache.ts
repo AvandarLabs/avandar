@@ -97,6 +97,7 @@ function _buildStoredRecord(write: RelationCacheWrite): {
         definitionToken: "",
         columns: normalizeColumns(write.columns),
         staleAt: write.staleAt,
+        locationSources: write.locationSources,
       },
       payload: write.payload,
     },
@@ -118,6 +119,7 @@ export function createInMemoryRelationCache(): InMemoryRelationCache {
       return entriesByKey.get(entry.identityKey)?.payload;
     },
     write: async (write) => {
+      write.assertCurrent?.();
       const { identityKey, record } = _buildStoredRecord(write);
       entriesByKey.set(identityKey, record);
     },

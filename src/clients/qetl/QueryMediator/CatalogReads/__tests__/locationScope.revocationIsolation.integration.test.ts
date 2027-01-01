@@ -40,6 +40,7 @@ import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { QueryClient } from "@tanstack/react-query";
@@ -56,7 +57,7 @@ const { loadParquetMock, loadQueryRelationsMock } = vi.hoisted(() => {
     loadParquetMock: vi.fn(async () => {
       return {};
     }),
-    loadQueryRelationsMock: vi.fn(async () => {}),
+    loadQueryRelationsMock: vi.fn(),
   };
 });
 
@@ -188,7 +189,7 @@ beforeEach(() => {
   resetLocationScopeIntegrationState();
   loadParquetMock.mockClear();
   loadQueryRelationsMock.mockReset();
-  loadQueryRelationsMock.mockResolvedValue(undefined);
+  loadQueryRelationsMock.mockResolvedValue(NO_LOADED_QUERY_RELATIONS);
 });
 
 afterEach(async () => {
@@ -257,6 +258,7 @@ describe("locationScope revocation and isolation regressions", () => {
     loadQueryRelationsMock.mockImplementationOnce(async () => {
       loadStarted.resolve();
       await releaseLoad.promise;
+      return NO_LOADED_QUERY_RELATIONS;
     });
     const inFlightQuery = retainedMediator.runQuery({
       rawSql: `SELECT * FROM "${DATASET_1}"`,

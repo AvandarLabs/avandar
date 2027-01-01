@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import {
   LOCATED_DATASET_ID,
-  LOCATED_PRINCIPAL_KEY,
   LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
@@ -306,10 +305,7 @@ describe("QueryMediator location snapshot consumption proof enforcement", () => 
             locationReadScopeTicketsByDatasetId: { [DATASET_1]: ticket },
             workspaceAuthorization: workspaceAuth,
             relations: [relation],
-            relationsToStore: [],
             datasetDuckDbLease,
-            relationCache,
-            principalKey: LOCATED_PRINCIPAL_KEY,
           });
         },
       });

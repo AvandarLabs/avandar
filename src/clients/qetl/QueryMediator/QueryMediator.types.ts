@@ -14,7 +14,10 @@ import type {
   LogicalDefinition,
   PrincipalKey,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
-import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type {
+  RelationCachePort,
+  VirtualLocationSource,
+} from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
@@ -118,6 +121,11 @@ export type AcquiredRelationBytes = {
    * virtual dataset's SQL, or undefined for a dataset with no defining text.
    */
   definition?: LogicalDefinition;
+  /**
+   * Every dataset a virtual dataset's rows were read from. Missing when one of
+   * them could not be verified, so the rows serve only the running query.
+   */
+  locationSources?: readonly VirtualLocationSource[];
 };
 
 /** Per-dataset column sets a query needs, or `"all"` when unknown. */
@@ -233,8 +241,8 @@ export type DatasetsById = Record<Dataset.Id, Dataset.T | undefined>;
 export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
 
 /**
- * Receives, from a query and each query nested in it, a check that throws
- * once the location sources that query read are no longer current.
+ * Receives, once a query has succeeded, a check that throws once the location
+ * sources that query or any query nested in it read are no longer current.
  */
 export type LocationSourcesReadListener = (
   assertSourcesCurrent: () => void,

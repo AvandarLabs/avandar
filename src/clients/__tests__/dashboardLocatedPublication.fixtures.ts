@@ -6,9 +6,10 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { Model } from "@avandar/models";
 import { QueryClient } from "@tanstack/react-query";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardLocatedPublication.mocks";
 import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { SNAPSHOT_REVISION } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
   FOUND_LOCATION_ID,
@@ -21,7 +22,10 @@ import {
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -148,7 +152,7 @@ export const LIMITED_SETTINGS: PublishSettings.T = {
 export const DEFAULT_SETTINGS: PublishSettings.T = { version: 1, slices: {} };
 
 /** Answers catalog reads from the datasets above. */
-export function _resetCatalogMocks(): void {
+function _resetCatalogMocks(): void {
   mocks.datasets.mockImplementation(async (filters?: Filters) => {
     return DATASETS.filter((dataset) => {
       return (
@@ -192,7 +196,7 @@ export function _resetCatalogMocks(): void {
 }
 
 /** Gives the located dataset settings and one found location. */
-export function _resetLocationMocks(): void {
+function _resetLocationMocks(): void {
   mocks.locationSettings.mockImplementation(
     async ({ datasetId }: { datasetId: Dataset.Id }) => {
       return datasetId === LOCATED_DATASET_ID
@@ -209,7 +213,7 @@ export function _resetLocationMocks(): void {
 }
 
 /** Lets a publish claim, upload and commit. */
-export function _resetPublishMocks(): void {
+function _resetPublishMocks(): void {
   mocks.session.mockResolvedValue({ user: { id: LOCATED_USER_ID } });
   mocks.workspaces.mockResolvedValue([{ id: LOCATED_WORKSPACE_ID }]);
   mocks.acquire.mockImplementation(async (datasetId: Dataset.Id) => {
@@ -244,7 +248,7 @@ export function _resetPublishMocks(): void {
 }
 
 /** A fresh query client for location answers. */
-export function _createLocationQueryClient(): QueryClient {
+function _createLocationQueryClient(): QueryClient {
   locationQueryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 360_000 } },
   });
@@ -262,6 +266,35 @@ export function _dropCachedAnswers(): void {
       return true;
     },
   });
+}
+
+/** Clears every cache and restores the default datasets, answers and SQL. */
+export async function _resetPublicationState(): Promise<void> {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  AvaQueryClient.clear();
+  QueryableRelationColumns.clear();
+  resetTrackedLocationLookupsForTest();
+  LocationReadScope.resetForTest();
+  CatalogReads.resetForTest();
+  await AvaDexie.DB.RelationCacheEntry.clear();
+  await AvaDexie.DB.RelationCachePayload.clear();
+  LocationReadScope.setDependenciesForTest({
+    queryClient: _createLocationQueryClient(),
+    duckDbClient: {
+      dropTableViewAndFile: (options) => {
+        return harness.dropTableViewAndFile(options);
+      },
+    },
+  });
+  _dropCachedAnswers();
+  LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
+  sqlById.clear();
+  sqlById.set(MIDDLE_ID, `SELECT * FROM "${LOCATED_DATASET_ID}"`);
+  sqlById.set(OUTER_ID, `SELECT * FROM "${MIDDLE_ID}"`);
+  _resetCatalogMocks();
+  _resetLocationMocks();
+  _resetPublishMocks();
 }
 
 /** Runs a test body against a native DuckDB connection. */

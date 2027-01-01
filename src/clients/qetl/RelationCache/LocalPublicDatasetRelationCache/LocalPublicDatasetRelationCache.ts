@@ -159,12 +159,14 @@ async function _write(write: RelationCacheWrite): Promise<void> {
     downloadedAt: new Date().toISOString(),
   };
 
+  write.assertCurrent?.();
   try {
     await _putRow(row);
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
+    write.assertCurrent?.();
     await _evictToMakeRoomFor(write.payload.size);
     try {
       await _putRow(row);

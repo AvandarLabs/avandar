@@ -8,6 +8,8 @@ import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCr
 export type RelationCachePayloadRead = {
   identityKey: string;
   parquetBlob: Blob;
+  /** The write that stored these bytes, as its entry row names it. */
+  payloadToken?: string;
 };
 
 /** Public type for relation cache payload model. */

@@ -15,11 +15,7 @@ import {
   getParquetLoadCheckContext,
   recordLoadedRelation,
 } from "@/clients/qetl/QueryMediator/relationLoading/relationLocationProjection";
-import { writeStoredRelationBytes } from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
-import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
-import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbLoadParquetResult,
@@ -36,7 +32,6 @@ import type {
   WorkspaceRunnerAuthorization,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { CoveredLocationJoin } from "@/clients/qetl/QueryMediator/relationLoading/relationLocationProjection";
-import type { ILogger } from "@avandar/logger";
 
 /** Input to {@link loadRelationBytes}. */
 export type LoadRelationBytesOptions = {
@@ -55,18 +50,13 @@ export type LoadRelationBytesOptions = {
   /** Verified workspace session identity for mid-flight scope rechecks. */
   workspaceAuthorization?: WorkspaceRunnerAuthorization;
   relations: readonly AcquiredRelationBytes[];
-  relationsToStore: readonly AcquiredRelationBytes[];
   datasetDuckDbLease: DatasetDuckDbLease;
-  relationCache: RelationCachePort;
-  principalKey: PrincipalKey;
 };
 
 type SingleRelationLoadEntry = readonly [
   Dataset.Id,
   DuckDbLocationLoadStatus | undefined,
 ];
-
-const _relationLogger: ILogger = Logger.appendName("QetlRelations");
 
 function _isReplacementInLoadedRelation(
   options: Readonly<{
@@ -311,10 +301,11 @@ async function _retireAndThrowIfObsoleteAfterLoad(
 }
 
 /**
- * Writes newly acquired relations to the storage tier and loads every relation
- * into the queryable tier, attaching location joins only when physical bytes
- * cover every ordered address input column and retiring obsolete or
- * uncommitted views under the existing lease if scope changes or a load fails.
+ * Loads every relation into the queryable tier, attaching location joins only
+ * when physical bytes cover every ordered address input column and retiring
+ * obsolete or uncommitted views under the existing lease if scope changes or a
+ * load fails. Stores nothing: newly acquired bytes are written once the query
+ * they were acquired for succeeds.
  *
  * Called by `RelationLoading.loadRelationBytes` during query execution.
  */
@@ -327,7 +318,6 @@ export async function loadRelationBytes(
   };
   assertQueryScopeCurrent(scopeGuard);
   await _assertInitialSnapshotsOrRetire({ loadOptions: options, scopeGuard });
-  await writeStoredRelationBytes({ ...options, logger: _relationLogger });
   const touchedDatasetIds = new Set<Dataset.Id>();
   const uncommittedDatasetIds = new Set<Dataset.Id>();
   const settled = await Promise.allSettled(

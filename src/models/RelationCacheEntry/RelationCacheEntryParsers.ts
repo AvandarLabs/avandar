@@ -5,6 +5,17 @@ import type { RelationCacheEntryModel } from "@/models/RelationCacheEntry/Relati
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
 
+const VirtualLocationSourceSchema = z.discriminatedUnion("state", [
+  z.object({ datasetId: z.string(), state: z.literal("unbound") }),
+  z.object({
+    datasetId: z.string(),
+    state: z.literal("ready"),
+    bindingRevision: z.string(),
+    stamp: z.string(),
+    joinState: z.enum(["joined", "unjoined"]),
+  }),
+]);
+
 const DBReadSchema = z.object({
   identityKey: z.string(),
   tableName: z.string(),
@@ -19,6 +30,8 @@ const DBReadSchema = z.object({
   writtenAt: z.number(),
   staleAt: z.union([z.number(), z.undefined()]),
   freshnessCheckedAt: z.union([z.number(), z.undefined()]),
+  locationSources: z.array(VirtualLocationSourceSchema).readonly().optional(),
+  payloadToken: z.string().optional(),
 });
 
 /** Parser registry for the browser-local relation cache metadata rows. */

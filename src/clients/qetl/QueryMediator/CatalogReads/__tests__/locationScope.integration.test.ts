@@ -48,6 +48,7 @@ import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 
@@ -135,7 +136,11 @@ vi.mock(
 );
 
 vi.mock("@/clients/qetl/QueryMediator/queryRunnerRelationLoading", () => {
-  return { loadQueryRelations: vi.fn(async () => {}) };
+  return {
+    loadQueryRelations: vi.fn(async () => {
+      return NO_LOADED_QUERY_RELATIONS;
+    }),
+  };
 });
 
 vi.mock(

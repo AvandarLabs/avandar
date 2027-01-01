@@ -1,4 +1,12 @@
-import { isDefined, MIMEType, promiseMap, prop } from "@avandar/utils";
+import {
+  isDefined,
+  MIMEType,
+  promiseMap,
+  promiseMapSequential,
+  prop,
+} from "@avandar/utils";
+import { isVirtualDefinitionKind } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
+import { validateVirtualLocationSources } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   LogicalDefinition,
@@ -6,6 +14,7 @@ import type {
   RelationCacheKey,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
+  RelationCacheEntry,
   RelationCachePort,
   RelationCacheProbeHit,
   RelationCacheProbeMiss,
@@ -14,6 +23,7 @@ import type {
   AcquiredRelationBytes,
   NeededColumnsByDatasetId,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { VirtualHitCheck } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 import type { ILogger } from "@avandar/logger";
 
 /** Input to `probeStorageRelationCache`. */
@@ -27,7 +37,35 @@ export type ProbeStorageRelationCacheOptions = {
    * none.
    */
   definitionByDatasetId?: Readonly<Record<string, LogicalDefinition>>;
+  /**
+   * Serves a virtual dataset only while the location sources behind its stored
+   * rows are unchanged. Omitted by a session that loads relations as stored.
+   */
+  virtualHitCheck?: VirtualHitCheck;
 };
+
+/** Whether an entry may be served or grown, as far as its sources go. */
+async function _areEntrySourcesCurrent(
+  options: Readonly<{
+    check: VirtualHitCheck | undefined;
+    datasetId: string;
+    entry: RelationCacheEntry;
+  }>,
+): Promise<boolean> {
+  const { check, datasetId, entry } = options;
+  if (
+    check === undefined ||
+    (!check.virtualDatasetIds.has(datasetId) &&
+      !isVirtualDefinitionKind(entry.definitionKind))
+  ) {
+    return true;
+  }
+  const validity = await validateVirtualLocationSources({
+    sources: entry.locationSources,
+    readCurrent: check.readCurrent,
+  });
+  return validity === "current";
+}
 
 function _toDatasetCacheKey(
   options: Readonly<{
@@ -58,10 +96,19 @@ function _asParquetBlob(blob: Blob): Blob {
 
 async function _readStorageCacheHit(
   options: Readonly<{
+    check: VirtualHitCheck | undefined;
     hit: RelationCacheProbeHit;
     relationCache: RelationCachePort;
   }>,
 ): Promise<AcquiredRelationBytes | undefined> {
+  const isCurrent = await _areEntrySourcesCurrent({
+    check: options.check,
+    datasetId: options.hit.key.relation.id,
+    entry: options.hit.entry,
+  });
+  if (!isCurrent) {
+    return undefined;
+  }
   const payload = await options.relationCache.readPayload(options.hit.entry);
   if (payload === undefined) {
     return undefined;
@@ -74,21 +121,38 @@ async function _readStorageCacheHit(
     columns: options.hit.entry.columns,
     datasetId: options.hit.key.relation.id,
     definition: options.hit.key.definition,
+    locationSources: options.hit.entry.locationSources,
     parquetBlob: _asParquetBlob(payload),
     staleAt: options.hit.entry.staleAt,
   };
 }
 
-function _toGrowFromColumnsByDatasetId(
-  misses: readonly RelationCacheProbeMiss[],
-): Record<string, readonly string[] | "all"> {
-  return Object.fromEntries(
-    misses.flatMap((miss) => {
-      return miss.growFrom === undefined
-        ? []
-        : [[miss.key.relation.id, miss.growFrom.columns]];
-    }),
+/**
+ * The stored columns each miss should also acquire. An obsolete virtual entry
+ * is not grown, since its definition may no longer produce those columns.
+ */
+async function _getGrowFromColumnsByDatasetId(
+  options: Readonly<{
+    check: VirtualHitCheck | undefined;
+    misses: readonly RelationCacheProbeMiss[];
+  }>,
+): Promise<Record<string, readonly string[] | "all">> {
+  const entries = await promiseMap(
+    options.misses,
+    async ({ growFrom, key }) => {
+      const isGrowable =
+        growFrom !== undefined &&
+        (await _areEntrySourcesCurrent({
+          check: options.check,
+          datasetId: key.relation.id,
+          entry: growFrom,
+        }));
+      return isGrowable
+        ? ([key.relation.id, growFrom.columns] as const)
+        : undefined;
+    },
   );
+  return Object.fromEntries(entries.filter(isDefined));
 }
 
 function _toStorageProbeKeys(
@@ -139,6 +203,7 @@ export async function probeStorageRelationCache(
   // A hit is only servable once its payload is actually readable.
   const readHits = await promiseMap(hits, (hit) => {
     return _readStorageCacheHit({
+      check: options.virtualHitCheck,
       hit,
       relationCache: options.relationCache,
     });
@@ -148,7 +213,10 @@ export async function probeStorageRelationCache(
 
   return {
     cachedRelations,
-    growFromColumnsByDatasetId: _toGrowFromColumnsByDatasetId(misses),
+    growFromColumnsByDatasetId: await _getGrowFromColumnsByDatasetId({
+      check: options.virtualHitCheck,
+      misses,
+    }),
     uncachedDatasetIds: options.datasetIds.filter((datasetId) => {
       return !servedDatasetIds.has(datasetId);
     }),
@@ -156,18 +224,21 @@ export async function probeStorageRelationCache(
 }
 
 /**
- * Best-effort writes of newly acquired relations to the storage cache. A write
- * failure is logged and does not fail the running query.
+ * Best-effort writes of a successful query's newly acquired relations to the
+ * storage cache, in the order they were acquired. A storage failure is logged
+ * and does not fail the query. Throws what `assertCurrent` throws, keeping the
+ * prior entry, once the relations may no longer be stored.
  */
 export async function writeStoredRelationBytes(
   options: Readonly<{
+    assertCurrent?: () => void;
     logger: ILogger;
     principalKey: PrincipalKey;
     relationCache: RelationCachePort;
     relationsToStore: readonly AcquiredRelationBytes[];
   }>,
 ): Promise<void> {
-  await promiseMap(options.relationsToStore, async (relation) => {
+  await promiseMapSequential(options.relationsToStore, async (relation) => {
     try {
       await options.relationCache.write({
         identity: {
@@ -179,8 +250,11 @@ export async function writeStoredRelationBytes(
         columns: relation.columns,
         payload: relation.parquetBlob,
         staleAt: relation.staleAt,
+        locationSources: relation.locationSources,
+        assertCurrent: options.assertCurrent,
       });
     } catch (error) {
+      options.assertCurrent?.();
       options.logger.error(
         `Failed to cache relation ${relation.datasetId}; the query continues`,
         { error },

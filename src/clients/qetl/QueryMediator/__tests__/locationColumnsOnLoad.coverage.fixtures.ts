@@ -114,6 +114,7 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
       getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
       runParquetQuery: (query: {
         rawSql: string;
+        datasetId: Dataset.Id;
       }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
     }) => {
       return {
@@ -127,7 +128,10 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
               const dataset = await options.getDataset(ref.id);
               if (dataset.sourceType === "virtual") {
                 const rawSql = await options.getRawSql(ref);
-                const nested = await options.runParquetQuery({ rawSql });
+                const nested = await options.runParquetQuery({
+                  rawSql,
+                  datasetId: ref.id,
+                });
                 return {
                   ref,
                   parquetBlob: nested.parquetBlob,

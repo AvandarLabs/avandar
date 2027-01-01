@@ -8,6 +8,7 @@ import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
 const DBReadSchema = z.object({
   identityKey: z.string(),
   parquetBlob: z.instanceof(Blob),
+  payloadToken: z.string().optional(),
 });
 
 /** Parser registry for the browser-local relation cache payload rows. */

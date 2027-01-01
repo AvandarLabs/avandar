@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
+import { writeStoredRelationBytes } from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -95,8 +97,6 @@ describe("RelationLoading.loadRelationBytes", () => {
         projectionKeyByDatasetId: { [DATASET_ID]: "key-1" },
       },
       datasetDuckDbLease: {} as DatasetDuckDbLease,
-      principalKey: PRINCIPAL_KEY,
-      relationCache: createInMemoryRelationCache(),
       relations: [
         {
           datasetId: DATASET_ID,
@@ -105,7 +105,6 @@ describe("RelationLoading.loadRelationBytes", () => {
           staleAt: undefined,
         },
       ],
-      relationsToStore: [],
     });
 
     expect(loadParquetMock).toHaveBeenCalledWith(
@@ -127,8 +126,6 @@ describe("RelationLoading.loadRelationBytes", () => {
     await RelationLoading.loadRelationBytes({
       columnReplacements: undefined,
       datasetDuckDbLease: {} as DatasetDuckDbLease,
-      principalKey: PRINCIPAL_KEY,
-      relationCache: createInMemoryRelationCache(),
       relations: [
         {
           datasetId: DATASET_ID,
@@ -137,7 +134,6 @@ describe("RelationLoading.loadRelationBytes", () => {
           staleAt: undefined,
         },
       ],
-      relationsToStore: [],
     });
 
     expect(loadParquetMock).toHaveBeenCalledWith(
@@ -195,13 +191,10 @@ describe("virtual dataset definitions", () => {
     });
     const relationCache = createInMemoryRelationCache();
     const writeSpy = vi.spyOn(relationCache, "write");
-    loadParquetMock.mockResolvedValue({});
-    await RelationLoading.loadRelationBytes({
-      columnReplacements: undefined,
-      datasetDuckDbLease: {} as DatasetDuckDbLease,
+    await writeStoredRelationBytes({
+      logger: Logger,
       principalKey: PRINCIPAL_KEY,
       relationCache,
-      relations: [fetched!],
       relationsToStore: [fetched!],
     });
 

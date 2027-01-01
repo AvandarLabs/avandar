@@ -27,10 +27,7 @@ import {
   harness,
   LIMITED_SETTINGS,
   DEFAULT_SETTINGS,
-  _resetCatalogMocks,
-  _resetLocationMocks,
-  _resetPublishMocks,
-  _createLocationQueryClient,
+  _resetPublicationState,
   _dropCachedAnswers,
   _withNativeDuckDb,
   _readUploadedRows,
@@ -41,15 +38,11 @@ import {
   _breakLocationSource,
   _publish,
 } from "@/clients/__tests__/dashboardLocatedPublication.publish.fixtures";
-import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import {
   LOCATED_DATASET_ID,
-  LOCATED_USER_ID,
   makeLocatedColumnForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { Logger } from "@/utils/Logger";
@@ -62,33 +55,7 @@ beforeAll(() => {
   i18n.activate("en");
 });
 
-beforeEach(async () => {
-  vi.clearAllMocks();
-  AvaQueryClient.clear();
-  QueryableRelationColumns.clear();
-  resetTrackedLocationLookupsForTest();
-  LocationReadScope.resetForTest();
-  CatalogReads.resetForTest();
-  await AvaDexie.DB.RelationCacheEntry.clear();
-  await AvaDexie.DB.RelationCachePayload.clear();
-  const locationQueryClient = _createLocationQueryClient();
-  LocationReadScope.setDependenciesForTest({
-    queryClient: locationQueryClient,
-    duckDbClient: {
-      dropTableViewAndFile: (options) => {
-        return harness.dropTableViewAndFile(options);
-      },
-    },
-  });
-  _dropCachedAnswers();
-  LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
-  sqlById.clear();
-  sqlById.set(MIDDLE_ID, `SELECT * FROM "${LOCATED_DATASET_ID}"`);
-  sqlById.set(OUTER_ID, `SELECT * FROM "${MIDDLE_ID}"`);
-  _resetCatalogMocks();
-  _resetLocationMocks();
-  _resetPublishMocks();
-});
+beforeEach(_resetPublicationState);
 
 afterAll(async () => {
   AvaQueryClient.clear();

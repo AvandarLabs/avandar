@@ -5,6 +5,7 @@ import {
   makePreparedRelationCacheKeyFromKey,
   serves,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { uuid } from "$/lib/uuid";
 import { RelationCacheWriteFailedError } from "$/models/relations/RelationCachePort/RelationCacheWriteFailedError";
 import { DexieRelationCacheEviction } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
@@ -165,7 +166,11 @@ async function _readPayload(
   entry: RelationCacheEntry,
 ): Promise<Blob | undefined> {
   const row = await AvaDexie.DB.RelationCachePayload.get(entry.identityKey);
-  return row?.parquetBlob;
+  // Another tab may have replaced the row since the probe read its entry, and
+  // the entry's columns and sources describe only its own write.
+  return row?.payloadToken === entry.payloadToken
+    ? row?.parquetBlob
+    : undefined;
 }
 
 /**
@@ -191,10 +196,16 @@ async function _getSupersededIdentityKeys(
     });
 }
 
+/**
+ * Replaces this row and its superseded siblings in one transaction, which an
+ * `assertCurrent` that throws rolls back whole.
+ */
 async function _writeOnce({
+  assertCurrent,
   entry,
   payload,
 }: {
+  assertCurrent: RelationCacheWrite["assertCurrent"];
   entry: RelationCacheEntry;
   payload: Blob;
 }): Promise<void> {
@@ -203,6 +214,7 @@ async function _writeOnce({
     AvaDexie.DB.RelationCacheEntry,
     AvaDexie.DB.RelationCachePayload,
     async () => {
+      assertCurrent?.();
       const supersededKeys = await _getSupersededIdentityKeys(entry);
       await DexieRelationCacheEviction.bulkDeleteEntriesAndPayloads(
         supersededKeys,
@@ -211,7 +223,9 @@ async function _writeOnce({
       await AvaDexie.DB.RelationCachePayload.put({
         identityKey: entry.identityKey,
         parquetBlob: payload,
+        payloadToken: entry.payloadToken,
       });
+      assertCurrent?.();
     },
   );
 }
@@ -233,17 +247,21 @@ async function _write(write: RelationCacheWrite): Promise<void> {
     writtenAt: now,
     staleAt: write.staleAt,
     freshnessCheckedAt: undefined,
+    locationSources: write.locationSources,
+    payloadToken: uuid(),
   };
+  const { assertCurrent, payload } = write;
 
   try {
-    await _writeOnce({ entry, payload: write.payload });
+    await _writeOnce({ assertCurrent, entry, payload });
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
-    await DexieRelationCacheEviction.evictToMakeRoomFor(write.payload.size);
+    assertCurrent?.();
+    await DexieRelationCacheEviction.evictToMakeRoomFor(payload.size);
     try {
-      await _writeOnce({ entry, payload: write.payload });
+      await _writeOnce({ assertCurrent, entry, payload });
     } catch {
       throw new RelationCacheWriteFailedError(firstError);
     }
@@ -269,7 +287,10 @@ export const DexieRelationCache: RelationCachePort = {
    */
   probe: _probe,
 
-  /** Reads a hit's payload. Never called by `probe` itself. */
+  /**
+   * Reads a hit's payload, or `undefined` when a later write replaced it.
+   * Never called by `probe` itself.
+   */
   readPayload: _readPayload,
 
   /**
@@ -277,7 +298,8 @@ export const DexieRelationCache: RelationCachePort = {
    * in the same transaction, deletes every other entry sharing this row's
    * `(principalKey, tableName)` so at most one live entry survives. On a
    * quota-exceeded failure, evicts to make room and retries once; if the
-   * retry also fails, throws `RelationCacheWriteFailedError`.
+   * retry also fails, throws `RelationCacheWriteFailedError`. Rolls back when
+   * `assertCurrent` throws, keeping the prior entry and its bytes.
    */
   write: _write,
 

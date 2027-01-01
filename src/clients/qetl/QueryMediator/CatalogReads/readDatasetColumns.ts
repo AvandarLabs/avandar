@@ -6,9 +6,10 @@
  * snapshots.
  */
 
-import { where } from "@avandar/utils";
+import { isDefined, propEq, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { getDatasetIdsFromQueryKey } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -21,6 +22,7 @@ type FetchOrdinaryColumnsOptions<Row> = Readonly<{
   generationBefore: number;
   allowStaleFallback: boolean;
   fetch: () => Promise<Row[]>;
+  getOtherCachedRows: () => Row[] | undefined;
 }>;
 
 function _isSessionGenerationStale(generationBefore: number): boolean {
@@ -28,6 +30,38 @@ function _isSessionGenerationStale(generationBefore: number): boolean {
     LocationReadScope.isSignedOut() ||
     LocationReadScope.getSessionGeneration() !== generationBefore
   );
+}
+
+/**
+ * These datasets' columns from the newest cached read that named each one, or
+ * `undefined` unless every dataset is covered. Lets a virtual dataset's sources
+ * be read together offline when they were only ever read apart.
+ */
+function _getColumnsFromOtherReads(
+  options: Readonly<{
+    datasetIds: readonly Dataset.Id[];
+    queryClient: QueryClient;
+    queryKey: QueryKey;
+  }>,
+): DatasetColumn.T[] | undefined {
+  const reads = options.queryClient
+    .getQueryCache()
+    .findAll({ queryKey: options.queryKey.slice(0, 2) })
+    .filter((query) => {
+      return Array.isArray(query.state.data);
+    })
+    .toSorted((first, second) => {
+      return second.state.dataUpdatedAt - first.state.dataUpdatedAt;
+    });
+  const columnsPerDataset = options.datasetIds.map((datasetId) => {
+    const columns = reads.find((query) => {
+      return getDatasetIdsFromQueryKey(query.queryKey).includes(datasetId);
+    })?.state.data as DatasetColumn.T[] | undefined;
+    return columns?.filter(propEq("datasetId", datasetId));
+  });
+  return columnsPerDataset.every(isDefined)
+    ? columnsPerDataset.flat()
+    : undefined;
 }
 
 async function _fetchOrCachedOrdinary<Row>(
@@ -45,9 +79,9 @@ async function _fetchOrCachedOrdinary<Row>(
     ) {
       throw error;
     }
-    const cachedRows = options.queryClient.getQueryData<Row[]>(
-      options.queryKey,
-    );
+    const cachedRows =
+      options.queryClient.getQueryData<Row[]>(options.queryKey) ??
+      options.getOtherCachedRows();
     if (cachedRows === undefined) {
       throw error;
     }
@@ -131,6 +165,9 @@ export async function readDatasetColumnsWithFallback(
           queryKey,
           readOverride,
         });
+      },
+      getOtherCachedRows: () => {
+        return _getColumnsFromOtherReads({ datasetIds, queryClient, queryKey });
       },
     });
   } catch (error) {

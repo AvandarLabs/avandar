@@ -86,6 +86,9 @@ async function _seedWarmIntermediateCache({
   principal,
   sqlById,
 }: Readonly<SeedWarmIntermediateCacheOptions>): Promise<void> {
+  const virtualSources = [
+    { datasetId: secondaryDatasetId, state: "unbound" },
+  ] as const;
   const staleRows = await parquet(`SELECT * FROM "${secondaryDatasetId}"`);
   await DexieRelationCache.write({
     identity: {
@@ -100,6 +103,7 @@ async function _seedWarmIntermediateCache({
     columns: "all",
     payload: staleRows,
     staleAt: undefined,
+    locationSources: virtualSources,
   });
   if (tier === "queryable") {
     await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
@@ -117,6 +121,7 @@ async function _seedWarmIntermediateCache({
       datasetId: intermediateDatasetId,
       columns: "all",
       staleAt: undefined,
+      virtualSources,
     });
   }
 }

@@ -35,6 +35,7 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
@@ -139,6 +140,7 @@ beforeEach(() => {
   getStatusesMock.mockResolvedValue([{ id: "active", name: "Active" }]);
   loadQueryRelationsMock.mockImplementation(async () => {
     operations.push("loadDatasets");
+    return NO_LOADED_QUERY_RELATIONS;
   });
   claimMock.mockImplementation(
     async ({ dashboard: current }: { dashboard: Dashboard.T }) => {

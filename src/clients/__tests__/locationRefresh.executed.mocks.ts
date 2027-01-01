@@ -149,6 +149,7 @@ type ExecutedTestRegistryOptions = Readonly<{
   getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
   runParquetQuery: (query: {
     rawSql: string;
+    datasetId: Dataset.Id;
   }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
 }>;
 
@@ -167,6 +168,7 @@ function _createExecutedTestRegistry(options: ExecutedTestRegistryOptions) {
           }
           const nested = await options.runParquetQuery({
             rawSql: await options.getRawSql(ref),
+            datasetId: ref.id,
           });
           return {
             ref,
@@ -388,7 +390,11 @@ export async function runWithExecutedNodeDuckDb(
 
 export {
   acquireMock,
+  csvSourceGetAllMock,
+  datasetColumnGetAllMock,
+  datasetGetAllMock,
   foundLocationsGetAllByDatasetIdMock,
   loadParquetSpy,
   locationSettingsGetByDatasetIdMock,
+  virtualSourceGetAllMock,
 };

@@ -161,8 +161,11 @@ vi.mock(
 
 vi.mock(
   "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions",
-  () => {
+  async (importOriginal) => {
     return {
+      ...(await importOriginal<
+        typeof import("@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions")
+      >()),
       getVirtualRelationDefinitions: async () => {
         return {};
       },
