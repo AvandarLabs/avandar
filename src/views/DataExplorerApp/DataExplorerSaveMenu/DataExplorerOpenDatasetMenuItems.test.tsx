@@ -105,12 +105,16 @@ async function _save(): Promise<void> {
   });
 }
 
-async function _delete(): Promise<void> {
+function _confirmDelete(): void {
   vi.spyOn(modals, "openConfirmModal").mockImplementationOnce((options) => {
     options.onConfirm?.();
     return "modal-id";
   });
   fireEvent.click(screen.getByText("Delete: Cases by week"));
+}
+
+async function _delete(): Promise<void> {
+  _confirmDelete();
   await waitFor(() => {
     expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset deleted.");
   });
@@ -203,7 +207,13 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
   it("removes only the local copy when the dataset no longer exists", async () => {
     getDatasetByIdSpy.mockResolvedValue(undefined);
     _renderMenuItems(RESTORED);
-    await _delete();
+    _confirmDelete();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith(
+        "This dataset is no longer available",
+      );
+    });
+    expect(mocks.notifySuccess).not.toHaveBeenCalled();
     expect(fullDeleteSpy).not.toHaveBeenCalled();
     expect(dropLocalSpy).toHaveBeenCalledWith({ datasetId: DATASET.id });
   });

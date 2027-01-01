@@ -55,20 +55,21 @@ async function _saveOverVirtualDataset({
 
 /**
  * Deletes the open dataset as the person saw it. After a reload only its ID is
- * known, so the stored record is read just before. If that no longer exists,
- * only the copy on this computer is removed.
+ * known, so the stored record is read just before. If that cannot be read,
+ * only the copy on this computer is removed, and it resolves false.
  */
 async function _deleteOpenDataset({
   datasetId,
   seenDataset,
-}: DeleteOptions): Promise<void> {
+}: DeleteOptions): Promise<boolean> {
   const dataset =
     seenDataset ?? (await DatasetClient.getById({ id: datasetId }));
   if (!dataset) {
     await LocalDatasetClient.dropLocalDataset({ datasetId });
-    return;
+    return false;
   }
   await DatasetClient.fullDelete({ from: dataset });
+  return true;
 }
 
 function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
@@ -105,10 +106,14 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   const [deleteDataset, isDeletingDataset] = useMutation({
     mutationFn: _deleteOpenDataset,
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: () => {
+    onSuccess: (wasDeleted) => {
       dispatch.setQueryTrigger("structured_change");
       dispatch.setOpenDataset(undefined);
       dispatch.setRawSql(undefined);
+      if (!wasDeleted) {
+        notifyError(t`This dataset is no longer available`);
+        return;
+      }
       notifySuccess(t`Dataset deleted.`);
     },
     onError: notifyDeleteError,
