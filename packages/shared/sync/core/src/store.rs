@@ -679,11 +679,7 @@ impl Core {
         Self::open_with(path, catalog, Flushing::Never)
     }
 
-    fn open_with(
-        path: &Path,
-        mut catalog: Catalog,
-        flushing: Flushing,
-    ) -> Result<Self, SyncError> {
+    fn open_with(path: &Path, mut catalog: Catalog, flushing: Flushing) -> Result<Self, SyncError> {
         validate_and_normalize_catalog(&mut catalog)?;
         validate_store_scope(&catalog)?;
 

@@ -547,7 +547,7 @@ impl World {
     /// change is not possible.
     fn web_step(&mut self) -> bool {
         let lines = self.computers.iter().map(|computer| &computer.line);
-        let (wanted, event) = match self.random.below(10) {
+        let (wanted, event): (Vec<RecordKey>, _) = match self.random.below(10) {
             0..=2 => {
                 let accepted = lines.flat_map(|line| &line.edits);
                 let accepted = accepted.filter(|edit| edit.state == Accepted);
@@ -569,7 +569,6 @@ impl World {
             6 => (self.server_records(), Event::WebDelete),
             _ => (self.server_records(), Event::WebEdit),
         };
-        let wanted: Vec<RecordKey> = wanted;
         let Some(record) = self.random.pick(&wanted) else {
             return false;
         };

@@ -1,7 +1,9 @@
 //! One computer: its store beside the line that the store should hold.
 
 use std::collections::BTreeSet;
+use std::fs;
 use std::path::PathBuf;
+use std::sync::LazyLock;
 use std::time::Instant;
 
 use serde_json::json;
@@ -21,6 +23,15 @@ use super::line::{Edit, Line};
 use super::records::{RecordKey, Rows, TABLES, WORKSPACE, catalog, describe_record, number};
 use super::server::Server;
 use super::{Check, Rule, Step, Violation};
+
+/// A store that was opened once and closed. Creating its tables again for each
+/// computer would take a large part of the time of a schedule.
+static EMPTY_STORE: LazyLock<Vec<u8>> = LazyLock::new(|| {
+    let dir = TempDir::new().expect("tempdir");
+    let path = dir.path().join("data.sqlite");
+    drop(Core::open_without_flushing(&path, catalog()).expect("open store"));
+    fs::read(&path).expect("store file")
+});
 
 /// A request that left this computer.
 pub struct InFlight {
@@ -75,6 +86,7 @@ impl Computer {
     pub fn new(name: &'static str, rule: Rule) -> Self {
         let dir = TempDir::new().expect("tempdir");
         let path = dir.path().join("data.sqlite");
+        fs::write(&path, EMPTY_STORE.as_slice()).expect("store file");
         Self {
             name,
             rule,
