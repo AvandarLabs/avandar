@@ -235,12 +235,11 @@ function _renderPage(): ReturnType<typeof render> {
   });
 }
 
-/** Edits a field of the page, once no other save is running, and saves it. */
-async function _saveField({
+/** Types into a field of the page, once no other save is running. */
+async function _typeInField({
   field,
   value,
-}: Readonly<{ field: string; value: string }>): Promise<void> {
-  const savesBefore = mocks.updateDataset.mock.calls.length;
+}: Readonly<{ field: string; value: string }>): Promise<HTMLElement> {
   const input = await waitFor(() => {
     fireEvent.click(
       screen.getByRole("button", { name: new RegExp(`Edit ${field}`) }),
@@ -248,6 +247,15 @@ async function _saveField({
     return screen.getByRole("textbox", { name: field });
   });
   fireEvent.change(input, { target: { value } });
+  return input;
+}
+
+/** Edits a field of the page, once no other save is running, and saves it. */
+async function _saveField(
+  options: Readonly<{ field: string; value: string }>,
+): Promise<void> {
+  const savesBefore = mocks.updateDataset.mock.calls.length;
+  const input = await _typeInField(options);
   // A textarea saves on Ctrl+Enter, and a one-line field on any Enter.
   fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
   await waitFor(() => {
@@ -377,5 +385,63 @@ describe("DatasetMetaView", () => {
       from: reloaded,
       data: { name: "Renamed again" },
     });
+  });
+
+  describe("when a colleague's description loads while one is being typed", () => {
+    const RELOADED_DATASET: Dataset.T = {
+      ...LOADED_DATASET,
+      name: "Renamed",
+      description: "Written by a colleague",
+    };
+
+    async function _typeThenReload(): Promise<HTMLElement> {
+      const { rerender } = _renderPage();
+      await _saveField({ field: "dataset name", value: "Renamed" });
+      const input = await _typeInField({
+        field: "description",
+        value: "My draft",
+      });
+      rerender(<DatasetMetaView dataset={RELOADED_DATASET} />);
+      return input;
+    }
+
+    it("keeps the text that is being typed", async () => {
+      const input = await _typeThenReload();
+
+      expect(input).toHaveValue("My draft");
+    });
+
+    it("saves against the description that the person saw", async () => {
+      const input = await _typeThenReload();
+      fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(mocks.updateDataset).toHaveBeenLastCalledWith({
+          from: _applyEdit({ from: LOADED_DATASET, data: { name: "Renamed" } }),
+          data: { description: "My draft" },
+        });
+      });
+    });
+
+    it("shows the colleague's description after the edit is canceled", async () => {
+      const input = await _typeThenReload();
+      fireEvent.keyDown(input, { key: "Escape" });
+
+      expect(
+        await screen.findByRole("button", { name: /Written by a colleague/ }),
+      ).toBeVisible();
+    });
+  });
+
+  it("shows the stored description again after a save that failed", async () => {
+    mocks.updateDataset.mockRejectedValueOnce(new Error("Failed to fetch"));
+    _renderPage();
+
+    await _saveField({ field: "description", value: "My draft" });
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledOnce();
+    });
+
+    expect(screen.queryByText("My draft")).not.toBeInTheDocument();
   });
 });

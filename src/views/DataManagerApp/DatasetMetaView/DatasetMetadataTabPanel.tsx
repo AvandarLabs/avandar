@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 export type EditableDescriptionState = {
   description: string;
   onChange: (nextDescription: string) => void;
-  onSave: (newDescription: string, previousDescription: string) => void;
+  onSave: (newDescription: string) => void;
 };
 
 type Props = {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { DatasetMetaHeader } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader";
@@ -43,6 +43,12 @@ function useSeenDataset(loadedDataset: Dataset.T): {
   };
 }
 
+/**
+ * Holds the description field of the page. Until an edit is saved or canceled,
+ * the field keeps the typed text, whatever loads meanwhile. Saving then names
+ * the dataset as it was when the typing began, so that a description that
+ * somebody else saved since is not overwritten as if the person had seen it.
+ */
 function useEditableDescription({
   dataset,
   updateDataset,
@@ -50,26 +56,33 @@ function useEditableDescription({
   dataset: Dataset.T;
   updateDataset: DatasetMetaData["updateDataset"];
 }): EditableDescriptionState {
-  const [description, setDescription] = useState(dataset.description ?? "");
-  useEffect(() => {
-    setDescription(dataset.description ?? "");
-  }, [dataset.description, dataset.id]);
+  const [draft, setDraft] = useState<{
+    description: string;
+    seenDataset: Dataset.T;
+  }>();
+  const seenDataset = draft?.seenDataset ?? dataset;
 
   return {
-    description,
-    onChange: setDescription,
-    onSave: (newDescription, previousDescription) => {
+    description: draft?.description ?? dataset.description ?? "",
+    onChange: (nextDescription) => {
+      // Canceling puts the seen text back, and then there is nothing to keep.
+      const isUnchanged = nextDescription === (seenDataset.description ?? "");
+      setDraft(
+        isUnchanged ? undefined : { description: nextDescription, seenDataset },
+      );
+    },
+    onSave: (newDescription) => {
       updateDataset(
         {
-          from: dataset,
+          from: seenDataset,
           data: {
             description:
               newDescription.trim() === "" ? undefined : newDescription,
           },
         },
         {
-          onError: () => {
-            setDescription(previousDescription);
+          onSettled: () => {
+            setDraft(undefined);
           },
         },
       );

@@ -129,12 +129,13 @@ describe("Dataset metadata navigation", () => {
       fireEvent.change(input, { target: { value: newValue } });
       fireEvent.keyDown(input, { key: "Enter", ctrlKey });
       expect(updateDataset).toHaveBeenCalledOnce();
-      const onError = updateDataset.mock.calls[0]?.[1].onError;
+      const { onError, onSettled } = updateDataset.mock.calls[0]![1];
 
       loaderData.mockReturnValue(SECOND_DATASET);
       rerender(<DatasetPage />);
       act(() => {
-        onError();
+        onError?.();
+        onSettled?.();
       });
       expect(
         screen.getByRole("button", { name: new RegExp(savedValue) }),
