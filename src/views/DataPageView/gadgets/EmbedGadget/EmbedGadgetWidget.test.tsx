@@ -38,3 +38,26 @@ it("refuses a non-web address", () => {
   );
   expect(screen.queryByTitle("Vaccines by age")).toBeNull();
 });
+
+it.each([undefined, "", "  "])(
+  "uses the default accessible title when the embed name is %j",
+  (name) => {
+    const { name: _name, ...block } = props.block;
+    render(
+      <EmbedGadgetWidget
+        {...props}
+        block={{
+          ...block,
+          ...(name === undefined ? {} : { name }),
+          hideName: true,
+        }}
+        settings={{ url: "https://example.org/a" }}
+      />,
+    );
+
+    expect(screen.getByTitle("Embed")).toHaveAttribute(
+      "src",
+      "https://example.org/a",
+    );
+  },
+);

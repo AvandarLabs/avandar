@@ -1,15 +1,11 @@
 import { isPlainObject } from "@avandar/utils";
-import { z } from "zod";
+import { normalizeSqlForSubquery } from "@avandar/utils/sql";
 import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson";
 import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import { isWebAddress } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
 import {
-  AvaPluginVizConfigSchema,
-  UiPluginVizConfigSchema,
-} from "$/models/vizs/AvaPluginVizConfig/PluginVizConfigSchemas/PluginVizConfigSchemas";
-import { VizConfigSchemas } from "$/models/vizs/UiVizConfig/VizConfigSchemas";
-import {
   DEFAULT_MAP_PBLOCK_SETTINGS,
+  MAP_PBLOCK_HEIGHT_RANGE,
   parseMapPBlockSettings,
 } from "@/views/DataPagesApp/AvaPage/pblocks/MapPBlock/parseMapPBlockSettings/parseMapPBlockSettings";
 import {
@@ -18,8 +14,8 @@ import {
   getTableRowsFromText,
 } from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
 import { readNonBlankBlockText } from "../convertBlocks/convertTextBlock";
+import { readSavedChartVizConfig } from "./readSavedChartVizConfig";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { Json } from "$/types/database.types";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
@@ -31,44 +27,6 @@ type GadgetConversion = {
   changes: ConversionChange[];
 };
 
-const CHART_VIZ_SCHEMAS: Readonly<
-  Record<Exclude<AvaVizConfig.T["vizType"], "plugin">, z.ZodType>
-> = {
-  table: z.object({}),
-  bar: VizConfigSchemas.XYSeriesConfigSchema,
-  line: VizConfigSchemas.XYSeriesConfigSchema,
-  area: VizConfigSchemas.XYSeriesConfigSchema,
-  scatter: VizConfigSchemas.ScatterPlotConfigSchema,
-  bubble: VizConfigSchemas.BubbleChartConfigSchema,
-  pie: VizConfigSchemas.PieChartConfigSchema,
-  funnel: VizConfigSchemas.FunnelChartConfigSchema,
-  radar: VizConfigSchemas.RadarChartConfigSchema,
-};
-
-function _readChartVizConfig(options: {
-  value: unknown;
-  isIdKeyed: boolean;
-}): Json | undefined {
-  const { value, isIdKeyed } = options;
-  if (!isPlainObject(value) || !DataPageJson.isJsonValue(value)) {
-    return undefined;
-  }
-
-  const { vizType } = value;
-  if (typeof vizType !== "string") {
-    return undefined;
-  }
-  let schema: z.ZodType | undefined;
-  if (vizType === "plugin") {
-    schema = isIdKeyed ? AvaPluginVizConfigSchema : UiPluginVizConfigSchema;
-  } else if (Object.hasOwn(CHART_VIZ_SCHEMAS, vizType)) {
-    schema = CHART_VIZ_SCHEMAS[vizType as keyof typeof CHART_VIZ_SCHEMAS];
-  }
-
-  // Check the drawable fields but keep the full config, including styling.
-  return schema?.safeParse(value).success ? (value as Json) : undefined;
-}
-
 function _convertChart(options: {
   props: BlockProps;
   id: string;
@@ -79,27 +37,48 @@ function _convertChart(options: {
     isPlainObject(nlQuery) && typeof nlQuery.rawSql === "string"
       ? nlQuery.rawSql
       : "";
-  const question = isPlainObject(nlQuery)
-    ? readNonBlankBlockText(nlQuery.prompt)
-    : undefined;
+  const prompt = isPlainObject(nlQuery) ? nlQuery.prompt : undefined;
+  const question = readNonBlankBlockText(prompt);
   const query = { sql, ...(question === undefined ? {} : { question }) };
 
   const isIdKeyed = columnBindingVersion === 1;
-  const vizConfig = _readChartVizConfig({ value: props.vizConfig, isIdKeyed });
+  const vizConfig = readSavedChartVizConfig({ value: props.vizConfig, isIdKeyed });
   const table = { vizType: "table" };
   let columns = { keyedBy: "columnName", vizConfig: vizConfig ?? table };
   let isUnreadable = vizConfig === undefined;
+  let bindingsCleared = false;
   if (isIdKeyed) {
-    const registry = DataPageJson.isJsonValue(columnBindings)
-      ? (columnBindings as Json)
-      : undefined;
+    const savedRegistry =
+      isPlainObject(columnBindings) && DataPageJson.isJsonValue(columnBindings)
+        ? (columnBindings as Record<string, Json | undefined>)
+        : undefined;
     const idColumns = {
       keyedBy: "columnId",
       vizConfig: vizConfig ?? table,
-      registry,
+      registry: savedRegistry,
     };
-    if (ChartGadgetDescriptor.open({ query, columns: idColumns })) {
-      columns = idColumns;
+    if (
+      savedRegistry &&
+      ChartGadgetDescriptor.open({ query, columns: idColumns })
+    ) {
+      const currentSqlKey = normalizeSqlForSubquery(sql);
+      const shouldClear =
+        currentSqlKey === "" || savedRegistry.sqlKey !== currentSqlKey;
+      bindingsCleared =
+        shouldClear &&
+        Array.isArray(savedRegistry.columns) &&
+        savedRegistry.columns.length > 0;
+      columns = shouldClear
+        ? {
+            ...idColumns,
+            registry: {
+              version: savedRegistry.version,
+              scopeKey: savedRegistry.scopeKey,
+              sqlKey: "",
+              columns: [],
+            },
+          }
+        : idColumns;
     } else {
       columns = { keyedBy: "columnName", vizConfig: table };
       isUnreadable = true;
@@ -116,6 +95,22 @@ function _convertChart(options: {
         },
       ]
     : [];
+  if (bindingsCleared) {
+    changes.push({
+      blockId: id,
+      kind: "chart_bindings_cleared",
+      detail:
+        "Saved chart column bindings were cleared because they could not be verified against the current query. Chart settings may need to be reconnected to columns.",
+    });
+  }
+  // The legacy reader hid a chart with an empty question even when it had SQL.
+  if (prompt === "" && sql.trim() !== "") {
+    changes.push({
+      blockId: id,
+      kind: "chart_became_visible",
+      detail: "This chart was hidden because it had an empty question. It will now show results from its saved query.",
+    });
+  }
 
   return {
     block: {
@@ -136,8 +131,18 @@ function _convertMap(options: {
   id: string;
 }): GadgetConversion {
   const { props, id } = options;
+  const savedHeight = props.heightPx;
+  // Page storage uses whole pixels. Leave out-of-range heights for the
+  // legacy parser to handle before rounding could bring them into range.
+  const roundedHeight =
+    typeof savedHeight === "number" &&
+    savedHeight >= MAP_PBLOCK_HEIGHT_RANGE.min &&
+    savedHeight <= MAP_PBLOCK_HEIGHT_RANGE.max
+      ? Math.round(savedHeight)
+      : savedHeight;
   const { heightPx, mapId, ...settings } =
-    parseMapPBlockSettings(props) ?? DEFAULT_MAP_PBLOCK_SETTINGS;
+    parseMapPBlockSettings({ ...props, heightPx: roundedHeight }) ??
+    DEFAULT_MAP_PBLOCK_SETTINGS;
   return {
     block: {
       type: "gadget",

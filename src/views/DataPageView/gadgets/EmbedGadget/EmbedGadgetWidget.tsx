@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import css from "./EmbedGadgetWidget.module.css";
 import { isWebAddress } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
 import type { EmbedGadgetSettings } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
@@ -8,11 +9,16 @@ export function EmbedGadgetWidget({
   block,
   settings,
 }: GadgetWidgetProps<EmbedGadgetSettings>): ReactNode {
-  if (!isWebAddress(settings.url)) return null;
+  const { t } = useLingui();
+  if (!isWebAddress(settings.url)) {
+    return null;
+  }
+
+  const title = block.name?.trim() ? block.name : t`Embed`;
   return (
     <iframe
       src={settings.url}
-      title={block.name ?? ""}
+      title={title}
       loading="lazy"
       sandbox="allow-scripts allow-presentation"
       allow="fullscreen"

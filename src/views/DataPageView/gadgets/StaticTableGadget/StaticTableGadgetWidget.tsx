@@ -7,26 +7,25 @@ export function StaticTableGadgetWidget({
   settings,
 }: GadgetWidgetProps<StaticTableGadgetSettings>): ReactNode {
   const { rows, hasHeaderRow } = settings;
-  const width = Math.max(0, ...rows.map((row) => row.length));
-  const cells = (row: string[], header: boolean) =>
-    Array.from({ length: width }, (_, index) =>
-      header ? (
-        <Table.Th key={index}>{row[index] ?? ""}</Table.Th>
-      ) : (
-        <Table.Td key={index}>{row[index] ?? ""}</Table.Td>
-      ),
-    );
   return (
     <ScrollArea>
-      <Table>
+      <Table withTableBorder withColumnBorders withRowBorders>
         {hasHeaderRow && rows[0] ? (
           <Table.Thead>
-            <Table.Tr>{cells(rows[0], true)}</Table.Tr>
+            <Table.Tr>
+              {rows[0].map((cell, index) => {
+                return <Table.Th key={index}>{cell}</Table.Th>;
+              })}
+            </Table.Tr>
           </Table.Thead>
         ) : null}
         <Table.Tbody>
           {rows.slice(hasHeaderRow ? 1 : 0).map((row, index) => (
-            <Table.Tr key={index}>{cells(row, false)}</Table.Tr>
+            <Table.Tr key={index}>
+              {row.map((cell, cellIndex) => {
+                return <Table.Td key={cellIndex}>{cell}</Table.Td>;
+              })}
+            </Table.Tr>
           ))}
         </Table.Tbody>
       </Table>
