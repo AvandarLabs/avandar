@@ -125,6 +125,7 @@ type CompareChartOptions = {
   source: DataVizNode | undefined;
   upgraded: DataVizNode | undefined;
   charts: readonly DataPageDocument.GadgetBlock[];
+  emptiedChartIds: ReadonlySet<string>;
   suppressed: ReadonlySet<object>;
   mismatches: string[];
 };
@@ -135,6 +136,7 @@ function _compareChart(options: Readonly<CompareChartOptions>): void {
     source,
     upgraded,
     charts,
+    emptiedChartIds,
     suppressed,
     mismatches,
   } = options;
@@ -146,7 +148,7 @@ function _compareChart(options: Readonly<CompareChartOptions>): void {
     return chart.id === id;
   });
   const current = block && _analyzeConvertedChart(block);
-  if (block && !old && !current) {
+  if (block && !current && (!old || emptiedChartIds.has(block.id))) {
     return;
   }
   if (!block) {
@@ -174,6 +176,7 @@ type CompareChartReadersOptions = {
   oldNodes: readonly DataVizNode[];
   upgradedNodes: readonly DataVizNode[];
   charts: readonly DataPageDocument.GadgetBlock[];
+  emptiedChartIds: ReadonlySet<string>;
   suppressed: ReadonlySet<object>;
 };
 
@@ -183,6 +186,7 @@ export function compareChartReaders({
   oldNodes,
   upgradedNodes,
   charts,
+  emptiedChartIds,
   suppressed,
 }: Readonly<CompareChartReadersOptions>): string[] {
   const usedCharts = new Set(
@@ -197,6 +201,7 @@ export function compareChartReaders({
       source: oldNodes[index],
       upgraded: upgradedNodes[index],
       charts,
+      emptiedChartIds,
       suppressed,
       mismatches,
     });

@@ -129,6 +129,22 @@ describe("data page conversion dry run", () => {
     expect(numbersTable).toBe("| Page | Chart | Detail |\n| --- | --- | --- |");
   });
 
+  it("rates an empty-question chart with discarded SQL as something lost", async () => {
+    const config = makeConfig({
+      version: 5,
+      content: [makeChart({ id: "unnamed", prompt: "" })],
+    });
+    await writeFile(exportFile, JSON.stringify(_makeExport(config)));
+
+    const { summary } = await runDryRun({ fromFile: exportFile });
+    const report = await readFile(join(tempFolder, REPORT_NAME), "utf8");
+
+    expect(summary).toEqual({ converted: 1, failed: 0, mismatches: 0 });
+    expect(report).toContain("### Page 0 (page-0)\n- Outcome: something_lost");
+    expect(report).toContain("chart_query_removed (unnamed)");
+    expect(report).not.toContain("- Mismatch:");
+  });
+
   it("reports pages after a failed conversion and exits with one", async () => {
     await writeFile(
       exportFile,

@@ -1,5 +1,6 @@
 import { isPlainObject, traverse } from "@avandar/utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import { collectDataVizNodes } from "@/clients/dataPages/findDataPageTile/findDataPageTile";
 import { compareChartReaders } from "./compareChartReaders";
 import { compareFilterReaders } from "./compareFilterReaders";
@@ -174,12 +175,33 @@ export function compareWithOldReaders(
   const chartIds = _getConvertedIds({ visible, changes, type: "DataViz" });
   const mappings = _mapOldChartIds({ oldNodes, chartIds });
   const mapIds = _getConvertedIds({ visible, changes, type: "Map" });
+  const reportedEmpty = new Set(
+    changes.flatMap(({ blockId, kind }) => {
+      return kind === "chart_query_removed" && blockId ? [blockId] : [];
+    }),
+  );
+  const emptiedChartIds = new Set(
+    charts.flatMap(({ id, settings }) => {
+      return reportedEmpty.has(id) &&
+        ChartGadgetDescriptor.open(settings)?.isReady === false
+        ? [id]
+        : [];
+    }),
+  );
+  const filterSuppressed = new Set(suppressed);
+  oldNodes.forEach(({ props }, index) => {
+    const id = mappings[index]?.id;
+    if (id !== undefined && emptiedChartIds.has(id)) {
+      filterSuppressed.add(props);
+    }
+  });
   return [
     ...compareChartReaders({
       mappings,
       oldNodes,
       upgradedNodes,
       charts,
+      emptiedChartIds,
       suppressed,
     }),
     ...compareMapReaders({ config, visible, suppressed, maps, mapIds }),
@@ -191,7 +213,7 @@ export function compareWithOldReaders(
       mappings,
       oldNodes,
       upgradedNodes,
-      suppressed,
+      suppressed: filterSuppressed,
     }),
   ];
 }

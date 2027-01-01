@@ -3,6 +3,7 @@ import { prop } from "@avandar/utils";
 import { assert, describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { compareWithOldReaders } from "../compareWithOldReaders";
 import { convertAvaPageConfig } from "../convertAvaPageConfig";
 import {
   DATASET_ID,
@@ -276,4 +277,72 @@ describe("convertAvaPageConfig", () => {
       }),
     ).toEqual(base.changes);
   });
+});
+
+it("keeps the place of a chart with no question and gives it no filters", () => {
+  const otherDataset = "00000000-0000-4000-8000-000000000002";
+  const otherSql = `SELECT county FROM "${otherDataset}"`;
+  const config = makeConfig({
+    version: 5,
+    content: [
+      makeFilter({ columnName: "place", label: "Place", defaultValue: "KERN" }),
+      makeChart({ id: "before", version: 0, rawSql: COUNTY_SQL }),
+      makeChart({
+        id: "unnamed",
+        prompt: "",
+        version: 0,
+        rawSql: `SELECT upper(county) AS place, cases FROM "${DATASET_ID}"`,
+        localFilters: [
+          {
+            id: "own",
+            columnName: "cases",
+            label: "Cases",
+            mode: "select_single",
+            defaultValue: "5",
+            optionsRaw: "",
+          },
+        ],
+      }),
+      makeChart({ id: "after", version: 0, rawSql: otherSql, prompt: "  " }),
+    ],
+  });
+  const fields = {
+    ...FIELDS,
+    datasets: { ...FIELDS.datasets, [otherDataset]: ["county"] },
+  };
+  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  assert(result.status === "converted");
+
+  const gadgets = DataPageDocument.getGadgetBlocks(result.document);
+  expect(gadgets.map(prop("id"))).toEqual(["before", "unnamed", "after"]);
+  const [, unnamed, after] = gadgets;
+  assert(unnamed && after);
+  expect(unnamed.settings).toMatchObject({
+    query: { sql: "" },
+    columns: { registry: { columns: [] } },
+  });
+  expect(unnamed).not.toHaveProperty("name");
+  expect(unnamed).not.toHaveProperty("ownFilters");
+  expect(unnamed).not.toHaveProperty("pageFilters");
+  expect(GadgetDescriptors.openBlock(unnamed)?.isReady).toBe(false);
+  expect(GadgetDescriptors.openBlock(after)?.isReady).toBe(true);
+  expect(after.settings).toMatchObject({ query: { sql: otherSql } });
+  expect(result.document.filters).toEqual([]);
+  expect(result.changes.filter(({ blockId }) => blockId === "unnamed")).toEqual([
+    { blockId: "unnamed", kind: "chart_query_removed", detail: expect.any(String) },
+  ]);
+  expect(result.changes).toContainEqual(
+    expect.objectContaining({ blockId: "filter", kind: "filter_removed" }),
+  );
+  expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+
+  const withoutDataset = DataPageDocument.mapBlocks(result.document, (block) => {
+    return block.type === "gadget" && block.id === "after"
+      ? { ...block, settings: { query: { sql: "SELECT 1" } } }
+      : block;
+  });
+  expect(compareWithOldReaders({ config, ...result, fields, document: withoutDataset })).toEqual([
+    `Missing dataset ${otherDataset} in chart after`,
+  ]);
+  _expectStorageRoundTrip(result.document);
 });

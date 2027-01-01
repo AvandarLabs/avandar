@@ -247,29 +247,37 @@ describe("convertGadgetBlock", () => {
     expect(changes).toEqual([]);
   });
 
-  it("reports that saved SQL will show results for a chart with an empty prompt", () => {
-    const { block, changes } = _convert(
-      makeChart({ id: "unnamed", prompt: "", rawSql: SQL }),
-    );
+  it.each([AVA_BAR, { vizType: "unreadable" }])(
+    "keeps a chart with SQL and an empty question as an empty spot",
+    (vizConfig) => {
+      const { block, changes } = _convert(
+        makeChart({ id: "unnamed", prompt: "", rawSql: SQL, vizConfig }),
+      );
 
-    assert(block);
-    expect(GadgetDescriptors.openBlock(block)?.isReady).toBe(true);
-    expect(block.settings).toMatchObject({ query: { sql: SQL } });
-    expect(block.name).toBeUndefined();
-    expect(changes).toEqual([
-      {
-        blockId: "unnamed",
-        kind: "chart_became_visible",
-        detail: expect.stringContaining("empty question"),
-      },
-    ]);
-  });
+      assert(block);
+      expect(block.id).toBe("unnamed");
+      expect(GadgetDescriptors.openBlock(block)?.isReady).toBe(false);
+      expect(block.settings).toMatchObject({
+        query: { sql: "" },
+        columns: { registry: { columns: [] } },
+      });
+      expect(block.name).toBeUndefined();
+      expect(changes).toEqual([
+        {
+          blockId: "unnamed",
+          kind: "chart_query_removed",
+          detail: expect.stringContaining("no question"),
+        },
+      ]);
+    },
+  );
 
   it("does not report a blank question that already showed results", () => {
     const { block, changes } = _convert(makeChart({ prompt: "  " }));
 
     assert(block);
     expect(GadgetDescriptors.openBlock(block)?.isReady).toBe(true);
+    expect(block.settings).toMatchObject({ query: { sql: SQL } });
     expect(changes).toEqual([]);
   });
 });

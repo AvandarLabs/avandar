@@ -13,6 +13,7 @@ import {
   getIframeHeightFromValue,
   getTableRowsFromText,
 } from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
+import { emptyChartSettings } from "../../gadgets/ChartGadget/chartQuestionHelpers/chartQuestionHelpers";
 import {
   getChartBindingLoss,
   getChartReaderSqlKey,
@@ -143,16 +144,12 @@ function _readIdKeyedChartColumns({
 
 type GetChartChangesOptions = {
   id: string;
-  prompt: unknown;
-  sql: string;
   isUnreadable: boolean;
   bindingChanges: ConversionChange[];
 };
 
 function _getChartChanges({
   id,
-  prompt,
-  sql,
   isUnreadable,
   bindingChanges,
 }: Readonly<GetChartChangesOptions>): ConversionChange[] {
@@ -167,16 +164,6 @@ function _getChartChanges({
       ]
     : [];
   changes.push(...bindingChanges);
-  // The legacy reader hid a chart with an empty question even when it had SQL.
-  if (prompt === "" && sql.trim() !== "") {
-    changes.push({
-      blockId: id,
-      kind: "chart_became_visible",
-      detail:
-        "This chart was hidden because it had an empty question. It will now show results from its saved query.",
-    });
-  }
-
   return changes;
 }
 
@@ -192,6 +179,28 @@ function _convertChart(options: {
       ? nlQuery.rawSql
       : "";
   const prompt = isPlainObject(nlQuery) ? nlQuery.prompt : undefined;
+  const chart = {
+    type: "gadget",
+    id,
+    kind: "chart",
+    hideName: true,
+    height: 420,
+  } as const;
+  if (prompt === "" && sql.trim() !== "") {
+    // Store the same empty settings the editor uses, with unset keys omitted.
+    const settings = JSON.parse(JSON.stringify(emptyChartSettings)) as Json;
+    return {
+      block: { ...chart, settings },
+      changes: [
+        {
+          blockId: id,
+          kind: "chart_query_removed",
+          detail:
+            "This chart had no question. Its saved query was removed, leaving an empty chart in its place.",
+        },
+      ],
+    };
+  }
   const question = readNonBlankBlockText(prompt);
   const query = { sql, ...(question === undefined ? {} : { question }) };
 
@@ -204,19 +213,13 @@ function _convertChart(options: {
   });
   const changes = _getChartChanges({
     id,
-    prompt,
-    sql,
     isUnreadable,
     bindingChanges,
   });
   return {
     block: {
-      type: "gadget",
-      id,
-      kind: "chart",
+      ...chart,
       ...(question === undefined ? {} : { name: question }),
-      hideName: true,
-      height: 420,
       settings: { query, columns },
     },
     changes,

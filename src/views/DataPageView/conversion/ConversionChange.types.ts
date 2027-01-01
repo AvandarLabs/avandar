@@ -19,7 +19,7 @@ export type ConversionChangeKind =
   | "phone_order"
   | "filter_moved"
   | "chart_settings_unreadable"
-  | "chart_became_visible"
+  | "chart_query_removed"
   | "chart_bindings_cleared"
   | "old_form_in_column"
   | "id_changed";

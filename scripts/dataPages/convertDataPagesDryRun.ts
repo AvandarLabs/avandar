@@ -57,7 +57,7 @@ const OUTCOME_BY_CHANGE: Record<ConversionChangeKind, PageOutcome> = {
   phone_order: "looks_different",
   filter_moved: "looks_different",
   chart_settings_unreadable: "something_lost",
-  chart_became_visible: "looks_different",
+  chart_query_removed: "something_lost",
   chart_bindings_cleared: "something_lost",
   old_form_in_column: "looks_different",
   id_changed: "looks_different",
