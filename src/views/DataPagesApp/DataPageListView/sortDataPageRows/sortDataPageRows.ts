@@ -1,4 +1,5 @@
 import { DataPageTypes } from "$/models/DataPage/DataPageType/DataPageType";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPageListSearch } from "../DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
@@ -8,8 +9,9 @@ export function sortDataPageRows(options: {
   rows: readonly DataPageRow[];
   search: DataPageListSearch;
   locale: string;
+  pendingTypes?: ReadonlyMap<DataPage.Id, DataPageType>;
 }): DataPageRow[] {
-  const { rows, search, locale } = options;
+  const { rows, search, locale, pendingTypes } = options;
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
   const byNewest = (a: DataPageRow, b: DataPageRow): number => {
     return Date.parse(b.lastEditedAt) - Date.parse(a.lastEditedAt);
@@ -30,15 +32,25 @@ export function sortDataPageRows(options: {
       return Number(b.isMine) - Number(a.isMine) || byNewest(a, b);
     },
   }[search.sort ?? "usual"];
-  return rows.filter((row) => {
-    return search.type === undefined || row.dataPage.pageType === search.type;
+  return rows.filter(({ dataPage }) => {
+    // Keep a row in its saved filter until refresh so the menu keeps focus.
+    return (
+      search.type === undefined ||
+      dataPage.pageType === search.type ||
+      pendingTypes?.get(dataPage.id) === search.type
+    );
   }).sort(compare);
 }
 
 /** Counts the types available to page list filters in the chooser's order. */
-export function getDataPageTypeCounts(rows: readonly DataPageRow[]): Array<{ type: DataPageType; count: number }> {
+export function getDataPageTypeCounts(
+  rows: readonly DataPageRow[],
+  pendingTypes?: ReadonlyMap<DataPage.Id, DataPageType>,
+): Array<{ type: DataPageType; count: number }> {
   return DataPageTypes.flatMap((type) => {
-    const count = rows.filter((row) => row.dataPage.pageType === type).length;
+    const count = rows.filter(({ dataPage }) => {
+      return (pendingTypes?.get(dataPage.id) ?? dataPage.pageType) === type;
+    }).length;
     return count === 0 ? [] : [{ type, count }];
   });
 }

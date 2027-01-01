@@ -10,23 +10,23 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 
 type ChangeTypeAction = {
-  pageType: DataPageType;
-  isChanging: boolean;
-  changeType: (pageType: DataPageType) => void;
+  pendingTypes: ReadonlyMap<DataPage.Id, DataPageType>;
+  changeType: (dataPage: DataPage.T, pageType: DataPageType) => void;
 };
 
-/** Lets DataPageTableRow show its selected type while the change is saved. */
+/** Gives DataPageTable the selected types to show while its rows are saved. */
 export function useChangeDataPageTypeAction(
   options: Readonly<{
-    dataPage: DataPage.T;
     onTypeChanged: (pageType: DataPageType) => void;
   }>,
 ): ChangeTypeAction {
-  const { dataPage, onTypeChanged } = options;
+  const { onTypeChanged } = options;
   const { t } = useLingui();
   const queryClient = useQueryClient();
-  const pending = useRef(false);
-  const [chosenType, setChosenType] = useState<DataPageType>();
+  const pendingIds = useRef(new Set<DataPage.Id>());
+  const [pendingTypes, setPendingTypes] = useState<
+    ReadonlyMap<DataPage.Id, DataPageType>
+  >(() => new Map());
   const [mutate] = useMutation({
     mutationFn: changeDataPageType,
     onError: (error) => {
@@ -36,16 +36,16 @@ export function useChangeDataPageTypeAction(
   });
 
   return {
-    pageType: chosenType ?? dataPage.pageType,
-    isChanging: chosenType !== undefined,
-    changeType: (pageType) => {
-      if (pending.current || pageType === dataPage.pageType) {
+    pendingTypes,
+    changeType: (dataPage, pageType) => {
+      const dataPageId = dataPage.id;
+      if (pendingIds.current.has(dataPageId) || pageType === dataPage.pageType) {
         return;
       }
-      pending.current = true;
-      setChosenType(pageType);
+      pendingIds.current.add(dataPageId);
+      setPendingTypes((previous) => new Map(previous).set(dataPageId, pageType));
       void mutate
-        .async({ dataPageId: dataPage.id, pageType })
+        .async({ dataPageId, pageType })
         .then(
           async ({ status }) => {
             if (status === "publishing") {
@@ -64,8 +64,12 @@ export function useChangeDataPageTypeAction(
           },
         )
         .finally(() => {
-          pending.current = false;
-          setChosenType(undefined);
+          pendingIds.current.delete(dataPageId);
+          setPendingTypes((previous) => {
+            const next = new Map(previous);
+            next.delete(dataPageId);
+            return next;
+          });
         });
     },
   };

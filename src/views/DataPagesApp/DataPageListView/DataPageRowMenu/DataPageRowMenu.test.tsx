@@ -18,6 +18,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Session } from "@supabase/supabase-js";
 import type { ComponentProps, ReactNode } from "react";
+import type { DataPageListSearch } from "../DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 
 const ACCOUNT = "author" as User.Id;
@@ -117,13 +118,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderList(rows: DataPageRow[] = [OWN_ROW]) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderList(
+  rows: DataPageRow[] = [OWN_ROW],
+  search: DataPageListSearch = {},
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
+  });
   const makeTable = (pages: DataPageRow[]) => (
     <DataPageTable
       rows={pages}
       workspaceSlug="acme"
-      search={{}}
+      search={search}
       onSearch={vi.fn()}
       getOfflineStatus={() => "none"}
     />
@@ -221,6 +227,29 @@ it("shows both writes loading until the shared row permissions are known", async
 
   await act(() => pending.resolve(true));
   await waitFor(() => expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeEnabled());
+});
+
+it("checks both grants again on reopen and removes Copy when the draft grant is gone", async () => {
+  const { trigger } = renderList([SHARED_ROW]);
+  await openMenu(trigger);
+  await waitFor(() => expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeEnabled());
+  expect(UserClient.canAccessResource).toHaveBeenCalledOnce();
+  expect(mocks.hasDraftGrant).toHaveBeenCalledOnce();
+  fireEvent.click(trigger);
+  await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Open" })).not.toBeInTheDocument());
+
+  const grant = Promise.withResolvers<boolean>();
+  mocks.hasDraftGrant.mockReturnValueOnce(grant.promise);
+  await openMenu(trigger);
+
+  expect(UserClient.canAccessResource).toHaveBeenCalledTimes(2);
+  expect(mocks.hasDraftGrant).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("menuitem", { name: "Make a copy" })).toBeDisabled();
+  expect(screen.getByRole("menuitem", { name: "Change type" })).toBeDisabled();
+
+  await act(() => grant.resolve(false));
+  await waitFor(() => expect(screen.getByRole("menuitem", { name: "Change type" })).toBeEnabled());
+  expect(screen.queryByRole("menuitem", { name: "Make a copy" })).not.toBeInTheDocument();
 });
 
 it("leaves Open available when a shared row permission cannot be read", async () => {
@@ -368,10 +397,56 @@ it("offers all five types with the current type checked even when the list has o
   expect(await screen.findByText("Type changed to Article or blog post")).toBeInTheDocument();
 });
 
+it("shows the pending type in the table and filter while the saved rows still share a type", async () => {
+  const pending = Promise.withResolvers<{ status: "publishing" }>();
+  vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
+  const secondDashboard = {
+    ...SECOND_ROW,
+    dataPage: { ...SECOND_ROW.dataPage, pageType: "dashboard" as const },
+  };
+  const { trigger } = renderList([OWN_ROW, secondDashboard]);
+  expect(screen.queryByRole("columnheader", { name: "Type" })).not.toBeInTheDocument();
+  await openMenu(trigger);
+  fireEvent.click(await openTypeChoices());
+
+  expect(screen.getByRole("columnheader", { name: "Type" })).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("combobox", { name: "Type" }));
+  expect(await screen.findByRole("option", { name: "Article or blog post (1)", hidden: true })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Dashboard (1)", hidden: true })).toBeInTheDocument();
+  await act(() => pending.resolve({ status: "publishing" }));
+});
+
+it("keeps the edited row focused in the active filter until the saved type changes", async () => {
+  const pending = Promise.withResolvers<{ status: "changed" }>();
+  vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
+  const { trigger, refreshRows } = renderList([OWN_ROW, SECOND_ROW], {
+    type: "dashboard",
+  });
+  trigger.focus();
+  await openMenu(trigger);
+  fireEvent.click(await openTypeChoices());
+
+  expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (0)");
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  await act(() => pending.resolve({ status: "changed" }));
+  refreshRows([
+    { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article" } },
+    SECOND_ROW,
+  ]);
+
+  expect(screen.queryByRole("link", { name: "Meals" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Show all pages" })).toBeInTheDocument();
+});
+
 it("keeps the new type visible during refresh and returns focus to the same row menu", async () => {
-  const { client, trigger, refreshRows } = renderList([OWN_ROW, SECOND_ROW]);
+  const newerRow = { ...SECOND_ROW, lastEditedAt: "2026-03-02T12:00:00Z" };
+  const { client, trigger, refreshRows } = renderList([OWN_ROW, newerRow]);
   const refresh = Promise.withResolvers<void>();
   const invalidate = vi.spyOn(client, "invalidateQueries").mockReturnValue(refresh.promise);
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent("Another page");
   trigger.focus();
   await openMenu(trigger);
   const submenu = screen.getByRole("menuitem", { name: "Change type" });
@@ -385,15 +460,16 @@ it("keeps the new type visible during refresh and returns focus to the same row 
   await waitFor(() => expect(trigger).toHaveFocus());
 
   refreshRows([
-    SECOND_ROW,
+    newerRow,
     {
       ...OWN_ROW,
       dataPage: { ...PAGE, pageType: "article" },
-      lastEditedAt: "2026-03-02T12:00:00Z",
+      lastEditedAt: "2026-03-03T12:00:00Z",
     },
   ]);
   await act(() => refresh.resolve());
 
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent("Meals");
   expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
   expect(trigger).toHaveFocus();
 });

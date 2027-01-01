@@ -3,7 +3,6 @@ import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
 import { DataPageRowMenu } from "../DataPageRowMenu/DataPageRowMenu";
-import { useChangeDataPageTypeAction } from "../DataPageRowMenu/useChangeDataPageTypeAction";
 import { formatLastEdited } from "../formatLastEdited";
 import css from "./DataPageTable.module.css";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
@@ -15,17 +14,16 @@ type Props = {
   workspaceSlug: string;
   showType: boolean;
   offlineStatus: "none" | "partial" | "full";
-  onTypeChanged: (pageType: DataPageType) => void;
+  pendingType: DataPageType | undefined;
+  onChangeType: (pageType: DataPageType) => void;
 };
 
 /** A page link and its visibility, edit date and offline facts. */
-export function DataPageTableRow({ row, workspaceSlug, showType, offlineStatus, onTypeChanged }: Readonly<Props>): ReactNode {
+export function DataPageTableRow(props: Readonly<Props>): ReactNode {
+  const { row, workspaceSlug, showType, offlineStatus, pendingType, onChangeType } = props;
   const { t, i18n } = useLingui();
   const { dataPage } = row;
-  const { pageType, isChanging, changeType } = useChangeDataPageTypeAction({
-    dataPage,
-    onTypeChanged,
-  });
+  const pageType = pendingType ?? dataPage.pageType;
   const type = i18n._(getLabelFromDataPageType(pageType));
   const visibility = dataPage.visibility === "public" ? t`Public` : dataPage.visibility === "workspace" ? t`Published to workspace` : t`Not published`;
   const offline = offlineStatus === "full" ? t`Offline ready` : offlineStatus === "partial" ? t`Partially offline` : null;
@@ -52,8 +50,8 @@ export function DataPageTableRow({ row, workspaceSlug, showType, offlineStatus, 
           row={row}
           workspaceSlug={workspaceSlug}
           pageType={pageType}
-          isChangingType={isChanging}
-          onChangeType={changeType}
+          isChangingType={pendingType !== undefined}
+          onChangeType={onChangeType}
         />
       </td>
     </tr>

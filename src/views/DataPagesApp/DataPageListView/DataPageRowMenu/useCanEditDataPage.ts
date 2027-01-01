@@ -28,6 +28,8 @@ export function useCanEditDataPage(
   const permission = useQuery({
     queryKey: ["data-page-row-permissions", dataPageId, accountId],
     enabled: isOpen && isOnline && !known && accountId !== undefined,
+    // An editor can lose the draft grant between openings of the menu.
+    staleTime: 0,
     retry: false,
     networkMode: "always",
     meta: { persist: false },

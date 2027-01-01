@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, VisuallyHidden } from "@mantine/core";
 import { useState } from "react";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
+import { useChangeDataPageTypeAction } from "../DataPageRowMenu/useChangeDataPageTypeAction";
 import { getDataPageTypeCounts, sortDataPageRows } from "../sortDataPageRows/sortDataPageRows";
 import { DataPageTableControls } from "./DataPageTableControls";
 import { DataPageTableRow } from "./DataPageTableRow";
@@ -33,9 +34,30 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
       count: (previous?.count ?? 0) + 1,
     }));
   };
-  const counts = getDataPageTypeCounts(rows);
-  const showType = counts.length > 1;
-  const visible = sortDataPageRows({ rows, search, locale: i18n.locale });
+  const { pendingTypes, changeType } = useChangeDataPageTypeAction({
+    onTypeChanged: announceTypeChange,
+  });
+  const counts = getDataPageTypeCounts(rows, pendingTypes);
+  const visible = sortDataPageRows({
+    rows,
+    search,
+    locale: i18n.locale,
+    pendingTypes,
+  });
+  const showType =
+    counts.length > 1 ||
+    visible.some(({ dataPage }) => pendingTypes.has(dataPage.id));
+  const activeType = search.type;
+  // Keep the selection labeled while its last matching row finishes saving.
+  const filterCounts =
+    counts.length > 1 &&
+    activeType !== undefined &&
+    !counts.some(({ type }) => type === activeType) &&
+    visible.some(({ dataPage }) => {
+      return dataPage.pageType === activeType && pendingTypes.has(dataPage.id);
+    })
+      ? [...counts, { type: activeType, count: 0 }]
+      : counts;
   const sortOrder = (key: "title" | "edited"): "asc" | "desc" => search.order ?? (key === "title" ? "asc" : "desc");
   const sort = (key: "title" | "edited"): void => {
     const order = search.sort === key ? (sortOrder(key) === "asc" ? "desc" : "asc") : (key === "title" ? "asc" : "desc");
@@ -52,7 +74,7 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
           <span key={typeChange.count}>{t`Type changed to ${typeLabel}`}</span>
         ) : null}
       </VisuallyHidden>
-      <DataPageTableControls counts={counts} search={search} onSearch={onSearch} />
+      <DataPageTableControls counts={filterCounts} search={search} onSearch={onSearch} />
       {visible.length === 0 ? (
         <div><p><Trans>No pages of this type</Trans></p><Button variant="subtle" onClick={() => onSearch({ type: undefined })}><Trans>Show all pages</Trans></Button></div>
       ) : (
@@ -74,7 +96,8 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
                 workspaceSlug={workspaceSlug}
                 showType={showType}
                 offlineStatus={getOfflineStatus(row)}
-                onTypeChanged={announceTypeChange}
+                pendingType={pendingTypes.get(row.dataPage.id)}
+                onChangeType={(pageType) => changeType(row.dataPage, pageType)}
               />
             ))}
           </tbody>
