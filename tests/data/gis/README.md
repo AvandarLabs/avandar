@@ -41,6 +41,11 @@ Eight points in two tight clusters a degree apart, with `cases` and `population`
 columns. Use for graduated point classification, per-capita normalization,
 clustering, and heatmaps.
 
+### `stacked-points.csv`
+
+Two points sharing one coordinate and a third a degree away, with a `cases`
+column. Use for clicks that cover more than one point.
+
 ### `swapped-lat-lng-points.csv`
 
 Two valid coordinate rows plus two rows whose latitude values only fit as

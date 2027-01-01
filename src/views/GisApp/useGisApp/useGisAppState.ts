@@ -6,6 +6,7 @@ import { usePlaceToolState } from "@/views/GisApp/places/usePlaceToolState";
 import { annotationTextOverlayTarget } from "@/views/GisApp/shell/AnnotationTextOverlay/annotationTextOverlayTarget";
 import { useAvaMapEditor } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import { useFeatureInspector } from "@/views/GisApp/useFeatureInspector";
+import { getEditorInteractiveLayerIds } from "@/views/GisApp/useGisApp/getEditorInteractiveLayerIds/getEditorInteractiveLayerIds";
 import { useGisAppChrome } from "@/views/GisApp/useGisApp/useGisAppChrome";
 import { useGisAppFeatureList } from "@/views/GisApp/useGisApp/useGisAppFeatureList";
 import { useGisAppLayerSelection } from "@/views/GisApp/useGisApp/useGisAppLayerSelection";
@@ -109,10 +110,21 @@ function useGisAppToolMode(): {
 function useGisAppCanvas(
   options: Readonly<UseGisAppCanvasOptions>,
 ): ReturnType<typeof useMapCanvas> {
+  const interactiveLayerIds = useMemo(() => {
+    return getEditorInteractiveLayerIds({
+      layers: options.editor.mapConfig.layers,
+      interactiveLayerIds: options.rendering.interactiveLayerIds,
+      spec: options.rendering.spec,
+    });
+  }, [
+    options.editor.mapConfig.layers,
+    options.rendering.interactiveLayerIds,
+    options.rendering.spec,
+  ]);
   return useMapCanvas({
     basemap: options.editor.mapConfig.basemap,
     fitBoundsRequest: options.chrome.fitBoundsRequest,
-    interactiveLayerIds: options.rendering.interactiveLayerIds,
+    interactiveLayerIds,
     onFeatureClick: options.callbacks.onMapFeatureClick,
     onClusterClick: options.callbacks.onMapClusterClick,
     onViewChange: options.callbacks.onMapViewChange,
@@ -221,7 +233,7 @@ function useGisAppUiState(
   editor: ReturnType<typeof useAvaMapEditor>,
 ): GisAppUiState {
   const selection = useGisAppLayerSelection(editor.mapConfig);
-  const featureInspector = useFeatureInspector();
+  const featureInspector = useFeatureInspector(editor.mapConfig.layers);
   const chrome = useGisAppChrome();
   const layerPanel = useLayerPanelPage(chrome.expandPanel);
   const inspectorFocus = useGisAppInspectorFocus(layerPanel.openLayerSettings);

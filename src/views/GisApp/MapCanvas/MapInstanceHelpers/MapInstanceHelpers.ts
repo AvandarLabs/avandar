@@ -3,7 +3,10 @@ import { applyMapStyles } from "@/views/GisApp/basemap/applyMapStyles";
 import { BasemapStyle } from "@/views/GisApp/basemap/BasemapStyle";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
-import type { LatestMapValues } from "@/views/GisApp/MapCanvas/useLatestMapValues";
+import type {
+  LatestMapValues,
+  PointHit,
+} from "@/views/GisApp/MapCanvas/useLatestMapValues";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
@@ -182,6 +185,54 @@ function _getAggregatedCellCoordinates(
   return feature.geometry.coordinates as [number, number];
 }
 
+/** Returns whether a hit is drawn as points, which stack into one list. */
+function _isPointGeometry(feature: GeoJSON.Feature): boolean {
+  const { type } = feature.geometry;
+  return type === "Point" || type === "MultiPoint";
+}
+
+/**
+ * Returns whether a lower hit is a bubble or counted cell of several rows.
+ * Both carry `point_count_abbreviated`, which tells them apart from a row
+ * whose source has its own `cluster_id` or `point_count` column.
+ */
+function _isGroupBeneath(feature: GeoJSON.Feature): boolean {
+  const pointCount = feature.properties?.point_count;
+  return (
+    typeof pointCount === "number" &&
+    pointCount > 1 &&
+    "point_count_abbreviated" in (feature.properties ?? {})
+  );
+}
+
+/**
+ * The individual point features drawn beneath a clicked point, top first.
+ * Empty when the clicked feature is not a point, since only points stack into
+ * one list. Hits can include text annotations, so a caller must match each
+ * `renderedLayerId` to a layer.
+ */
+function _getPointsBeneath({
+  top,
+  beneath,
+}: Readonly<{
+  top: maplibregl.MapGeoJSONFeature;
+  beneath: readonly maplibregl.MapGeoJSONFeature[];
+}>): PointHit[] {
+  if (!_isPointGeometry(top)) {
+    return [];
+  }
+  return beneath
+    .filter((feature) => {
+      return _isPointGeometry(feature) && !_isGroupBeneath(feature);
+    })
+    .map((feature) => {
+      return {
+        feature,
+        renderedLayerId: feature.layer.id,
+      };
+    });
+}
+
 /** Creates the single map-level click handler used by every rendered layer. */
 function _createMapClickHandler(
   options: Readonly<{
@@ -202,7 +253,7 @@ function _createMapClickHandler(
     if (layerIds.length === 0) {
       return;
     }
-    const [feature] = map.queryRenderedFeatures(event.point, {
+    const [feature, ...beneath] = map.queryRenderedFeatures(event.point, {
       layers: layerIds,
     });
     if (!feature) {
@@ -220,9 +271,11 @@ function _createMapClickHandler(
       }
       return;
     }
+    const additionalPoints = _getPointsBeneath({ top: feature, beneath });
     latestValues.onFeatureClickRef.current(
       feature as GeoJSON.Feature,
       feature.layer.id,
+      ...(additionalPoints.length > 0 ? [additionalPoints] : []),
     );
   };
 }

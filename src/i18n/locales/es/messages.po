@@ -1171,6 +1171,10 @@ msgstr "{slug} ya está ocupado. Prueba con otro ID."
 msgid "Export CSV"
 msgstr "Exportar CSV"
 
+#: src/views/GisApp/panels/FeatureInspector/FeatureInspector.tsx
+msgid "Points here ({total})"
+msgstr "Puntos aquí ({total})"
+
 #: src/components/AppDropzone/ImportConfirmBody.tsx
 msgid "Do you want to import \"{fileName}\" as a new dataset?"
 msgstr "¿Quieres importar \"{fileName}\" como un nuevo conjunto de datos?"
@@ -5385,6 +5389,10 @@ msgstr "{0, plural, one {# conjunto de datos} other {# conjuntos de datos}}"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "Review matches"
 msgstr "Revisar coincidencias"
+
+#: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
+msgid "{layerName} ({count})"
+msgstr "{layerName} ({count})"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"

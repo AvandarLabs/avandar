@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
 import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import { StackedMapClickFixtures } from "./MapInstanceHelpers.mapClick.fixtures";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapInstanceRefs } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { LatestMapValues } from "@/views/GisApp/MapCanvas/useLatestMapValues";
@@ -16,6 +17,9 @@ const { eventHandlers, mapConstructorMock, mapLibreMapMock } = vi.hoisted(
       easeTo: vi.fn(),
       getLayer: vi.fn(),
       getSource: vi.fn(),
+      getZoom: vi.fn(() => {
+        return 8;
+      }),
       off: vi.fn(),
       on: vi.fn((eventName: string, handler: (event: unknown) => void) => {
         handlers[eventName] = handler;
@@ -220,55 +224,172 @@ describe("MapInstanceHelpers map click", () => {
   });
 });
 
-describe("MapInstanceHelpers.zoomToCluster", () => {
+describe("MapInstanceHelpers map click on stacked features", () => {
+  const {
+    makeHit,
+    top,
+    second,
+    third,
+    multi,
+    bubble,
+    cell,
+    singleRowCell,
+    polygon,
+  } = StackedMapClickFixtures;
+
+  const clickOn = (
+    hits: ReadonlyArray<ReturnType<typeof makeHit>>,
+  ): {
+    onFeatureClick: ReturnType<typeof vi.fn>;
+    onClusterClick: ReturnType<typeof vi.fn>;
+  } => {
+    const onFeatureClick = vi.fn();
+    const onClusterClick = vi.fn();
+    mapLibreMapMock.getLayer.mockReturnValue({ id: "any" });
+    mapLibreMapMock.queryRenderedFeatures.mockReturnValue(hits);
+    attachMapWithLatestValues({
+      basemapRef: { current: basemap },
+      interactiveLayerIdsRef: { current: ["any"] },
+      onFeatureClickRef: { current: onFeatureClick },
+      onClusterClickRef: { current: onClusterClick },
+      mapToolModeRef: { current: { type: "pan" } },
+    });
+    eventHandlers.click?.({ point: { x: 10, y: 12 } });
+    return { onFeatureClick, onClusterClick };
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("eases the camera to the cluster's expansion zoom", async () => {
-    const getClusterExpansionZoom = vi.fn().mockResolvedValue(12);
-    mapLibreMapMock.getSource.mockReturnValue({ getClusterExpansionZoom });
+  it("passes lower individual points in render order in one call", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([
+      top,
+      bubble,
+      cell,
+      polygon,
+      second,
+      third,
+    ]);
 
-    MapInstanceHelpers.zoomToCluster(mapLibreMapMock as never, {
-      sourceId: "ava-map-source-clinics",
-      clusterId: 42,
-      coordinates: [-73.9, 40.7],
-    });
+    expect(mapLibreMapMock.queryRenderedFeatures).toHaveBeenCalledOnce();
+    expect(onFeatureClick).toHaveBeenCalledOnce();
+    expect(onFeatureClick).toHaveBeenCalledWith(top, top.layer.id, [
+      { feature: second, renderedLayerId: second.layer.id },
+      { feature: third, renderedLayerId: third.layer.id },
+    ]);
+    expect(onClusterClick).not.toHaveBeenCalled();
+    expect(mapLibreMapMock.easeTo).not.toHaveBeenCalled();
+  });
 
-    await vi.waitFor(() => {
-      expect(getClusterExpansionZoom).toHaveBeenCalledWith(42);
-    });
+  it.each([
+    { properties: {}, isListed: true },
+    { properties: { cluster_id: "DistrictA" }, isListed: true },
+    { properties: { cluster_id: 7 }, isListed: true },
+    { properties: { cluster_id: null }, isListed: true },
+    { properties: { point_count: 5 }, isListed: true },
+    { properties: { point_count: 1 }, isListed: true },
+    { properties: { cluster_id: 7, point_count: 5 }, isListed: true },
+    {
+      properties: { point_count: 1, point_count_abbreviated: "1" },
+      isListed: true,
+    },
+    {
+      properties: {
+        cluster: true,
+        cluster_id: 20,
+        point_count: 2,
+        point_count_abbreviated: 2,
+      },
+      isListed: false,
+    },
+    {
+      properties: {
+        cluster: true,
+        cluster_id: 20,
+        point_count: 15_000,
+        point_count_abbreviated: "15k",
+      },
+      isListed: false,
+    },
+    {
+      properties: { point_count: 5, point_count_abbreviated: "5" },
+      isListed: false,
+    },
+  ])(
+    "lists a lower point with $properties: $isListed",
+    ({ properties, isListed }) => {
+      const lower = makeHit({ layerId: "lower", properties });
+
+      const { onFeatureClick } = clickOn([top, lower]);
+
+      expect(onFeatureClick.mock.calls[0]?.[2] ?? []).toEqual(
+        isListed ? [{ feature: lower, renderedLayerId: "lower" }] : [],
+      );
+    },
+  );
+
+  it.each([
+    { order: "a MultiPoint under a Point", hits: [top, multi] },
+    { order: "a Point under a MultiPoint", hits: [multi, top] },
+    { order: "a MultiPoint between two Points", hits: [top, multi, second] },
+  ])("passes one row per feature for $order", ({ hits }) => {
+    const [first, ...rest] = hits;
+
+    const { onFeatureClick } = clickOn(hits);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(
+      first,
+      first!.layer.id,
+      rest.map((feature) => {
+        return { feature, renderedLayerId: feature.layer.id };
+      }),
+    );
+  });
+
+  it("keeps a single MultiPoint click direct", () => {
+    const { onFeatureClick } = clickOn([multi]);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(multi, multi.layer.id);
+  });
+
+  it("leaves clusters above plain points on the cluster path", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([bubble, top, second]);
+
+    expect(onClusterClick).toHaveBeenCalledOnce();
+    expect(onFeatureClick).not.toHaveBeenCalled();
+  });
+
+  it("zooms two levels for an aggregate cell above plain points", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([cell, top, second]);
+
     expect(mapLibreMapMock.easeTo).toHaveBeenCalledWith({
       center: [-73.9, 40.7],
-      zoom: 12,
+      zoom: 10,
     });
+    expect(onFeatureClick).not.toHaveBeenCalled();
+    expect(onClusterClick).not.toHaveBeenCalled();
   });
 
-  it("does nothing when the source cannot expand clusters", async () => {
-    mapLibreMapMock.getSource.mockReturnValue(undefined);
+  it("keeps a shape click direct when points lie underneath", () => {
+    const { onFeatureClick } = clickOn([polygon, top, second]);
 
-    await MapInstanceHelpers.zoomToCluster(mapLibreMapMock as never, {
-      sourceId: "ava-map-source-clinics",
-      clusterId: 42,
-      coordinates: [-73.9, 40.7],
-    });
-
-    expect(mapLibreMapMock.easeTo).not.toHaveBeenCalled();
+    expect(onFeatureClick).toHaveBeenCalledWith(polygon, polygon.layer.id);
   });
 
-  it("rejects the returned promise so a caller can surface the failure", async () => {
-    const getClusterExpansionZoom = vi
-      .fn()
-      .mockRejectedValue(new Error("network down"));
-    mapLibreMapMock.getSource.mockReturnValue({ getClusterExpansionZoom });
+  it("keeps a lone single-row cell click direct", () => {
+    const { onFeatureClick } = clickOn([singleRowCell]);
 
-    await expect(
-      MapInstanceHelpers.zoomToCluster(mapLibreMapMock as never, {
-        sourceId: "ava-map-source-clinics",
-        clusterId: 42,
-        coordinates: [-73.9, 40.7],
-      }),
-    ).rejects.toThrow("network down");
-    expect(mapLibreMapMock.easeTo).not.toHaveBeenCalled();
+    expect(onFeatureClick).toHaveBeenCalledWith(
+      singleRowCell,
+      singleRowCell.layer.id,
+    );
+  });
+
+  it("does nothing on an empty result", () => {
+    const { onFeatureClick, onClusterClick } = clickOn([]);
+
+    expect(onFeatureClick).not.toHaveBeenCalled();
+    expect(onClusterClick).not.toHaveBeenCalled();
   });
 });

@@ -29,7 +29,9 @@ export function GisAppFeatureDrawer(props: Readonly<Props>): ReactNode {
         onClose={app.closeInspector}
         feature={app.selectedFeature}
         cluster={app.selectedCluster}
-        layer={app.selectedLayer}
+        pointResults={app.pointResults}
+        // Grouped rows keep their own owner, whatever the sidebar selects.
+        layer={app.pointResults ? app.pointDetailLayer : app.selectedLayer}
         categoryValueNames={app.categoryValueNames}
         canvasRef={canvasRef}
         mapRef={app.mapInstance.mapRef}
