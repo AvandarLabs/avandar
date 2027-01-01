@@ -39,7 +39,7 @@ pub(crate) fn digest_children(
     catalog
         .child_links(parent)
         .map(|(child, column)| {
-            let columns = digest_columns(tx, child)?;
+            let columns = digest_columns(tx, child, column, key)?;
             let rows = load_child_rows(tx, child, &columns, column, key)?;
             Ok(ChildDigest {
                 table: child.name.clone(),
@@ -53,16 +53,26 @@ pub(crate) fn digest_children(
 
 /// The key and, if it tells something, the time of the last change. An edit of
 /// this person that is still in the queue changes that time on the server too.
-fn digest_columns(tx: &Transaction<'_>, child: &TableSpec) -> Result<Vec<String>, SyncError> {
+/// Only edits of records whose `link` holds `key` count, because the digest
+/// covers no others.
+fn digest_columns(
+    tx: &Transaction<'_>,
+    child: &TableSpec,
+    link: &str,
+    key: Uuid,
+) -> Result<Vec<String>, SyncError> {
     let mut columns = vec![child.primary_key.clone()];
     if let Some(change_time) = &child.change_time_column {
-        let has_own_edit: bool = tx.query_row(
+        let mut statement = tx.prepare_cached(&format!(
             "SELECT EXISTS (
-               SELECT 1 FROM operation_keys k JOIN operations o ON o.seq = k.operation_seq
-               WHERE k.table_name = ?1 AND k.change_kind <> 'delete' AND o.state <> 'refused')",
-            [&child.name],
-            |row| row.get(0),
-        )?;
+               SELECT 1 FROM \"{}\" c
+               JOIN operation_keys k ON k.table_name = ?1 AND k.row_key = c.\"{}\"
+               JOIN operations o ON o.seq = k.operation_seq
+               WHERE c.\"{link}\" = ?2 AND k.change_kind <> 'delete' AND o.state <> 'refused')",
+            child.name, child.primary_key
+        ))?;
+        let has_own_edit: bool =
+            statement.query_row((&child.name, key.to_string()), |row| row.get(0))?;
         if !has_own_edit {
             columns.push(change_time.clone());
         }

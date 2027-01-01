@@ -216,6 +216,55 @@ fn a_child_record_that_somebody_added_or_changed_is_a_conflict() {
 }
 
 #[test]
+fn an_own_edit_under_another_parent_hides_no_edit_by_somebody_else() {
+    let other_dataset = id(74);
+    let other_column = id(75);
+    let other_rows = [
+        (
+            "datasets",
+            json!({"id": other_dataset, "workspace_id": WORKSPACE, "name": "Contacts",
+                "updated_at": CHANGED_AT}),
+        ),
+        (
+            "dataset_columns",
+            json!({"id": other_column, "workspace_id": WORKSPACE, "dataset_id": other_dataset,
+                "name": "age", "updated_at": CHANGED_AT}),
+        ),
+    ];
+    for is_sent_before in [false, true] {
+        let (mut core, _computer, server) = computer_with_dataset();
+        for (table, row) in &other_rows {
+            let change = json!([{"key": row["id"], "version": "2", "row": row}]);
+            download(&mut core, &json!({(*table): change}));
+            server.put(table, row);
+        }
+        let rename = Change::update(
+            "dataset_columns",
+            other_column,
+            object(json!({"name": "years"})),
+        );
+        save(
+            &mut core,
+            edit(rename.with_from(object(json!({"name": "age"})))),
+        );
+        if is_sent_before {
+            assert!(server.take_all(&mut core).is_empty());
+        }
+        delete(&mut core, "datasets", DATASET);
+        server.put(
+            "dataset_columns",
+            &json!({"id": COLUMN, "workspace_id": WORKSPACE, "dataset_id": DATASET,
+                "name": "sex", "updated_at": "2027-01-01T11:00:00+00:00"}),
+        );
+        assert_eq!(
+            server.take_all(&mut core),
+            ["dataset_columns"],
+            "sent before the delete: {is_sent_before}"
+        );
+    }
+}
+
+#[test]
 fn a_delete_in_the_same_edit_as_one_of_its_child_record_is_no_conflict() {
     let (mut core, _computer, server) = computer_with_dataset();
     let [dataset, column] = [("datasets", DATASET), ("dataset_columns", COLUMN)]
