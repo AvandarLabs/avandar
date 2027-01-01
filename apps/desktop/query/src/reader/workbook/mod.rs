@@ -52,10 +52,10 @@ pub(super) fn import(
         }
         (ImportAction::Convert, Some(table)) => {
             let cells = SheetCells::open(reader, &mut book, &sheet)?;
-            let parts = TableRows::new(reader, cells, table).write_parts()?;
+            let (parts, most_rows) = TableRows::new(reader, cells, table).write_parts()?;
             // Its texts can take most of the helper's memory.
             drop(book);
-            reader.stage_parts(&format!("FROM {}", table_of(&parts)), &parts)?
+            reader.stage_parts(&format!("FROM {}", table_of(&parts)), &parts, most_rows)?
         }
     };
     Ok(Imported {

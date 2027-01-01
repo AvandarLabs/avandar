@@ -20,7 +20,7 @@ use avandar_query::{
 use duckdb::{ToSql, appender_params_from_iter, params};
 
 use super::{
-    Failure, Kept, Reader,
+    Failure, Kept, MOST_GROUP_ROWS, MOST_PART_BYTES, Reader,
     csv_dialect::{
         SAMPLE_ROWS, Sniffed, dialect_from_options, has_zero_byte, is_known_type, merged,
         sniff_arguments,
@@ -36,9 +36,6 @@ use crate::engine::literal;
 
 /// The first rows of the file, for the detection.
 const SAMPLE_FILE: &str = "sample.csv";
-
-/// How much text is in one part of the file, if its rows are long.
-const MOST_PART_BYTES: usize = 64 * 1024 * 1024;
 
 /// How many entries the list of rejected rows has at most.
 const MOST_REJECTS: usize = 1001;
@@ -329,7 +326,8 @@ impl CsvFile<'_> {
     /// Writes the first rows as they stand in the file, each with `\n` after it,
     /// and without the lines that the person skips. Rows that are too long for
     /// the engine are left out. It counts their quotes and delimiters too. A row
-    /// of which it would read other cells is written in another way.
+    /// of which it would read other cells is written in another way. The sample
+    /// ends early after [`MOST_PART_BYTES`].
     fn write_sample(
         &self,
         chosen: &CsvDialect,
@@ -350,7 +348,7 @@ impl CsvFile<'_> {
             }
         }
         let mut text = self.text.read()?;
-        let mut first_width = None;
+        let (mut first_width, mut num_bytes) = (None, 0);
         // The engine looks at half of them, so it knows that more follow.
         for number in 0..2 * SAMPLE_ROWS {
             let row = match rows.next() {
@@ -397,6 +395,10 @@ impl CsvFile<'_> {
             }
             file.write_all(b"\n").map_err(unwritable)?;
             sample.num_rows += 1;
+            num_bytes += length + 1;
+            if num_bytes >= MOST_PART_BYTES as u64 {
+                break;
+            }
         }
         file.flush().map_err(unwritable)?;
         Ok(sample)
@@ -487,8 +489,9 @@ struct Table<'a> {
     /// What is left of the file.
     rows: Rows<'a>,
     num_lines_above: u64,
-    /// How many rows the current part has.
+    /// How many rows the current part has, and how much text is in them.
     part_rows: u64,
+    part_bytes: usize,
     rounded_numbers: u64,
     num_rejected_rows: u64,
     num_rows_above: u64,
@@ -529,6 +532,7 @@ impl<'a> Table<'a> {
             num_lines_above: rows.num_lines(),
             rows,
             part_rows: 0,
+            part_bytes: 0,
             rounded_numbers: 0,
             num_rejected_rows: 0,
             num_rows_above: 0,
@@ -615,6 +619,7 @@ impl<'a> Table<'a> {
     fn load(&mut self) -> Result<Kept, Failure> {
         let reader = self.file.reader;
         let mut parts = Vec::new();
+        let mut most_rows = MOST_GROUP_ROWS;
         loop {
             let first_reject = self.rejects.len();
             if !self.fill_part()? {
@@ -626,6 +631,9 @@ impl<'a> Table<'a> {
                 "SELECT num_rows::UBIGINT FROM parquet_file_metadata({})",
                 literal(&parts[parts.len() - 1].to_string_lossy())
             ))?;
+            if self.part_bytes >= MOST_PART_BYTES && num_written > 0 {
+                most_rows = most_rows.min(num_written);
+            }
             // Finding the others takes as long as writing these.
             let num_misfits = self.part_rows - num_written;
             self.num_rejected_rows += num_misfits;
@@ -642,7 +650,7 @@ impl<'a> Table<'a> {
         if parts.is_empty() {
             return Err(ImportError::NoRows.into());
         }
-        reader.stage_parts(&format!("FROM {}", table_of(&parts)), &parts)
+        reader.stage_parts(&format!("FROM {}", table_of(&parts)), &parts, most_rows)
     }
 
     fn count_rounded(&mut self, has_misfits: bool) -> Result<(), Failure> {
@@ -653,7 +661,8 @@ impl<'a> Table<'a> {
     }
 
     /// Fills [`TEXTS_TABLE`] with the next rows, as many as the result has in
-    /// one group. Returns `false` when no row is left.
+    /// one group, or fewer when they reach [`MOST_PART_BYTES`]. Returns `false`
+    /// when no row is left.
     fn fill_part(&mut self) -> Result<bool, Failure> {
         let num_columns = self.columns.len();
         let most_rows = group_rows(num_columns as u64);
@@ -664,9 +673,9 @@ impl<'a> Table<'a> {
             .connection()
             .appender_to_catalog_and_db(TEXTS_TABLE, "temp", "main")
             .map_err(not_kept)?;
-        self.part_rows = 0;
-        let (mut num_rows, mut num_bytes) = (0, 0);
-        while num_rows < most_rows && num_bytes < MOST_PART_BYTES {
+        (self.part_rows, self.part_bytes) = (0, 0);
+        let mut num_rows = 0;
+        while num_rows < most_rows && self.part_bytes < MOST_PART_BYTES {
             let Some(row) = self.rows.next()? else {
                 break;
             };
@@ -681,7 +690,7 @@ impl<'a> Table<'a> {
             }
             let mut texts = Vec::with_capacity(num_columns);
             for cell in self.rows.cells().take(num_columns) {
-                num_bytes += cell.len();
+                self.part_bytes += cell.len();
                 let text = str::from_utf8(cell).map_err(|_| ImportError::BrokenFile)?;
                 texts.push((!text.is_empty()).then_some(text));
             }

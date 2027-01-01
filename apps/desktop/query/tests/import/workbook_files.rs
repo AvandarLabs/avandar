@@ -63,21 +63,27 @@ pub fn numbers(num_rows: u32, num_columns: u32) -> Sheet {
     sheet
 }
 
-/// A sheet with a header row and then `num_rows` rows with a text of more than
-/// `text_bytes` bytes each. They are all different and do not compress well.
+/// A sheet with a header row and then a row for each of [`different_texts`].
 pub fn long_texts(num_rows: u64, text_bytes: usize) -> Sheet {
+    let mut sheet = Sheet::new("Texts");
+    sheet.row(&["<c t=\"str\"><v>text</v></c>"]);
+    for text in different_texts(num_rows, text_bytes) {
+        sheet.row(&[&format!("<c t=\"str\"><v>{text}</v></c>")]);
+    }
+    sheet
+}
+
+/// Texts of more than `text_bytes` bytes each, which start with their number and
+/// a space. They are all different and do not compress well.
+pub fn different_texts(num_texts: u64, text_bytes: usize) -> impl Iterator<Item = String> {
     let mut digits = String::new();
     for number in 0..4096 {
         write!(digits, "{:016x}", spread(number)).unwrap();
     }
-    let mut sheet = Sheet::new("Texts");
-    sheet.row(&["<c t=\"str\"><v>text</v></c>"]);
-    for row in 0..num_rows {
-        let start = usize::try_from(spread(row)).unwrap() % (digits.len() - text_bytes);
-        let text = &digits[start..start + text_bytes];
-        sheet.row(&[&format!("<c t=\"str\"><v>{row} {text}</v></c>")]);
-    }
-    sheet
+    (0..num_texts).map(move |number| {
+        let start = usize::try_from(spread(number)).unwrap() % (digits.len() - text_bytes);
+        format!("{number} {}", &digits[start..start + text_bytes])
+    })
 }
 
 /// Turns numbers that follow each other into ones that share no digits.

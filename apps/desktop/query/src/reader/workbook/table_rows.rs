@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use avandar_query::ImportError;
 use duckdb::{
     appender_params_from_iter,
-    types::{TimeUnit, ToSqlOutput, Value as SqlValue},
+    types::{TimeUnit, ToSqlOutput, Value as SqlValue, ValueRef},
 };
 
 use super::{
@@ -14,7 +14,7 @@ use super::{
     sheet_cells::{Cell, SheetCells, Value},
     sheet_table::{SheetTable, TableColumn},
 };
-use crate::reader::{Failure, Reader, group_rows, not_kept};
+use crate::reader::{Failure, MOST_PART_BYTES, Reader, group_rows, not_kept};
 
 /// The temporary table that has the rows of one part before they are written.
 const ROWS_TABLE: &str = "import_rows";
@@ -45,9 +45,9 @@ impl<'a> TableRows<'a> {
     }
 
     /// Creates the temporary table `name` and fills it with the next rows, at
-    /// most `most_rows`. Every value has the type of its column before the engine
-    /// gets it, so a row that the engine does not keep is never the fault of the
-    /// file.
+    /// most `most_rows`, or fewer when their texts reach [`MOST_PART_BYTES`].
+    /// Every value has the type of its column before the engine gets it, so a row
+    /// that the engine does not keep is never the fault of the file.
     pub(super) fn keep(&mut self, name: &str, most_rows: u64) -> Result<(), Failure> {
         create_table(self.reader, &self.table.columns, name)?;
         let connection = self.reader.engine.connection();
@@ -55,8 +55,10 @@ impl<'a> TableRows<'a> {
             .appender_to_catalog_and_db(name, "temp", "main")
             .map_err(not_kept)?;
         let end_row = self.table.end_row.min(self.row + most_rows);
-        while self.row < end_row {
+        let mut num_bytes = 0;
+        while self.row < end_row && num_bytes < MOST_PART_BYTES {
             let values = self.next_row()?;
+            num_bytes += values.iter().map(text_bytes).sum::<usize>();
             appender
                 .append_row(appender_params_from_iter(&values))
                 .map_err(not_kept)?;
@@ -64,21 +66,28 @@ impl<'a> TableRows<'a> {
         Ok(appender.flush().map_err(not_kept)?)
     }
 
-    /// Writes every row to files that belong together in this order. Each has as
-    /// many rows as the result has in one group. The engine takes so much memory
+    /// Writes every row to files that belong together in this order, and returns
+    /// them with how many rows the result can have in one group. Each file has as
+    /// many, or fewer when their texts are long. The engine takes so much memory
     /// for a table with many columns that it cannot keep more rows of it.
-    pub(super) fn write_parts(mut self) -> Result<Vec<PathBuf>, Failure> {
+    pub(super) fn write_parts(mut self) -> Result<(Vec<PathBuf>, u64), Failure> {
         let num_columns = self.table.columns.len() as u64;
         let mut parts = Vec::new();
+        let mut most_rows = group_rows(num_columns);
         while self.row < self.table.end_row {
+            let first_row = self.row;
             self.keep(ROWS_TABLE, group_rows(num_columns))?;
+            // The last part has fewer rows also when they are short.
+            if self.row < self.table.end_row {
+                most_rows = most_rows.min(self.row - first_row);
+            }
             let select = format!("FROM temp.main.{ROWS_TABLE}");
             self.reader.write_part(&select, num_columns, &mut parts)?;
             // Removing only the rows would not give the memory back.
             self.reader
                 .execute(&format!("DROP TABLE temp.main.{ROWS_TABLE}"))?;
         }
-        Ok(parts)
+        Ok((parts, most_rows))
     }
 
     /// Reads one row, with an empty value where the sheet has no cell.
@@ -104,6 +113,15 @@ impl<'a> TableRows<'a> {
             Some(cell) => Ok(Some(cell)),
             None => self.cells.next(),
         }
+    }
+}
+
+/// How much text a value has.
+const fn text_bytes(value: &ToSqlOutput<'_>) -> usize {
+    match value {
+        ToSqlOutput::Borrowed(ValueRef::Text(text)) => text.len(),
+        ToSqlOutput::Owned(SqlValue::Text(text)) => text.len(),
+        _ => 0,
     }
 }
 

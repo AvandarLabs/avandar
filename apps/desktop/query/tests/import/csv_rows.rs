@@ -792,6 +792,22 @@ fn the_format_of_one_column_keeps_out_no_row_because_of_another() {
     assert!(listed.is_empty());
 }
 
+/// The types of the columns come from a limited number of bytes. The last row is
+/// one that the engine would look at if only rows counted.
+#[test]
+fn the_sample_ends_after_much_text() {
+    let importer = importer();
+    let long = "x".repeat(1_000_000);
+    let rows: Vec<_> = (0..40).map(|id| format!("{id},{long}")).collect();
+    let file = admit_csv(&importer, format!("id,body\n{}\nnone,y\n", rows.join("\n")));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(columns(staged.columns())[0], ("id", "BIGINT"));
+    assert_eq!(listed(&staged), listed_as("CAST", &["none,y"]));
+    assert_eq!(staged.rows(), 40);
+}
+
 #[test]
 fn a_row_that_is_too_long_is_listed_by_its_start() {
     for num_before in [3, 20_500] {

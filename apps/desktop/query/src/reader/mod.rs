@@ -41,6 +41,14 @@ const MOST_GROUP_ROWS: u64 = 20_480;
 /// About how many cells are written together in a table of more than 100 columns.
 const GROUP_CELLS: u64 = 2_048_000;
 
+/// How much text is read or written together when the rows of a table are long. A
+/// part of the table ends after the row that reaches it.
+const MOST_PART_BYTES: usize = 32 * 1024 * 1024;
+
+/// How much memory the different texts of all columns can take together in a
+/// table of more than 100 columns.
+const DICTIONARY_BYTES: u64 = 64 * 1024 * 1024;
+
 /// Does `task` with the engine of its session. `is_cancelled` is asked between
 /// two steps.
 pub fn import(
@@ -118,11 +126,12 @@ impl Reader<'_> {
         ))
     }
 
-    /// Writes every row of `select` to [`STAGED_FILE`]. Nothing of the chosen
-    /// file gets there but its rows, the names and the types of its columns.
-    fn stage(&self, select: &str) -> Result<(), Failure> {
+    /// Writes every row of `select` to [`STAGED_FILE`], at most `most_rows`
+    /// together. Nothing of the chosen file gets there but its rows, the names
+    /// and the types of its columns.
+    fn stage(&self, select: &str, most_rows: u64) -> Result<(), Failure> {
         let num_columns = self.count_columns(select)?;
-        self.write(select, &self.staged_file(), num_columns)
+        self.write(select, &self.staged_file(), num_columns, most_rows)
     }
 
     /// Writes a part of a table with `num_columns` columns to a file of its own
@@ -135,15 +144,22 @@ impl Reader<'_> {
     ) -> Result<(), Failure> {
         let name = format!("part-{}.parquet", parts.len());
         let part = self.engine.scratch().join(name);
-        self.write(select, &part, num_columns)?;
+        self.write(select, &part, num_columns, MOST_GROUP_ROWS)?;
         parts.push(part);
         Ok(())
     }
 
     /// Writes the result with a `select` that puts `parts` together, deletes
-    /// them and describes the result.
-    fn stage_parts(&self, select: &str, parts: &[PathBuf]) -> Result<Kept, Failure> {
-        self.stage(select)?;
+    /// them and describes the result. When [`MOST_PART_BYTES`] ended a part,
+    /// `most_rows` is how many rows the smallest such part has. Otherwise the
+    /// long texts of several parts would be in memory together.
+    fn stage_parts(
+        &self,
+        select: &str,
+        parts: &[PathBuf],
+        most_rows: u64,
+    ) -> Result<Kept, Failure> {
+        self.stage(select, most_rows)?;
         for part in parts {
             // The rest of the scratch folder goes later in any case.
             let _ = fs::remove_file(part);
@@ -151,13 +167,23 @@ impl Reader<'_> {
         self.staged()
     }
 
-    /// Writes rows of a table with `num_columns` columns to a Parquet file.
-    fn write(&self, select: &str, path: &Path, num_columns: u64) -> Result<(), Failure> {
+    /// Writes rows of a table with `num_columns` columns to a Parquet file, at
+    /// most `most_rows` together.
+    fn write(
+        &self,
+        select: &str,
+        path: &Path,
+        num_columns: u64,
+        most_rows: u64,
+    ) -> Result<(), Failure> {
+        let dictionary_limit = most_dictionary_bytes(num_columns)
+            .map(|bytes| format!(", STRING_DICTIONARY_PAGE_SIZE_LIMIT {bytes}"))
+            .unwrap_or_default();
         self.execute(&format!(
             "COPY ({select}) TO {} \
-             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {})",
+             (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE {}{dictionary_limit})",
             literal(&path.to_string_lossy()),
-            group_rows(num_columns)
+            group_rows(num_columns).min(most_rows)
         ))
     }
 
@@ -241,6 +267,13 @@ fn group_rows(num_columns: u64) -> u64 {
     (rows - rows % LEAST_GROUP_ROWS).clamp(LEAST_GROUP_ROWS, MOST_GROUP_ROWS)
 }
 
+/// Returns how many bytes of different texts the engine collects for a column. It
+/// writes the texts of a column with more as they are. Its own limit is too high
+/// for many columns. With fewer, a lower one would only make larger files.
+fn most_dictionary_bytes(num_columns: u64) -> Option<u64> {
+    (num_columns > 100).then(|| DICTIONARY_BYTES / num_columns)
+}
+
 /// Says that the chosen file, or the copy of its text, was not read.
 fn unreadable(_: io::Error) -> ImportError {
     ImportError::SourceUnreadable
@@ -301,6 +334,19 @@ mod tests {
             (16_384, 2_048),
         ] {
             assert_eq!(group_rows(num_columns), expected, "{num_columns} columns");
+        }
+    }
+
+    #[test]
+    fn only_a_table_with_many_columns_gets_a_limit_for_its_different_texts() {
+        for (num_columns, expected) in [
+            (100, None),
+            (101, Some(664_444)),
+            (500, Some(134_217)),
+            (1_000, Some(67_108)),
+        ] {
+            let limit = most_dictionary_bytes(num_columns);
+            assert_eq!(limit, expected, "{num_columns} columns");
         }
     }
 }

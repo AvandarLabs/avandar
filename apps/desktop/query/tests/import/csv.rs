@@ -5,6 +5,7 @@ use avandar_query::{Column, CsvDetails};
 
 use super::{
     samples::{self, Sample, assert_samples_match, cells, lines, read_sample, samples, texts_of},
+    workbook_files::different_texts,
     *,
 };
 
@@ -262,6 +263,41 @@ fn a_file_with_many_columns_of_texts_fits_the_memory() {
 
     assert_eq!(staged.rows(), WIDE_ROWS as u64);
     assert_eq!(staged.columns().len(), WIDE_COLUMNS);
+}
+
+/// The engine collects the different texts of each column before it writes them.
+#[test]
+fn repeated_texts_in_many_columns_fit_a_small_budget() {
+    const NUM_ROWS: usize = 5_000;
+    let importer = importer_with(Limits {
+        memory_bytes: 128 * 1024 * 1024,
+        ..Limits::for_import()
+    });
+    let names = (1..250).map(|column| format!("c{column}"));
+    let mut lines = vec![iter::once("id".to_owned()).chain(names).collect::<Vec<_>>()];
+    lines.extend((0..NUM_ROWS).map(|row| {
+        let texts = (1..250).map(|column| format!("text {}", (row * 7 + column) % 100));
+        iter::once(row.to_string()).chain(texts).collect()
+    }));
+    let lines: Vec<_> = lines.iter().map(|cells| cells.join(",")).collect();
+    let file = admit_csv(&importer, lines.join("\n"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(staged.columns().len(), 250);
+    assert_eq!(num_in_place(&importer, &staged, "id"), NUM_ROWS as u64);
+}
+
+#[test]
+fn long_texts_fit_a_small_budget() {
+    let importer = importer_with(limits_for_long_texts());
+    let texts = different_texts(LONG_TEXTS, LONG_TEXT_BYTES);
+    let lines: Vec<_> = iter::once("text".to_owned()).chain(texts).collect();
+    let file = admit_csv(&importer, lines.join("\n"));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(num_in_place(&importer, &staged, "text"), LONG_TEXTS);
 }
 
 #[test]

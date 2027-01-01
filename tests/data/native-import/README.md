@@ -72,6 +72,11 @@ how many it has. In a sheet, one value far to the right makes a table that wide.
 The web has no limit for columns. The Rust tests use a smaller limit, so
 `expected.json` has no sample for this either.
 
+The desktop detects the types of a CSV on its first 32 MiB, and the web on its
+first 20,480 rows. In a file with very long rows, the desktop then lists a later
+value that does not fit, where the web reads the whole column as text. A test in
+`apps/desktop/query/tests/import/csv_rows.rs` builds such a file.
+
 Both apps cut the digits of a second after the sixth, and say nothing. Their type
 for a time has no room for more.
 

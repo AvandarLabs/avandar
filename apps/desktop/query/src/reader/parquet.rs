@@ -7,7 +7,7 @@ use avandar_query::{
     wire::{ImportAction, ImportTask, Imported, PREVIEW_TABLE},
 };
 
-use super::{Failure, Kept, Reader};
+use super::{Failure, Kept, MOST_GROUP_ROWS, Reader};
 use crate::engine::literal;
 
 /// How many columns of a file are read together. The engine takes a whole row
@@ -28,7 +28,9 @@ pub(super) fn import(reader: &Reader<'_>, task: &ImportTask) -> Result<Imported,
         ImportAction::Inspect if is_wide => keep_wide_preview(reader, &file, num_columns),
         ImportAction::Inspect => reader.keep_preview(&select),
         ImportAction::Convert if is_wide => stage_wide(reader, &file, num_columns),
-        ImportAction::Convert => reader.stage(&select).and_then(|()| reader.staged()),
+        ImportAction::Convert => reader
+            .stage(&select, MOST_GROUP_ROWS)
+            .and_then(|()| reader.staged()),
     }?;
     Ok(Imported {
         columns,
@@ -63,7 +65,7 @@ fn stage_wide(reader: &Reader<'_>, file: &str, num_columns: u64) -> Result<Kept,
         .iter()
         .map(|part| table_of(slice::from_ref(part)))
         .collect();
-    reader.stage_parts(&side_by_side(&groups), &parts)
+    reader.stage_parts(&side_by_side(&groups), &parts, MOST_GROUP_ROWS)
 }
 
 /// Selects the columns of `file` in groups that fit the memory. A column goes by

@@ -169,6 +169,19 @@ fn wide_row(row: usize) -> impl Iterator<Item = String> {
     (0..WIDE_COLUMNS).map(move |column| format!("text {}", (row + column) % 600))
 }
 
+/// How many long texts a table has in the tests of its memory, and their length.
+/// The engine has no room for all of them, and none for a whole group of rows.
+const LONG_TEXTS: u64 = 6_000;
+const LONG_TEXT_BYTES: usize = 16_000;
+
+/// Limits that [`LONG_TEXTS`] fit only when they are written in small parts.
+fn limits_for_long_texts() -> Limits {
+    Limits {
+        memory_bytes: 224 * 1024 * 1024,
+        ..Limits::for_import()
+    }
+}
+
 /// Rows that take long to import and stay large when compressed.
 fn large_parquet(importer: &Fixture) -> FileHandle {
     importer.admit_parquet(
@@ -241,6 +254,17 @@ fn bytes_of(staged: &StagedDataset) -> Vec<u8> {
 /// calls `staged`.
 fn query_staged(importer: &Fixture, staged: &StagedDataset, select: &str) -> Option<String> {
     common::first_text(read_staged(importer, staged, select))
+}
+
+/// How many rows of the staged file stand where the number at the start of their
+/// `column` says, counted from 0.
+fn num_in_place(importer: &Fixture, staged: &StagedDataset, column: &str) -> u64 {
+    let select = format!(
+        "SELECT count(*) FILTER (split_part(numbered::VARCHAR, ' ', 1) = place::VARCHAR)::VARCHAR \
+         FROM (SELECT {column} AS numbered, row_number() OVER () - 1 AS place FROM staged)"
+    );
+    let num_rows = query_staged(importer, staged, &select).unwrap();
+    num_rows.parse().unwrap()
 }
 
 /// Everything that `select` returns for the staged file, which it calls

@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use super::{
     samples::{Sample, assert_samples_match, cells, lines, read_sample, sample, samples},
-    workbook_files::{Sheet, archive, numbers, parts, workbook},
+    workbook_files::{Sheet, archive, long_texts, numbers, parts, workbook},
     *,
 };
 
@@ -174,6 +174,17 @@ fn a_sheet_with_many_columns_fits_a_small_budget() {
          FROM (SELECT n0, n249, row_number() OVER () - 1 AS place FROM staged)",
     );
     assert_eq!(in_place, Some(NUM_ROWS.to_string()));
+}
+
+#[test]
+fn long_texts_fit_a_small_budget() {
+    let importer = importer_with(limits_for_long_texts());
+    let sheet = long_texts(LONG_TEXTS, LONG_TEXT_BYTES);
+    let file = admit_workbook(&importer, &workbook(&[sheet]));
+
+    let staged = convert(&importer, file).unwrap();
+
+    assert_eq!(num_in_place(&importer, &staged, "text"), LONG_TEXTS);
 }
 
 /// A person can hardly find such a value, so the reason has to name the
