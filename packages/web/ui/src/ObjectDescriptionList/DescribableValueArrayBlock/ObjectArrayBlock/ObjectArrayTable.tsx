@@ -8,10 +8,10 @@ import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectArrayRenderOptions,
   ObjectKeyTransformationType,
   ObjectRowRenderOptions,
+  OnSubmitChange,
 } from "../../ObjectDescriptionList.types";
 import type { StringKeyOf } from "@avandar/utils";
 
@@ -27,10 +27,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   valuesToRender: readonly T[];
   rootData: RootData;
   itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
   tableRenderOptions: TableModeRenderOptions<T, RootData>;
 };
 

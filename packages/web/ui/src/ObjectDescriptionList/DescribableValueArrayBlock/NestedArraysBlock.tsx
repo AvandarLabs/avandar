@@ -5,8 +5,8 @@ import { ValueItemContainer } from "../ValueItemContainer";
 import type {
   DescribableValueArrayRenderOptions,
   GenericRootData,
-  GetChildObjects,
   NestedArrayRenderOptions,
+  OnSubmitChange,
 } from "../ObjectDescriptionList.types";
 
 type Props<T, RootData extends GenericRootData> = {
@@ -16,10 +16,7 @@ type Props<T, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & NestedArrayRenderOptions<T, RootData>;
 
 type NestedArrayEntry<T> = {

@@ -4,7 +4,7 @@ import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
+  OnSubmitChange,
 } from "../ObjectDescriptionList.types";
 import type { ReactNode } from "react";
 
@@ -15,10 +15,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   childOptions: AnyDescribableValueRenderOptions;
   data: T;
   rootData: RootData;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 /** Renders a precomputed key/value row inside `ObjectDescriptionListItems`. */

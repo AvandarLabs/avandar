@@ -11,7 +11,7 @@ import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
+  OnSubmitChange,
 } from "./ObjectDescriptionList.types";
 
 type Props<RootData extends GenericRootData> = {
@@ -20,10 +20,7 @@ type Props<RootData extends GenericRootData> = {
   parentObject?: DescribableObject;
   editMode?: boolean;
   onChange?: (value: unknown) => void;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & AnyDescribableValueRenderOptions;
 
 /** Narrows an untyped describable value at runtime to the matching renderer. */

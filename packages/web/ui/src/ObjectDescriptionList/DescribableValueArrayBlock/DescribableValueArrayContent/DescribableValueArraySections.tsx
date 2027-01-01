@@ -6,9 +6,9 @@ import type { NestedArrayItem } from "../../ObjectArrayRenderOptions.types";
 import type {
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   NestedArrayRenderOptions,
   ObjectArrayRenderOptions,
+  OnSubmitChange,
   PrimitiveValue,
   PrimitiveValueRenderOptions,
 } from "../../ObjectDescriptionList.types";
@@ -46,10 +46,7 @@ type Props<T, RootData extends GenericRootData> = {
   renderOptions: ArrayContentRenderOptions<T, RootData>;
   maxItemsCount?: number;
   rootData: RootData;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 /** Renders the stacked primitive, object, and nested array sections. */

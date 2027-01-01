@@ -4,8 +4,8 @@ import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
   GenericRootData,
-  GetChildObjects,
   ObjectRenderOptions,
+  OnSubmitChange,
 } from "./ObjectDescriptionList.types";
 
 type Props<RootData extends GenericRootData> = {
@@ -13,10 +13,7 @@ type Props<RootData extends GenericRootData> = {
   parentObject?: DescribableObject;
   editMode?: boolean;
   onChange?: (value: unknown) => void;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & (
   | ({
       type: "object";

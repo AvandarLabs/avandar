@@ -2,7 +2,7 @@ import { ScrollArea } from "@mantine/core";
 import { DescribableValueArraySections } from "./DescribableValueArraySections";
 import type {
   GenericRootData,
-  GetChildObjects,
+  OnSubmitChange,
 } from "../../ObjectDescriptionList.types";
 import type {
   ArrayContentRenderOptions,
@@ -17,10 +17,7 @@ type Props<T, RootData extends GenericRootData> = {
   maxHeight?: string | number;
   customRenderedArray?: ReactNode;
   rootData: RootData;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 /** Renders partitioned primitive, object, and nested array blocks. */

@@ -4,8 +4,8 @@ import { ObjectArrayTable } from "./ObjectArrayTable";
 import type {
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectArrayRenderOptions,
+  OnSubmitChange,
 } from "../../ObjectDescriptionList.types";
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
@@ -14,10 +14,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & ObjectArrayRenderOptions<T, RootData>;
 
 /**

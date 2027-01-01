@@ -8,8 +8,8 @@ import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
   GenericRootData,
-  GetChildObjects,
   ObjectRenderOptions,
+  OnSubmitChange,
   PrimitiveValue,
   PrimitiveValueRenderOptions,
 } from "./ObjectDescriptionList.types";
@@ -36,10 +36,7 @@ type Props<RootData extends GenericRootData> = {
   onChange?: (value: unknown) => void;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & (
   | ({
       type: "primitive";

@@ -4,6 +4,7 @@ import type {
   DescribableObject,
   GenericRootData,
   GetChildObjects,
+  OnSubmitChange,
 } from "../../ObjectDescriptionList.types";
 import type { StringKeyOf } from "@avandar/utils";
 
@@ -26,10 +27,7 @@ export function useObjectTableRowEdit<
   RootData extends GenericRootData,
 >(
   rowObject: T,
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void,
+  onSubmitChange?: OnSubmitChange<RootData>,
 ): UseObjectTableRowEditReturn<T> {
   const [isEditing, startEditMode, endEditMode] = useBoolean(false);
   const [editedObjectValue, setEditedObjectValue] = useState<T>(rowObject);

@@ -3,8 +3,8 @@ import { ValueItemContainer } from "../../../ValueItemContainer";
 import type {
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectRenderOptions,
+  OnSubmitChange,
 } from "../../../ObjectDescriptionList.types";
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
@@ -13,10 +13,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   defaultOpen?: boolean;
   rootData: RootData;
   parentRenderOptions: ObjectRenderOptions<DescribableObject, RootData>;
-  onSubmitChange?: (
-    newValue: GetChildObjects<RootData>,
-    previousValue: GetChildObjects<RootData>,
-  ) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 /** Renders one collapsible object entry inside `ObjectArrayCollapsibleList`. */
