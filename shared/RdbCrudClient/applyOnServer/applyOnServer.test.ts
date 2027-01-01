@@ -379,6 +379,30 @@ describe("applyOnServer", () => {
       },
     );
 
+    it.each([
+      {
+        what: "one record",
+        remove: () => {
+          return createWidgetRdbClient().delete({ from: WIDGET });
+        },
+      },
+      {
+        what: "several records",
+        remove: () => {
+          return createWidgetRdbClient().bulkDelete({ from: _makeWidgets(2) });
+        },
+      },
+    ])("does not report a refused delete of $what as done", async (testCase) => {
+      answer.mockReturnValue({ status: "refused", reason: "unavailable" });
+
+      await expect(testCase.remove()).rejects.toMatchObject({
+        name: "SyncApplyError",
+        reason: "unavailable",
+        code: "operation_refused",
+        message: "Sentence for unavailable",
+      });
+    });
+
     it("keeps the message and the hint of a database rule", async () => {
       answer.mockReturnValue({
         status: "refused",
