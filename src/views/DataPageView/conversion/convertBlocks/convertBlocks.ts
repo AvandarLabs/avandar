@@ -29,14 +29,17 @@ function _collectSavedIds(
 /**
  * Converts visible Puck blocks in order and reports losses and layout changes.
  * The caller's id set is shared with every nested block and generated column.
+ * The conversion visits page filters and charts where they occur in that order.
  */
 export function convertBlocks(
   options: Readonly<{
     content: readonly GenericBlock[];
     context: BlockContext;
+    onFilterFound?: (block: GenericBlock) => void;
+    onChartConverted?: (source: GenericBlock, block: DataPageDocument.GadgetBlock) => void;
   }>,
 ): { blocks: DataPageDocument.Block[]; changes: ConversionChange[] } {
-  const { content, context } = options;
+  const { content, context, onFilterFound, onChartConverted } = options;
   const { ids, isInsideColumn } = context;
   const changes: ConversionChange[] = [];
   const savedIds = new Set<string>();
@@ -105,9 +108,13 @@ export function convertBlocks(
         case "TableBlock": {
           const converted = convertGadgetBlock({ block, getId });
           changes.push(...converted.changes);
+          if (converted.block?.kind === "chart") {
+            onChartConverted?.(block, converted.block);
+          }
           return converted.block === undefined ? [] : [converted.block];
         }
         case "Filter":
+          onFilterFound?.(block);
           return [];
         default:
           changes.push({

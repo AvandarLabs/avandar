@@ -26,7 +26,8 @@ import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
 import type { DatasetField, LegacyFilter } from "./legacyFilterValues";
 import type { FilterCandidate } from "./mergeFiltersOnFields";
 
-type ChartInput = { block: DataPageDocument.GadgetBlock; props: DataVizPBlockProps };
+/** A chart and its saved inputs for `convertFilters` to compare. */
+export type LegacyChartInput = { block: DataPageDocument.GadgetBlock; props: DataVizPBlockProps };
 type ChartChange = Partial<Pick<DataPageDocument.GadgetBlock, "name" | "hideName" | "settings" | "pageFilters" | "ownFilters">>;
 type FieldEffect = Extract<FilterEffect, { type: "field" }>;
 type PageMerge = {
@@ -35,7 +36,7 @@ type PageMerge = {
   chartsWithCopy: ChartFilters[];
 };
 type ChartFilters = {
-  input: ChartInput;
+  input: LegacyChartInput;
   pageEffects: Map<LegacyFilter, FilterEffect>;
   ownEffects: Map<LegacyFilter, FieldEffect>;
   migratedFilters: FilterCandidate[];
@@ -80,7 +81,7 @@ function _readPageFilters(filterBlocks: readonly GenericBlock[], changes: Conver
   return [...registered.values()];
 }
 
-function _inspectChart(input: ChartInput, page: readonly LegacyFilter[], fields: SourceFields, changes: ConversionChange[]): ChartFilters {
+function _inspectChart(input: LegacyChartInput, page: readonly LegacyFilter[], fields: SourceFields, changes: ConversionChange[]): ChartFilters {
   const { props, block } = input;
   const effects = getChartFilterEffects({ props, fields });
   const fixed: LegacyFilter[] = [];
@@ -526,7 +527,7 @@ export function convertFilters({
   fields,
 }: Readonly<{
   filterBlocks: readonly GenericBlock[];
-  charts: readonly ChartInput[];
+  charts: readonly LegacyChartInput[];
   fields: SourceFields;
 }>): {
   filters: DataPageDocument.Filter[];

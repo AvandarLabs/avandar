@@ -143,6 +143,8 @@ export function readSavedChartVizConfig(
     schema = BUILT_IN_SCHEMAS[vizType as keyof typeof BUILT_IN_SCHEMAS];
   }
 
-  // Keep the original JSON so fields the converter doesn't own survive.
-  return schema?.safeParse(value).success ? (value as Json) : undefined;
+  // Keep all saved fields and omit the undefined keys JSON cannot store.
+  return schema?.safeParse(value).success
+    ? (JSON.parse(JSON.stringify(value)) as Json)
+    : undefined;
 }

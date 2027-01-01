@@ -138,20 +138,43 @@ export function getVisibleLayoutChildren(layout: BlockLayout): GenericBlock[] {
     : layout.rows.flatMap((row) => row.flatMap(prop("content")));
 }
 
-function _getHiddenChanges(slot: Slot): ConversionChange[] {
-  const { label, content } = slot;
+/**
+ * Gives the converter a loss to report for each block in a hidden area,
+ * including descendants in generic slots.
+ */
+export function getHiddenBlockChanges(options: Readonly<{
+  content: readonly GenericBlock[];
+  detail: string;
+}>): ConversionChange[] {
+  const { detail, content } = options;
   return content.flatMap((block): ConversionChange[] => {
     const layout = getBlockLayout(block);
     const children = layout ? getVisibleLayoutChildren(layout) : [];
     const hidden =
       layout?.kind === "rows" ? layout.hidden.flatMap(prop("content")) : [];
+    const generic = Object.values(block.props).flatMap((value) => {
+      if (!Array.isArray(value)) {
+        return [];
+      }
+      return value.filter((child: unknown): child is GenericBlock => {
+        return (
+          isPlainObject(child) &&
+          typeof child.type === "string" &&
+          isPlainObject(child.props) &&
+          typeof child.props.id === "string"
+        );
+      });
+    });
+    // Known slots keep their layout order. Generic discovery can find the
+    // same saved block in one of those slots, so deduplicate by object.
+    const descendants = [...new Set([...children, ...hidden, ...generic])];
     return [
       {
         kind: "block_hidden",
-        detail: `The block was in ${label}, a slot the page did not show.`,
+        detail,
         ...(block.props.id === "" ? {} : { blockId: block.props.id }),
       },
-      ..._getHiddenChanges({ label, content: [...children, ...hidden] }),
+      ...getHiddenBlockChanges({ detail, content: descendants }),
     ];
   });
 }
@@ -313,7 +336,12 @@ function _convertRows(
     convertChildren,
     changes,
   } = options;
-  layout.hidden.forEach((slot) => changes.push(..._getHiddenChanges(slot)));
+  layout.hidden.forEach(({ label, content }) => {
+    changes.push(...getHiddenBlockChanges({
+      content,
+      detail: `The block was in ${label}, a slot the page did not show.`,
+    }));
+  });
 
   const hasColumns = layout.rows.some((row) => row.length > 1);
   const keepsRows = hasColumns && !isInsideColumn;
