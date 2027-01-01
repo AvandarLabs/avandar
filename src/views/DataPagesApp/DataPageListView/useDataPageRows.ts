@@ -29,12 +29,13 @@ function useCachedDrafts({
   | undefined {
   const queryClient = useQueryClient();
   const queryKey = LocalDraftCache.queryKey(workspaceId, userId);
-  const [cachedDrafts, , { isError, isFetching }] = useQuery({
+  const [cachedDrafts, , { isError, isStale }] = useQuery({
     queryKey,
     queryFn: DataPageDraftClient.getLocalDrafts,
     enabled: userId !== undefined,
     networkMode: "always",
-    staleTime: 0,
+    // Rescan on mount and focus. Only invalidation makes prior evidence stale.
+    staleTime: Infinity,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     meta: { persist: false },
@@ -59,7 +60,7 @@ function useCachedDrafts({
     },
     [userId],
   );
-  return !isError && !isFetching ? cachedDrafts : undefined;
+  return !isError && !isStale ? cachedDrafts : undefined;
 }
 
 function useWorkspaceSources({

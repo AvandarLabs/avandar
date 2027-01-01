@@ -1,10 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { LocalDraftCache } from "@/clients/dataPages/drafts/LocalDraftCache";
 import { useDataPageRows } from "./useDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
 
 const mock = vi.hoisted(() => {
@@ -229,5 +235,81 @@ it("refreshes the offline badge when another tab changes the account's cached dr
     });
   } finally {
     otherTab.close();
+  }
+});
+
+it("keeps a badge through focus rescans until its account's scan is invalidated", async () => {
+  const userId = "me" as User.Id;
+  const workspaceId = "workspace" as DataPage.T["workspaceId"];
+  const page = createPartialDoubleForTest<DataPage.T>({
+    id: "page" as DataPage.Id,
+    name: "Page",
+    ownerId: userId,
+    updatedAt: "2026-01-01",
+    config: { legacy: true },
+  });
+  mock.user = { id: userId };
+  mock.drafts = [
+    { dataPageId: page.id, title: "Draft title", updatedAt: "2026-02-01" },
+  ];
+  const cached = new Map([
+    [page.id, DataPageDocument.toJson(DataPageDocument.makeEmpty())],
+  ]);
+  mock.local.mockClear().mockResolvedValue(cached);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryKey = LocalDraftCache.queryKey(workspaceId, userId);
+  const wrapper = ({ children }: { children: ReactNode }) => {
+    return (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+  };
+  const { result, rerender, unmount } = renderHook(
+    () => {
+      return useDataPageRows([page], workspaceId);
+    },
+    { wrapper },
+  );
+  const badge = () => {
+    return result.current.getOfflineStatus(result.current.rows[0]!);
+  };
+  const focusScan = Promise.withResolvers<typeof cached>();
+  const invalidatedScan = Promise.withResolvers<typeof cached>();
+  try {
+    await waitFor(() => {
+      return expect(badge()).toBe("full");
+    });
+
+    mock.local.mockReturnValueOnce(focusScan.promise);
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => {
+      return expect(mock.local).toHaveBeenCalledTimes(2);
+    });
+    rerender();
+    expect(badge()).toBe("full");
+
+    mock.local.mockReturnValueOnce(invalidatedScan.promise);
+    await act(async () => {
+      void client.invalidateQueries({ queryKey, exact: true });
+    });
+    await waitFor(() => {
+      return expect(badge()).toBe("none");
+    });
+    await act(async () => {
+      focusScan.resolve(cached);
+    });
+    expect(badge()).toBe("none");
+
+    await act(async () => {
+      invalidatedScan.resolve(cached);
+    });
+    await waitFor(() => {
+      return expect(badge()).toBe("full");
+    });
+  } finally {
+    unmount();
+    focusManager.setFocused(undefined);
   }
 });
