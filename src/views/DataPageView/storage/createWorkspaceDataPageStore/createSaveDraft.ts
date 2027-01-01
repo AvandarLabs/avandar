@@ -24,7 +24,7 @@ import type {
 /** How long a stale retry waits for the closing request to identify itself. */
 const CLOSING_REPLY_WAIT_MS = 2_000;
 
-/** Records the stored type that could confirm an unanswered write. */
+/** Records an unanswered write for recovery by its document and type selection. */
 export function recordUnconfirmedSave(options: {
   attempt: PendingSave;
   sent: Readonly<DraftSaveAttempt>;
@@ -32,9 +32,6 @@ export function recordUnconfirmedSave(options: {
   const { attempt, sent } = options;
   const { documentHash, selectedType, requestedType, baseType } = sent;
   const expectedStoredType = requestedType ?? baseType;
-  if (expectedStoredType === undefined) {
-    return;
-  }
   const recorded = attempt.unconfirmed.get(documentHash) ?? [];
   const isAlreadyRecorded = recorded.some((candidate) => {
     return (
@@ -138,10 +135,13 @@ function _matchRecoveredSave(
   if (confirmedType === undefined) {
     return { status: "failed" };
   }
-  const [matching, competing] = candidates.filter(({ expectedStoredType }) => {
+  // The list can change the type without a new draft revision, and publishing
+  // can skip a type write. Use the type to distinguish attempts when it can.
+  const sameType = candidates.filter(({ expectedStoredType }) => {
     return expectedStoredType === confirmedType;
   });
-  if (!matching || competing) {
+  const matching = (sameType.length === 1 ? sameType : candidates).at(-1);
+  if (!matching) {
     return { status: "stale", updatedBy: stored.updatedBy };
   }
   typeState.lastSent = matching.selectedType;

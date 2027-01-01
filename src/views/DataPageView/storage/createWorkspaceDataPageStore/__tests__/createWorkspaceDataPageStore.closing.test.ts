@@ -177,14 +177,23 @@ describe("createWorkspaceDataPageStore", () => {
         revision: 6,
         pageType: "donor_report",
       });
-      client.saveDraft.mockResolvedValue({ status: "stale" });
+      client.saveDraft
+        .mockResolvedValueOnce({ status: "stale" })
+        .mockResolvedValueOnce({ status: "saved", revision: 7 });
       const retry = store.save(PAGE, 5, "article");
       await vi.advanceTimersByTimeAsync(10_000);
       await expect(retry).resolves.toEqual({
-        status: "stale",
-        updatedBy: ACCOUNT_ID,
+        status: "saved",
+        revision: 6,
       });
-      expect(client.saveDraft).toHaveBeenCalledTimes(2);
+      await expect(store.save(PAGE, 6, "article")).resolves.toEqual({
+        status: "saved",
+        revision: 7,
+      });
+      expect(client.saveDraft).toHaveBeenCalledTimes(3);
+      expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty(
+        "pageType",
+      );
     } finally {
       vi.useRealTimers();
     }

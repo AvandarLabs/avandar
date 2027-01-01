@@ -50,7 +50,8 @@ export type AcknowledgedDraftSave = DraftSaveAttempt & { revision: number };
 
 type DraftTypeEvidence = {
   selectedType: DataPageType;
-  expectedStoredType: DataPageType;
+  /** Unknown when a save omits the type and the stored type could not be read. */
+  expectedStoredType: DataPageType | undefined;
 };
 
 /** The last selected type sent and the known stored draft base. */
