@@ -10,7 +10,8 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `collect` | Join the registered clients with checked-in schema facts. |
 | `generateTables` | Generate deterministic SQLite DDL from a catalog. |
 | `standardCases` | Generate runnable and pending contract cases for standard clients. |
-| `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. An `update` or a delete takes the whole row that the person saw as `from`, and sends the seen values along. An update sends those of the columns that it changes. A delete, and an update with `onlyIfUnchanged`, sends all of them. |
+| `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. An `update` or a delete takes the whole row that the person saw as `from`, and sends the seen values along. An update sends those of the columns that it changes. A delete, and an update with `onlyIfUnchanged`, sends all of them. `bulkInsert` and `bulkDelete` save more than `MAX_CHANGES_PER_OPERATION` rows as several operations. |
+| `MAX_CHANGES_PER_OPERATION` | The most changes that the server accepts in one operation. |
 | `watchTables` | Call a function whenever one of some tables may hold different rows. Returns a function that stops it. |
 | `refreshTables` | Tell the watchers of the changed tables to refresh. Pass it to `SyncHost.observe`. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |

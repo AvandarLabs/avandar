@@ -1,4 +1,4 @@
-import { splitIntoChunks } from "@etl/utils/splitIntoChunks/splitIntoChunks";
+import { splitIntoChunks } from "@utils/arrays/splitIntoChunks/splitIntoChunks.ts";
 import { describe, expect, it } from "vitest";
 
 describe("splitIntoChunks", () => {

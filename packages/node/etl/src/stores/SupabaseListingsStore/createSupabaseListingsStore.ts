@@ -1,7 +1,7 @@
+import { splitIntoChunks } from "@avandar/utils";
 import { buildListingKeyFromRow } from "@etl/stores/buildListingKeyFromRow/buildListingKeyFromRow";
 import { LISTING_CONTRACT_COLUMNS } from "@etl/stores/listingContractColumns";
 import { throwOnSupabaseError } from "@etl/stores/throwOnSupabaseError/throwOnSupabaseError";
-import { splitIntoChunks } from "@etl/utils/splitIntoChunks/splitIntoChunks";
 import type {
   ListingRowValues,
   ListingsStore,

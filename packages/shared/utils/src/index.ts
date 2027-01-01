@@ -1,5 +1,6 @@
 // arrays
 export { splitArray } from "@utils/arrays/splitArray/splitArray.ts";
+export { splitIntoChunks } from "@utils/arrays/splitIntoChunks/splitIntoChunks.ts";
 export { append } from "@utils/arrays/hofs/append/append.ts";
 export { getRandomItem } from "@utils/arrays/getRandomItem/getRandomItem.ts";
 export { makeArrayWithLength } from "@utils/arrays/makeArrayWithLength/makeArrayWithLength.ts";

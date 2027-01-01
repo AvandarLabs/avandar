@@ -43,10 +43,11 @@ import { isDefined, objectKeys, pick, capitalize } from "@avandar/utils";
 
 ## Arrays
 
-| Export        | Description                                                                       |
-| ------------- | --------------------------------------------------------------------------------- |
-| `splitArray`  | Splits an array into chunks by a size or predicate                                |
-| `append`      | Higher-order function: returns a function that appends a value to an array        |
+| Export            | Description                                                                |
+| ----------------- | -------------------------------------------------------------------------- |
+| `splitArray`      | Splits an array at each item that matches a value or predicate             |
+| `splitIntoChunks` | Splits an array into consecutive chunks of at most a given size            |
+| `append`          | Higher-order function: returns a function that appends a value to an array |
 
 ## Asserts
 

@@ -3,6 +3,7 @@ export {
   getSyncOperationOutcomeFromState,
   getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
+  MAX_CHANGES_PER_OPERATION,
   SYNC_OPERATION_OUTCOME_BY_STATE,
   SyncBindError,
 } from "@sync/src/bindCrud/bindCrud.ts";

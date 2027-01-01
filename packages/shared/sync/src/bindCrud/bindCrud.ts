@@ -1,4 +1,9 @@
-import { pickProps, prop } from "@avandar/utils";
+import {
+  pickProps,
+  promiseMapSequential,
+  prop,
+  splitIntoChunks,
+} from "@avandar/utils";
 import {
   BindCrudHelpers,
   failSyncBind,
@@ -60,6 +65,12 @@ export type {
 
 const DEFAULT_WORKSPACE_COLUMN = "workspace_id";
 
+/**
+ * The most changes that the server accepts in one operation. Cut a larger
+ * save into parts of this size before sending it.
+ */
+export const MAX_CHANGES_PER_OPERATION = 1000;
+
 type RunGetPageOptions<M extends SyncCrudSpecTypes> = {
   ctx: Readonly<SyncBindingContext>;
   where?: SyncWhereFilters<M["DBRead"]>;
@@ -67,6 +78,38 @@ type RunGetPageOptions<M extends SyncCrudSpecTypes> = {
   pageSize: number;
   pageNum: number;
 };
+
+/**
+ * Saves changes in order, in operations that the server accepts. Each part is
+ * saved on this computer before the next one, and none waits for the server.
+ */
+async function _submitInParts<DBRead extends SyncRow>(options: {
+  ctx: Readonly<SyncBindingContext>;
+  changes: readonly SyncChange[];
+  workspaceId?: string;
+  /** Only for one change, because every part needs its own ID. */
+  operationId?: string;
+}): Promise<DBRead[]> {
+  const { ctx, changes, workspaceId, operationId } = options;
+  const parts = await promiseMapSequential(
+    splitIntoChunks(changes, MAX_CHANGES_PER_OPERATION),
+    (part) => {
+      return BindCrudHelpers.submitSyncOperation<DBRead>({
+        ctx,
+        // A deleted row has no row to return.
+        expectedCount: part.filter((change) => {
+          return change.kind !== "delete";
+        }).length,
+        operation: {
+          operationId: operationId ?? crypto.randomUUID(),
+          ...(workspaceId !== undefined ? { workspaceId } : {}),
+          changes: part,
+        },
+      });
+    },
+  );
+  return parts.flat();
+}
 
 async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
   ctx: Readonly<SyncBindingContext>;
@@ -97,14 +140,11 @@ async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
     ctx,
     workspaceIds: built.map(prop("workspaceId")),
   });
-  return BindCrudHelpers.submitSyncOperation<M["DBRead"]>({
+  return _submitInParts<M["DBRead"]>({
     ctx,
-    expectedCount: data.length,
-    operation: {
-      operationId: intention?.operationId ?? crypto.randomUUID(),
-      ...(workspaceId !== undefined ? { workspaceId } : {}),
-      changes: built.map(prop("change")),
-    },
+    changes: built.map(prop("change")),
+    workspaceId,
+    operationId: intention?.operationId,
   });
 }
 
@@ -229,19 +269,11 @@ async function _runBulkDelete<M extends SyncCrudSpecTypes>(options: {
   onlyIfUnchanged?: boolean;
 }): Promise<void> {
   const { ctx, from, onlyIfUnchanged } = options;
-  if (from.length === 0) {
-    return;
-  }
-  await BindCrudHelpers.submitSyncOperation({
+  await _submitInParts({
     ctx,
-    // A deleted row has no row to return.
-    expectedCount: 0,
-    operation: {
-      operationId: crypto.randomUUID(),
-      changes: from.map((row) => {
-        return makeDeleteChange({ ctx, from: row, onlyIfUnchanged });
-      }),
-    },
+    changes: from.map((row) => {
+      return makeDeleteChange({ ctx, from: row, onlyIfUnchanged });
+    }),
   });
 }
 
@@ -254,6 +286,12 @@ async function _runBulkDelete<M extends SyncCrudSpecTypes>(options: {
  * core. An update and a delete take the whole row that the person saw, so that
  * the server can notice what somebody else changed. Upserts reject with
  * `unsupported_operation`.
+ *
+ * `bulkInsert` and `bulkDelete` save more than `MAX_CHANGES_PER_OPERATION`
+ * rows as several operations, in order, and one invalid row saves nothing. If
+ * the server refuses an operation later, only its rows are undone. If one
+ * cannot be saved on this computer, the call fails and the earlier ones stay
+ * saved.
  */
 export function bindCrud<M extends SyncCrudSpecTypes>(
   spec: Readonly<SyncCrudSpec<M>>,

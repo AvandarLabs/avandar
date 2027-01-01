@@ -3,19 +3,27 @@
  * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
  * restart) without importing application modules.
  */
-import { matchLiteral, noop } from "@avandar/utils";
-import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
+import { readFileSync } from "node:fs";
+import { makeArrayWithLength, matchLiteral, noop, prop } from "@avandar/utils";
+import {
+  BindCrudTestHarness,
+  type FakeHostHarness,
+} from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 import {
   BindCrudWireFixture,
   TEST_AUTHOR_ID,
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
+  type NoteCrudTypes,
+  type NoteDbRead,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import {
   getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
+  MAX_CHANGES_PER_OPERATION,
   SyncBindError,
   type Operation,
+  type SyncCrudFunctions,
 } from "@sync/src/bindCrud/bindCrud.ts";
 import { BindCrudHelpers } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { describe, expect, it } from "vitest";
@@ -394,5 +402,132 @@ describe("bindCrud", () => {
     expect((JSON.parse(retryBytes) as Operation).operationId).toBe(
       firstOp.operationId,
     );
+  });
+
+  describe("when a save has more changes than the server accepts", () => {
+    /** Returns notes that only their text tells apart. */
+    function _makeNoteRows(count: number): NoteDbRead[] {
+      return makeArrayWithLength(count).map((index) => {
+        return BindCrudWireFixture.makeNoteRow({
+          id: crypto.randomUUID(),
+          body_text: `note ${index}`,
+        });
+      });
+    }
+
+    /** Binds a host and returns the operations that it gets. */
+    function _bindRecordingHost(): {
+      crud: SyncCrudFunctions<NoteCrudTypes>;
+      harness: FakeHostHarness;
+      getOperations: () => Operation[];
+    } {
+      const harness = BindCrudTestHarness.createInMemorySyncHost();
+      return {
+        crud: BindCrudWireFixture.bindNoteCrud(harness.host),
+        harness,
+        getOperations: () => {
+          return harness.requests.filter(BindCrudTestHarness.isSyncOperation);
+        },
+      };
+    }
+
+    /** Counts the changes of each operation, in the order they were sent. */
+    function _getChangeCounts(operations: readonly Operation[]): number[] {
+      return operations.map((operation) => {
+        return operation.changes.length;
+      });
+    }
+
+    it("cuts at the limit of the server contract", () => {
+      const contract = JSON.parse(
+        readFileSync(
+          new URL("../../../sql/contract.json", import.meta.url),
+          "utf8",
+        ),
+      ) as { maxChanges: number };
+
+      expect(MAX_CHANGES_PER_OPERATION).toBe(contract.maxChanges);
+    });
+
+    it("inserts 1,001 rows as two operations and returns them in order", async () => {
+      const { crud, getOperations } = _bindRecordingHost();
+      const data = _makeNoteRows(1001);
+
+      const rows = await crud.bulkInsert({ data });
+
+      const operations = getOperations();
+      expect(_getChangeCounts(operations)).toEqual([1000, 1]);
+      expect(new Set(operations.map(prop("operationId"))).size).toBe(2);
+      expect(operations.flatMap(prop("changes")).map(prop("key"))).toEqual(
+        data.map(prop("id")),
+      );
+      expect(operations.map(prop("workspaceId"))).toEqual([
+        TEST_WORKSPACE_ID,
+        TEST_WORKSPACE_ID,
+      ]);
+      expect(rows.map(prop("body_text"))).toEqual(data.map(prop("body_text")));
+    });
+
+    it("inserts 1,000 rows as one operation", async () => {
+      const { crud, getOperations } = _bindRecordingHost();
+
+      await crud.bulkInsert({ data: _makeNoteRows(1000) });
+
+      expect(_getChangeCounts(getOperations())).toEqual([1000]);
+    });
+
+    it("deletes 1,001 records as two operations in order", async () => {
+      const { crud, getOperations } = _bindRecordingHost();
+      const data = _makeNoteRows(1001);
+      await crud.bulkInsert({ data });
+
+      await crud.bulkDelete({ from: data });
+
+      const deletes = getOperations().slice(2);
+      expect(_getChangeCounts(deletes)).toEqual([1000, 1]);
+      expect(new Set(deletes.map(prop("operationId"))).size).toBe(2);
+      expect(deletes.flatMap(prop("changes")).map(prop("key"))).toEqual(
+        data.map(prop("id")),
+      );
+    });
+
+    it.each([
+      { name: "insert", method: "bulkInsert" },
+      { name: "delete", method: "bulkDelete" },
+    ] as const)(
+      "sends nothing when the last of 1,001 rows to $name is invalid",
+      async ({ method }) => {
+        const { crud, getOperations } = _bindRecordingHost();
+        const data = [
+          ..._makeNoteRows(1000),
+          BindCrudWireFixture.makeNoteRow({ id: "not-a-uuid" }),
+        ];
+
+        await expect(
+          method === "bulkInsert"
+            ? crud.bulkInsert({ data })
+            : crud.bulkDelete({ from: data }),
+        ).rejects.toMatchObject({ code: "invalid_input" });
+
+        expect(getOperations()).toEqual([]);
+      },
+    );
+
+    it("keeps the first part when the second cannot be saved", async () => {
+      const { crud, harness, getOperations } = _bindRecordingHost();
+      const failing = BindCrudWireFixture.bindNoteCrud({
+        ...harness.host,
+        request: (request) => {
+          harness.setFailNextCommit(getOperations().length === 1);
+          return harness.host.request(request);
+        },
+      });
+
+      await expect(
+        failing.bulkInsert({ data: _makeNoteRows(1001) }),
+      ).rejects.toMatchObject({ code: "local_commit_failed" });
+
+      expect(await crud.getCount({})).toBe(1000);
+    });
   });
 });

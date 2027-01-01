@@ -1,6 +1,7 @@
 /**
  * Splits items into consecutive chunks of `chunkSize`, in order. The last
- * chunk holds the remainder, and no items give no chunks.
+ * chunk holds the remainder, and no items give no chunks. Use it, for example,
+ * to cut a long list into requests of a size that a server accepts.
  *
  * @param items - The items to split.
  * @param chunkSize - The most items a chunk holds.
