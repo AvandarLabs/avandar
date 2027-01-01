@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { clearCachedDatasetRows } from "@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
@@ -166,5 +167,48 @@ describe("clearCachedDatasetRows", () => {
     expect(dropLocalDatasetMock).toHaveBeenCalledWith(
       expect.objectContaining({ datasetId: SHEET_ID }),
     );
+  });
+
+  it("holds off an operation on a linked dataset until its copy is gone, even after another copy fails to drop", async () => {
+    const linkedDrop = Promise.withResolvers<void>();
+    const dropError = new Error("Could not drop the table");
+    const events: string[] = [];
+    virtualGetAllMock.mockResolvedValue([{ datasetId: LINKED_ID }]);
+    dropLocalDatasetMock.mockImplementation(
+      async (options: { datasetId: Dataset.Id }) => {
+        if (options.datasetId === SHEET_ID) {
+          throw dropError;
+        }
+        await linkedDrop.promise;
+        events.push("linked copy dropped");
+      },
+    );
+
+    const clearing = clearCachedDatasetRows(OPTIONS);
+    const clearingFailure = clearing.catch((error: unknown) => {
+      return error;
+    });
+    await vi.waitFor(() => {
+      expect(dropLocalDatasetMock).toHaveBeenCalledTimes(2);
+    });
+    const waiting =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [LINKED_ID],
+        operation: async () => {
+          events.push("waiting operation started");
+        },
+      });
+    // Long enough for a lease released by the failed drop to be handed over.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    linkedDrop.resolve();
+    await waiting;
+
+    expect(events).toEqual([
+      "linked copy dropped",
+      "waiting operation started",
+    ]);
+    expect(await clearingFailure).toBe(dropError);
   });
 });

@@ -1,4 +1,4 @@
-import { prop, promiseMap, where } from "@avandar/utils";
+import { prop, where } from "@avandar/utils";
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { CrosswalkClient } from "@/clients/crosswalks/CrosswalkClient";
 import { CrosswalkDatasetClient } from "@/clients/crosswalks/CrosswalkDatasetClient";
@@ -72,7 +72,8 @@ async function _getCombinedDatasetIds(
  * the source.
  *
  * Waits for the queries already reading these datasets, and holds off new ones
- * until every copy is gone, so none stores the old rows again.
+ * until every copy is gone, so none stores the old rows again. When a copy
+ * cannot be dropped, the others still are before this rejects.
  */
 export async function clearCachedDatasetRows(
   options: Readonly<{
@@ -96,12 +97,22 @@ export async function clearCachedDatasetRows(
         }),
         makePrincipalKeyFromWorkspaceSession({ workspaceId, userId }),
       );
-      await promiseMap(datasetIds, async (id) => {
-        await LocalDatasetClient.dropLocalDataset({
-          datasetId: id,
-          datasetDuckDbLease,
-        });
+      // The lease ends when this operation settles, so a failed drop must not
+      // end it while the other drops are still running.
+      const drops = await Promise.allSettled(
+        datasetIds.map(async (id) => {
+          await LocalDatasetClient.dropLocalDataset({
+            datasetId: id,
+            datasetDuckDbLease,
+          });
+        }),
+      );
+      const failedDrop = drops.find((drop) => {
+        return drop.status === "rejected";
       });
+      if (failedDrop !== undefined) {
+        throw failedDrop.reason;
+      }
     },
   });
 }
