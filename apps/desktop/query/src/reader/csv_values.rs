@@ -224,97 +224,185 @@ impl Conversion {
 
 /// Checks a date of the years 0 to 999. Its text must have four digits for the
 /// year, because `26` can also mean another century. `year` has these digits.
+/// The zone of a moment can bring it into the year before or after.
 fn has_whole_year(value: &str, year: &str) -> String {
     format!(
-        "CASE WHEN {value} < '1000-01-01' AND {value} >= '0000-01-01' \
+        "CASE WHEN {value} BETWEEN '-0001-12-01' AND '1000-02-01' \
          THEN length({year}) = 4 ELSE true END"
     )
 }
 
 /// Selects the digits of the year in a text that a cast reads. They come first.
 fn year_of_cast(text: &str) -> String {
-    format!(r"regexp_extract({text}, '^\s*([0-9]+)', 1)")
+    format!(r"regexp_extract({text}, '^\s*-?([0-9]+)', 1)")
 }
 
 /// Selects the digits of the year in a text that has a format.
 fn year_with_format(text: &str, format: &str) -> String {
-    let Some((_, before)) = texts_before(format, "YGxc") else {
-        // Every moment is then in the year 1900 or later.
+    let parts = parts_of(format);
+    // The engine uses the last year. The year of a week counts only without a
+    // day, a month or another year.
+    let year = if parts.iter().any(|part| part.is_one_of("Yydmxc")) {
+        parts.iter().rposition(|part| part.is_one_of("Yyxc"))
+    } else {
+        parts.iter().position(|part| part.is_one_of("G"))
+    };
+    let Some(year) = year else {
+        // The engine then takes the year 1900.
         return "''".into();
     };
+    let before = pattern_of(&parts[..year]);
     let pattern = literal(&format!("^{before}([0-9]{{1,4}})"));
     format!("regexp_extract({text}, {pattern}, 1)")
 }
 
 /// Reads the moment of a text that has a format. Digits after the sixth of a
-/// second are cut from the text, because the engine's type for nanoseconds has
-/// only the years 1677 to 2262, and a cast rounds its moments before 1970 up.
+/// second are cut from the text, because the engine refuses them or uses its
+/// type for nanoseconds. That one has only the years 1677 to 2262, and a cast
+/// rounds its moments before 1970 up.
 fn moment(text: &str, format: &str) -> String {
-    let Some((start, before)) = texts_before(format, "n") else {
-        return format!("TRY_STRPTIME({text}, {})", literal(format));
-    };
-    let (ahead, behind) = (&format[..start], &format[start + "%n".len()..]);
-    format!(
-        r"TRY_STRPTIME(regexp_replace({text}, {}, '\1'), {})",
-        literal(&format!("^({before}[0-9]{{1,6}})[0-9]{{0,3}}")),
-        literal(&format!("{ahead}%f{behind}"))
-    )
-}
-
-/// Finds the first of some specifiers in a date format, such as the `Y` of `%Y`.
-/// Returns where it starts, and a regular expression for the texts before it.
-/// The engine takes as many digits for a number as it can, and the first match
-/// of the expression does the same.
-fn texts_before(format: &str, specifiers: &str) -> Option<(usize, String)> {
-    let mut pattern = String::from(r"\s*");
-    let mut characters = format.char_indices();
-    while let Some((start, character)) = characters.next() {
-        if character != '%' {
-            push_literal(&mut pattern, character);
-            continue;
-        }
-        let (_, mut specifier) = characters.next()?;
-        if specifier == '-' {
-            // It changes only how a moment is written.
-            (_, specifier) = characters.next()?;
-        }
-        if specifiers.contains(specifier) {
-            return Some((start, pattern));
-        }
-        pattern.push_str(match specifier {
-            '%' => "%",
-            'w' | 'u' => "[0-9]",
-            'd' | 'm' | 'y' | 'H' | 'I' | 'M' | 'S' | 'U' | 'W' | 'V' => "[0-9]{1,2}",
-            'g' | 'j' => "[0-9]{1,3}",
-            'Y' | 'G' => "[0-9]{1,4}",
-            'f' => "[0-9]{1,6}",
-            'n' => "[0-9]{1,9}",
-            'x' => "[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}",
-            'X' | 'T' => "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
-            'c' => r"[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}\s+[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
-            'a' | 'A' | 'b' | 'h' | 'B' | 'p' => "[A-Za-z]+",
-            'z' => "[+-][0-9:]+",
-            'Z' => r"\s*[A-Za-z0-9_/+:-]+",
-            _ => return None,
+    let parts = parts_of(format);
+    let six_digits: String = parts
+        .iter()
+        .map(|part| part.extra_digits.map_or(part.written, |_| "%f"))
+        .collect();
+    let read = |text: &str| format!("TRY_STRPTIME({text}, {})", literal(&six_digits));
+    let fractions = parts.iter().enumerate().rev();
+    let cut = fractions
+        .filter_map(|(index, part)| Some((index, part.extra_digits?)))
+        .fold(text.to_owned(), |text, (index, extra)| {
+            let before = pattern_of(&parts[..index]);
+            let pattern = literal(&format!("^({before}[0-9]{{1,6}}){extra}"));
+            format!(r"regexp_replace({text}, {pattern}, '\1')")
         });
+    let has_fixed_digits = parts
+        .iter()
+        .any(|part| part.extra_digits == Some(LAST_NANOSECONDS));
+    if cut == text || has_fixed_digits {
+        read(&cut)
+    } else {
+        // Cutting every text takes much longer than reading it.
+        format!("coalesce({}, {})", read(text), read(&cut))
     }
-    None
 }
 
-/// Adds a character that a text has in common with its format. Any number of
-/// spaces stands for any other.
-fn push_literal(pattern: &mut String, character: char) {
-    const SPACES: &str = r"\s+";
-    if character.is_ascii_whitespace() {
-        if !pattern.ends_with(SPACES) {
-            pattern.push_str(SPACES);
+/// The digits after the sixth in a fraction of nine digits.
+const LAST_NANOSECONDS: &str = "[0-9]{3}";
+
+/// A specifier of a date format, such as `%Y`, a run of spaces, or another
+/// character.
+struct FormatPart<'a> {
+    /// The part as it stands in the format.
+    written: &'a str,
+    /// The letter of a specifier.
+    letter: Option<char>,
+    /// A regular expression for the texts of this part. The engine takes as many
+    /// digits for a number as it can, and the first match does the same.
+    pattern: String,
+    /// The digits after the sixth that a fraction of a second can have.
+    extra_digits: Option<&'static str>,
+}
+
+impl<'a> FormatPart<'a> {
+    fn new(written: &'a str, letter: Option<char>) -> Self {
+        let pattern = match (letter, written.as_bytes()) {
+            (Some(letter), _) => pattern_of_specifier(letter).into(),
+            (None, [space, ..]) if space.is_ascii_whitespace() => r"\s+".into(),
+            (None, [mark]) if mark.is_ascii_punctuation() && *mark != b'_' => {
+                format!(r"\{written}")
+            }
+            _ => written.into(),
+        };
+        let is_fraction = matches!(letter, Some('f' | 'g' | 'n'));
+        Self {
+            written,
+            letter,
+            pattern,
+            extra_digits: is_fraction.then_some("[0-9]*"),
         }
-        return;
     }
-    if character.is_ascii_punctuation() && character != '_' {
-        pattern.push('\\');
+
+    fn is_one_of(&self, letters: &str) -> bool {
+        self.letter.is_some_and(|letter| letters.contains(letter))
     }
-    pattern.push(character);
+
+    fn starts_with_a_digit(&self) -> bool {
+        self.pattern.starts_with("[0-9]")
+            || self
+                .written
+                .starts_with(|first: char| first.is_ascii_digit())
+    }
+
+    /// Gives a fraction the digits that the engine takes when a number follows
+    /// without a mark between them.
+    fn end_before_a_digit(&mut self) {
+        let (pattern, extra_digits) = match self.letter {
+            Some('g') => ("[0-9]{3}", None),
+            Some('f') => ("[0-9]{6}", None),
+            Some('n') => ("[0-9]{9}", Some(LAST_NANOSECONDS)),
+            _ => return,
+        };
+        self.pattern = pattern.into();
+        self.extra_digits = extra_digits;
+    }
+}
+
+/// Divides a date format into its parts.
+fn parts_of(format: &str) -> Vec<FormatPart<'_>> {
+    let mut parts: Vec<FormatPart<'_>> = Vec::new();
+    let mut rest = format;
+    loop {
+        let mut characters = rest.chars();
+        let Some(first) = characters.next() else {
+            return parts;
+        };
+        let mut letter = None;
+        if first == '%' {
+            letter = characters.next();
+            if letter == Some('-') {
+                // It changes only how a moment is written.
+                letter = characters.next();
+            }
+        }
+        let mut behind = characters.as_str();
+        if first.is_ascii_whitespace() {
+            behind = behind.trim_ascii_start();
+        }
+        let written = &rest[..rest.len() - behind.len()];
+        let part = FormatPart::new(written, letter);
+        if let Some(last) = parts.last_mut()
+            && part.starts_with_a_digit()
+        {
+            last.end_before_a_digit();
+        }
+        parts.push(part);
+        rest = behind;
+    }
+}
+
+/// A regular expression for the start of a text that has these parts.
+fn pattern_of(parts: &[FormatPart<'_>]) -> String {
+    let patterns = parts.iter().map(|part| part.pattern.as_str());
+    std::iter::once(r"\s*").chain(patterns).collect()
+}
+
+const fn pattern_of_specifier(letter: char) -> &'static str {
+    match letter {
+        '%' => "%",
+        'w' | 'u' => "[0-9]",
+        'd' | 'm' | 'y' | 'H' | 'I' | 'M' | 'S' | 'U' | 'W' | 'V' => "[0-9]{1,2}",
+        'j' => "[0-9]{1,3}",
+        'Y' | 'G' => "[0-9]{1,4}",
+        'f' | 'g' | 'n' => "[0-9]+",
+        'x' => "[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}",
+        'X' | 'T' => "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
+        'c' => r"[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2}\s+[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}",
+        'z' => "[+-][0-9:]+",
+        'Z' => r"\s*[A-Za-z0-9_/+:-]+",
+        // Names of days and months, `AM` and `PM`. The engine refuses a format
+        // with any other letter.
+        _ => "[A-Za-z]+",
+    }
 }
 
 /// Compares a whole number or a `DECIMAL` with a wider type. A `DOUBLE` has all
