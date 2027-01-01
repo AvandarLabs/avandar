@@ -10,7 +10,7 @@ import {
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { TEST_QUERY_CLIENT } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import { createFakeServices } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
-import { listAddressColumnChoices } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+import { listAddressColumnChoices } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
 import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { RenderResult } from "@testing-library/react";
@@ -31,9 +31,9 @@ export function createTestContextValue(
     columns: TEST_COLUMNS,
     choices: listAddressColumnChoices({
       columns: overrides.columns ?? TEST_COLUMNS,
-      saved: overrides.saved ?? null,
+      saved: overrides.saved,
     }),
-    saved: null,
+    saved: undefined,
     setupStatus: "current",
     readSetupAgain: vi.fn(),
     onRunStarted: vi.fn(),

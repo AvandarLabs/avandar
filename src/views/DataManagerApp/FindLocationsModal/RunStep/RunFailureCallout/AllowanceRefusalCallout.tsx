@@ -15,8 +15,10 @@ type Props = Readonly<{
  * lookups set aside for other runs, so it can be far below the one shown
  * before the press.
  */
-export function AllowanceRefusalCallout(props: Props): JSX.Element {
-  const { remainingLookups, startLabel } = props;
+export function AllowanceRefusalCallout({
+  remainingLookups,
+  startLabel,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const title = t`Not enough lookups left`;
   if (remainingLookups === undefined) {

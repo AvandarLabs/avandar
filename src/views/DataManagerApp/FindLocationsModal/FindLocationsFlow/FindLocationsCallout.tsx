@@ -17,8 +17,12 @@ type Props = Readonly<{
  * A problem or a warning on a page of Find locations, announced as an alert
  * and sized to fit the window.
  */
-export function FindLocationsCallout(props: Props): JSX.Element {
-  const { children, isWarning = false, message, title } = props;
+export function FindLocationsCallout({
+  children,
+  isWarning = false,
+  message,
+  title,
+}: Props): JSX.Element {
   const Icon = isWarning ? IconAlertTriangle : IconAlertCircle;
   return (
     <Callout

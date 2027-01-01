@@ -1,4 +1,4 @@
-import { buildStubCandidate } from "./buildStubMatch";
+import { makeStubCandidateFromText } from "./stubMatchHelpers";
 import type { E2EJobServer } from "./startJobServerForE2E";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 
@@ -74,7 +74,7 @@ async function _answerSearch(
   await _fulfillWithCors({
     route,
     status: 200,
-    json: { candidates: [buildStubCandidate(body.text)] },
+    json: { candidates: [makeStubCandidateFromText(body.text)] },
   });
 }
 

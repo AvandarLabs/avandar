@@ -166,11 +166,11 @@ describe("readSavedSettings", () => {
     expect(clients.settings).toHaveBeenCalledWith({ datasetId: LOCATED_ID });
   });
 
-  it("returns null when nothing is saved", async () => {
+  it("returns undefined when nothing is saved", async () => {
     spyOnClients().settings.mockResolvedValue(undefined);
     const { services } = await openTestWindow();
 
-    expect(await services.readSavedSettings()).toBeNull();
+    expect(await services.readSavedSettings()).toBeUndefined();
   });
 
   it("rejects when the server does not answer", async () => {

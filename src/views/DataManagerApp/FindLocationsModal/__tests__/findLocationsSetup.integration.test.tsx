@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -226,9 +227,7 @@ describe("after the dataset changed under the open window", () => {
     );
 
     const options = await screen.findAllByRole("option", { hidden: true });
-    const names = options.map((option) => {
-      return option.textContent;
-    });
+    const names = options.map(prop("textContent"));
     expect(names).toEqual(expect.arrayContaining(["site", "postcode"]));
     expect(names).not.toContain("latitude");
     expect(names).not.toContain("location_match");

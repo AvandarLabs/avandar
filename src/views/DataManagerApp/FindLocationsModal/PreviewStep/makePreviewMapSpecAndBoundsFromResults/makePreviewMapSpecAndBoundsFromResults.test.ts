@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPreviewMapSpec } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewMapSpec/buildPreviewMapSpec";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import { makePreviewMapSpecAndBoundsFromResults } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewMapSpecAndBoundsFromResults/makePreviewMapSpecAndBoundsFromResults";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 function _makeMatched(options: {
   addressKey: string;
@@ -18,9 +18,9 @@ function _makeMatched(options: {
   };
 }
 
-describe("buildPreviewMapSpec", () => {
+describe("makePreviewMapSpecAndBoundsFromResults", () => {
   it("numbers each match's pin by its place in the list", () => {
-    const { spec } = buildPreviewMapSpec([
+    const { spec } = makePreviewMapSpecAndBoundsFromResults([
       _makeMatched({ addressKey: "first", longitude: -77.03 }),
       { kind: "needsWiderArea", addressKey: "second", sampleText: "second" },
       _makeMatched({ addressKey: "third", longitude: -77.01 }),
@@ -38,7 +38,7 @@ describe("buildPreviewMapSpec", () => {
   });
 
   it("draws the pin numbers over the pins", () => {
-    const { spec } = buildPreviewMapSpec([
+    const { spec } = makePreviewMapSpecAndBoundsFromResults([
       _makeMatched({ addressKey: "first", longitude: -77.03 }),
     ]);
 
@@ -53,7 +53,7 @@ describe("buildPreviewMapSpec", () => {
   });
 
   it("frames every pin", () => {
-    const { bounds } = buildPreviewMapSpec([
+    const { bounds } = makePreviewMapSpecAndBoundsFromResults([
       _makeMatched({ addressKey: "first", longitude: -77.03 }),
       _makeMatched({ addressKey: "second", longitude: -77.01 }),
     ]);
@@ -66,7 +66,7 @@ describe("buildPreviewMapSpec", () => {
 
   it("has no bounds when nothing matched", () => {
     expect(
-      buildPreviewMapSpec([
+      makePreviewMapSpecAndBoundsFromResults([
         { kind: "notFound", addressKey: "only", sampleText: "only" },
       ]).bounds,
     ).toBeUndefined();

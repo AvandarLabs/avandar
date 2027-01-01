@@ -9,7 +9,7 @@ import {
   TEST_CHAINS,
   TEST_ROW_COUNT_BY_ADDRESS_KEY,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { createRunSummary } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/createRunSummary/createRunSummary";
+import { getRunSummaryFromCollectedAddresses } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/getRunSummaryFromCollectedAddresses/getRunSummaryFromCollectedAddresses";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
@@ -29,16 +29,16 @@ const UNCHANGED_RUN = {
   isChangingAddress: false,
 };
 
-describe("createRunSummary", () => {
+describe("getRunSummaryFromCollectedAddresses", () => {
   it("counts every address of a dataset with nothing located yet", () => {
-    expect(createRunSummary(UNCHANGED_RUN)).toEqual(
+    expect(getRunSummaryFromCollectedAddresses(UNCHANGED_RUN)).toEqual(
       makeRunSummary({ remainingLookups: 480 }),
     );
   });
 
   it("leaves the addresses already located out of the run", () => {
     expect(
-      createRunSummary({
+      getRunSummaryFromCollectedAddresses({
         ...UNCHANGED_RUN,
         collected: {
           ...COLLECTED,
@@ -59,7 +59,7 @@ describe("createRunSummary", () => {
     // The collecting read matches found locations by address columns alone,
     // so it still reports two of these three addresses as done.
     expect(
-      createRunSummary({
+      getRunSummaryFromCollectedAddresses({
         ...UNCHANGED_RUN,
         collected: { ...COLLECTED, missingAddressCount: 1 },
         isChangingAddress: isChangingAddressSettings({
@@ -79,7 +79,7 @@ describe("createRunSummary", () => {
     const twinChain = { ...CALLE_FALSA_CHAIN, addressKey: "twin" };
 
     expect(
-      createRunSummary({
+      getRunSummaryFromCollectedAddresses({
         ...UNCHANGED_RUN,
         collected: { ...COLLECTED, chains: [CALLE_FALSA_CHAIN, twinChain] },
       }).lookupsNeededCount,
@@ -91,7 +91,7 @@ describe("createRunSummary", () => {
     const longestKeyChain = makeChain({ addressText: longestKey });
     const tooLongKeyChain = makeChain({ addressText: `${longestKey}a` });
     const summarize = (chains: CollectAddressChainsResult["chains"]) => {
-      return createRunSummary({
+      return getRunSummaryFromCollectedAddresses({
         ...UNCHANGED_RUN,
         collected: { ...COLLECTED, chains },
       });
@@ -108,7 +108,7 @@ describe("createRunSummary", () => {
 
   it("refuses nothing when every address is already located", () => {
     expect(
-      createRunSummary({
+      getRunSummaryFromCollectedAddresses({
         ...UNCHANGED_RUN,
         collected: { ...COLLECTED, chains: [], missingAddressCount: 0 },
       }),

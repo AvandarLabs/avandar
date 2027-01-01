@@ -1,7 +1,7 @@
 import { Select } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
-import { buildLanguageOptions } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptions";
+import { buildLanguageOptions } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptionHelpers";
 
 type Props = Readonly<{
   language: string;
@@ -9,7 +9,10 @@ type Props = Readonly<{
 }>;
 
 /** The language place names are matched and returned in. */
-export function LanguageField(props: Props): JSX.Element {
+export function LanguageField({
+  language,
+  onLanguageChange,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const languageOptions = useMemo(() => {
     return buildLanguageOptions();
@@ -19,11 +22,11 @@ export function LanguageField(props: Props): JSX.Element {
       label={t`Language`}
       description={t`Place names come back in this language.`}
       data={languageOptions}
-      value={props.language}
+      value={language}
       allowDeselect={false}
-      onChange={(language) => {
-        if (language !== null) {
-          props.onLanguageChange(language);
+      onChange={(nextLanguage) => {
+        if (nextLanguage !== null) {
+          onLanguageChange(nextLanguage);
         }
       }}
     />

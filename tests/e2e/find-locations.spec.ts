@@ -8,11 +8,11 @@ import {
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { assertSafeToStartJobServer } from "./helpers/findLocations/assertSafeToStartJobServer";
-import { retireGeocodingWork } from "./helpers/findLocations/geocodingUsage";
+import { retireGeocodingWork } from "./helpers/findLocations/geocodingUsageHelpers";
 import {
   refuseExternalRequests,
   routeLocationsEdgeFunctions,
-} from "./helpers/findLocations/routeLocationsEdgeFunctions";
+} from "./helpers/findLocations/locationsEdgeFunctionHelpers";
 import { startJobServerForE2E } from "./helpers/findLocations/startJobServerForE2E";
 import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
 import { seedAvaMap } from "./helpers/seedAvaMap";
@@ -23,7 +23,7 @@ import {
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
 import type { FindLocationsRun } from "./fixtures/findLocationsRun.fixture";
-import type { LocationsEdgeCalls } from "./helpers/findLocations/routeLocationsEdgeFunctions";
+import type { LocationsEdgeCalls } from "./helpers/findLocations/locationsEdgeFunctionHelpers";
 import type { E2EJobServer } from "./helpers/findLocations/startJobServerForE2E";
 import type { BrowserContext, Locator, Page, Request } from "@playwright/test";
 

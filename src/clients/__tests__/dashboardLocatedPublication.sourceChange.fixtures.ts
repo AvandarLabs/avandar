@@ -2,6 +2,7 @@
  * Changing a located source, or ending access to it, at a chosen step of a
  * publication.
  */
+import { sleep } from "@avandar/utils";
 import { expect, vi } from "vitest";
 import {
   harness,
@@ -69,12 +70,6 @@ const EDITED_MATCH = makeFoundLocationForTest({
   updatedAt: "2026-12-20T12:00:00.000Z",
 });
 
-function _wait(durationMs: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, durationMs);
-  });
-}
-
 /** Counts writes of one dataset's rows to the storage tier. */
 export function _spyOnWrites(
   datasetId: Dataset.Id = MIDDLE_ID,
@@ -122,7 +117,7 @@ export function _changeAfterLocatedRows(
     await vi.waitFor(() => {
       expect(writes.count()).toBe(1);
     });
-    await _wait(SETTLE_MS);
+    await sleep(SETTLE_MS);
     await change();
     return new Blob(["sibling"]);
   });
@@ -168,7 +163,7 @@ export async function _refuseColumnsInTurn(
   mocks.columns.mockImplementation(async () => {
     const status = requests[requestCount]?.status;
     requestCount += 1;
-    await _wait(ANSWER_STEP_MS * requestCount);
+    await sleep(ANSWER_STEP_MS * requestCount);
     throw Object.assign(new Error("refused"), { status });
   });
   // Kept columns would answer without asking the server.

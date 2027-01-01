@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   CITY_COLUMN,
@@ -14,7 +15,7 @@ import {
   columnIdsToOriginalNames,
   listAddressColumnChoices,
   preselectAddressColumns,
-} from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+} from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 function _columnsNamed(names: readonly string[]): DatasetColumn.T[] {
@@ -24,9 +25,7 @@ function _columnsNamed(names: readonly string[]): DatasetColumn.T[] {
 }
 
 function _namesOf(columns: readonly DatasetColumn.T[]): string[] {
-  return columns.map((column) => {
-    return column.name;
-  });
+  return columns.map(prop("name"));
 }
 
 describe("preselectAddressColumns", () => {
@@ -136,7 +135,7 @@ describe("listAddressColumnChoices", () => {
   it("offers every stored column when nothing is saved", () => {
     const choices = listAddressColumnChoices({
       columns: [CITY_COLUMN, SITE_COLUMN],
-      saved: null,
+      saved: undefined,
     });
 
     expect(_namesOf(choices)).toEqual(["site", "city"]);

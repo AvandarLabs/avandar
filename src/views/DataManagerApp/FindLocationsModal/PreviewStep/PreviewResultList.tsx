@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { List, Stack, Text } from "@mantine/core";
 import { PreviewResultDetails } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 type Props = Readonly<{ results: readonly PreviewResult[] }>;
 

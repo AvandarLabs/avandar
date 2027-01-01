@@ -1,6 +1,6 @@
 import { MapLayerModule } from "$/models/AvaMap/MapLayer/MapLayerModule/MapLayerModule";
 import { getBoundsFromFeatureCollection } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 import type { MapBounds } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";
 import type {
   MapLayerSpec,
@@ -62,7 +62,9 @@ function _makePinFeatures(
  * numbered by the sample's place in the list beside it, and the bounds that
  * frame the pins. The bounds are undefined when no sample matched.
  */
-export function buildPreviewMapSpec(results: readonly PreviewResult[]): {
+export function makePreviewMapSpecAndBoundsFromResults(
+  results: readonly PreviewResult[],
+): {
   spec: MapSpec;
   bounds: MapBounds | undefined;
 } {

@@ -1,4 +1,5 @@
 /** Fake services for the Find locations tests, and agreements made in them. */
+import { makeIdLookupMap, propEq } from "@avandar/utils";
 import { vi } from "vitest";
 import { createExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import {
@@ -77,17 +78,13 @@ export function collectFromTestRows(
       countryName: options.countryName,
     });
   });
-  const chainsByKey = new Map(
-    rowChains.map((chain) => {
-      return [chain.addressKey, chain] as const;
-    }),
-  );
+  const chainsByKey = makeIdLookupMap(rowChains, { key: "addressKey" });
   const chains = [...chainsByKey.values()];
   const rowCountByAddressKey = Object.fromEntries(
     chains.map((chain) => {
-      const rowCount = rowChains.filter((rowChain) => {
-        return rowChain.addressKey === chain.addressKey;
-      }).length;
+      const rowCount = rowChains.filter(
+        propEq("addressKey", chain.addressKey),
+      ).length;
       return [chain.addressKey, rowCount];
     }),
   );

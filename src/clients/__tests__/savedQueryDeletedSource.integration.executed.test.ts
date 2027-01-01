@@ -37,7 +37,7 @@ async function _readRows(datasetId: Dataset.Id): Promise<unknown[]> {
     workspaceId: LOCATED_WORKSPACE_ID,
     rawSql: `SELECT * FROM "${datasetId}"`,
   });
-  return (result as { data: unknown[] }).data;
+  return result.data;
 }
 
 /** Empties DuckDB, as a page reload does, leaving only the stored copies. */

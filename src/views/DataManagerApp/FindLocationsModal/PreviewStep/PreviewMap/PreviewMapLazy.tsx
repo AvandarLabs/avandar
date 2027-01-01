@@ -1,7 +1,6 @@
-import { Box } from "@mantine/core";
 import { lazy, Suspense } from "react";
-import css from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMap.module.css";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import { PreviewMapFrame } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMapFrame";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 type Props = Readonly<{ results: readonly PreviewResult[] }>;
 
@@ -18,7 +17,7 @@ const LazyPreviewMap = lazy(async () => {
  */
 export function PreviewMapLazy({ results }: Props): JSX.Element {
   return (
-    <Suspense fallback={<Box className={css.frame} />}>
+    <Suspense fallback={<PreviewMapFrame />}>
       <LazyPreviewMap results={results} />
     </Suspense>
   );

@@ -7,14 +7,14 @@ import {
   STREET_COLUMN,
   TEST_COLUMNS,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { createInitialDraft } from "@/views/DataManagerApp/FindLocationsModal/createInitialDraft/createInitialDraft";
+import { makeInitialDraftFromChoicesAndSettings } from "@/views/DataManagerApp/FindLocationsModal/makeInitialDraftFromChoicesAndSettings/makeInitialDraftFromChoicesAndSettings";
 
-describe("createInitialDraft", () => {
+describe("makeInitialDraftFromChoicesAndSettings", () => {
   it("preselects by name and follows the app language when nothing is saved", () => {
     expect(
-      createInitialDraft({
+      makeInitialDraftFromChoicesAndSettings({
         choices: TEST_COLUMNS,
-        saved: null,
+        saved: undefined,
         uiLocale: "es",
       }),
     ).toEqual({
@@ -32,7 +32,11 @@ describe("createInitialDraft", () => {
     });
 
     expect(
-      createInitialDraft({ choices: TEST_COLUMNS, saved, uiLocale: "en" }),
+      makeInitialDraftFromChoicesAndSettings({
+        choices: TEST_COLUMNS,
+        saved,
+        uiLocale: "en",
+      }),
     ).toEqual({
       addressColumnIds: [DISTRICT_COLUMN.id, CITY_COLUMN.id],
       countryCode: "cl",
@@ -47,8 +51,11 @@ describe("createInitialDraft", () => {
     });
 
     expect(
-      createInitialDraft({ choices: TEST_COLUMNS, saved, uiLocale: "en" })
-        .addressColumnIds,
+      makeInitialDraftFromChoicesAndSettings({
+        choices: TEST_COLUMNS,
+        saved,
+        uiLocale: "en",
+      }).addressColumnIds,
     ).toEqual([CITY_COLUMN.id]);
   });
 });

@@ -86,7 +86,7 @@ describe("when the agreement ends on the run page", () => {
 
     changeContext({ saved: own });
     expect(_startButton()).toBeEnabled();
-    changeContext({ saved: null });
+    changeContext({ saved: undefined });
 
     expect(_startButton()).toBeDisabled();
     await _pressStart();
@@ -97,7 +97,7 @@ describe("when the agreement ends on the run page", () => {
     const { changeContext } = openRun();
 
     changeContext({ saved: makeSavedSettings({ updatedAt: OLDER }) });
-    changeContext({ saved: null });
+    changeContext({ saved: undefined });
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(_startButton()).toBeEnabled();

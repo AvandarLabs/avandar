@@ -19,16 +19,20 @@ type Props = Readonly<{
  * what to do about it. Each reason has its own words, and only the one where
  * a run may have started offers a button.
  */
-export function RunFailureCallout(props: Props): JSX.Element {
-  const { failure, startLabel } = props;
+export function RunFailureCallout({
+  failure,
+  startLabel,
+  isCheckingRunningJobs,
+  onCheckRunningJobs,
+}: Props): JSX.Element {
   const messages = useRunFailureMessages(startLabel);
   if (failure.kind === "unknown") {
     return (
       <UnconfirmedStartCallout
         didRefreshRunningJobs={failure.didRefreshRunningJobs}
         startLabel={startLabel}
-        isChecking={props.isCheckingRunningJobs}
-        onCheck={props.onCheckRunningJobs}
+        isChecking={isCheckingRunningJobs}
+        onCheck={onCheckRunningJobs}
       />
     );
   }

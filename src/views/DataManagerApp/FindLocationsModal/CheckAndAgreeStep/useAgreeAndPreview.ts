@@ -68,7 +68,7 @@ type AgreementOptions = {
   services: FindLocationsServices;
   datasetId: Dataset.Id;
   draft: AddressSettingsDraft;
-  shown: AddressSettingsDraft | null;
+  shown: AddressSettingsDraft | undefined;
   isMountedRef: ReturnType<typeof useIsMounted>;
   summary: RunSummary;
   agreementId: string;
@@ -130,15 +130,22 @@ async function _saveAndReload(
   options: Readonly<AgreementOptions>,
 ): Promise<Outcome> {
   const { isMountedRef, services, shown } = options;
-  const saved = await services.readSavedSettings().catch(() => {
-    Logger.warn("Could not read the saved address settings before a save");
-  });
-  if (saved === undefined || !isMountedRef.current) {
+  const settingsRead = await services.readSavedSettings().then(
+    (saved) => {
+      return { saved };
+    },
+    () => {
+      Logger.warn("Could not read the saved address settings before a save");
+    },
+  );
+  if (settingsRead === undefined || !isMountedRef.current) {
     return { kind: "failed", failure: { kind: "refused", hint: "unread" } };
   }
+  const { saved } = settingsRead;
   const isUnchanged =
     saved?.language === shown?.language &&
-    (shown === null || !isChangingAddressSettings({ draft: shown, saved }));
+    (shown === undefined ||
+      !isChangingAddressSettings({ draft: shown, saved }));
   if (!isUnchanged) {
     void services.refreshLocatedDataset().catch(noop);
     return { kind: "failed", failure: { kind: "refused", hint: "changed" } };

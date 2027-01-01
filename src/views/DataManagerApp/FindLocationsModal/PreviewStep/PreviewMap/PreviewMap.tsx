@@ -1,13 +1,12 @@
 import "@/views/GisApp/setUpMapLibre/setUpMapLibre";
 import { noop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Box } from "@mantine/core";
 import { useMemo } from "react";
-import { buildPreviewMapSpec } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewMapSpec/buildPreviewMapSpec";
-import css from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMap.module.css";
+import { makePreviewMapSpecAndBoundsFromResults } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewMapSpecAndBoundsFromResults/makePreviewMapSpecAndBoundsFromResults";
+import { PreviewMapFrame } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMapFrame";
 import { MapCanvas } from "@/views/GisApp/MapCanvas/MapCanvas";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 type Props = Readonly<{ results: readonly PreviewResult[] }>;
 
@@ -28,7 +27,7 @@ const NO_INTERACTIVE_LAYERS: readonly string[] = [];
 export function PreviewMap({ results }: Props): JSX.Element {
   const { t } = useLingui();
   const { bounds, spec } = useMemo(() => {
-    return buildPreviewMapSpec(results);
+    return makePreviewMapSpecAndBoundsFromResults(results);
   }, [results]);
   const fitBoundsRequest = useMemo(() => {
     return bounds === undefined
@@ -36,11 +35,7 @@ export function PreviewMap({ results }: Props): JSX.Element {
       : { id: 1, bounds, padding: PIN_PADDING };
   }, [bounds]);
   return (
-    <Box
-      className={css.frame}
-      role="group"
-      aria-label={t`Map of the previewed matches`}
-    >
+    <PreviewMapFrame ariaLabel={t`Map of the previewed matches`}>
       <MapCanvas
         basemap={PREVIEW_BASEMAP}
         view={WORLD_VIEW}
@@ -49,6 +44,6 @@ export function PreviewMap({ results }: Props): JSX.Element {
         interactiveLayerIds={NO_INTERACTIVE_LAYERS}
         onFeatureClick={noop}
       />
-    </Box>
+    </PreviewMapFrame>
   );
 }

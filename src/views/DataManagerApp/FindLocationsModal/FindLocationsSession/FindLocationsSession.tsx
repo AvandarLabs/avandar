@@ -26,8 +26,16 @@ type Props = Readonly<{
  * The pages of Find locations for as long as the session they opened in
  * lasts, and a way to start over after that.
  */
-export function FindLocationsSession(props: Props): JSX.Element {
-  const { closeSignal, datasetId, onStartOver, workspaceId } = props;
+export function FindLocationsSession({
+  closeSignal,
+  datasetId,
+  onStartOver,
+  workspaceId,
+  initialStep,
+  onRunStarted,
+  onClose,
+  modalId,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const session = useWindowSession({ datasetId, workspaceId, closeSignal });
   if (session.status === "ended") {
@@ -50,10 +58,10 @@ export function FindLocationsSession(props: Props): JSX.Element {
       workspaceId={workspaceId}
       userId={session.userId}
       services={session.services}
-      initialStep={props.initialStep}
-      onRunStarted={props.onRunStarted}
-      onClose={props.onClose}
-      modalId={props.modalId}
+      initialStep={initialStep}
+      onRunStarted={onRunStarted}
+      onClose={onClose}
+      modalId={modalId}
     />
   );
 }

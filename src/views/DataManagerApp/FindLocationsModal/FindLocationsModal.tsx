@@ -28,11 +28,14 @@ function useOpeningWorkspaceId(onLeave: () => void): Workspace.Id {
   const [openingWorkspaceId] = useState(currentWorkspaceId);
   const hasLeft = currentWorkspaceId !== openingWorkspaceId;
   const leave = useEffectEvent(onLeave);
-  useEffect(() => {
-    if (hasLeft) {
-      leave();
-    }
-  }, [hasLeft]);
+  useEffect(
+    function closeAfterWorkspaceChange() {
+      if (hasLeft) {
+        leave();
+      }
+    },
+    [hasLeft],
+  );
   return openingWorkspaceId;
 }
 
@@ -41,18 +44,24 @@ function useOpeningWorkspaceId(onLeave: () => void): Workspace.Id {
  * Starting over after the session ended begins again with nothing chosen and
  * nothing agreed to. Open it with `openFindLocationsModal`.
  */
-export function FindLocationsModal(props: Props): JSX.Element {
-  const { onClose } = props;
+export function FindLocationsModal({
+  onClose,
+  datasetId,
+  initialStep,
+  onRunStarted,
+  modalId,
+  closeSignal,
+}: Props): JSX.Element {
   const workspaceId = useOpeningWorkspaceId(onClose);
   const [attempt, setAttempt] = useState(0);
   const newestAttemptRef = useRef(attempt);
   return (
     <FindLocationsSession
       key={attempt}
-      datasetId={props.datasetId}
+      datasetId={datasetId}
       workspaceId={workspaceId}
-      initialStep={props.initialStep}
-      onRunStarted={props.onRunStarted}
+      initialStep={initialStep}
+      onRunStarted={onRunStarted}
       onClose={() => {
         // A run can turn out to have started after the person started over.
         // That no longer closes what they are choosing now.
@@ -64,8 +73,8 @@ export function FindLocationsModal(props: Props): JSX.Element {
         newestAttemptRef.current = attempt + 1;
         setAttempt(attempt + 1);
       }}
-      modalId={props.modalId}
-      closeSignal={props.closeSignal}
+      modalId={modalId}
+      closeSignal={closeSignal}
     />
   );
 }

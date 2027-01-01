@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
 import { useId } from "@mantine/hooks";
@@ -17,9 +18,7 @@ function _findSelectedColumns(options: {
   selectedColumnIds: readonly DatasetColumn.Id[];
 }): DatasetColumn.T[] {
   return options.selectedColumnIds.flatMap((columnId) => {
-    const column = options.choices.find((choice) => {
-      return choice.id === columnId;
-    });
+    const column = options.choices.find(propEq("id", columnId));
     return column === undefined ? [] : [column];
   });
 }

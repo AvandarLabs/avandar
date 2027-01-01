@@ -1,12 +1,12 @@
 import { getRefusalFromGeocodeChains } from "$/utils/geocoding/getRefusalFromGeocodeChains/getRefusalFromGeocodeChains";
-import { countDistinctFirstLookups } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+import { countDistinctFirstLookups } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type {
   LookupAllowance,
   RunSummary,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
-type CreateRunSummaryOptions = {
+type GetRunSummaryFromCollectedAddressesOptions = {
   countryCode: string;
   language: string;
 
@@ -27,8 +27,8 @@ type CreateRunSummaryOptions = {
  * their dataset's addresses. Saving changed settings discards every found
  * location, so every address then counts as new.
  */
-export function createRunSummary(
-  options: Readonly<CreateRunSummaryOptions>,
+export function getRunSummaryFromCollectedAddresses(
+  options: Readonly<GetRunSummaryFromCollectedAddressesOptions>,
 ): RunSummary {
   const { collected, isChangingAddress } = options;
   const { chains, distinctAddressCount } = collected;

@@ -330,7 +330,7 @@ describe("leaving while the saved settings are checked", () => {
       },
     },
   ])("saves nothing when the person $way", async ({ leave }) => {
-    const read = Promise.withResolvers<SavedAddressSettings | null>();
+    const read = Promise.withResolvers<SavedAddressSettings | undefined>();
     const services = _createWindowServices({
       server: { saved: makeSavedSettings(), isDown: false },
       overrides: {

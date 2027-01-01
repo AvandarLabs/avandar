@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { List } from "@mantine/core";
 import { moveListItem } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/moveListItem";
 import { OrderedColumnRow } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/OrderedColumnRow";
@@ -46,13 +47,15 @@ function _createRowHandlers(options: {
 }
 
 /** The chosen columns in order, each with buttons to move or remove it. */
-export function OrderedColumnList(props: Props): JSX.Element {
-  const { labelId, columns, getRemoveButtonId, onBeforeRemove, onChange } =
-    props;
+export function OrderedColumnList({
+  labelId,
+  columns,
+  getRemoveButtonId,
+  onBeforeRemove,
+  onChange,
+}: Props): JSX.Element {
   // Positions in the list, so moves and removals line up with the rows shown.
-  const shownColumnIds = columns.map((column) => {
-    return column.id;
-  });
+  const shownColumnIds = columns.map(prop("id"));
   return (
     <List type="ordered" aria-labelledby={labelId} spacing={4}>
       {columns.map((column, index) => {

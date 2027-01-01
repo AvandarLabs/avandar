@@ -56,7 +56,7 @@ export function getStubPlace(text: string): StubPlace {
 }
 
 /** One flat row of a Geoapify batch result, matched to `text`. */
-export function buildStubBatchRow(text: string): object {
+export function makeStubBatchRowFromText(text: string): object {
   const place = getStubPlace(text);
   return {
     query: { text },
@@ -69,7 +69,7 @@ export function buildStubBatchRow(text: string): object {
 }
 
 /** The `geocode/search` function's candidate for `text`. */
-export function buildStubCandidate(text: string): object {
+export function makeStubCandidateFromText(text: string): object {
   const place = getStubPlace(text);
   return {
     label: "Example",

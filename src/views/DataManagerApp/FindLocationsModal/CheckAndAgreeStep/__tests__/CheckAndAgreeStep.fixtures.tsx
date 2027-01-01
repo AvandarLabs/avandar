@@ -31,7 +31,7 @@ export function renderStep(
 ): RenderedStep {
   const contextValue = createTestContextValue(contextOverrides);
   // The server holds the settings the page shows.
-  makeSavedSettingsQuery(contextValue.saved);
+  makeSavedSettingsQuery(contextValue.saved ?? null);
   let agreementCount = 0;
   const beginAgreement = vi.fn(() => {
     agreementCount += 1;

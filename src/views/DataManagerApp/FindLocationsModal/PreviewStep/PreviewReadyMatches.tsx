@@ -1,6 +1,6 @@
 import { PreviewMapLazy } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMapLazy";
 import { PreviewResultList } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultList";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 type Props = Readonly<{ results: readonly PreviewResult[] }>;
 

@@ -15,7 +15,7 @@ function _createCountryNamer(
  * A country's name in `language`, for example "Perú" for `pe` in Spanish.
  * Falls back to the upper-case code when the browser has no name for it.
  */
-export function countryCodeToName(options: {
+export function getCountryNameFromCodeAndLanguage(options: {
   countryCode: string;
   language: string;
 }): string {
@@ -23,7 +23,7 @@ export function countryCodeToName(options: {
 }
 
 /** Country choices for a select, named in `language` and sorted by name. */
-export function buildCountryOptions(
+export function makeCountryOptionsFromLanguage(
   language: string,
 ): Array<SelectOption<string>> {
   const nameCountry = _createCountryNamer(language);

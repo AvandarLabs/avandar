@@ -91,10 +91,6 @@ function _hasExactKeys(
   });
 }
 
-function _isValidUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_SCHEMA.safeParse(value).success;
-}
-
 function _isNonNegativeSafeInt(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -211,7 +207,9 @@ export const BackgroundJobRowHelpers = {
   hasExactKeys: _hasExactKeys,
 
   /** Returns whether `value` is a syntactically valid RFC UUID string. */
-  isValidUuid: _isValidUuid,
+  isValidUuid: (value: unknown): value is string => {
+    return typeof value === "string" && UUID_SCHEMA.safeParse(value).success;
+  },
 
   /** Returns whether `value` is a nonnegative safe integer. */
   isNonNegativeSafeInt: _isNonNegativeSafeInt,

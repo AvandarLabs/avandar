@@ -34,17 +34,16 @@ import type {
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 
-function ChooseAddressHarness(props: {
+function ChooseAddressHarness({
+  initialDraft,
+  onNext,
+}: {
   initialDraft: AddressSettingsDraft;
   onNext: () => void;
 }): JSX.Element {
-  const [draft, setDraft] = useState(props.initialDraft);
+  const [draft, setDraft] = useState(initialDraft);
   return (
-    <ChooseAddressStep
-      draft={draft}
-      onDraftChange={setDraft}
-      onNext={props.onNext}
-    />
+    <ChooseAddressStep draft={draft} onDraftChange={setDraft} onNext={onNext} />
   );
 }
 

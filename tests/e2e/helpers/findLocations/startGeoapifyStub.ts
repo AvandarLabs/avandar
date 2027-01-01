@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import http from "node:http";
-import { buildStubBatchRow } from "./buildStubMatch";
+import { makeStubBatchRowFromText } from "./stubMatchHelpers";
 import type { AddressInfo } from "node:net";
 
 const BATCH_PATH = "/v1/batch/geocode/search";
@@ -68,7 +68,7 @@ async function _submit(
     throw new Error("Unexpected batch submission");
   }
   const id = randomUUID().replaceAll("-", "");
-  state.batches.set(id, texts as string[]);
+  state.batches.set(id, texts);
   _sendJson({ response, status: 202, body: { id, status: "pending" } });
 }
 
@@ -94,7 +94,11 @@ async function _handle(
   if (!isBatch || !isRead || texts === undefined) {
     throw new Error("Unexpected request");
   }
-  _sendJson({ response, status: 200, body: texts.map(buildStubBatchRow) });
+  _sendJson({
+    response,
+    status: 200,
+    body: texts.map(makeStubBatchRowFromText),
+  });
 }
 
 function _createServer(state: StubState): http.Server {

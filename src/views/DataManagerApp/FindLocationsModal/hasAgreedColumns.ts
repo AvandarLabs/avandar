@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { AgreedRunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /**
@@ -13,11 +14,7 @@ export async function hasAgreedColumns(
   const columns = await services.getDatasetColumns({
     datasetId: expectedBinding.datasetId,
   });
-  const columnIds = new Set(
-    columns.map((column) => {
-      return column.id;
-    }),
-  );
+  const columnIds = new Set(columns.map(prop("id")));
   return expectedBinding.addressColumnIds.every((columnId) => {
     return columnIds.has(columnId);
   });

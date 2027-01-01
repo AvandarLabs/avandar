@@ -10,26 +10,31 @@ type Props = Readonly<{
 }>;
 
 /** One icon button of a column row, named by its tooltip. */
-export function RowButton(props: Props): JSX.Element {
-  const { isDisabled = false } = props;
+export function RowButton({
+  isDisabled = false,
+  id,
+  label,
+  onClick,
+  icon,
+}: Props): JSX.Element {
   return (
     <ActionIcon
-      id={props.id}
+      id={id}
       variant="subtle"
       color="neutral"
       size="sm"
-      tooltip={props.label}
-      aria-label={props.label}
+      tooltip={label}
+      aria-label={label}
       // `data-disabled` rather than `disabled`, so a column moved as far as it
       // goes does not drop keyboard focus from the button that moved it.
       data-disabled={isDisabled || undefined}
       onClick={() => {
         if (!isDisabled) {
-          props.onClick();
+          onClick();
         }
       }}
     >
-      {props.icon}
+      {icon}
     </ActionIcon>
   );
 }

@@ -18,8 +18,12 @@ type Props = Readonly<{
  * Says that the run may have started. Until the running jobs were read, it
  * offers to look again, because nothing else would show the run.
  */
-export function UnconfirmedStartCallout(props: Props): JSX.Element {
-  const { didRefreshRunningJobs, isChecking, onCheck, startLabel } = props;
+export function UnconfirmedStartCallout({
+  didRefreshRunningJobs,
+  isChecking,
+  onCheck,
+  startLabel,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const title = t`We could not confirm that the run started`;
   if (didRefreshRunningJobs) {

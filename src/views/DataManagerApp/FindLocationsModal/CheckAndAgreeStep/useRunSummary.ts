@@ -1,9 +1,9 @@
 import { useQuery } from "@avandar/query-hooks";
 import { MAX_CHAINS_PER_JOB } from "$/utils/geocoding/geocoding.constants";
-import { columnIdsToOriginalNames } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
-import { createRunSummary } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/createRunSummary/createRunSummary";
+import { columnIdsToOriginalNames } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
+import { getRunSummaryFromCollectedAddresses } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/getRunSummaryFromCollectedAddresses/getRunSummaryFromCollectedAddresses";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
-import { countryCodeToName } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptions";
+import { getCountryNameFromCodeAndLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type {
   AddressSettingsDraft,
@@ -79,13 +79,13 @@ async function _countRun(
       workspaceId,
       datasetId,
       addressColumnOriginalNames: request.addressColumnOriginalNames,
-      countryName: countryCodeToName({ countryCode, language }),
+      countryName: getCountryNameFromCodeAndLanguage({ countryCode, language }),
       onlyMissing: !isChangingAddress,
       limit: MAX_CHAINS_PER_JOB,
     }),
     services.getAllowance({ workspaceId }),
   ]);
-  return createRunSummary({
+  return getRunSummaryFromCollectedAddresses({
     countryCode,
     language,
     collected,

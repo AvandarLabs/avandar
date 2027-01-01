@@ -12,8 +12,12 @@ type Props = Readonly<{
 }>;
 
 /** Adds one more address column, up to six, from those not chosen yet. */
-export function AddColumnSelect(props: Props): JSX.Element {
-  const { choices, id, onAdd, selectedColumnIds } = props;
+export function AddColumnSelect({
+  choices,
+  id,
+  onAdd,
+  selectedColumnIds,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const addOptions = choices
     .filter((column) => {

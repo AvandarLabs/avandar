@@ -13,27 +13,31 @@ export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
   const { t } = useLingui();
   const labelId = useId();
   const { examples, isLoading, isError } = useAddressExamples(addressColumnIds);
-  let body: ReactNode = <ExampleList labelId={labelId} examples={examples} />;
-  if (isLoading) {
-    body = <Loader size="xs" aria-label={t`Reading examples`} />;
-  } else if (isError) {
-    body = (
-      <Text
-        size="sm"
-        c="danger"
-      >{t`The examples could not be read. Close this window and try again.`}</Text>
-    );
-  } else if (addressColumnIds.length === 0) {
-    body = (
-      <Text size="sm" c="dimmed">{t`Choose a column to see examples.`}</Text>
-    );
-  } else if (examples.length === 0) {
-    body = (
-      <Text size="sm" c="dimmed">
-        {t`The chosen columns hold no addresses. Choose other columns.`}
-      </Text>
-    );
-  }
+  const body = ((): ReactNode => {
+    if (isLoading) {
+      return <Loader size="xs" aria-label={t`Reading examples`} />;
+    }
+    if (isError) {
+      return (
+        <Text size="sm" c="danger">
+          {t`The examples could not be read. Close this window and try again.`}
+        </Text>
+      );
+    }
+    if (addressColumnIds.length === 0) {
+      return (
+        <Text size="sm" c="dimmed">{t`Choose a column to see examples.`}</Text>
+      );
+    }
+    if (examples.length === 0) {
+      return (
+        <Text size="sm" c="dimmed">
+          {t`The chosen columns hold no addresses. Choose other columns.`}
+        </Text>
+      );
+    }
+    return <ExampleList labelId={labelId} examples={examples} />;
+  })();
   return (
     <Stack gap={4}>
       <Text id={labelId} size="sm" fw={500}>{t`Example addresses`}</Text>

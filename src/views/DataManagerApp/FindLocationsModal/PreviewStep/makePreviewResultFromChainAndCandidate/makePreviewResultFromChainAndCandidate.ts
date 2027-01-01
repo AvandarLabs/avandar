@@ -1,5 +1,5 @@
 import { makeGeocodeOutcomeFromChainAndResults } from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults";
-import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type {
   GeocodeChain,
@@ -59,7 +59,7 @@ function _makeLookupResult(options: {
  * "Preview" page shows what the run will store. Pass the search's top
  * candidate, or undefined when it found none.
  */
-export function buildPreviewResult(
+export function makePreviewResultFromChainAndCandidate(
   options: Readonly<{
     chain: Readonly<GeocodeChain>;
     topCandidate: Readonly<GeocodeCandidate> | undefined;

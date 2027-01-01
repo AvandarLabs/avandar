@@ -14,8 +14,11 @@ type Props = Readonly<{
 }>;
 
 /** A page's buttons: Back on the left, the page's main action on the right. */
-export function FindLocationsFooter(props: Props): JSX.Element {
-  const { children, isBackDisabled = false, onBack } = props;
+export function FindLocationsFooter({
+  children,
+  isBackDisabled = false,
+  onBack,
+}: Props): JSX.Element {
   const { t } = useLingui();
   return (
     <Group justify="flex-end" gap="xs" mt="xs">

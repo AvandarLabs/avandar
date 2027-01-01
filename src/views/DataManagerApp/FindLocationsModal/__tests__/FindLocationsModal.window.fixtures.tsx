@@ -38,7 +38,7 @@ export async function signInTestPerson(): Promise<void> {
 /** What the auth library reports when the same person signs in once more. */
 export function signInAgain(): void {
   act(() => {
-    LocationReadScope.onAuthChange("SIGNED_IN", TEST_USER_ID as User.Id);
+    LocationReadScope.onAuthChange("SIGNED_IN", TEST_USER_ID);
   });
 }
 

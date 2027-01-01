@@ -10,10 +10,10 @@ import type {
 import type { FlowSetupStatus } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { UseQueryResult } from "@avandar/query-hooks";
 
-/** The dataset's columns, and its address settings or `null` for none. */
+/** The dataset's columns, and its address settings if any were saved. */
 type KnownSetup = Readonly<{
   columns: readonly DatasetColumn.T[];
-  saved: SavedAddressSettings | null;
+  saved: SavedAddressSettings | undefined;
 }>;
 
 /** What the flow starts from, and how reading it went. */
@@ -62,20 +62,24 @@ function _getStatus(
  * outlive that: one of them may hold an agreement that is being saved.
  */
 function useLastKnownSetup(
-  latest: Readonly<Partial<KnownSetup>>,
+  latest: Readonly<{
+    columns: KnownSetup["columns"] | undefined;
+    settingsRead: Pick<KnownSetup, "saved"> | undefined;
+  }>,
 ): KnownSetup | undefined {
   const [known, setKnown] = useState<KnownSetup | undefined>(undefined);
   // New settings can end an agreement, so they never wait for columns that
   // could not be read. New columns do wait for the settings, which tell the
   // filled location columns apart from the address ones.
-  const { columns = known?.columns, saved } = latest;
+  const { columns = known?.columns, settingsRead } = latest;
   if (
     columns === undefined ||
-    saved === undefined ||
-    (columns === known?.columns && saved === known.saved)
+    settingsRead === undefined ||
+    (columns === known?.columns && settingsRead.saved === known.saved)
   ) {
     return known;
   }
+  const { saved } = settingsRead;
   setKnown({ columns, saved });
   return { columns, saved };
 }
@@ -112,12 +116,14 @@ export function useFlowSetup(
   });
   const columns = _getDataReadHere(columnsResult);
   const saved = _getDataReadHere(savedResult);
+  const settingsRead =
+    saved === undefined ? undefined : { saved: saved ?? undefined };
   const latest =
-    columns === undefined || saved === undefined
+    columns === undefined || settingsRead === undefined
       ? undefined
-      : { columns, saved };
+      : { columns, saved: settingsRead.saved };
   return {
-    known: useLastKnownSetup({ columns, saved }),
+    known: useLastKnownSetup({ columns, settingsRead }),
     status: _getStatus({ latest, results: [columnsResult, savedResult] }),
     readAgain: () => {
       void columnsResult.refetch();

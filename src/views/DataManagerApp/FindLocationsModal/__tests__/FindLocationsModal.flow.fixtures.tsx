@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /** The Find locations pages without a modal, and the way through them. */
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -51,11 +52,7 @@ export async function findChosenColumnNames(): Promise<
   const chosenList = await screen.findByRole("list", {
     name: "Address columns, most specific first",
   });
-  return within(chosenList)
-    .getAllByRole("listitem")
-    .map((item) => {
-      return item.textContent;
-    });
+  return within(chosenList).getAllByRole("listitem").map(prop("textContent"));
 }
 
 /** Keeps the suggested columns, picks Peru, and waits for the count. */

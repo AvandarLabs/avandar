@@ -91,7 +91,7 @@ it.each(["unverified", undefined] as const)(
   },
 );
 
-it("checks a virtual view even when its definition could not be read", async () => {
+it("misses a cached virtual view when its source gains locations even if absent from virtual dataset IDs", async () => {
   _rememberView({ datasetId: QUERY_ID, virtualSources: [UNBOUND] });
   const { missing } = await _probe({ current: READY, virtualDatasetIds: [] });
   expect(missing).toEqual([QUERY_ID]);

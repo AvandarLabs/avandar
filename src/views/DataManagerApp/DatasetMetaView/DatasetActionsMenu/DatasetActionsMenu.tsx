@@ -85,8 +85,11 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
  * Delete sits at the foot behind a confirmation naming linked datasets so the
  * most destructive action stays separate from everyday operations.
  */
-export function DatasetActionsMenu(props: Readonly<Props>): ReactNode {
-  const { cloudSync, dataset, onLocationsRunStarted } = props;
+export function DatasetActionsMenu({
+  cloudSync,
+  dataset,
+  onLocationsRunStarted,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
 

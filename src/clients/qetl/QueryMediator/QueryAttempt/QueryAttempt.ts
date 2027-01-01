@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { mergeLocationSources } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -114,9 +115,7 @@ function _getColumnsToKeep(
       ? []
       : _getColumnsToKeep({ attempt: attempt.parent, datasetId });
   return attempt.pendingWrites
-    .filter((relation) => {
-      return relation.datasetId === datasetId;
-    })
+    .filter(propEq("datasetId", datasetId))
     .reduce<readonly string[] | "all">(
       (columns, relation) => {
         return unionColumnSets(columns, relation.columns);

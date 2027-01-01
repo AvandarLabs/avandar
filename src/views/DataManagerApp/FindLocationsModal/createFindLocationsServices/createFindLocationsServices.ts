@@ -62,7 +62,7 @@ async function _readSavedSettings(datasetId: Dataset.Id) {
       return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
     },
   });
-  return saved ?? null;
+  return saved ?? undefined;
 }
 
 /** The calls that read the dataset and what the workspace has left. */

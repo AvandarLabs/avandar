@@ -11,21 +11,24 @@ export function useKeepModalOpenWhile(
   isRunning: boolean,
   modalId: string | undefined,
 ): void {
-  useEffect(() => {
-    if (modalId === undefined || !isRunning) {
-      return undefined;
-    }
-    modals.updateModal({
-      modalId,
-      closeOnEscape: false,
-      withCloseButton: false,
-    });
-    return () => {
+  useEffect(
+    function keepModalOpenWhileRunning() {
+      if (modalId === undefined || !isRunning) {
+        return undefined;
+      }
       modals.updateModal({
         modalId,
-        closeOnEscape: true,
-        withCloseButton: true,
+        closeOnEscape: false,
+        withCloseButton: false,
       });
-    };
-  }, [isRunning, modalId]);
+      return () => {
+        modals.updateModal({
+          modalId,
+          closeOnEscape: true,
+          withCloseButton: true,
+        });
+      };
+    },
+    [isRunning, modalId],
+  );
 }

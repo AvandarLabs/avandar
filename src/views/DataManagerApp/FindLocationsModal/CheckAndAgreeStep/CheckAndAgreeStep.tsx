@@ -40,8 +40,12 @@ function _getSummaryToAgreeTo(state: RunSummaryState): RunSummary | undefined {
  * run covers and five sample texts, and asks for agreement. Nothing leaves
  * the browser until "Agree and preview", which saves the settings.
  */
-export function CheckAndAgreeStep(props: Props): JSX.Element {
-  const { beginAgreement, draft, onAgreed, onBack } = props;
+export function CheckAndAgreeStep({
+  beginAgreement,
+  draft,
+  onAgreed,
+  onBack,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const agreement = useAgreeAndPreview({ draft, beginAgreement, onAgreed });
   const { agreedSummary, failure } = agreement;

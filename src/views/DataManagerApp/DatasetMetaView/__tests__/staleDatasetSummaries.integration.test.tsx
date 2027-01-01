@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
 const { computeColumnSummaryMock, runQueryMock } = vi.hoisted(() => {
@@ -59,6 +58,7 @@ vi.mock(
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { makeCatalogTestDataset } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { refreshLocatedDataset } from "@/lib/datasetLocations/refreshLocatedDataset/refreshLocatedDataset";
 import { act, render, screen, TestProviders, waitFor } from "@/test-utils";
@@ -73,11 +73,10 @@ import {
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 
-const DATASET = {
+const DATASET = makeCatalogTestDataset({
   id: LOCATED_ID,
-  sourceType: "csv_file",
   workspaceId: WORKSPACE_ID,
-} as Dataset.T;
+});
 
 let queryClient: QueryClient;
 let ticket: JobTicket;

@@ -1,7 +1,7 @@
 import {
   countDistinctFirstLookups,
   firstLookupText,
-} from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+} from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type { RunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 

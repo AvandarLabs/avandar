@@ -33,10 +33,13 @@ function useRefusalMessages(): Record<
  * the dataset could not be reloaded, and from an agreement whose session
  * ended.
  */
-export function AgreementFailureCallout(props: Props): JSX.Element {
+export function AgreementFailureCallout({
+  failure,
+  onRetryReload,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const refusalMessages = useRefusalMessages();
-  return match(props.failure)
+  return match(failure)
     .with({ kind: "refused" }, ({ hint }) => {
       return (
         <FindLocationsCallout
@@ -70,7 +73,7 @@ export function AgreementFailureCallout(props: Props): JSX.Element {
       );
     })
     .with({ kind: "notReloaded" }, () => {
-      return <ReloadFailureCallout onRetry={props.onRetryReload} />;
+      return <ReloadFailureCallout onRetry={onRetryReload} />;
     })
     .exhaustive();
 }

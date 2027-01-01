@@ -60,7 +60,9 @@ export const VIRTUAL_SQL = [
 ].join(" ");
 
 /** Builds a `VALUES` query producing `(row_id, street, city)` rows. */
-export function buildLocationRowsSql(rowTuples: readonly string[]): string {
+export function makeLocationRowsSqlFromRowTuples(
+  rowTuples: readonly string[],
+): string {
   return `SELECT * FROM (VALUES ${rowTuples.join(", ")}) AS t(row_id, street, city)`;
 }
 

@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 /**
  * The location sources behind a virtual dataset's rows: how they are read from
  * a query's catalog, combined through nested virtual datasets, and compared
  * with the current catalog before a cached copy of the rows is served.
  */
-
 import { getGeocodingBindingRevision } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -187,13 +187,7 @@ export function collectLoadedLocationSources(
     };
   });
   return {
-    isVerified: reads.every((read) => {
-      return read.isVerified;
-    }),
-    sources: mergeLocationSources(
-      reads.flatMap((read) => {
-        return read.sources;
-      }),
-    ),
+    isVerified: reads.every(prop("isVerified")),
+    sources: mergeLocationSources(reads.flatMap(prop("sources"))),
   };
 }

@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 /**
  * Follows stored addresses that start with a byte order mark (U+FEFF) from
  * collection, through lookup chains and totals, to the joined dataset views.
  * Arrow text decoding drops a mark that starts a value, so every case collects
  * through DuckDB-Wasm, whose results are decoded from Arrow as in the app.
  */
-
 import { describe, expect, it } from "vitest";
 import {
   makeFoundLocationFixture,
@@ -201,11 +201,11 @@ describe.each([
       ];
       expect(_projectOutcomes(result.publicRows)).toEqual(expectedOutcomes);
       expect(_projectOutcomes(result.numberedRows)).toEqual(expectedOutcomes);
-      expect(
-        result.rawSchema.map((column) => {
-          return column.column_name;
-        }),
-      ).toEqual(["row_id", "street", "city"]);
+      expect(result.rawSchema.map(prop("column_name"))).toEqual([
+        "row_id",
+        "street",
+        "city",
+      ]);
       expect(
         result.rawHexRows.map((row) => {
           return Object.values(row);

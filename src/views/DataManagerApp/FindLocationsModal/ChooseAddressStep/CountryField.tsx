@@ -1,7 +1,7 @@
 import { Select } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
-import { buildCountryOptions } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptions";
+import { makeCountryOptionsFromLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 
 type Props = Readonly<{
   countryCode: string | undefined;
@@ -9,10 +9,13 @@ type Props = Readonly<{
 }>;
 
 /** The country every address is in. */
-export function CountryField(props: Props): JSX.Element {
+export function CountryField({
+  countryCode,
+  onCountryChange,
+}: Props): JSX.Element {
   const { t, i18n } = useLingui();
   const countryOptions = useMemo(() => {
-    return buildCountryOptions(i18n.locale);
+    return makeCountryOptionsFromLanguage(i18n.locale);
   }, [i18n.locale]);
   return (
     <Select
@@ -20,12 +23,12 @@ export function CountryField(props: Props): JSX.Element {
       description={t`Only places in this country are matched.`}
       placeholder={t`Choose a country`}
       data={countryOptions}
-      value={props.countryCode ?? null}
+      value={countryCode ?? null}
       searchable
       allowDeselect={false}
-      onChange={(countryCode) => {
-        if (countryCode !== null) {
-          props.onCountryChange(countryCode);
+      onChange={(nextCountryCode) => {
+        if (nextCountryCode !== null) {
+          onCountryChange(nextCountryCode);
         }
       }}
     />

@@ -42,11 +42,11 @@ describe("useFindLocationsContext", () => {
 
   it.each([
     { label: "saved settings", saved: makeSavedSettings(), text: "Saved: pe" },
-    { label: "no saved settings", saved: null, text: "Saved: none" },
+    { label: "no saved settings", saved: undefined, text: "Saved: none" },
   ])("lets a page read $label", async ({ saved, text }) => {
     const services = createFakeServices({
       getSavedSettingsQuery: () => {
-        return makeSavedSettingsQuery(saved);
+        return makeSavedSettingsQuery(saved ?? null);
       },
     });
 
@@ -77,7 +77,7 @@ describe("createTestContextValue", () => {
   it("offers every stored column when nothing is saved", () => {
     const { choices, saved } = createTestContextValue();
 
-    expect(saved).toBeNull();
+    expect(saved).toBeUndefined();
     expect(choices).toStrictEqual(TEST_COLUMNS);
   });
 });

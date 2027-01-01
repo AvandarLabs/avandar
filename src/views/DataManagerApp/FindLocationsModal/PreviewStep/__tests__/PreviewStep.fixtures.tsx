@@ -26,7 +26,9 @@ import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocat
 import type { Mock } from "vitest";
 
 /** The window as it stands from the agreement on, moved by plain buttons. */
-function PreviewWindow(props: {
+function PreviewWindow({
+  agreed,
+}: {
   agreed: Partial<AgreedRunSummary>;
 }): JSX.Element {
   const { services } = useFindLocationsContext();
@@ -55,7 +57,7 @@ function PreviewWindow(props: {
         steps.goToCheckAndAgree();
         const agreementId = steps.beginAgreement();
         steps.completeAgreement(
-          makeAgreedRunSummary({ ...props.agreed, agreementId, services }),
+          makeAgreedRunSummary({ ...agreed, agreementId, services }),
         );
       }}
     >

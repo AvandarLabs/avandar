@@ -3,6 +3,7 @@
  * the server refuses.
  */
 
+import { sleep } from "@avandar/utils";
 import { QueryObserver } from "@tanstack/react-query";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -254,9 +255,7 @@ export function settle(promise: Promise<unknown>): Promise<unknown> {
 
 /** Waits one macrotask. */
 export function flushMacrotask(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  return sleep(0);
 }
 
 /** Reads and keeps one dataset's settings and found locations. */

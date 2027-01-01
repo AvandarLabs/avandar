@@ -1,5 +1,5 @@
 /* The map fills its nearest positioned parent, so the frame sets its size. */
-.frame {
+.previewMapFrame {
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-sm);
   height: 220px;

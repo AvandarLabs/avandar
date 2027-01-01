@@ -4,7 +4,7 @@ import {
   makeCandidate,
   SAN_ISIDRO_CHAIN,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
-import { buildPreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import { makePreviewResultFromChainAndCandidate } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 
 const STREET_TEXT = "Calle Falsa 123, Miraflores, Lima, Peru";
@@ -19,10 +19,10 @@ const TWO_LEVEL_CHAIN: GeocodeChain = {
   ],
 };
 
-describe("buildPreviewResult", () => {
+describe("makePreviewResultFromChainAndCandidate", () => {
   it("shows a confident street address match as an exact address", () => {
     expect(
-      buildPreviewResult({
+      makePreviewResultFromChainAndCandidate({
         chain: CALLE_FALSA_CHAIN,
         topCandidate: makeCandidate({ text: STREET_TEXT }),
       }),
@@ -44,7 +44,7 @@ describe("buildPreviewResult", () => {
   ] as const)(
     "rates a street address match %s like a run does",
     (_name, confidence, expectedKind) => {
-      const result = buildPreviewResult({
+      const result = makePreviewResultFromChainAndCandidate({
         chain: TWO_LEVEL_CHAIN,
         topCandidate: makeCandidate({
           text: "Calle Falsa 123, Miraflores, Peru",
@@ -57,7 +57,7 @@ describe("buildPreviewResult", () => {
   );
 
   it("does not trust the number of a street address match with no score", () => {
-    const result = buildPreviewResult({
+    const result = makePreviewResultFromChainAndCandidate({
       chain: TWO_LEVEL_CHAIN,
       topCandidate: {
         ...makeCandidate({ text: "Calle Falsa 123, Miraflores, Peru" }),
@@ -74,7 +74,7 @@ describe("buildPreviewResult", () => {
   ])(
     "accepts the top match with %s for an address that starts at the district",
     (_name, score) => {
-      const result = buildPreviewResult({
+      const result = makePreviewResultFromChainAndCandidate({
         chain: SAN_ISIDRO_CHAIN,
         topCandidate: {
           ...makeCandidate({ text: AREA_TEXT, resultType: "suburb" }),
@@ -87,7 +87,7 @@ describe("buildPreviewResult", () => {
   );
 
   it("rates the match by the provider's raw type over its broader label", () => {
-    const result = buildPreviewResult({
+    const result = makePreviewResultFromChainAndCandidate({
       chain: CALLE_FALSA_CHAIN,
       topCandidate: {
         ...makeCandidate({ text: STREET_TEXT, resultType: "street" }),
@@ -99,7 +99,7 @@ describe("buildPreviewResult", () => {
   });
 
   it("says nothing matched when the only level has a weak match", () => {
-    const result = buildPreviewResult({
+    const result = makePreviewResultFromChainAndCandidate({
       chain: CALLE_FALSA_CHAIN,
       topCandidate: makeCandidate({ text: STREET_TEXT, confidence: 0.2 }),
     });
@@ -113,7 +113,7 @@ describe("buildPreviewResult", () => {
 
   it("says nothing matched when the search has no candidate", () => {
     expect(
-      buildPreviewResult({
+      makePreviewResultFromChainAndCandidate({
         chain: CALLE_FALSA_CHAIN,
         topCandidate: undefined,
       }).kind,

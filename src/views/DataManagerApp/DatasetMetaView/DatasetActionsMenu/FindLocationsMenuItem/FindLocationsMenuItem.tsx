@@ -8,7 +8,7 @@ import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGat
 import { useOpenFindLocations } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 
 type Props = Readonly<{
   dataset: Dataset.T;
@@ -17,22 +17,20 @@ type Props = Readonly<{
   onRunStarted: ((jobId: BackgroundJob.Id) => void) | undefined;
 }>;
 
-/** The line under the entry: what it does, or why it is disabled. */
-function useEntryDescription(
+function _makeMenuClickHandler(
   options: Readonly<{
-    datasetName: string;
-    isVirtual: boolean;
-    isOffline: boolean;
+    isDisabled: boolean;
+    open: () => Promise<void>;
   }>,
-): string {
-  const { t } = useLingui();
-  const { datasetName, isOffline, isVirtual } = options;
-  if (isVirtual) {
-    return t`${datasetName} is built from other data. Find locations in the dataset its addresses come from.`;
-  }
-  return isOffline
-    ? t`Finding locations needs an internet connection.`
-    : t`Add latitude and longitude columns from address columns.`;
+): MouseEventHandler<HTMLButtonElement> {
+  const { isDisabled, open } = options;
+  return (event) => {
+    if (isDisabled) {
+      event.preventDefault();
+      return;
+    }
+    void open();
+  };
 }
 
 /**
@@ -41,22 +39,23 @@ function useEntryDescription(
  * the desktop app, which cannot find locations yet. It is disabled, with the
  * reason, while offline and for a dataset built from other data.
  */
-export function FindLocationsMenuItem(props: Props): ReactNode {
-  const { dataset, onRunStarted } = props;
+export function FindLocationsMenuItem({
+  dataset,
+  onRunStarted,
+}: Props): ReactNode {
   const { canEdit, isLoading } = useCanEditDataset(dataset.id);
   const { isBlocked: isOffline } = useOfflineGate();
   const isVirtual = dataset.sourceType === "virtual";
-  const description = useEntryDescription({
-    datasetName: dataset.name,
-    isVirtual,
-    isOffline,
-  });
+  const { t } = useLingui();
+  const { name: datasetName } = dataset;
+  const description = isVirtual
+    ? t`${datasetName} is built from other data. Find locations in the dataset its addresses come from.`
+    : isOffline
+      ? t`Finding locations needs an internet connection.`
+      : t`Add latitude and longitude columns from address columns.`;
   const openFindLocations = useOpenFindLocations();
-  if (isLoading || !canEdit || isDesktopHost()) {
-    return null;
-  }
   const isDisabled = isVirtual || isOffline;
-  return (
+  return isLoading || !canEdit || isDesktopHost() ? null : (
     <>
       <OfflineGated isBlocked={isOffline && !isVirtual}>
         <Menu.Item
@@ -64,13 +63,12 @@ export function FindLocationsMenuItem(props: Props): ReactNode {
           data-disabled={isDisabled || undefined}
           aria-disabled={isDisabled || undefined}
           closeMenuOnClick={!isDisabled}
-          onClick={(event) => {
-            if (isDisabled) {
-              event.preventDefault();
-              return;
-            }
-            void openFindLocations({ datasetId: dataset.id, onRunStarted });
-          }}
+          onClick={_makeMenuClickHandler({
+            isDisabled,
+            open: () => {
+              return openFindLocations({ datasetId: dataset.id, onRunStarted });
+            },
+          })}
         >
           <Text size="sm">
             <Trans>Find locations from addresses</Trans>

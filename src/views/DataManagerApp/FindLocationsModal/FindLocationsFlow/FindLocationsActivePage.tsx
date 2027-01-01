@@ -36,8 +36,11 @@ function _renderChooseAddress(
 }
 
 /** The page of the current step, wired to the moves between steps. */
-export function FindLocationsActivePage(props: Props): JSX.Element {
-  const { lookups, starter, steps } = props;
+export function FindLocationsActivePage({
+  lookups,
+  starter,
+  steps,
+}: Props): JSX.Element {
   const { readSetupAgain, setupStatus } = useFindLocationsContext();
   return match(steps.page)
     .with({ step: "chooseAddress" }, () => {

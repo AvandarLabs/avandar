@@ -1,27 +1,26 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryCodes";
 import {
-  buildCountryOptions,
-  countryCodeToName,
-} from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptions";
+  makeCountryOptionsFromLanguage,
+  getCountryNameFromCodeAndLanguage,
+} from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 
-describe("countryCodeToName", () => {
+describe("getCountryNameFromCodeAndLanguage", () => {
   it("names a country in the given language", () => {
-    expect(countryCodeToName({ countryCode: "pe", language: "es" })).toBe(
-      "Perú",
-    );
-    expect(countryCodeToName({ countryCode: "pe", language: "en" })).toBe(
-      "Peru",
-    );
+    expect(
+      getCountryNameFromCodeAndLanguage({ countryCode: "pe", language: "es" }),
+    ).toBe("Perú");
+    expect(
+      getCountryNameFromCodeAndLanguage({ countryCode: "pe", language: "en" }),
+    ).toBe("Peru");
   });
 });
 
-describe("buildCountryOptions", () => {
+describe("makeCountryOptionsFromLanguage", () => {
   it("offers every country by its name, sorted by name", () => {
-    const options = buildCountryOptions("en");
-    const labels = options.map((option) => {
-      return option.label;
-    });
+    const options = makeCountryOptionsFromLanguage("en");
+    const labels = options.map(prop("label"));
 
     expect(options).toContainEqual({ value: "pe", label: "Peru" });
     expect(options).toHaveLength(COUNTRY_CODES.length);

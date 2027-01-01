@@ -6,7 +6,7 @@ import {
 import {
   countDistinctFirstLookups,
   firstLookupText,
-} from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+} from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 
 describe("firstLookupText", () => {
   it("is the chain's most specific level", () => {

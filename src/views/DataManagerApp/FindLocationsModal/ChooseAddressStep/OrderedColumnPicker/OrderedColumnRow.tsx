@@ -17,9 +17,17 @@ type Props = Readonly<{
 }>;
 
 /** One chosen address column, with buttons to move it or remove it. */
-export function OrderedColumnRow(props: Props): JSX.Element {
+export function OrderedColumnRow({
+  column,
+  isFirst,
+  onMoveUp,
+  isLast,
+  onMoveDown,
+  removeButtonId,
+  onRemove,
+}: Props): JSX.Element {
   const { t } = useLingui();
-  const columnName = props.column.name;
+  const columnName = column.name;
   return (
     <List.Item>
       <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -28,20 +36,20 @@ export function OrderedColumnRow(props: Props): JSX.Element {
           <RowButton
             label={t`Move ${columnName} up`}
             icon={<IconArrowUp size={14} aria-hidden />}
-            isDisabled={props.isFirst}
-            onClick={props.onMoveUp}
+            isDisabled={isFirst}
+            onClick={onMoveUp}
           />
           <RowButton
             label={t`Move ${columnName} down`}
             icon={<IconArrowDown size={14} aria-hidden />}
-            isDisabled={props.isLast}
-            onClick={props.onMoveDown}
+            isDisabled={isLast}
+            onClick={onMoveDown}
           />
           <RowButton
-            id={props.removeButtonId}
+            id={removeButtonId}
             label={t`Remove ${columnName}`}
             icon={<IconX size={14} aria-hidden />}
-            onClick={props.onRemove}
+            onClick={onRemove}
           />
         </Group>
       </Group>

@@ -16,9 +16,9 @@ const SAVED_DRAFT: AddressSettingsDraft = {
 
 describe("isChangingAddressSettings", () => {
   it("is false when nothing is saved yet", () => {
-    expect(isChangingAddressSettings({ draft: SAVED_DRAFT, saved: null })).toBe(
-      false,
-    );
+    expect(
+      isChangingAddressSettings({ draft: SAVED_DRAFT, saved: undefined }),
+    ).toBe(false);
   });
 
   it.each([

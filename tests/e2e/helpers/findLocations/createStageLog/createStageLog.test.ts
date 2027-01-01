@@ -1,3 +1,4 @@
+import { sleep } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStageLog } from "./createStageLog";
 
@@ -9,22 +10,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function _waitFor(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 describe("createStageLog", () => {
   it("lists the newest stage first with the time each one took", async () => {
     const log = createStageLog();
     const signIn = log.time("sign in", () => {
-      return _waitFor(1_200);
+      return sleep(1_200);
     });
     await vi.advanceTimersByTimeAsync(1_200);
     await signIn;
     const importing = log.time("import", () => {
-      return _waitFor(300);
+      return sleep(300);
     });
     await vi.advanceTimersByTimeAsync(300);
     await importing;
@@ -35,7 +30,7 @@ describe("createStageLog", () => {
   it("marks a stage that never ended with the time it has run so far", async () => {
     const log = createStageLog();
     void log.time("wait for the run", () => {
-      return _waitFor(60_000);
+      return sleep(60_000);
     });
     await vi.advanceTimersByTimeAsync(45_000);
 

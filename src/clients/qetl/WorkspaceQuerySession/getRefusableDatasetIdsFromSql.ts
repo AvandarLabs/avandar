@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -26,9 +27,7 @@ export function getRefusableDatasetIdsFromSql(
   const namedDatasetIds = analysis.relations.flatMap((relation) => {
     return relation.kind === "dataset" ? [relation.id] : [];
   });
-  const hasConcept = analysis.relations.some((relation) => {
-    return relation.kind === "concept";
-  });
+  const hasConcept = analysis.relations.some(propEq("kind", "concept"));
   return hasConcept
     ? [
         ...new Set([

@@ -1,5 +1,6 @@
-import { preselectAddressColumns } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
-import { languageFromLocale } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptions";
+import { prop } from "@avandar/utils";
+import { preselectAddressColumns } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
+import { languageFromLocale } from "@/views/DataManagerApp/FindLocationsModal/languageOptions/languageOptionHelpers";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
   AddressSettingsDraft,
@@ -16,26 +17,20 @@ import type {
  *   Settings that are still loading are not `null`: wait for them, or the
  *   draft replaces choices the person already made.
  */
-export function createInitialDraft(options: {
+export function makeInitialDraftFromChoicesAndSettings(options: {
   choices: readonly DatasetColumn.T[];
-  saved: SavedAddressSettings | null;
+  saved: SavedAddressSettings | undefined;
   uiLocale: string;
 }): AddressSettingsDraft {
   const { choices, saved } = options;
-  if (saved === null) {
+  if (saved === undefined) {
     return {
-      addressColumnIds: preselectAddressColumns(choices).map((column) => {
-        return column.id;
-      }),
+      addressColumnIds: preselectAddressColumns(choices).map(prop("id")),
       countryCode: undefined,
       language: languageFromLocale(options.uiLocale),
     };
   }
-  const choiceIds = new Set<string>(
-    choices.map((column) => {
-      return column.id;
-    }),
-  );
+  const choiceIds = new Set<string>(choices.map(prop("id")));
   return {
     addressColumnIds: saved.addressColumnIds.filter((columnId) => {
       return choiceIds.has(columnId);

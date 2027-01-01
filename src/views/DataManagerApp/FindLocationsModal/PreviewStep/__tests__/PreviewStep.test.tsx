@@ -13,7 +13,7 @@ import {
   makeNumberedChains,
 } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/__tests__/PreviewStep.fixtures";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 // MapLibre needs WebGL, which the test DOM does not have.
 vi.mock(

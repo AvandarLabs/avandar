@@ -22,8 +22,10 @@ type Props = Readonly<{
  * steps are progress markers, not navigation: the pages move only through
  * their own buttons.
  */
-export function FindLocationsStepper(props: Props): JSX.Element {
-  const { activeStep, children } = props;
+export function FindLocationsStepper({
+  activeStep,
+  children,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const labels: Record<FindLocationsStep, string> = {
     chooseAddress: t`Address`,

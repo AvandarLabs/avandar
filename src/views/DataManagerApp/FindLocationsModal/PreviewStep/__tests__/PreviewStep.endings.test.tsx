@@ -15,7 +15,7 @@ import {
   openPreview,
   makeHeldSearches,
 } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/__tests__/PreviewStep.fixtures";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 
 // MapLibre needs WebGL, which the test DOM does not have.
 vi.mock(
@@ -108,7 +108,7 @@ describe("when the agreement ends during the lookups", () => {
       }),
     });
 
-    changeContext({ saved: null });
+    changeContext({ saved: undefined });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The address settings changed",
@@ -126,7 +126,7 @@ describe("when the agreement ends during the lookups", () => {
         updatedAt: "2026-12-20T11:00:00.000001+00:00",
       }),
     });
-    changeContext({ saved: null });
+    changeContext({ saved: undefined });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The address settings changed",

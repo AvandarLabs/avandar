@@ -347,7 +347,8 @@ export async function runWithExecutedNodeDuckDb(
 
 export {
   BASE_TTL_MS,
-  buildLocationRowsSql,
+  makeLocationRowsSqlFromRowTuples,
+  makeLocationRowsSqlFromRowTuples as buildLocationRowsSql,
   KNOWN_FOUND_LOCATION,
   KNOWN_ROW_SQL,
   NEW_ROW_SQL,

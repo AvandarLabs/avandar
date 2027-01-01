@@ -34,11 +34,10 @@ export type FindLocationsContextValue = {
   choices: readonly DatasetColumn.T[];
 
   /**
-   * The saved address settings, or `null` when the dataset is known to have
-   * none. Never pass `null` for settings that are still loading or can no
-   * longer be read: show the pages only once this is known.
+   * The saved address settings, or undefined when a read confirmed there
+   * are none. Pages only mount once the settings have been read.
    */
-  saved: SavedAddressSettings | null;
+  saved: SavedAddressSettings | undefined;
 
   /** Nothing may be agreed to unless this is "current". */
   setupStatus: FlowSetupStatus;

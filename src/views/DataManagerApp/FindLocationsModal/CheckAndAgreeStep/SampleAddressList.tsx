@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { List, Stack, Text } from "@mantine/core";
 import { useId } from "@mantine/hooks";
-import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 import { SAMPLE_ADDRESS_COUNT } from "@/views/DataManagerApp/FindLocationsModal/findLocations.constants";
 import type { RunSummary } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 

@@ -34,7 +34,7 @@ type PreviewAnswer = {
 
 type GetAgreementEndingOptions = {
   agreed: AgreedRunSummary | undefined;
-  saved: SavedAddressSettings | null;
+  saved: SavedAddressSettings | undefined;
   services: FindLocationsServices;
   newestSeenAt: string | undefined;
 
@@ -63,7 +63,7 @@ function _getAgreementEnding(
     startFailure === "geocoding_settings_changed" ||
     startFailure === "no_binding" ||
     newestSeenAt > agreedAt ||
-    (saved === null && newestSeenAt === agreedAt)
+    (saved === undefined && newestSeenAt === agreedAt)
     ? { status: "settingsChanged" }
     : undefined;
 }
@@ -80,7 +80,7 @@ function useAgreementEnding(
   // The newest save a completed read showed. It is kept, so settings removed
   // or replaced by older ones later do not revive an agreement.
   const [newestSeenAt, setNewestSeenAt] = useState(saved?.updatedAt);
-  if (saved !== null && saved.updatedAt > (newestSeenAt ?? "")) {
+  if (saved !== undefined && saved.updatedAt > (newestSeenAt ?? "")) {
     setNewestSeenAt(saved.updatedAt);
   }
   const [endedAgreementId, setEndedAgreementId] = useState<string>();
@@ -160,17 +160,20 @@ export function usePreviewLookups(
     }
   });
 
-  useEffect(() => {
-    if (agreementId === undefined) {
-      return undefined;
-    }
-    const controller = new AbortController();
-    void startLookups(controller.signal);
-    return () => {
-      controller.abort();
-      setAnswer(undefined);
-    };
-  }, [agreementId]);
+  useEffect(
+    function startAgreementLookups() {
+      if (agreementId === undefined) {
+        return undefined;
+      }
+      const controller = new AbortController();
+      void startLookups(controller.signal);
+      return () => {
+        controller.abort();
+        setAnswer(undefined);
+      };
+    },
+    [agreementId],
+  );
 
   if (ending !== undefined) {
     return ending;

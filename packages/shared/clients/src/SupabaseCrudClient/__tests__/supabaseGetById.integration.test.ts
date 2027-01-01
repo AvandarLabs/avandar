@@ -16,12 +16,12 @@ function _getRowById(fetchStub: typeof fetch): Promise<unknown> {
     },
   );
   const crudFunctions = createSupabaseCrudFunctions<AnySupabaseCrudModelSpec>({
-    tableName: "datasets" as never,
-    dbTablePrimaryKey: "id" as never,
+    tableName: "datasets",
+    dbTablePrimaryKey: "id",
     dbClient,
   });
   return crudFunctions.getById({
-    id: "row-1" as never,
+    id: "row-1",
     logger: createWebLogger({ enabled: false }),
   });
 }

@@ -1,18 +1,19 @@
+import { prop } from "@avandar/utils";
 import { GeocodeRequestError } from "$/ServerApiClient";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { Logger } from "@/utils/Logger";
-import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
+import { firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookupHelpers";
 import {
   MAX_PREVIEW_TEXT_LENGTH,
   SAMPLE_ADDRESS_COUNT,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.constants";
-import { buildPreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import { makePreviewResultFromChainAndCandidate } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   FindLocationsServices,
   RunSummary,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
-import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
+import type { PreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewResultFromChainAndCandidate/makePreviewResultFromChainAndCandidate";
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 
 /** How long the whole preview may take. The server gives up sooner. */
@@ -65,7 +66,7 @@ async function _search(
 /** Looks up every text at once, and gives up on the slow ones together. */
 async function _searchAll(
   options: LookUpOptions & Readonly<{ texts: readonly string[] }>,
-): Promise<ReadonlyMap<string, SearchAnswer>> {
+): Promise<Map<string, SearchAnswer>> {
   const timeLimit = new AbortController();
   const timer = setTimeout(() => {
     timeLimit.abort();
@@ -81,7 +82,7 @@ async function _searchAll(
 }
 
 /** The distinct texts to send, without those the search would refuse. */
-function _getTextsToSend(chains: readonly GeocodeChain[]): readonly string[] {
+function _getTextsToSend(chains: readonly GeocodeChain[]): string[] {
   const texts = new Set(
     chains.map((chain) => {
       return firstLookupText(chain);
@@ -100,7 +101,10 @@ function _makeResult(
 ): PreviewResult {
   const { answer, chain } = options;
   if (answer?.kind === "answered") {
-    return buildPreviewResult({ chain, topCandidate: answer.topCandidate });
+    return makePreviewResultFromChainAndCandidate({
+      chain,
+      topCandidate: answer.topCandidate,
+    });
   }
   return {
     kind: answer === undefined ? "tooLong" : "lookupFailed",
@@ -126,9 +130,7 @@ export async function lookUpPreviewExamples(
   const failures = [...answerByText.values()].filter((answer) => {
     return answer.kind === "failed";
   });
-  const httpStatuses = failures.map((failure) => {
-    return failure.httpStatus;
-  });
+  const httpStatuses = failures.map(prop("httpStatus"));
   if (failures.length > 0 && !options.signal.aborted) {
     Logger.warn("Could not look up every preview example", { httpStatuses });
   }

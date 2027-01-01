@@ -1,6 +1,7 @@
 /** The app's real saved-settings query, over faked reads, for the tests. */
 import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
+import { makeCatalogTestDataset } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { cleanup } from "@/test-utils";
@@ -34,8 +35,10 @@ let readServerSettings = _readNothingSaved;
  * Reads the saved settings from the server behind the newest saved-settings
  * query, past every cache. Nothing is saved until a test makes a query.
  */
-export function readSettingsFromServer(): Promise<SavedAddressSettings | null> {
-  return readServerSettings();
+export async function readSettingsFromServer(): Promise<
+  SavedAddressSettings | undefined
+> {
+  return (await readServerSettings()) ?? undefined;
 }
 
 /** Signs the test person in and lets them read the test dataset. */
@@ -51,7 +54,7 @@ function _authorizeTestLocationReads(): void {
     },
   });
   if (LocationReadScope.getAuthenticatedUserId() !== TEST_USER_ID) {
-    LocationReadScope.onAuthChange("SIGNED_IN", TEST_USER_ID as User.Id);
+    LocationReadScope.onAuthChange("SIGNED_IN", TEST_USER_ID);
   }
 }
 
@@ -74,7 +77,7 @@ export function makeSettingsQueryFromServer(
       return true;
     },
     getDatasetById: async ({ id }) => {
-      return { id, workspaceId: TEST_WORKSPACE_ID } as Dataset.T;
+      return makeCatalogTestDataset({ id, workspaceId: TEST_WORKSPACE_ID });
     },
     getGeocodingBindingByDatasetId: async () => {
       return (await readSaved()) ?? undefined;

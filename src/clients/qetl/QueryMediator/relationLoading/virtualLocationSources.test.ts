@@ -1,5 +1,6 @@
 /** Tests how saved query rows are checked against their location sources. */
 
+import { makeIdLookupMap } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LOCATED_DATASET_ID,
@@ -41,11 +42,7 @@ const READY_CATALOG: DatasetLocationsCatalog = {
 
 function _readNow(current: readonly VirtualLocationSource[]) {
   return vi.fn(async () => {
-    return new Map(
-      current.map((source) => {
-        return [source.datasetId, source] as const;
-      }),
-    );
+    return makeIdLookupMap(current, { key: "datasetId" });
   });
 }
 

@@ -109,8 +109,10 @@ function _answerSql({ rawSql }: Readonly<{ rawSql: string }>) {
 }
 
 /** Shows what a view reads: the latitude, "blank", "loading" or "failed". */
-function Latitude(props: Readonly<{ useLatitude: UseLatitude }>): ReactNode {
-  const { latitude, isLoading, error } = props.useLatitude();
+function Latitude({
+  useLatitude,
+}: Readonly<{ useLatitude: UseLatitude }>): ReactNode {
+  const { latitude, isLoading, error } = useLatitude();
   if (isLoading) {
     return <p>loading</p>;
   }

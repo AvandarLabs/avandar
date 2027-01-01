@@ -13,17 +13,19 @@ type Props = Readonly<{
  * The country every address is in, and the language place names are matched
  * and returned in. Country names follow the app's language.
  */
-export function CountryAndLanguageFields(props: Props): JSX.Element {
+export function CountryAndLanguageFields({
+  countryCode,
+  onCountryChange,
+  language,
+  onLanguageChange,
+}: Props): JSX.Element {
   return (
     <Group grow align="flex-start">
       <CountryField
-        countryCode={props.countryCode}
-        onCountryChange={props.onCountryChange}
+        countryCode={countryCode}
+        onCountryChange={onCountryChange}
       />
-      <LanguageField
-        language={props.language}
-        onLanguageChange={props.onLanguageChange}
-      />
+      <LanguageField language={language} onLanguageChange={onLanguageChange} />
     </Group>
   );
 }

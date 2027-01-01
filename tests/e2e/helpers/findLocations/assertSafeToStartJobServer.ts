@@ -1,6 +1,6 @@
 import { E2EPreflight } from "../../setup/E2EPreflight";
 import { createSupabaseAdminClient } from "../supabaseAdminClient";
-import { assertIdleGeocodingStack } from "./geocodingUsage";
+import { assertIdleGeocodingStack } from "./geocodingUsageHelpers";
 import { DEFAULT_JOB_SERVER_PORT } from "./startJobServerForE2E";
 
 /**

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * What a nested saved query stores for offline use when an earlier run of it
  * failed or was cancelled, through the real query session and native DuckDB.
@@ -46,13 +47,13 @@ async function _runCancelledAt(cancelledSql: string): Promise<void> {
   const controller = new AbortController();
   mocks.harness.current = {
     ...harness,
-    runRawQuery: (async (sql, options) => {
+    runRawQuery: async (sql, options) => {
       if (sql === cancelledSql) {
         controller.abort(new Error("left the page"));
         throw controller.signal.reason;
       }
       return await harness.runRawQuery(sql, options);
-    }) as typeof harness.runRawQuery,
+    },
   };
   await expect(
     _run({ rawSql: OUTER_SQL, signal: controller.signal }),
@@ -62,11 +63,7 @@ async function _runCancelledAt(cancelledSql: string): Promise<void> {
 
 async function _getStoredIds(): Promise<string[]> {
   const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
-  return entries
-    .map((entry) => {
-      return entry.tableName;
-    })
-    .sort();
+  return entries.map(prop("tableName")).sort();
 }
 
 /** Runs `rawSql`, failing the one load of `datasetId` into DuckDB. */
@@ -76,12 +73,12 @@ async function _runFailingLoadOf(
   const { datasetId, rawSql } = options;
   mocks.harness.current = {
     ...harness,
-    loadParquet: (async (loadOptions) => {
+    loadParquet: async (loadOptions) => {
       if (loadOptions.tableName === datasetId) {
         throw new Error("engine load failed");
       }
       return await harness.loadParquet(loadOptions);
-    }) as typeof harness.loadParquet,
+    },
   };
   await expect(_run({ rawSql })).rejects.toThrow("engine load failed");
   mocks.harness.current = harness;

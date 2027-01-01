@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
-import { columnIdsToOriginalNames } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+import { prop } from "@avandar/utils";
+import { columnIdsToOriginalNames } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
 import { EXAMPLE_ADDRESS_COUNT } from "@/views/DataManagerApp/FindLocationsModal/findLocations.constants";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -48,9 +49,7 @@ export function useAddressExamples(
     meta: { persist: false },
     gcTime: 0,
   });
-  const examples = (collected?.chains ?? []).map((chain) => {
-    return chain.addressText;
-  });
+  const examples = (collected?.chains ?? []).map(prop("addressText"));
   return {
     examples: isEnabled ? examples : [],
     isLoading: isEnabled && isLoading,

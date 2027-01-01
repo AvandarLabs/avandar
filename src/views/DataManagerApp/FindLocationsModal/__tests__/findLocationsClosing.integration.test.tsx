@@ -68,11 +68,6 @@ function _provideServices(
   return services;
 }
 
-/** The signal that stops the calls of the newest services. */
-function _getWindowSignal(): AbortSignal | undefined {
-  return mocks.createServices.mock.lastCall?.[0].signal;
-}
-
 function _pressEscape(): void {
   fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
 }
@@ -116,7 +111,7 @@ describe("closing the window", () => {
 
     close();
 
-    expect(_getWindowSignal()?.aborted).toBe(true);
+    expect(mocks.createServices.mock.lastCall?.[0].signal.aborted).toBe(true);
     await _waitUntilClosed();
     expect(
       TEST_QUERY_CLIENT.getQueryCache().findAll({
@@ -126,7 +121,7 @@ describe("closing the window", () => {
   });
 
   it("saves nothing when it closes before the saved settings are checked", async () => {
-    const read = Promise.withResolvers<SavedAddressSettings | null>();
+    const read = Promise.withResolvers<SavedAddressSettings | undefined>();
     const services = _provideServices({
       readSavedSettings: vi.fn(() => {
         return read.promise;

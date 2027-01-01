@@ -1,7 +1,11 @@
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import type { SelectOption } from "@avandar/ui";
 
-/** The two-letter language of a locale, for example `zh` for `zh-Hans`. */
+/**
+ * Gets the language code from a locale.
+ * `makeInitialDraftFromChoicesAndSettings` uses it to default the address
+ * language, and `LANGUAGE_CODES` builds the choices.
+ */
 export function languageFromLocale(locale: string): string {
   return locale.split("-")[0]?.toLowerCase() ?? locale;
 }
@@ -16,8 +20,8 @@ const LANGUAGE_CODES: readonly string[] = [
 ];
 
 /**
- * Language choices for matching addresses, one per app language, each named
- * in its own language so a reader can find theirs.
+ * Gives `LanguageField` the address-matching languages, each named in its
+ * own language so a person can find theirs.
  */
 export function buildLanguageOptions(): Array<SelectOption<string>> {
   return LANGUAGE_CODES.map((languageCode) => {

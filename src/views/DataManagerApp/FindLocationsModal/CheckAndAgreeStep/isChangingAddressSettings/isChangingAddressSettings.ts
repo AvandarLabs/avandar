@@ -12,19 +12,19 @@ import type {
  * Use it to warn before agreeing, and to count and collect every address
  * instead of only the ones not located yet.
  *
- * @param options.saved The saved settings, or `null` when none are saved.
- *   Settings that are still loading are not `null`: wait for them.
+ * @param options.saved The saved settings, or undefined after a read
+ *   confirms there are none.
  */
 export function isChangingAddressSettings(
   options: Readonly<{
     draft: AddressSettingsDraft;
-    saved: Readonly<
-      Pick<SavedAddressSettings, "addressColumnIds" | "countryCode">
-    > | null;
+    saved:
+      | Readonly<Pick<SavedAddressSettings, "addressColumnIds" | "countryCode">>
+      | undefined;
   }>,
 ): boolean {
   const { draft, saved } = options;
-  if (saved === null) {
+  if (saved === undefined) {
     return false;
   }
   const isSameColumns =

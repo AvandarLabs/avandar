@@ -102,7 +102,7 @@ describe("when the session of an open window ends", () => {
   });
 
   it("saves nothing when it ends before the saved settings are checked", async () => {
-    const read = Promise.withResolvers<SavedAddressSettings | null>();
+    const read = Promise.withResolvers<SavedAddressSettings | undefined>();
     const services = createServicesWithSavedSettings({
       readSavedSettings: vi.fn(() => {
         return read.promise;

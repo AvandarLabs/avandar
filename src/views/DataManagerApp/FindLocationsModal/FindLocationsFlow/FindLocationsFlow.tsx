@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Loader } from "@mantine/core";
 import { useMemo } from "react";
-import { listAddressColumnChoices } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+import { listAddressColumnChoices } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoiceHelpers";
 import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsSteps";
 import { SetupFailureCallout } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout";
@@ -38,8 +38,16 @@ type Props = Readonly<{
  * reads the dataset's columns and saved settings, then shows the four pages.
  * Every call outside goes through `services`.
  */
-export function FindLocationsFlow(props: Props): JSX.Element {
-  const { datasetId, onClose, onRunStarted, services, userId } = props;
+export function FindLocationsFlow({
+  datasetId,
+  onClose,
+  onRunStarted,
+  services,
+  userId,
+  workspaceId,
+  initialStep,
+  modalId,
+}: Props): JSX.Element {
   const { t } = useLingui();
   const { known, readAgain, status } = useFlowSetup({ datasetId, services });
   const choices = useMemo(() => {
@@ -56,7 +64,7 @@ export function FindLocationsFlow(props: Props): JSX.Element {
     <FindLocationsContext.Provider
       value={{
         datasetId,
-        workspaceId: props.workspaceId,
+        workspaceId: workspaceId,
         userId,
         services,
         columns: known.columns,
@@ -69,8 +77,8 @@ export function FindLocationsFlow(props: Props): JSX.Element {
       }}
     >
       <FindLocationsSteps
-        initialStep={props.initialStep ?? "setup"}
-        modalId={props.modalId}
+        initialStep={initialStep ?? "setup"}
+        modalId={modalId}
       />
     </FindLocationsContext.Provider>
   );
