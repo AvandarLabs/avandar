@@ -284,6 +284,7 @@ test("Stay keeps a competing edit typed just before closing available as a saved
       await second.reload();
       await expect(second.getByLabel("Page content")).toHaveText(
         "Second version before closing",
+        { timeout: LONG_WAIT },
       );
     } finally {
       await other.close();

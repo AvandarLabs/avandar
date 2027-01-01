@@ -464,6 +464,10 @@ msgid "The previous URL will become invalid and unreachable. Anyone using the "
 msgstr "La URL anterior dejará de ser válida y accesible. Las personas que usen "
 "el enlace antiguo ya no podrán acceder a este panel."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What kind of year was it? Two or three sentences."
+msgstr "¿Qué tipo de año fue? Dos o tres oraciones."
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "XYZ tiles"
 msgstr "Teselas XYZ"
@@ -782,6 +786,10 @@ msgid "{codeListCount, plural, one {# code list} other {# code lists}}"
 msgstr "{codeListCount, plural, one {# lista de códigos} other {# listas de "
 "códigos}}"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What you will do next, and when they will hear from you."
+msgstr "Qué hará a continuación y cuándo recibirán noticias suyas."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "Requiere revisión"
@@ -882,6 +890,10 @@ msgstr "Rol personalizado"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Dictionary entry"
 msgstr "Entrada de diccionario"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Colors"
+msgstr "Colores"
 
 #: src/routes/signin.tsx
 msgid "Create account"
@@ -1044,6 +1056,10 @@ msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 msgstr "No se pueden agregar mapas guardados sin conexión. Vuelve a conectarte "
 "para ver o agregar mapas guardados."
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Page width"
+msgstr "Ancho de página"
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -1053,6 +1069,10 @@ msgstr "Tipos de caso"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DirectionNote.tsx
 msgid "Chosen from the data: these are source values."
 msgstr "Seleccionados de los datos: estos son valores de origen."
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Words and data"
+msgstr "Palabras y datos"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier.tsx
@@ -1104,6 +1124,10 @@ msgstr "Este servidor requiere SSL. Establezca el modo SSL en \"Require\" e "
 #: src/components/badges/SourceBadge.tsx
 msgid "From Excel"
 msgstr "Desde Excel"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What your gift did"
+msgstr "Lo que hizo su donación"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "updates when this dictionary changes"
@@ -1171,6 +1195,10 @@ msgstr "Exportar PDF anotado"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Group"
 msgstr "+ Grupo"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Say why it matters, and to whom."
+msgstr "Explique por qué importa y a quiénes."
 
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockView.tsx
 #: src/views/DataPageView/pictures/HeaderPicture/useHeaderPicture.ts
@@ -1769,6 +1797,10 @@ msgstr "Los tipos de columna detectados para 1 columna en \"{displayName}\" "
 msgid "The sheet has a header row"
 msgstr "La hoja tiene una fila de encabezado"
 
+#: src/views/DataPageView/editor/BlockActions/WideBlockActions.ts
+msgid "Wider than the text"
+msgstr "Más ancho que el texto"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 #: src/components/maps/MapSelect/MapSelect.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
@@ -1992,6 +2024,7 @@ msgid "Could not read these records."
 msgstr "No se pudieron leer estos registros."
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Narrow"
 msgstr "Estrecho"
 
@@ -2069,6 +2102,10 @@ msgid "There are too many columns to look for matches at once. Mapping still "
 "works."
 msgstr "Hay demasiadas columnas para buscar coincidencias a la vez. La "
 "asignación sigue funcionando."
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "The year, month by month"
+msgstr "El año, mes a mes"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntryNameInput.tsx
@@ -2816,6 +2853,7 @@ msgstr "{0, plural, one {# entrada} other {# entradas}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
 msgid "Dashboard"
 msgstr "Panel"
 
@@ -2982,6 +3020,10 @@ msgstr "Corrija estos problemas antes de guardar"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddableDatasetsList.tsx
 msgid "Already in this crosswalk"
 msgstr "Ya está en esta tabla de correspondencias"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Above the text"
+msgstr "Encima del texto"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
@@ -3398,6 +3440,10 @@ msgstr "Filtros para este gráfico"
 msgid "Align"
 msgstr "Alinear"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Mostly words"
+msgstr "Principalmente texto"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
 msgid "Skipped"
@@ -3550,6 +3596,8 @@ msgstr "Elegiste no enviar valores al proveedor de IA, por lo que las "
 "asignar los valores manualmente."
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "Subtítulo"
@@ -4009,6 +4057,14 @@ msgstr "Espacios recortados, MAYÚSCULAS"
 msgid "Set up offline mode to chat without an internet connection."
 msgstr "Configura el modo sin conexión para chatear sin conexión a Internet."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "How the money was spent"
+msgstr "Cómo se gastó el dinero"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "When and where, and why it mattered."
+msgstr "Cuándo y dónde, y por qué fue importante."
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Place saved. Reload the map to see it."
 msgstr "Lugar guardado. Recargue el mapa para verlo."
@@ -4113,6 +4169,10 @@ msgid "The default order lists the nearest first when a buffer filters the "
 "layer."
 msgstr "El orden predeterminado muestra primero las entidades más cercanas "
 "cuando un búfer filtra la capa."
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What happened"
+msgstr "Qué sucedió"
 
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Q{quarter} {year}"
@@ -4429,6 +4489,14 @@ msgstr "Todos los formatos"
 msgid "No columns are available"
 msgstr "No hay columnas disponibles"
 
+#: src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx
+msgid "{label} added. Fill each spot, and delete what you do not need."
+msgstr "Se agregó {label}. Complete cada espacio y elimine lo que no necesite."
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Mono"
+msgstr "Monoespaciada"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput.tsx
 msgid "Every row from these datasets gets this value."
 msgstr "Cada fila de estos conjuntos de datos recibe este valor."
@@ -4559,6 +4627,10 @@ msgid "Type or paste an email below. Your workspace will be billed per member."
 msgstr "Escribe o pega un correo electrónico a continuación. Tu espacio de "
 "trabajo será facturado por miembro."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "End with what you want readers to do."
+msgstr "Termine con lo que quiere que hagan los lectores."
+
 #. placeholder {0}: avaMap.name
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "{0} was deleted."
@@ -4599,6 +4671,10 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
 msgstr "{attachedCount, plural, one {# adjunto como referencia} other {# "
 "adjuntos como referencia}}"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Fills the window"
+msgstr "Se ajusta a la ventana"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerQueryModeControl.tsx
 #: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
@@ -4854,6 +4930,10 @@ msgid "Pan, zoom and tap a feature to read it. To edit layers, open this map on 
 msgstr "Desplácese, haga zoom y toque una característica para leerla. Para "
 "editar capas, abra este mapa en una tablet o una laptop."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Tell the rest of the story."
+msgstr "Cuente el resto de la historia."
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "Could not create the places dataset."
 msgstr "No se pudo crear el conjunto de datos de lugares."
@@ -4969,6 +5049,10 @@ msgstr "Ingrese valores estrictamente crecientes separados por comas."
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "Sin ponderación"
+
+#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+msgid "Article or blog post"
+msgstr "Artículo o publicación de blog"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -5380,6 +5464,7 @@ msgid "Narrowest"
 msgstr "Más estrecho"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Graphite"
 msgstr "Grafito"
 
@@ -5861,6 +5946,7 @@ msgid "Some coordinates are outside the valid range."
 msgstr "Algunas coordenadas están fuera del rango válido."
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Ocean"
 msgstr "Océano"
 
@@ -5973,6 +6059,10 @@ msgstr "Ya no puedes editar este tablero"
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Primero, reasigne los recursos privados"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Serif"
+msgstr "Serif"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/UnmatchedColumnsToggle.tsx
 msgid "{count, plural, one {Show # column with no match} other {Show # columns "
@@ -6170,6 +6260,10 @@ msgstr "Filas {rowIndexes}."
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferMapToolForm.tsx
 msgid "No label"
 msgstr "Sin etiqueta"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "One sentence in their own words, if they agree to share it."
+msgstr "Una oración con sus propias palabras, si acepta compartirla."
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 msgid "Delete: {openDatasetName}"
@@ -6562,6 +6656,10 @@ msgstr "p. ej. brote-de-colera-2024"
 msgid "Refresh from Google Sheets"
 msgstr "Actualizar desde Google Sheets"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Say what the chart shows, in words."
+msgstr "Explique con palabras qué muestra el gráfico."
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Collection {collectionNumber}"
 msgstr "Colección {collectionNumber}"
@@ -6655,6 +6753,10 @@ msgstr "Origen de la columna"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "Filas de estas {regionCount} regiones"
+
+#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+msgid "Use today"
+msgstr "Usar hoy"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
@@ -6990,6 +7092,14 @@ msgstr "Elige el valor que va al final alfabéticamente"
 #: src/views/DataPagesApp/DataPageShareModal/AddRowFilterMenu.tsx
 msgid "+ Add row filter"
 msgstr "+ Agregar filtro de fila"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Say what changed for the people behind these numbers."
+msgstr "Explique qué cambió para las personas detrás de estas cifras."
+
+#: src/views/DataPageView/page/PageSetup/PageSetupButton.tsx
+msgid "Page setup"
+msgstr "Configuración de página"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DirectionSwitch.tsx
 msgid "Chosen from the data"
@@ -7335,6 +7445,7 @@ msgid "Add a value"
 msgstr "Agregar un valor"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Rose"
 msgstr "Rosa"
 
@@ -7531,6 +7642,10 @@ msgstr "Crea grupos para los miembros de tu espacio de trabajo. Los conjuntos "
 msgid "Preview:"
 msgstr "Vista previa:"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Numbers and charts"
+msgstr "Números y gráficos"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Background"
 msgstr "Fondo"
@@ -7675,6 +7790,10 @@ msgid "Converting {datasetName} creates a linked dataset, and your plan's "
 msgstr "Convertir {datasetName} crea un conjunto de datos vinculado, y se "
 "alcanzó el límite de conjuntos de datos de su plan. Aún puede adjuntar "
 "el diccionario solo como referencia."
+
+#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+msgid "Year-end wrap-up"
+msgstr "Resumen de fin de año"
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply {dictionaryName}?"
@@ -8407,6 +8526,7 @@ msgid "Could not add the map: {0}"
 msgstr "No se pudo agregar el mapa: {0}"
 
 #: src/components/AppShell/Logo.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Logo"
 msgstr "Logo"
 
@@ -8817,8 +8937,8 @@ msgid "Source value"
 msgstr "Valor de origen"
 
 #: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-msgid "Add a logo"
-msgstr "Añadir un logotipo"
+#~ msgid "Add a logo"
+#~ msgstr "Añadir un logotipo"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
@@ -8882,6 +9002,10 @@ msgstr "Cargando este conjunto de datos para que esté disponible en línea."
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Edit {name}"
 msgstr "Editar {name}"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Who they are, and what changed for them."
+msgstr "Quiénes son y qué cambió para ellos."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/OtherCodeListsSelect.tsx
 msgid "Also recognizes these code lists"
@@ -9501,6 +9625,10 @@ msgstr "Agregue columnas calculadas a una consulta de Data Explorer al ejecutar 
 msgid "View records"
 msgstr "Ver registros"
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "On a phone every page fills the screen."
+msgstr "En un teléfono, cada página ocupa toda la pantalla."
+
 #: src/views/DataPageView/pictures/PictureSpot/PictureSpotHint.tsx
 msgid "Drop to add"
 msgstr "Suelta para añadir"
@@ -9570,6 +9698,7 @@ msgid "{datasetName} (source values)"
 msgstr "{datasetName} (valores de origen)"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Forest"
 msgstr "Bosque"
 
@@ -9746,6 +9875,10 @@ msgstr "Tarjeta"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
 msgid "Kind"
 msgstr "Tipo"
+
+#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+msgid "Blank"
+msgstr "En blanco"
 
 #: src/views/GisApp/shell/MapTopBar/MapTitleInput/MapTitleEditor.tsx
 msgid "Map name"
@@ -10502,6 +10635,10 @@ msgstr "Su plan actual solo le permite compartir o publicar {maxAllowed, "
 "plural, one {# dashboard} other {# dashboards}}. Actualice a nuestro "
 "plan Starter o Impact para compartir tantos dashboards como quiera."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What you paid for, and how much"
+msgstr "Qué pagó y cuánto"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "The source value {conflictCode} is added twice to this list."
 msgstr "El valor de origen {conflictCode} se agregó dos veces a esta lista."
@@ -10582,6 +10719,7 @@ msgstr "Pregunta sobre tus datos..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -10889,6 +11027,7 @@ msgstr "Aún no se ha completado"
 #: shared/copy/avaDataTypeLabel.ts
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Date"
 msgstr "Fecha"
@@ -10963,6 +11102,7 @@ msgstr "\"{datasetName}\" utiliza {sources}. En \"Opciones avanzadas\", elija "
 "\"{datasetName}\"."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
+#: src/views/DataPageView/templates/DataPageTemplates.ts
 msgid "What comes next"
 msgstr "Qué sigue"
 
@@ -11108,6 +11248,10 @@ msgstr "Google Sheet"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Length"
 msgstr "Longitud"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Start with the one thing readers should remember."
+msgstr "Comience con lo único que los lectores deberían recordar."
 
 #: src/components/privacy/ConsentModal/BiasNudgePanel.tsx
 msgid "You wrote:"
@@ -11941,6 +12085,7 @@ msgstr "Estilo de dona"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "Predeterminado"
@@ -12303,6 +12448,10 @@ msgstr "Categórica"
 msgid "Rows from these datasets leave {columnName} empty."
 msgstr "Las filas de estos conjuntos de datos dejan {columnName} vacío."
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Headings"
+msgstr "Encabezados"
+
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Published on the web: anyone with the link can view it, and the list "
 "above controls editing only."
@@ -12330,6 +12479,10 @@ msgstr "No se pudo crear el panel: {0}"
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Show exact locations?"
 msgstr "¿Mostrar ubicaciones exactas?"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Just start typing"
+msgstr "Simplemente comience a escribir"
 
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Just ask"
@@ -12439,6 +12592,10 @@ msgstr "Cerrar chat"
 #: src/views/DataManagerApp/CrosswalkView/SavedCrosswalkView.tsx
 msgid "Loading the crosswalk"
 msgstr "Cargando la tabla de correspondencias"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Numbers and pictures"
+msgstr "Números e imágenes"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The latitude must be between -90 and 90."
@@ -13398,6 +13555,10 @@ msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "Este conjunto de datos no es un conjunto de datos de lugares, por lo "
 "que no se pueden agregar lugares."
 
+#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
+msgid "Use \"{name}\""
+msgstr "Usar «{name}»"
+
 #: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugInput.tsx
 msgid "Custom URL is available"
 msgstr "URL personalizada disponible"
@@ -13542,6 +13703,10 @@ msgstr "La cláusula WHERE contiene un nodo \"{nodeType}\" que el formulario no 
 #: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Dashboard published!"
 msgstr "¡Tablero publicado!"
+
+#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+msgid "Donor report"
+msgstr "Informe para donantes"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list, kept as is"
@@ -13864,6 +14029,10 @@ msgstr "Ubicación aproximada de la ciudad"
 msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "Los cambios no guardados no aparecerán en la vista previa. Guarde "
 "primero."
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Readers only see the parts you fill in."
+msgstr "Los lectores solo ven las partes que complete."
 
 #: src/routes/_auth/(no-workspace)/invalid-workspace.tsx
 msgid "This workspace does not have a valid subscription."
@@ -14217,6 +14386,10 @@ msgstr "1 conjunto de datos"
 msgid "No numeric columns"
 msgstr "Sin columnas numéricas"
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Cover picture"
+msgstr "Imagen de portada"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
 msgid "Suggested from the column. Edit it or keep it."
 msgstr "Sugerido a partir de la columna. Edítalo o consérvalo."
@@ -14464,6 +14637,10 @@ msgstr "Se muestran {shownColumnsText} de {totalColumnsText} columnas. "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Subscription updated successfully"
 msgstr "Suscripción actualizada con éxito"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Standard"
+msgstr "Estándar"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Leaves this column exactly as it is. The dictionary is attached "
@@ -14855,6 +15032,10 @@ msgstr "Avandar aún no puede agregar este tipo de conjunto de datos."
 msgid "Clear filters"
 msgstr "Borrar filtros"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Who to write to with questions."
+msgstr "A quién escribir si tiene preguntas."
+
 #: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Single-select"
 msgstr "Selección única"
@@ -15003,14 +15184,18 @@ msgid "Role for new share"
 msgstr "Rol para nuevo compartir"
 
 #: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-msgid "Add a cover picture"
-msgstr "Añadir una imagen de portada"
+#~ msgid "Add a cover picture"
+#~ msgstr "Añadir una imagen de portada"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 msgstr "Esta tabla tiene más filas de las que Avandar puede importar a la vez. "
 "Pruebe con una tabla o vista más pequeña."
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Thank you"
+msgstr "Gracias"
 
 #: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
 msgid "Map tools"
@@ -15167,6 +15352,7 @@ msgid "See less"
 msgstr "Ver menos"
 
 #: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Amber"
 msgstr "Ámbar"
 
@@ -15193,6 +15379,10 @@ msgstr "Conjunto de datos vinculado: {datasetLink}"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial"
 msgstr "Ocultar el tutorial"
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "One story"
+msgstr "Una historia"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Move place"
@@ -15304,6 +15494,10 @@ msgstr "Barra lateral"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}: este comando no está disponible"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Three moments"
+msgstr "Tres momentos"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Published Date"
 msgstr "Fecha de publicación"
@@ -15339,6 +15533,10 @@ msgstr "No hay una capa de límites en este mapa para consultar un código P."
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Order"
 msgstr "Orden"
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Full window"
+msgstr "Ventana completa"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
@@ -15431,11 +15629,16 @@ msgid "Stored only on this computer. Teammates and other devices cannot open "
 msgstr "Almacenado únicamente en esta computadora. Sus compañeros de equipo y "
 "otros dispositivos no pueden abrirlo."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "What a gift did"
+msgstr "Lo que hizo un donativo"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide subtitle"
 msgstr "Ocultar subtítulo"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPageView/page/PageHeader/PageByline/PageByline.tsx
 msgid "Author"
 msgstr "Autor"
 
@@ -16160,6 +16363,10 @@ msgstr "Estado predeterminado"
 msgid "Tiles"
 msgstr "Mosaicos"
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Sans"
+msgstr "Sans"
+
 #: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
 msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Upgrade to our Impact plan to "
@@ -16409,6 +16616,10 @@ msgstr "Reemplaza cada valor de origen de esta columna por su valor de destino. 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "You are currently subscribed to this plan."
 msgstr "Actualmente estás suscrito a este plan."
+
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "Author and date"
+msgstr "Autor y fecha"
 
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What the source value is converted to when the dictionary is applied. It "
@@ -16947,6 +17158,10 @@ msgstr "Siguiente: guardar"
 msgid "No workspace was found"
 msgstr "No se encontró ningún espacio de trabajo"
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Thank them, and say in one sentence what their gift did."
+msgstr "Agradézcales y explique en una oración qué hizo posible su donativo."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/useColumnsSectionMeta.ts
 msgid "{columnCountText} · {codedText}"
 msgstr "{columnCountText} · {codedText}"
@@ -17251,6 +17466,10 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google puede exportar como máximo 10 MB de una hoja de cálculo a la "
 "vez. Divida la hoja e inténtelo de nuevo."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "A heading for the next part"
+msgstr "Un encabezado para la siguiente sección"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "What field should be used as a {singularConceptName}'s name?"
 msgstr "¿Qué campo debe usarse como nombre de un {singularConceptName}?"
@@ -17393,6 +17612,10 @@ msgid "A value you added is already in its code list, perhaps with different "
 msgstr "Un valor que agregó ya está en su lista de códigos, quizás con "
 "mayúsculas diferentes."
 
+#: src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx
+msgid "This page is blank. Start typing, or pick a template."
+msgstr "Esta página está en blanco. Comience a escribir o elija una plantilla."
+
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Search failed. Try again."
 msgstr "La búsqueda falló. Inténtalo de nuevo."
@@ -17430,6 +17653,10 @@ msgid "Please confirm that you would like to proceed with this plan change. "
 "Your subscription will be updated accordingly."
 msgstr "Por favor, confirma que deseas proceder con este cambio de plan. Tu "
 "suscripción se actualizará en consecuencia."
+
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Say what happened in the busiest month."
+msgstr "Describa lo que ocurrió en el mes de mayor actividad."
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 msgid "Derived Dataset"
@@ -17561,6 +17788,10 @@ msgstr "Cargue un archivo CSV, Excel o PDF, conecte una hoja de cálculo de "
 "Google o explore el catálogo de datos abiertos. Todo lo demás en "
 "Avandar se basa en lo que importe aquí."
 
+#: src/views/DataPageView/templates/DataPageTemplates.ts
+msgid "Thank the people who made it possible."
+msgstr "Agradezca a las personas que lo hicieron posible."
+
 #. placeholder {0}: dataPage.name
 #: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Added this map to \"{0}\""
@@ -17680,6 +17911,10 @@ msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "Este conjunto de datos ya no está disponible. Seleccione los conjuntos "
 "de datos de los que desea aprender."
 
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
+msgid "For reading"
+msgstr "Para lectura"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "WHERE clause uses BETWEEN on \"{columnName}\" with a value that the form "
 "cannot represent."
@@ -17731,6 +17966,7 @@ msgid "High"
 msgstr "Alto"
 
 #: src/views/DataPageView/page/BlockMenu/BlockMenuItems.tsx
+#: src/views/DataPageView/page/PageSetup/PageSetupPanel.tsx
 msgid "Look"
 msgstr "Aspecto"
 
