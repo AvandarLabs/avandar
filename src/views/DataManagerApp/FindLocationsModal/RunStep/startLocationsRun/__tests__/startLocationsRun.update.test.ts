@@ -21,6 +21,9 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 const FIRST_TRY_MS = 5_000;
 const NEXT_TRY_MS = 60_000;
 const REQUEST_LIMIT_MS = 45_000;
+// The first page load compiles every module a run touches, which can take
+// longer than the default limit on a busy machine.
+const PAGE_LOAD_LIMIT_MS = 60_000;
 const MAIN_TABLE_IS_MISSING = Object.assign(
   new Error("Could not find the table 'public.dashboards' in the schema cache"),
   { code: "PGRST205" },
@@ -61,7 +64,7 @@ describe("startLocationsRun during an automatic app update", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     page = await loadRunTestPage();
     await page.AvaDexie.DB.ConsentAuditEntry.clear();
-  });
+  }, PAGE_LOAD_LIMIT_MS);
 
   afterEach(() => {
     page.JobSession.__resetForTests();
@@ -178,7 +181,7 @@ describe("startLocationsRun during an automatic app update", () => {
     await _flush();
     expect(await outcome).toStrictEqual({
       kind: "failed",
-      failure: { kind: "unknown" },
+      failure: { kind: "unknown", didRefreshRunningJobs: true },
     });
     expect(page.server.start).not.toHaveBeenCalled();
     expect(await page.readConsentEntries()).toEqual([]);
@@ -353,5 +356,101 @@ describe("startLocationsRun during an automatic app update", () => {
         expect(page.UploadsInProgress.hasAny()).toBe(false);
       },
     );
+  });
+
+  describe("when every session read hangs", () => {
+    /** Presses once and records the outcome when it settles. */
+    function _startAndWatch() {
+      const onOutcome = vi.fn();
+      void page.start().then(onOutcome);
+      return onOutcome;
+    }
+
+    /** Waits until the run is accepted and its consent entry is saved. */
+    async function _waitUntilAccepted(): Promise<void> {
+      await _waitUntil(() => {
+        expect(page.server.start).toHaveBeenCalledTimes(1);
+        expect(page.UploadsInProgress.hasAny()).toBe(false);
+      });
+      await _flush();
+    }
+
+    it("reports an unknown outcome within 90 seconds of a start and sends nothing late", async () => {
+      const releaseReads = page.holdSessionReads();
+      const onOutcome = _startAndWatch();
+
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS - 1);
+      expect(page.UploadsInProgress.hasAny()).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(page.UploadsInProgress.hasAny()).toBe(false);
+      expect(onOutcome).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      expect(onOutcome.mock.calls).toStrictEqual([
+        [
+          {
+            kind: "failed",
+            failure: { kind: "unknown", didRefreshRunningJobs: false },
+          },
+        ],
+      ]);
+
+      releaseReads();
+      await _flush();
+      expect(page.server.start).not.toHaveBeenCalled();
+      expect(page.server.read).not.toHaveBeenCalled();
+      expect(await page.readConsentEntries()).toEqual([]);
+    });
+
+    it("returns the accepted run within 45 seconds of a wake and sends nothing late", async () => {
+      let releaseReads = () => {};
+      page.server.start.mockImplementation(async () => {
+        releaseReads = page.holdSessionReads();
+        return Response.json(page.flow.TEST_JOB_ID);
+      });
+      const onOutcome = _startAndWatch();
+      await _waitUntilAccepted();
+
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      expect(onOutcome.mock.calls).toStrictEqual([
+        [{ kind: "started", jobId: page.flow.TEST_JOB_ID }],
+      ]);
+
+      // Looking for the run afterwards has its own limit.
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      releaseReads();
+      await _flush();
+      expect(page.server.wake).not.toHaveBeenCalled();
+      expect(page.server.read).not.toHaveBeenCalled();
+      expect(page.server.start).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns the accepted run within 90 seconds of a 503 and sends nothing late", async () => {
+      let releaseReads = () => {};
+      page.server.wake.mockImplementation(async () => {
+        releaseReads = page.holdSessionReads();
+        return new Response(null, { status: 503 });
+      });
+      const onOutcome = _startAndWatch();
+      await _waitUntil(() => {
+        expect(page.server.wake).toHaveBeenCalledTimes(1);
+      });
+      await _flush();
+
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      expect(page.UploadsInProgress.hasAny()).toBe(false);
+      expect(onOutcome).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      expect(onOutcome.mock.calls).toStrictEqual([
+        [{ kind: "started", jobId: page.flow.TEST_JOB_ID }],
+      ]);
+
+      await vi.advanceTimersByTimeAsync(REQUEST_LIMIT_MS);
+      releaseReads();
+      await _flush();
+      expect(page.server.cancel).not.toHaveBeenCalled();
+      expect(page.server.read).not.toHaveBeenCalled();
+      expect(page.server.wake).toHaveBeenCalledTimes(1);
+      expect(page.server.start).toHaveBeenCalledTimes(1);
+    });
   });
 });

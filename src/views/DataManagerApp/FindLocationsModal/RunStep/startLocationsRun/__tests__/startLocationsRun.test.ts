@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import { GEOCODE_START_REFUSAL_HINTS } from "$/platform/ipc/contracts/BackgroundJobStartHelpers";
 import { JobWakeError, SessionExpiredError } from "$/ServerApiClient";
 import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
@@ -14,14 +15,23 @@ import {
   TEST_WORKSPACE_ID,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
 import { startLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { ExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { RunStartOutcome } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";
 
-const { expectedBinding } = makeAgreedRunSummary();
 const STARTED = { kind: "started", jobId: TEST_JOB_ID };
+const OTHER_JOB_ID = uuid<BackgroundJob.Id>();
 const PRIVATE_SENTINEL = "synthetic-private-address-5521";
 
-function _start(services: FindLocationsServices): Promise<RunStartOutcome> {
+/** The settings agreed to in the running test. */
+let expectedBinding: ExpectedGeocodeBinding;
+
+function _start(
+  services: FindLocationsServices,
+  overrides: Partial<Parameters<typeof startLocationsRun>[0]> = {},
+): Promise<RunStartOutcome> {
   return startLocationsRun({
     services,
     datasetId: TEST_DATASET_ID,
@@ -29,6 +39,7 @@ function _start(services: FindLocationsServices): Promise<RunStartOutcome> {
     userId: TEST_USER_ID,
     chains: TEST_CHAINS,
     expectedBinding,
+    ...overrides,
   });
 }
 
@@ -42,6 +53,7 @@ describe("startLocationsRun", () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    ({ expectedBinding } = makeAgreedRunSummary());
     warnSpy = vi.spyOn(Logger, "warn").mockImplementation(() => {});
   });
 
@@ -100,6 +112,82 @@ describe("startLocationsRun", () => {
       expect(services.recordConsent).toHaveBeenCalledTimes(1);
       expect(services.wake).toHaveBeenCalledTimes(1);
     });
+
+    it("starts once when the services are rebuilt while the start is pending", async () => {
+      const reply = Promise.withResolvers<BackgroundJob.Id>();
+      const services = createFakeServices({
+        startRun: vi.fn(() => {
+          return reply.promise;
+        }),
+      });
+
+      const first = _start(services);
+      const second = _start(
+        { ...services },
+        { expectedBinding: { ...expectedBinding } },
+      );
+      reply.resolve(TEST_JOB_ID);
+
+      expect(await Promise.all([first, second])).toStrictEqual([
+        STARTED,
+        STARTED,
+      ]);
+      expect(services.startRun).toHaveBeenCalledTimes(1);
+      expect(services.recordConsent).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns the same run without sending again on a press after it started", async () => {
+      const services = createFakeServices();
+      await _start(services);
+
+      expect(await _start(services)).toStrictEqual(STARTED);
+      expect(await _start({ ...services })).toStrictEqual(STARTED);
+      expect(services.startRun).toHaveBeenCalledTimes(1);
+      expect(services.recordConsent).toHaveBeenCalledTimes(1);
+      expect(services.wake).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      {
+        label: "another dataset",
+        makeOverrides: () => {
+          return { datasetId: uuid<Dataset.Id>() };
+        },
+      },
+      {
+        label: "another person",
+        makeOverrides: () => {
+          return { userId: uuid() };
+        },
+      },
+      {
+        label: "a later agreement",
+        makeOverrides: () => {
+          return { expectedBinding: makeAgreedRunSummary().expectedBinding };
+        },
+      },
+    ])(
+      "sends a separate run for $label with the same services",
+      async ({ makeOverrides }) => {
+        const services = createFakeServices({
+          startRun: vi
+            .fn<FindLocationsServices["startRun"]>()
+            .mockResolvedValueOnce(TEST_JOB_ID)
+            .mockResolvedValueOnce(OTHER_JOB_ID),
+        });
+
+        const outcomes = await Promise.all([
+          _start(services),
+          _start(services, makeOverrides()),
+        ]);
+
+        expect(outcomes).toStrictEqual([
+          STARTED,
+          { kind: "started", jobId: OTHER_JOB_ID },
+        ]);
+        expect(services.startRun).toHaveBeenCalledTimes(2);
+      },
+    );
 
     it("keeps the run without starting again when its consent cannot be saved", async () => {
       const services = createFakeServices({
@@ -192,7 +280,7 @@ describe("startLocationsRun", () => {
 
         expect(await _start(services)).toStrictEqual({
           kind: "failed",
-          failure: { kind: "unknown" },
+          failure: { kind: "unknown", didRefreshRunningJobs: true },
         });
         expect(services.startRun).toHaveBeenCalledTimes(1);
         expect(services.recordConsent).not.toHaveBeenCalled();
@@ -222,14 +310,32 @@ describe("startLocationsRun", () => {
       const second = _start(services);
       search.resolve();
 
+      const unknown = {
+        kind: "failed",
+        failure: { kind: "unknown", didRefreshRunningJobs: true },
+      };
       expect(await Promise.all([first, second])).toStrictEqual([
-        { kind: "failed", failure: { kind: "unknown" } },
-        { kind: "failed", failure: { kind: "unknown" } },
+        unknown,
+        unknown,
       ]);
       expect(services.startRun).toHaveBeenCalledTimes(1);
     });
 
-    it("still reports an unknown outcome when looking for the run fails", async () => {
+    it("starts again on a new press", async () => {
+      const services = createFakeServices({
+        startRun: vi
+          .fn<FindLocationsServices["startRun"]>()
+          .mockRejectedValueOnce(new BackgroundJobClientError("transient"))
+          .mockResolvedValueOnce(TEST_JOB_ID),
+      });
+
+      await _start(services);
+
+      expect(await _start(services)).toStrictEqual(STARTED);
+      expect(services.startRun).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports the running jobs as not refreshed when looking for the run fails", async () => {
       const services = createFakeServices({
         startRun: vi.fn(
           _rejectWith(new BackgroundJobClientError("transient")),
@@ -239,7 +345,7 @@ describe("startLocationsRun", () => {
 
       expect(await _start(services)).toStrictEqual({
         kind: "failed",
-        failure: { kind: "unknown" },
+        failure: { kind: "unknown", didRefreshRunningJobs: false },
       });
     });
   });
@@ -300,6 +406,20 @@ describe("startLocationsRun", () => {
         expect(services.startRun).toHaveBeenCalledTimes(1);
       },
     );
+
+    it("starts again on a new press after the run was cancelled", async () => {
+      const services = createFakeServices({
+        wake: vi
+          .fn<FindLocationsServices["wake"]>()
+          .mockRejectedValueOnce(new JobWakeError(503))
+          .mockResolvedValueOnce(undefined),
+      });
+
+      await _start(services);
+
+      expect(await _start(services)).toStrictEqual(STARTED);
+      expect(services.startRun).toHaveBeenCalledTimes(2);
+    });
 
     it.each([
       {

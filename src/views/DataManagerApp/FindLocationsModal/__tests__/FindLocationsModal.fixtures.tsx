@@ -23,6 +23,14 @@ const CREATED_AT = "2026-12-20T10:00:00.000Z";
 /** Microsecond precision, which a round trip through `Date` would drop. */
 const BINDING_SAVED_AT = "2026-12-20T10:00:00.123456+00:00";
 
+let lastSaveMicroseconds = 123_456;
+
+/** A later time on every call, because every real save gets its own. */
+function _makeNextSaveTime(): string {
+  lastSaveMicroseconds += 1;
+  return `2026-12-20T10:00:00.${lastSaveMicroseconds}+00:00`;
+}
+
 /** The dataset, workspace, person, and run every flow test uses. */
 export const TEST_DATASET_ID = uuid<Dataset.Id>();
 export const TEST_WORKSPACE_ID = uuid<Workspace.Id>();
@@ -232,14 +240,19 @@ export function makeRunSummary(overrides: Partial<RunSummary> = {}): RunSummary 
   };
 }
 
-/** A summary as it stands once the person agreed and the save succeeded. */
+/**
+ * A summary as it stands once the person agreed and the save succeeded. Each
+ * call is a new agreement with its own save time.
+ */
 export function makeAgreedRunSummary(
   overrides: Partial<AgreedRunSummary> = {},
 ): AgreedRunSummary {
   return {
     ...makeRunSummary(),
     agreementId: TEST_AGREEMENT_ID,
-    expectedBinding: createExpectedGeocodeBinding(makeSavedSettings()),
+    expectedBinding: createExpectedGeocodeBinding(
+      makeSavedSettings({ updatedAt: _makeNextSaveTime() }),
+    ),
     ...overrides,
   };
 }
@@ -362,7 +375,11 @@ function _createFakeReadServices(): Pick<FindLocationsServices, FakeReadServiceN
 function _createFakeWriteServices(): Omit<FindLocationsServices, FakeReadServiceName> {
   return {
     saveSettings: vi.fn(async (draft: Parameters<FindLocationsServices["saveSettings"]>[0]) => {
-      return makeSavedSettings({ ...draft, addressColumnIds: [...draft.addressColumnIds] });
+      return makeSavedSettings({
+        ...draft,
+        addressColumnIds: [...draft.addressColumnIds],
+        updatedAt: _makeNextSaveTime(),
+      });
     }),
     startRun: vi.fn(async () => {
       return TEST_JOB_ID;

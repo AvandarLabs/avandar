@@ -30,6 +30,9 @@ export type RunTestPage = PageModules & {
   /** Makes the next session read hang until the returned function runs. */
   holdNextSessionRead: () => () => void;
 
+  /** Makes every session read hang until the returned function runs. */
+  holdSessionReads: () => () => void;
+
   /** Presses "Find locations" once. */
   start: () => Promise<RunStartOutcome>;
 
@@ -122,16 +125,27 @@ async function _signIn(options: {
 /** The app's real scoped requests and browser log behind the flow's calls. */
 function _createSessionServices(options: {
   modules: PageModules;
-  jobs: ReturnType<PageModules["forJobSession"]>;
+  ticket: JobTicket;
+  windowSignal: AbortSignal;
 }): FindLocationsServices {
-  const { modules, jobs } = options;
-  const { ConsentAuditEntryClient, flow } = modules;
+  const { modules, ticket, windowSignal } = options;
+  const { ConsentAuditEntryClient, flow, forJobSession } = modules;
+  const jobs = forJobSession(ticket, windowSignal);
+  const getLimitedJobs = (signal: AbortSignal) => {
+    return forJobSession(ticket, AbortSignal.any([windowSignal, signal]));
+  };
   return flow.createFakeServices({
     startRun: jobs.startGeocodeDataset,
-    wake: jobs.wake,
+    wake: ({ signal }) => {
+      return getLimitedJobs(signal).wake();
+    },
     cancelRun: jobs.cancel,
-    isRunCancelled: async ({ jobId }) => {
-      return (await jobs.getById({ jobId }))?.status === "cancelled";
+    isRunCancelled: async ({ jobId, signal }) => {
+      const job = await getLimitedJobs(signal).getById({ jobId });
+      return job?.status === "cancelled";
+    },
+    refreshRunningJobs: async ({ signal }) => {
+      await getLimitedJobs(signal).getUnfinishedForCurrentUser();
     },
     recordConsent: async ({ workspaceId, userId, addressCount }) => {
       await ConsentAuditEntryClient.recordConsentDecision({
@@ -157,6 +171,7 @@ function _createPageActions(options: {
 }): Pick<RunTestPage, "start" | "readConsentEntries" | "setRunStatus"> {
   const { modules, server, services } = options;
   const { ConsentAuditEntryClient, flow } = modules;
+  const { expectedBinding } = flow.makeAgreedRunSummary();
   return {
     start: () => {
       return modules.startLocationsRun({
@@ -165,7 +180,7 @@ function _createPageActions(options: {
         workspaceId: flow.TEST_WORKSPACE_ID,
         userId: flow.TEST_USER_ID,
         chains: flow.TEST_CHAINS,
-        expectedBinding: flow.makeAgreedRunSummary().expectedBinding,
+        expectedBinding,
       });
     },
     readConsentEntries: () => {
@@ -183,6 +198,30 @@ function _createPageActions(options: {
           }),
         ]);
       });
+    },
+  };
+}
+
+/** Makes reads of the web session hang, one or all, until released. */
+function _createSessionGates(options: {
+  getWebSession: ReturnType<typeof vi.fn<() => Promise<WebSessionReply>>>;
+  sessionReply: WebSessionReply;
+}): Pick<RunTestPage, "holdNextSessionRead" | "holdSessionReads"> {
+  const { getWebSession, sessionReply } = options;
+  return {
+    holdNextSessionRead: () => {
+      const gate = Promise.withResolvers<WebSessionReply>();
+      getWebSession.mockReturnValueOnce(gate.promise);
+      return () => {
+        gate.resolve(sessionReply);
+      };
+    },
+    holdSessionReads: () => {
+      const gate = Promise.withResolvers<WebSessionReply>();
+      getWebSession.mockReturnValue(gate.promise);
+      return () => {
+        gate.resolve(sessionReply);
+      };
     },
   };
 }
@@ -207,23 +246,20 @@ export async function loadRunTestPage(): Promise<RunTestPage> {
   });
   const ticket = await _signIn({ modules, server, getWebSession });
   const controller = new AbortController();
-  const jobs = modules.forJobSession(ticket, controller.signal);
-  const services = _createSessionServices({ modules, jobs });
+  const services = _createSessionServices({
+    modules,
+    ticket,
+    windowSignal: controller.signal,
+  });
   return {
     ...modules,
     ..._createPageActions({ modules, server, services }),
     server,
     services,
     ticket,
+    ..._createSessionGates({ getWebSession, sessionReply }),
     closeWindow: () => {
       controller.abort();
-    },
-    holdNextSessionRead: () => {
-      const gate = Promise.withResolvers<WebSessionReply>();
-      getWebSession.mockReturnValueOnce(gate.promise);
-      return () => {
-        gate.resolve(sessionReply);
-      };
     },
   };
 }

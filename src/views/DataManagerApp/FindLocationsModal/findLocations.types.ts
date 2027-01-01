@@ -119,14 +119,27 @@ export type FindLocationsServices = {
     language: string;
   }) => Promise<readonly GeocodeCandidate[]>;
   startRun: (options: StartGeocodeDatasetOptions) => Promise<BackgroundJob.Id>;
-  wake: () => Promise<void>;
+
+  /** Must send nothing once `signal` aborts. */
+  wake: (options: { signal: AbortSignal }) => Promise<void>;
   cancelRun: (options: { jobId: BackgroundJob.Id }) => Promise<void>;
-  isRunCancelled: (options: { jobId: BackgroundJob.Id }) => Promise<boolean>;
+
+  /** Must send nothing once `signal` aborts. */
+  isRunCancelled: (options: {
+    jobId: BackgroundJob.Id;
+    signal: AbortSignal;
+  }) => Promise<boolean>;
   recordConsent: (options: {
     workspaceId: Workspace.Id;
     userId: string;
     addressCount: number;
   }) => Promise<void>;
   refreshLocatedDataset: () => Promise<void>;
-  refreshRunningJobs: () => Promise<void>;
+
+  /**
+   * Reads the person's running jobs again. Must reject when they could not be
+   * read, because resolving lets the person start another run. Must send
+   * nothing once `signal` aborts.
+   */
+  refreshRunningJobs: (options: { signal: AbortSignal }) => Promise<void>;
 };

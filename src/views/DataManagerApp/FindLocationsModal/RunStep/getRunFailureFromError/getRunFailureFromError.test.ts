@@ -52,6 +52,9 @@ describe("getRunFailureFromError", () => {
     },
     { label: "no error at all", error: undefined },
   ])("does not claim to know why after $label", ({ error }) => {
-    expect(getRunFailureFromError(error)).toStrictEqual({ kind: "unknown" });
+    expect(getRunFailureFromError(error)).toStrictEqual({
+      kind: "unknown",
+      didRefreshRunningJobs: false,
+    });
   });
 });
