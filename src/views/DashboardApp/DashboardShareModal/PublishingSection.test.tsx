@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { fireEvent, render, screen } from "@/test-utils";
 import { PublishingSection } from "@/views/DashboardApp/DashboardShareModal/PublishingSection";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -167,6 +168,13 @@ describe("PublishingSection", () => {
         }),
       } as const,
       'The map "Coverage" has filters that no longer match its data. Open the map and fix them before publishing.',
+    ],
+    [
+      {
+        kind: "map_data",
+        error: new IncompleteLocationSourcesError(),
+      } as const,
+      "Nothing new was published because locations for some of the data this dashboard uses could not be read. Check your internet connection, then publish again. If it still fails, check the location settings for that data.",
     ],
   ])(
     "shows actionable preview feedback for %j",

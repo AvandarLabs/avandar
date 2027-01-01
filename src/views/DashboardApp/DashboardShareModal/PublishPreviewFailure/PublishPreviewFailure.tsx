@@ -3,6 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { match } from "ts-pattern";
+import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import {
   MAP_PUBLISH_INPUTS_UNAVAILABLE,
   mapPublishErrorMessage,
@@ -24,6 +26,9 @@ export function PublishPreviewFailure({
   const { i18n, t } = useLingui();
   const message = match(issue)
     .with({ kind: "map_data" }, ({ error }) => {
+      if (error instanceof IncompleteLocationSourcesError) {
+        return i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE);
+      }
       return (
         mapPublishErrorMessage(error, i18n) ??
         i18n._(MAP_PUBLISH_INPUTS_UNAVAILABLE)
