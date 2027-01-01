@@ -6,7 +6,7 @@ import {
   BACKGROUND_JOB_QUERY_META,
   BackgroundJobKeys,
 } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
-import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
+import { followUnfinishedJobs } from "@/lib/jobs/followUnfinishedJobs";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -109,30 +109,6 @@ function _abortSupersededForScope(options: {
   });
 }
 
-function _followDiscoveredJobs(options: {
-  ticket: Readonly<JobTicket>;
-  jobs: readonly BackgroundJob.T[];
-  startedAtSequence: number;
-}): void {
-  const { ticket, jobs, startedAtSequence } = options;
-  const owner = ticket.scope.userId.toLowerCase();
-  const seenIds = new Set<string>();
-  jobs.forEach((job) => {
-    const idKey = scopeHelpers.normalizeJobId(job.id);
-    if (
-      job.createdBy.toLowerCase() !== owner ||
-      !BackgroundJobPolling.isActive(job) ||
-      seenIds.has(idKey)
-    ) {
-      return;
-    }
-    seenIds.add(idKey);
-    WatchedBackgroundJobsStore.follow(ticket.scope, job.id, {
-      startedAtSequence,
-    });
-  });
-}
-
 function _scheduleRetry({ entries, entry }: EntryPair): void {
   const ready = entry.subscribers.size > 0 && _isTicketReady(entry.ticket);
   if (entry.retryTimer !== undefined || !ready) {
@@ -177,7 +153,7 @@ function _onFlightSuccess(
     entry.subscribers.size > 0 &&
     _isTicketReady(entry.ticket);
   if (canDeliver) {
-    _followDiscoveredJobs({ ticket: entry.ticket, jobs, startedAtSequence });
+    followUnfinishedJobs({ ticket: entry.ticket, jobs, startedAtSequence });
   }
 }
 

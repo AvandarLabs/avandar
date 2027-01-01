@@ -5,7 +5,7 @@ import { createInitialDraft } from "@/views/DataManagerApp/FindLocationsModal/cr
 describe("createInitialDraft", () => {
   it("preselects by name and follows the app language when nothing is saved", () => {
     expect(
-      createInitialDraft({ choices: TEST_COLUMNS, saved: undefined, uiLocale: "es" }),
+      createInitialDraft({ choices: TEST_COLUMNS, saved: null, uiLocale: "es" }),
     ).toEqual({
       addressColumnIds: [STREET_COLUMN.id, DISTRICT_COLUMN.id, CITY_COLUMN.id],
       countryCode: undefined,

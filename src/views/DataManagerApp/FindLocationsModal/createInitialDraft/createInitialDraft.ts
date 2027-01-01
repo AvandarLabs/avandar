@@ -8,14 +8,18 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
  * any address column the dataset no longer has. With nothing saved, the
  * address-like columns are preselected by name, no country is chosen, and
  * the language follows the app's language.
+ *
+ * @param options.saved The saved settings, or `null` when none are saved.
+ *   Settings that are still loading are not `null`: wait for them, or the
+ *   draft replaces choices the person already made.
  */
 export function createInitialDraft(options: {
   choices: readonly DatasetColumn.T[];
-  saved: SavedAddressSettings | undefined;
+  saved: SavedAddressSettings | null;
   uiLocale: string;
 }): AddressSettingsDraft {
   const { choices, saved } = options;
-  if (saved === undefined) {
+  if (saved === null) {
     return {
       addressColumnIds: preselectAddressColumns(choices).map((column) => {
         return column.id;

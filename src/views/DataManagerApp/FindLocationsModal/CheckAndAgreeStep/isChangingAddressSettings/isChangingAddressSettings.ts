@@ -18,7 +18,9 @@ import type {
 export function isChangingAddressSettings(
   options: Readonly<{
     draft: AddressSettingsDraft;
-    saved: SavedAddressSettings | null;
+    saved: Readonly<
+      Pick<SavedAddressSettings, "addressColumnIds" | "countryCode">
+    > | null;
   }>,
 ): boolean {
   const { draft, saved } = options;

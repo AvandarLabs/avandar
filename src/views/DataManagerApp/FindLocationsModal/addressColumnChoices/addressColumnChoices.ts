@@ -17,6 +17,18 @@ const ADDRESS_WORD_RANKS: ReadonlyArray<readonly string[]> = [
   ["region"],
 ];
 
+/** Words that mark an address of something other than a place. */
+const NON_PLACE_WORDS: readonly string[] = [
+  "correo",
+  "email",
+  "ip",
+  "mac",
+  "mail",
+  "url",
+  "web",
+  "website",
+];
+
 function _nameWords(name: string): string[] {
   return name
     .normalize("NFD")
@@ -31,6 +43,12 @@ function _nameWords(name: string): string[] {
 
 function _addressRank(column: DatasetColumn.T): number | undefined {
   const words = new Set(_nameWords(column.name));
+  const isNonPlace = NON_PLACE_WORDS.some((word) => {
+    return words.has(word);
+  });
+  if (isNonPlace) {
+    return undefined;
+  }
   const rank = ADDRESS_WORD_RANKS.findIndex((rankWords) => {
     return rankWords.some((word) => {
       return words.has(word);
@@ -44,10 +62,14 @@ function _addressRank(column: DatasetColumn.T): number | undefined {
  * from `getStoredDatasetColumns`, which leaves out the three columns saved
  * settings fill (latitude, longitude, and location_match), then leaves out
  * a dictionary's keep-original copies.
+ *
+ * @param options.saved The saved settings, or `null` when none are saved.
+ *   Settings that are still loading are not `null`: wait for them, or the
+ *   three filled columns are offered as address parts.
  */
 export function listAddressColumnChoices(options: {
   columns: readonly DatasetColumn.T[];
-  saved: SavedAddressSettings | undefined;
+  saved: SavedAddressSettings | null;
 }): DatasetColumn.T[] {
   return getStoredDatasetColumns({
     columns: options.columns,
@@ -64,8 +86,8 @@ export function listAddressColumnChoices(options: {
 /**
  * Guesses the address columns from their names, most specific first: for
  * example street, then district, then city. Whole words are matched after
- * accents are removed, so "Dirección" matches and "statement" does not.
- * Keeps at most six.
+ * accents are removed, so "Dirección" matches and "statement" does not. An
+ * email, IP, MAC or web address is never picked. Keeps at most six.
  */
 export function preselectAddressColumns(
   choices: readonly DatasetColumn.T[],

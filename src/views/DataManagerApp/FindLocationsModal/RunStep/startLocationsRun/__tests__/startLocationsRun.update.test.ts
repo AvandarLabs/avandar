@@ -4,6 +4,7 @@
  * saving its consent entry, or while a refused wake is cancelling the run.
  */
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadRunTestPage } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/__tests__/startLocationsRun.update.fixtures";
 import type { RunTestPage } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/__tests__/startLocationsRun.update.fixtures";
@@ -42,6 +43,24 @@ describe("startLocationsRun during an automatic app update", () => {
   /** Waits for `assertion` to hold without moving the clock. */
   async function _waitUntil(assertion: () => void): Promise<void> {
     await vi.waitFor(assertion, { interval: 0 });
+  }
+
+  /**
+   * Makes the browser database hold the next consent entry until `release`
+   * runs. Everything above the insert is the app's own code.
+   */
+  function _holdConsentInsert() {
+    const gate = Promise.withResolvers<void>();
+    const table = page.AvaDexie.DB.ConsentAuditEntry;
+    const insert = table.add.bind(table);
+    const add = vi.spyOn(table, "add").mockImplementationOnce((entry) => {
+      return Dexie.Promise.resolve(
+        gate.promise.then(() => {
+          return insert(entry);
+        }),
+      );
+    });
+    return { add, release: gate.resolve };
   }
 
   beforeEach(async () => {
@@ -101,20 +120,18 @@ describe("startLocationsRun during an automatic app update", () => {
   });
 
   it("waits for a pending consent entry, then reloads once", async () => {
-    const write = Promise.withResolvers<void>();
-    const { recordConsent } = page.services;
-    page.services.recordConsent = async (entry) => {
-      await write.promise;
-      await recordConsent(entry);
-    };
+    const { add, release } = _holdConsentInsert();
     const outcome = page.start();
+    await _waitUntil(() => {
+      expect(add).toHaveBeenCalledTimes(1);
+    });
 
     page.AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(FIRST_TRY_MS);
     expect(reloadMock).not.toHaveBeenCalled();
     expect(page.server.start).toHaveBeenCalledTimes(1);
 
-    write.resolve();
+    release();
     await outcome;
     const entries = await page.readConsentEntries();
     expect(entries).toEqual([
@@ -219,32 +236,26 @@ describe("startLocationsRun during an automatic app update", () => {
       interrupt: () => {
         page.JobSession.observe("SIGNED_IN", OTHER_USER_ID);
       },
+      wakeCount: 0,
     },
     {
       label: "the window closes",
       interrupt: () => {
         page.closeWindow();
       },
+      wakeCount: 1,
     },
   ])(
-    "saves one entry for the person who started when $label during the write",
-    async ({ interrupt }) => {
-      const write = Promise.withResolvers<void>();
-      const { recordConsent } = page.services;
-      const deferredRecord = vi.fn(
-        async (entry: Parameters<typeof recordConsent>[0]) => {
-          await write.promise;
-          await recordConsent(entry);
-        },
-      );
-      page.services.recordConsent = deferredRecord;
+    "saves one entry for the person who started and wakes the server $wakeCount times when $label during the write",
+    async ({ interrupt, wakeCount }) => {
+      const { add, release } = _holdConsentInsert();
       const outcome = page.start();
       await _waitUntil(() => {
-        expect(deferredRecord).toHaveBeenCalledTimes(1);
+        expect(add).toHaveBeenCalledTimes(1);
       });
 
       interrupt();
-      write.resolve();
+      release();
       await outcome;
 
       expect(await page.readConsentEntries()).toEqual([
@@ -254,7 +265,7 @@ describe("startLocationsRun during an automatic app update", () => {
         }),
       ]);
       expect(page.server.start).toHaveBeenCalledTimes(1);
-      expect(page.server.wake).not.toHaveBeenCalled();
+      expect(page.server.wake).toHaveBeenCalledTimes(wakeCount);
       expect(page.server.cancel).not.toHaveBeenCalled();
       expect(page.UploadsInProgress.hasAny()).toBe(false);
     },
@@ -302,10 +313,19 @@ describe("startLocationsRun during an automatic app update", () => {
       });
     });
 
-    it("sends one cancel and reports a missing setup when the read resumes in time", async () => {
+    it.each([
+      { label: "the window stays open", interrupt: () => {} },
+      {
+        label: "the window closes first",
+        interrupt: () => {
+          page.closeWindow();
+        },
+      },
+    ])("sends one cancel and reports a missing setup when $label", async ({ interrupt }) => {
       const { outcome, resumeRead } = await _startWithStuckCancel();
       page.setRunStatus("cancelled");
 
+      interrupt();
       await vi.advanceTimersByTimeAsync(FIRST_TRY_MS);
       await resumeRead();
 
@@ -319,12 +339,6 @@ describe("startLocationsRun during an automatic app update", () => {
     });
 
     it.each([
-      {
-        label: "the window closes",
-        interrupt: async () => {
-          page.closeWindow();
-        },
-      },
       {
         label: "the connection comes back",
         interrupt: async () => {

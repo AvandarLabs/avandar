@@ -43,6 +43,25 @@ describe("preselectAddressColumns", () => {
     expect(_namesOf(preselectAddressColumns(columns))).toEqual(["zipCode"]);
   });
 
+  it.each([
+    "email_address",
+    "E-mail address",
+    "mail_address",
+    "ip_address",
+    "Mac Address",
+    "web_address",
+    "website address",
+    "URL address",
+    "Dirección de correo electrónico",
+  ])("does not pick %s, which names no place", (name) => {
+    const columns = _columnsNamed([name, "mailing_address", "city"]);
+
+    expect(_namesOf(preselectAddressColumns(columns))).toEqual([
+      "mailing_address",
+      "city",
+    ]);
+  });
+
   it("keeps at most six columns", () => {
     const columns = _columnsNamed(["street", "zip", "district", "city", "state", "region", "calle"]);
 
@@ -76,7 +95,7 @@ describe("listAddressColumnChoices", () => {
   it("offers every stored column when nothing is saved", () => {
     const choices = listAddressColumnChoices({
       columns: [CITY_COLUMN, SITE_COLUMN],
-      saved: undefined,
+      saved: null,
     });
 
     expect(_namesOf(choices)).toEqual(["site", "city"]);

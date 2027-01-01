@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixture";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { User } from "$/models/User/User";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { RunStartOutcome } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";
@@ -24,7 +25,7 @@ export type RunTestPage = PageModules & {
   services: FindLocationsServices;
   ticket: JobTicket;
 
-  /** Stops the window's requests, as closing it does. */
+  /** Closes the window the run was started from. */
   closeWindow: () => void;
 
   /** Makes the next session read hang until the returned function runs. */
@@ -49,23 +50,38 @@ export type RunTestPage = PageModules & {
  */
 async function _importPageModules() {
   vi.resetModules();
-  const [update, uploads, run, jobs, session, webJobs, flow, consent, dexie] =
-    await Promise.all([
-      import("@/lib/offline/AppUpdateWait/AppUpdateWait"),
-      import("@/lib/offline/UploadsInProgress/UploadsInProgress"),
-      import("@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun"),
-      import("@/clients/jobs/BackgroundJobClient/BackgroundJobClient"),
-      import("$/ServerApiClient/jobs/JobSession/JobSession"),
-      import("@/hooks/jobs/useBackgroundJob/__tests__/useBackgroundJob.webAbort.fixtures"),
-      import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures"),
-      import("@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient"),
-      import("@/db/dexie/AvaDexie"),
-    ]);
+  const [
+    update,
+    uploads,
+    run,
+    adapter,
+    reads,
+    query,
+    session,
+    webJobs,
+    flow,
+    consent,
+    dexie,
+  ] = await Promise.all([
+    import("@/lib/offline/AppUpdateWait/AppUpdateWait"),
+    import("@/lib/offline/UploadsInProgress/UploadsInProgress"),
+    import("@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun"),
+    import("@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices"),
+    import("@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope"),
+    import("@tanstack/react-query"),
+    import("$/ServerApiClient/jobs/JobSession/JobSession"),
+    import("@/hooks/jobs/useBackgroundJob/__tests__/useBackgroundJob.webAbort.fixtures"),
+    import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures"),
+    import("@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient"),
+    import("@/db/dexie/AvaDexie"),
+  ]);
   return {
     AppUpdateWait: update.AppUpdateWait,
     UploadsInProgress: uploads.UploadsInProgress,
     startLocationsRun: run.startLocationsRun,
-    forJobSession: jobs.forJobSession,
+    createFindLocationsServices: adapter.createFindLocationsServices,
+    LocationReadScope: reads.LocationReadScope,
+    QueryClient: query.QueryClient,
     JobSession: session.JobSession,
     configureWebAbortTransport: webJobs.configureWebAbortTransport,
     makeWebAbortSession: webJobs.makeWebAbortSession,
@@ -91,14 +107,17 @@ function _createFakeJobServer(jobId: BackgroundJob.Id): FakeJobServer {
   };
 }
 
-/** Signs the test person in and sends their job requests to `server`. */
+/**
+ * Signs the test person in, for reading datasets and for running jobs, and
+ * sends their job requests to `server`.
+ */
 async function _signIn(options: {
   modules: PageModules;
   server: FakeJobServer;
   getWebSession: () => Promise<WebSessionReply>;
 }): Promise<JobTicket> {
   const { modules, server, getWebSession } = options;
-  const { JobSession, flow } = modules;
+  const { JobSession, LocationReadScope, flow } = modules;
   modules.configureWebAbortTransport({
     userId: flow.TEST_USER_ID,
     getWebSession,
@@ -113,6 +132,7 @@ async function _signIn(options: {
       return url.includes("/jobs/wake") ? server.wake() : server.read();
     },
   });
+  LocationReadScope.onAuthChange("SIGNED_IN", flow.TEST_USER_ID as User.Id);
   JobSession.observe("SIGNED_IN", flow.TEST_USER_ID);
   await JobSession.recheck();
   const { scope, revision } = JobSession.getSnapshot();
@@ -120,47 +140,6 @@ async function _signIn(options: {
     throw new Error("Expected a signed-in job session");
   }
   return { scope, revision };
-}
-
-/** The app's real scoped requests and browser log behind the flow's calls. */
-function _createSessionServices(options: {
-  modules: PageModules;
-  ticket: JobTicket;
-  windowSignal: AbortSignal;
-}): FindLocationsServices {
-  const { modules, ticket, windowSignal } = options;
-  const { ConsentAuditEntryClient, flow, forJobSession } = modules;
-  const jobs = forJobSession(ticket, windowSignal);
-  const getLimitedJobs = (signal: AbortSignal) => {
-    return forJobSession(ticket, AbortSignal.any([windowSignal, signal]));
-  };
-  return flow.createFakeServices({
-    startRun: jobs.startGeocodeDataset,
-    wake: ({ signal }) => {
-      return getLimitedJobs(signal).wake();
-    },
-    cancelRun: jobs.cancel,
-    isRunCancelled: async ({ jobId, signal }) => {
-      const job = await getLimitedJobs(signal).getById({ jobId });
-      return job?.status === "cancelled";
-    },
-    refreshRunningJobs: async ({ signal }) => {
-      await getLimitedJobs(signal).getUnfinishedForCurrentUser();
-    },
-    recordConsent: async ({ workspaceId, userId, addressCount }) => {
-      await ConsentAuditEntryClient.recordConsentDecision({
-        workspaceId,
-        userId,
-        context: "find_locations",
-        decision: "approved",
-        mode: "clean",
-        detectedPii: [],
-        detectedBias: [],
-        valueCount: addressCount,
-        isMedical: false,
-      });
-    },
-  });
 }
 
 /** What a test does on the page: press, read the log, and set the server. */
@@ -227,10 +206,10 @@ function _createSessionGates(options: {
 }
 
 /**
- * Opens a page with a signed-in person whose job requests go through the
- * app's real scoped client to a fake server, and whose consent entries go
- * through the real client to the browser's database. Used only by the
- * automatic reload tests of `startLocationsRun`.
+ * Opens a page with a signed-in person and the app's own services behind the
+ * window. Job requests go to a fake server, and consent entries go to the
+ * browser's database. Used only by the automatic reload tests of
+ * `startLocationsRun`.
  */
 export async function loadRunTestPage(): Promise<RunTestPage> {
   const modules = await _importPageModules();
@@ -246,10 +225,12 @@ export async function loadRunTestPage(): Promise<RunTestPage> {
   });
   const ticket = await _signIn({ modules, server, getWebSession });
   const controller = new AbortController();
-  const services = _createSessionServices({
-    modules,
+  const services = modules.createFindLocationsServices({
+    datasetId: flow.TEST_DATASET_ID,
+    workspaceId: flow.TEST_WORKSPACE_ID,
     ticket,
-    windowSignal: controller.signal,
+    signal: controller.signal,
+    queryClient: new modules.QueryClient(),
   });
   return {
     ...modules,

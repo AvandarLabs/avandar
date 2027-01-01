@@ -1,13 +1,17 @@
 import { Model } from "@avandar/models";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { createExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { cleanup, render } from "@/test-utils";
+import { listAddressColumnChoices } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
+import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { CatalogQuery } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { CollectAddressChainsOptions, CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { AgreedRunSummary, FindLocationsServices, RunSummary, SavedAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type { AddressSettingsDraft, AgreedRunSummary, FindLocationsServices, RunSummary, SavedAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
@@ -17,6 +21,8 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { RenderResult } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 
 const CREATED_AT = "2026-12-20T10:00:00.000Z";
 
@@ -182,6 +188,19 @@ export function makeSavedSettingsQuery(
   return CatalogReads.getGeocodingBindingQuery(TEST_DATASET_ID);
 }
 
+/**
+ * Closes what a test rendered, signs the test person out, and forgets
+ * everything read for them. Call it in `afterEach` of any test that reads
+ * saved settings, with `makeSavedSettingsQuery` or through the flow's pages.
+ */
+export function resetFindLocationsTestState(): void {
+  // A page still showing would read again as soon as its data is dropped.
+  cleanup();
+  CatalogReads.resetForTest();
+  LocationReadScope.resetForTest();
+  TEST_QUERY_CLIENT.clear();
+}
+
 /** A one-level chain: the address plus the country's English name. */
 export function makeChain(options: {
   addressText: string;
@@ -219,6 +238,13 @@ export const TEST_ROW_COUNT_BY_ADDRESS_KEY: Readonly<Record<string, number>> = {
   [CALLE_FALSA_CHAIN.addressKey]: 2,
   [AVENIDA_CHAIN.addressKey]: 1,
   [SAN_ISIDRO_CHAIN.addressKey]: 1,
+};
+
+/** The draft for street, district, and city in Peru, matched in English. */
+export const TEST_DRAFT: AddressSettingsDraft = {
+  addressColumnIds: [STREET_COLUMN.id, DISTRICT_COLUMN.id, CITY_COLUMN.id],
+  countryCode: "pe",
+  language: "en",
 };
 
 /** The summary of a dataset with nothing located yet. */
@@ -412,4 +438,49 @@ export function createFakeServices(
     ..._createFakeWriteServices(),
     ...overrides,
   };
+}
+
+/**
+ * What a page reads when nothing is saved yet. Overrides replace single
+ * fields, and the choices follow the overridden columns and settings.
+ */
+export function createTestContextValue(
+  overrides: Partial<FindLocationsContextValue> = {},
+): FindLocationsContextValue {
+  return {
+    datasetId: TEST_DATASET_ID,
+    workspaceId: TEST_WORKSPACE_ID,
+    userId: TEST_USER_ID,
+    services: createFakeServices(),
+    columns: TEST_COLUMNS,
+    choices: listAddressColumnChoices({
+      columns: overrides.columns ?? TEST_COLUMNS,
+      saved: overrides.saved ?? null,
+    }),
+    saved: null,
+    onRunStarted: vi.fn(),
+    onClose: vi.fn(),
+    ...overrides,
+  };
+}
+
+/**
+ * Renders a page of the flow on its own. It uses `TEST_QUERY_CLIENT`, so call
+ * `resetFindLocationsTestState` in `afterEach`.
+ */
+export function renderInFindLocationsContext(
+  ui: ReactElement,
+  contextValue: FindLocationsContextValue,
+): RenderResult {
+  return render(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => {
+      return (
+        <QueryClientProvider client={TEST_QUERY_CLIENT}>
+          <FindLocationsContext.Provider value={contextValue}>
+            {children}
+          </FindLocationsContext.Provider>
+        </QueryClientProvider>
+      );
+    },
+  });
 }
