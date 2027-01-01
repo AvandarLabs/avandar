@@ -159,6 +159,7 @@ it("leaves the new account's lists untouched when a pending copy settles", async
   });
 });
 it("opens the stored conflict copy with title focus and a working original link", async () => {
+  const show = vi.spyOn(notifications, "show");
   const { router, queryClient } = await openSavedPage();
   await screen.findByRole("textbox", { name: "Page title" });
   await causeSavedPageConflict("My edits");
@@ -196,6 +197,11 @@ it("opens the stored conflict copy with title focus and a working original link"
   expect(document.activeElement).toBe(field);
   expect((field as HTMLTextAreaElement).selectionStart).toBe(12);
   expect(await screen.findByText("This is your copy")).toBeTruthy();
+  expect(show.mock.lastCall?.[0]).toMatchObject({
+    title: "This is your copy",
+    color: "success",
+  });
+  expect(show.mock.lastCall?.[0].autoClose).toBeUndefined();
   const original = screen.getByRole("link", { name: "Open the original" });
   expect(original).toHaveAttribute(
     "href",
@@ -227,6 +233,7 @@ it("opens the stored conflict copy with title focus and a working original link"
   expect(screen.queryByText("This is your copy")).toBeNull();
 });
 it("keeps the requested destination after a guarded copy and links the saved version", async () => {
+  const show = vi.spyOn(notifications, "show");
   const { router, queryClient } = await openSavedPage();
   await screen.findByRole("textbox", { name: "Page title" });
   await causeSavedPageConflict("My edits");
@@ -250,6 +257,11 @@ it("keeps the requested destination after a guarded copy and links the saved ver
   expect(
     await screen.findByText("Your version is saved as Meals (copy)"),
   ).toBeTruthy();
+  expect(show.mock.lastCall?.[0]).toMatchObject({
+    title: "Your version is saved as Meals (copy)",
+    color: "success",
+  });
+  expect(show.mock.lastCall?.[0].autoClose).toBeUndefined();
   expect(screen.getByRole("link", { name: "Meals (copy)" })).toHaveAttribute(
     "href",
     `/acme/dashboards/edit/${COPY_ID}`,

@@ -160,6 +160,147 @@ from
 grant
 execute on function public.data_pages__auth_user_has_draft_grant (uuid) to authenticated;
 
+/**
+ * Locks the page for a draft picture's metadata write. Storage can write
+ * metadata in a privileged transaction after its permission check rolls
+ * back. Take the lock on the write so a delete claim waits for earlier
+ * uploads to commit and later uploads are refused.
+ */
+create or replace function private.data_pages__guard_draft_picture_insert () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  perform 1
+  from public.data_pages
+  where
+    data_pages.id = public.util__data_page_picture_page_id (new.name) and
+    data_pages.snapshot_transition_kind is distinct from 'delete'
+  for share;
+
+  if not found then
+    -- Match the policy denial because this trigger runs before RLS.
+    raise exception 'new row violates row-level security policy for table "objects"'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function private.data_pages__guard_draft_picture_insert ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+-- Lock the page during the metadata write, including privileged uploads.
+create trigger tr__objects__guard_draft_picture_insert before insert on storage.objects for each row when (new.bucket_id = 'data-page-pictures')
+execute function private.data_pages__guard_draft_picture_insert ();
+
+/**
+ * Keeps draft pictures out of ordinary Storage deletes until both the file
+ * and the saved draft are over a day old and the draft omits the file.
+ * Storage removes bytes only for the metadata rows it deletes.
+ * Page deletion and service-role maintenance bypass these conditions.
+ */
+create or replace function private.data_pages__guard_draft_picture_delete () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_page_id uuid := public.util__data_page_picture_page_id(old.name);
+  v_transition public.data_page_snapshot_transition_kind;
+  v_claim_revision uuid;
+  v_document jsonb;
+  v_draft_updated_at timestamptz;
+  v_cutoff timestamptz;
+begin
+  if current_setting('role', true) = 'service_role' then
+    return old;
+  end if;
+
+  -- Draft saves and deletion claims lock the page before its draft.
+  select p.snapshot_transition_kind, p.snapshot_transition_revision
+  into v_transition, v_claim_revision
+  from public.data_pages p
+  where p.id = v_page_id
+  for share;
+
+  if not found then
+    return old;
+  end if;
+
+  -- Storage exposes the request headers to the row delete. The header binds
+  -- whole-page picture cleanup to this page and its active delete claim.
+  if v_transition = 'delete' and
+    (nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-client-info') =
+      format('avandar-data-page-picture-delete/%s/%s', v_page_id, v_claim_revision) and
+    public.util__auth_user_can_delete_resource ('data_page'::public.resource_type, v_page_id) then
+    return old;
+  end if;
+
+  select d.document, d.updated_at into v_document, v_draft_updated_at
+  from public.data_pages__drafts d
+  where d.data_page_id = v_page_id
+  for share;
+
+  -- Read the clock after waiting for any concurrent save.
+  v_cutoff := clock_timestamp() - interval '24 hours';
+  if v_draft_updated_at is null or v_draft_updated_at >= v_cutoff or
+    old.created_at is null or old.created_at >= v_cutoff then
+    return null;
+  end if;
+
+  -- Look for the exact JSON string even in a document from a newer editor.
+  if strpos(v_document::text, to_jsonb(split_part(old.name, '/', 2))::text) > 0 then
+    return null;
+  end if;
+
+  return old;
+end;
+$$;
+
+revoke all on function private.data_pages__guard_draft_picture_delete ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__objects__guard_draft_picture_delete before delete on storage.objects for each row when (old.bucket_id = 'data-page-pictures')
+execute function private.data_pages__guard_draft_picture_delete ();
+
+/** A page cannot be created under an ID that still has pictures. */
+create or replace function private.data_pages__refuse_id_with_pictures () returns trigger language plpgsql security definer volatile
+set
+  search_path = '' as $$
+begin
+  if exists (
+    select 1
+    from storage.objects o
+    where
+      o.bucket_id = 'data-page-pictures' and
+      o.name collate pg_catalog."C" like new.id::text || '/%'
+  ) then
+    raise exception 'new row violates row-level security policy for table "data_pages"'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function private.data_pages__refuse_id_with_pictures ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__data_pages__refuse_id_with_pictures
+after insert on public.data_pages for each row
+execute function private.data_pages__refuse_id_with_pictures ();
+
 -- Both checks are needed. The first says the role is high enough. The second is
 -- the rule for reading the page itself, which leaves out other members' pages
 -- that nobody shared with this person.

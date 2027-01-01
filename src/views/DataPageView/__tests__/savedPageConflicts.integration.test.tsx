@@ -91,7 +91,10 @@ it("keeps the displayed and held document intact when the focused conflict title
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
   await waitFor(() => {
-    return expect(onOpenCopy).toHaveBeenCalledWith("copy");
+    return expect(onOpenCopy).toHaveBeenCalledWith({
+      dataPageId: "copy",
+      missingPictureCount: 0,
+    });
   });
   expect(
     vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[0]?.[0].document,
@@ -131,7 +134,10 @@ it("keeps two conflict snapshots independently and copies the cleaned author doc
     screen.getAllByRole("button", { name: "Keep mine as a copy" })[1]!,
   );
   await waitFor(() => {
-    return expect(onOpenCopy).toHaveBeenCalledWith("copy");
+    return expect(onOpenCopy).toHaveBeenCalledWith({
+      dataPageId: "copy",
+      missingPictureCount: 0,
+    });
   });
   const copy = vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[0]![0];
   expect(copy.name).toBe("Meals (copy)");
@@ -295,7 +301,7 @@ it("copies every held version before completing navigation", async () => {
   await screen.findByText("Destination");
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
   expect(onCopiesSaved).toHaveBeenCalledWith([
-    { dataPageId: "copy", name: "Meals (copy)" },
-    { dataPageId: "copy", name: "Meals (copy)" },
+    { dataPageId: "copy", name: "Meals (copy)", missingPictureCount: 0 },
+    { dataPageId: "copy", name: "Meals (copy)", missingPictureCount: 0 },
   ]);
 });

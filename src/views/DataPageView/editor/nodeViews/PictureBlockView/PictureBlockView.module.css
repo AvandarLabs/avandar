@@ -1,0 +1,15 @@
+.pictureBlockView {
+  position: relative;
+}
+
+[class~="ProseMirror-selectednode"] > .pictureBlockView {
+  outline: 1px solid var(--selected-border, var(--ava-border-focus));
+  outline-offset: 4px;
+}
+
+[data-lone-drawing] .pictureBlockView {
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}

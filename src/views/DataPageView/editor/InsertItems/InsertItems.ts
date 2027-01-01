@@ -1,4 +1,7 @@
+import { msg } from "@lingui/core/macro";
+import { IconPhoto } from "@tabler/icons-react";
 import { uuid } from "$/lib/uuid";
+import { LayoutInsertItems } from "@/views/DataPageView/editor/InsertItems/LayoutInsertItems";
 import { TextInsertItems } from "@/views/DataPageView/editor/InsertItems/TextInsertItems";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
@@ -33,6 +36,17 @@ const GROUPS: ReadonlyArray<InsertItem["group"]> = [
 const ALL_ITEMS: readonly InsertItem[] = [
   ...TextInsertItems,
   ...GADGET_ITEMS,
+  ...LayoutInsertItems,
+  {
+    id: "picture",
+    group: "media",
+    label: msg`Picture`,
+    icon: IconPhoto,
+    keywords: msg`image photo`,
+    makeBlock: () => {
+      return { type: "image", id: uuid(), picture: null, alt: "" };
+    },
+  } satisfies InsertItem,
 ].toSorted((a, b) => {
   return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group);
 });

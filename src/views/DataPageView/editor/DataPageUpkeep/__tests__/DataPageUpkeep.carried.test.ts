@@ -173,4 +173,44 @@ describe("DataPageUpkeep carried blocks", () => {
     ).toBe(false);
     expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
   });
+
+  it("keeps the id of the original when a row above it goes away", () => {
+    const text = (id: string): DataPageDocument.CellBlock => {
+      return {
+        type: "paragraph",
+        id,
+        content: [{ type: "text", text: id }],
+      };
+    };
+    const editor = _open({
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: ["left", "right"].map((id) => {
+            return { id: `column-${id}`, width: 600, blocks: [text(id)] };
+          }),
+        },
+        text("original"),
+      ],
+    });
+    const { tr, doc } = editor.state;
+    const row = doc.child(0);
+    tr.insert(0, doc.child(1));
+    // Without its second column the row is no longer one.
+    const copySize = doc.child(1).nodeSize;
+    tr.delete(
+      copySize + 1 + row.child(0).nodeSize,
+      copySize + row.nodeSize - 1,
+    );
+    editor.view.dispatch(tr);
+
+    const { blocks } = _save(editor);
+    expect(blocks).toEqual([
+      expect.objectContaining({ id: expect.not.stringMatching("original") }),
+      expect.objectContaining({ id: "left" }),
+      expect.objectContaining({ id: "original" }),
+    ]);
+  });
 });

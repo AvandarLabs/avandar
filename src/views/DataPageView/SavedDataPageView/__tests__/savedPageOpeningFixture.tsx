@@ -16,6 +16,7 @@ import {
 } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { DataPageDraftClient as draftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { Route as savedPageRoute } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 import { createSavedDraftFetch } from "./createSavedDraftFetch";
 import { openSavedPageWithUser } from "./savedPageOpeningRouter";
@@ -349,6 +350,7 @@ beforeEach(() => {
     transport.client.saveDraft,
   );
   vi.spyOn(DataPageDraftClient, "saveDraftWhileClosing").mockReturnValue(false);
+  vi.spyOn(DataPagePictureClient, "deleteUnused").mockResolvedValue(undefined);
   vi.spyOn(DataPageDraftClient, "createPageCopy").mockImplementation(
     transport.client.createPageCopy,
   );

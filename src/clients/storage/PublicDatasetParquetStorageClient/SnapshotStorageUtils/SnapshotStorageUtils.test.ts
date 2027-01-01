@@ -68,3 +68,28 @@ describe("map snapshot paths", () => {
     );
   });
 });
+
+describe("picture snapshot paths", () => {
+  it("names a picture folder inside its revision", () => {
+    expect(
+      SnapshotStorageUtils.getPublicPictureFolder({
+        dataPageId: DATA_PAGE_ID,
+        snapshotRevision: SNAPSHOT_REVISION,
+      }),
+    ).toBe(
+      `data-pages/${DATA_PAGE_ID}/revisions/${SNAPSHOT_REVISION}/pictures`,
+    );
+  });
+
+  it("puts published pictures beside the data of their revision", () => {
+    expect(
+      SnapshotStorageUtils.getPublicPictureStoragePath({
+        dataPageId: DATA_PAGE_ID,
+        snapshotRevision: SNAPSHOT_REVISION,
+        fileId: "picture.png",
+      }),
+    ).toBe(
+      `data-pages/${DATA_PAGE_ID}/revisions/${SNAPSHOT_REVISION}/pictures/picture.png`,
+    );
+  });
+});

@@ -1,5 +1,4 @@
 import { CanvasArea } from "@/views/DataPageView/blocks/CanvasArea";
-import { PictureBlock } from "@/views/DataPageView/blocks/PictureBlock";
 import { LockedBlockView } from "@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNodeViewProps } from "@tiptap/react";
@@ -9,7 +8,6 @@ import type { ComponentType, ReactNode } from "react";
 const LOCKED_BLOCK_VIEWS: Partial<
   Record<DataPageDocument.Block["type"], ComponentType<ReactNodeViewProps>>
 > = {
-  image: PictureBlock,
   canvas: CanvasArea,
 };
 

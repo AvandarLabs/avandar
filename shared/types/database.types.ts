@@ -5351,6 +5351,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rpc_workspaces__delete_returning_data_page_ids: {
+        Args: { p_workspace_id: string }
+        Returns: string[]
+      }
       rpc_workspaces__get_geocoding_allowance: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -5467,6 +5471,10 @@ export type Database = {
       util__data_page_counts_as_shareable: {
         Args: { p_data_page_id: string }
         Returns: boolean
+      }
+      util__data_page_picture_page_id: {
+        Args: { p_object_name: string }
+        Returns: string
       }
       util__email_domain: { Args: { p_email: string }; Returns: string }
       util__geocoding_monthly_allowance: {

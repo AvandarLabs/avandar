@@ -1,0 +1,10 @@
+.blockMenuAnchor {
+  pointer-events: none;
+  position: absolute;
+}
+
+/* A long menu scrolls instead of leaving the screen. */
+.blockMenuDropdown {
+  max-block-size: min(480px, 80vh);
+  overflow-y: auto;
+}

@@ -4,13 +4,19 @@ import { DOMSerializer } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
 import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
+import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
+import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
+import { PictureKeys } from "@/views/DataPageView/pictures/PictureKeys/PictureKeys";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
+import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { AnyExtension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView, NodeViewConstructor } from "@tiptap/pm/view";
@@ -20,6 +26,7 @@ export type DataPageExtensionsContext = DataPageNodeViewContext & {
   /** Moves focus into a gadget. False when nothing in it takes focus. */
   onEnterGadget: (blockId: string) => boolean;
   onEnterTitle: () => void;
+  pictureFiles?: PictureFilesOptions;
 };
 
 /**
@@ -184,12 +191,17 @@ const DataPagePlaceholder = Extension.create({
 export function createDataPageExtensions(
   context: Readonly<DataPageExtensionsContext>,
 ): AnyExtension[] {
-  const { onEnterGadget, onEnterTitle } = context;
+  const { interactions, onEnterGadget, onEnterTitle } = context;
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
+    DataPageEditability.extension,
+    PictureFilesExtension.configure(context.pictureFiles),
+    PictureKeys,
     DataPageUpkeep,
     BlockGuards,
     KeptSelection,
+    LayoutStyles.extension,
+    createArrangeKeys(interactions),
     createBlockSelectionKeys({ onEnterGadget }),
     createTitleKeys({ onEnterTitle }),
     createSlashMenuExtension(),

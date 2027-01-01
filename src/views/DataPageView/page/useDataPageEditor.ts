@@ -4,8 +4,11 @@ import textCss from "@/views/DataPageView/blocks/TextBlocks.module.css";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
@@ -31,16 +34,21 @@ function _focusGadget(options: {
 function _createEditorSetup(options: {
   document: DataPageDocument.T;
   onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
 }) {
   const widgetHosts = createWidgetHostRegistry({
     maxParkedHosts: MAX_PARKED_HOSTS,
   });
+  const interactions = createPageInteractions();
   return {
     widgetHosts,
+    interactions,
     content: DataPageEditorAdapter.toEditor(options.document),
     extensions: createDataPageExtensions({
       widgetHosts,
+      interactions,
       onEnterTitle: options.onEnterTitle,
+      pictureFiles: options.pictureFiles,
       onEnterGadget: (blockId) => {
         return _focusGadget({ widgetHosts, blockId });
       },
@@ -48,24 +56,31 @@ function _createEditorSetup(options: {
   };
 }
 
+type UseDataPageEditorOptions = {
+  document: DataPageDocument.T;
+  ariaLabel: string;
+  isReadOnly: boolean;
+  onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
+};
+
 /**
  * Opens a page in an editor, along with the registry its live gadgets are in.
  * `DataPageEditor` uses it once per open page. Changing `document` later does
  * not replace what is being edited.
  */
 export function useDataPageEditor(
-  options: Readonly<{
-    document: DataPageDocument.T;
-    ariaLabel: string;
-    isReadOnly: boolean;
-    onEnterTitle: () => void;
-  }>,
-): { editor: Editor; widgetHosts: WidgetHostRegistry } {
+  options: Readonly<UseDataPageEditorOptions>,
+): {
+  editor: Editor;
+  widgetHosts: WidgetHostRegistry;
+  interactions: PageInteractions;
+} {
   const { ariaLabel, isReadOnly } = options;
   const [setup] = useState(() => {
     return _createEditorSetup(options);
   });
-  const { widgetHosts, content, extensions } = setup;
+  const { widgetHosts, interactions, content, extensions } = setup;
   const editor = useEditor({
     extensions,
     content,
@@ -87,5 +102,5 @@ export function useDataPageEditor(
       queueMicrotask(widgetHosts.clearParked);
     },
   });
-  return { editor, widgetHosts };
+  return { editor, widgetHosts, interactions };
 }

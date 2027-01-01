@@ -1,0 +1,20 @@
+.headerPictureAdd {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+header:is(:hover, :focus-within) .headerPictureAdd {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .headerPictureAdd {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headerPictureAdd {
+    transition: none;
+  }
+}

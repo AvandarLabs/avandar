@@ -10,6 +10,7 @@ import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageB
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { SlashMenu } from "@/views/DataPageView/editor/SlashMenu/SlashMenu";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type {
   SlashMenuHandle,
@@ -51,7 +52,15 @@ function _chooseItem(options: {
   }
   const position = cleanPosition ?? getDataPageBlockPosition(tr.selection);
   if (position !== undefined) {
-    insertDataPageBlock(tr, { block: item.makeBlock(), position });
+    const block = item.makeBlock();
+    const inserted = insertDataPageBlock(tr, { block, position });
+    if (inserted !== undefined && block.type === "image") {
+      editor.storage.pictureFiles?.pendingAdditions.add(block.id);
+      setBlockAttributes(tr, {
+        position: inserted,
+        attributes: { pictureUploadToken: { id: block.id } },
+      });
+    }
   }
   view.dispatch(closeHistory(tr).scrollIntoView());
   view.focus();

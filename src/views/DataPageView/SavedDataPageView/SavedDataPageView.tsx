@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Plural, useLingui } from "@lingui/react/macro";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,6 +15,7 @@ import { createWorkspaceDataPageStore } from "@/views/DataPageView/storage/creat
 import { SavedDataPageLink } from "./SavedDataPageLink";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
+import type { CopiedDataPage } from "@/clients/dataPages/drafts/copyDataPage/copyDataPage";
 import type { RegisteredRouter } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -24,9 +25,8 @@ type Props = { dataPage: DataPage.T };
 // can replay history state, so keep the pending announcement in memory.
 const pendingCopies = new WeakMap<
   RegisteredRouter,
-  {
+  CopiedDataPage & {
     accountId: User.Id;
-    dataPageId: DataPage.Id;
     originalId: DataPage.Id;
   }
 >();
@@ -36,7 +36,7 @@ type CopyActions = Pick<
   "onReady" | "onOpenCopy" | "onCopiesSaved"
 >;
 type SavedCopyNavigation = {
-  dataPageId: DataPage.Id;
+  copy: CopiedDataPage;
   originalId: DataPage.Id;
   accountId: User.Id;
   workspaceSlug: string;
@@ -45,16 +45,16 @@ type SavedCopyNavigation = {
 };
 
 function _openSavedCopy(options: Readonly<SavedCopyNavigation>): void {
-  const { dataPageId, originalId, accountId, workspaceSlug, router, navigate } =
+  const { copy, originalId, accountId, workspaceSlug, router, navigate } =
     options;
   pendingCopies.set(router, {
+    ...copy,
     accountId,
-    dataPageId,
     originalId,
   });
   void navigate({
     to: "/$workspaceSlug/dashboards/edit/$dataPageId",
-    params: { workspaceSlug, dataPageId },
+    params: { workspaceSlug, dataPageId: copy.dataPageId },
     state: { startInTitle: true, openDataPageCopy: true },
   });
 }
@@ -75,6 +75,31 @@ type CopyAnnouncementOptions = {
   label: string;
 };
 
+function _showCopyNotification(
+  options: Readonly<{
+    title: string;
+    missingPictureCount: number;
+    warning: ReactNode;
+    link: ReactNode;
+  }>,
+): void {
+  const { title, missingPictureCount, warning, link } = options;
+  const isPartial = missingPictureCount > 0;
+  notifications.show({
+    title,
+    color: isPartial ? "warning" : "success",
+    autoClose: isPartial ? 10_000 : undefined,
+    message: isPartial ? (
+      <>
+        <div>{warning}</div>
+        {link}
+      </>
+    ) : (
+      link
+    ),
+  });
+}
+
 function _announceCopyOpening(params: Readonly<CopyAnnouncementOptions>): void {
   const { options, workspaceSlug, router, navigate, title, label } = params;
   const copy = pendingCopies.get(router);
@@ -83,10 +108,17 @@ function _announceCopyOpening(params: Readonly<CopyAnnouncementOptions>): void {
   }
   pendingCopies.delete(router);
   if (copy.accountId === options.accountId) {
-    notifications.show({
+    _showCopyNotification({
       title,
-      color: "success",
-      message: (
+      missingPictureCount: copy.missingPictureCount,
+      warning: (
+        <Plural
+          value={copy.missingPictureCount}
+          one="# picture could not be copied. Choose it again on this page."
+          other="# pictures could not be copied. Choose them again on this page."
+        />
+      ),
+      link: (
         <SavedDataPageLink
           workspaceSlug={workspaceSlug}
           router={router}
@@ -125,9 +157,9 @@ function useSavedPageCopyActions(
         label: t`Open the original`,
       });
     },
-    onOpenCopy: (dataPageId) => {
+    onOpenCopy: (copy) => {
       _openSavedCopy({
-        dataPageId,
+        copy,
         originalId,
         accountId,
         workspaceSlug,
@@ -152,11 +184,18 @@ function useSavedCopyNotifications(
     if (workspaceSlug === undefined) {
       return;
     }
-    copies.forEach(({ dataPageId, name }) => {
-      notifications.show({
+    copies.forEach(({ dataPageId, name, missingPictureCount }) => {
+      _showCopyNotification({
         title: t`Your version is saved as ${name}`,
-        color: "success",
-        message: (
+        missingPictureCount,
+        warning: (
+          <Plural
+            value={missingPictureCount}
+            one="# picture could not be copied. Choose it again there."
+            other="# pictures could not be copied. Choose them again there."
+          />
+        ),
+        link: (
           <SavedDataPageLink
             workspaceSlug={workspaceSlug}
             router={router}

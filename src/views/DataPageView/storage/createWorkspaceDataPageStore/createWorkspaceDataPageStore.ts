@@ -6,6 +6,7 @@ import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClien
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { Logger } from "@/utils/Logger";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -251,7 +252,7 @@ async function _reconcileDraftSave(
 async function _loadDraft(
   resources: Readonly<DraftStoreResources>,
 ): ReturnType<DataPageStore["load"]> {
-  const { client, dataPageId, account } = resources;
+  const { client, dataPageId, account, accountId } = resources;
   const { getAccountFailure } = account;
   if (await getAccountFailure()) {
     throw new Error("The page's account is no longer signed in");
@@ -264,8 +265,25 @@ async function _loadDraft(
   if (draft === undefined) {
     throw new Error("The page has no readable draft");
   }
+  const parsedDraft = DataPageDocument.fromJson(draft.document, {
+    isGadgetReadable,
+  });
+  if (parsedDraft.status === "ready") {
+    void DataPagePictureClient.deleteUnused({
+      dataPageId,
+      expectedAccountId: accountId,
+      storedText: JSON.stringify(draft.document),
+      revision: draft.revision,
+      draftUpdatedAt: draft.updatedAt,
+    }).catch((error: unknown) => {
+      Logger.warn("Unused data page pictures could not be deleted", {
+        dataPageId,
+        error,
+      });
+    });
+  }
   return {
-    ...DataPageDocument.fromJson(draft.document, { isGadgetReadable }),
+    ...parsedDraft,
     revision: draft.revision,
   };
 }

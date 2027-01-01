@@ -6,6 +6,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { i18n } from "@/i18n/i18n";
 import { useHeldVersions } from "../useHeldVersions";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
@@ -36,13 +37,19 @@ vi.mock(
     return { DataPageDraftClient: { createPageCopy: vi.fn() } };
   },
 );
+vi.mock(
+  "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
+  () => {
+    return { DataPagePictureClient: { copyAll: vi.fn() } };
+  },
+);
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   auth.id = "account-a";
 });
 
-function _setUp() {
+function _setUp(document = DataPageDocument.makeEmpty()) {
   const onLoadAgain = vi.fn();
   const queryClient = new QueryClient();
   const hook = renderHook(
@@ -69,7 +76,7 @@ function _setUp() {
     },
   );
   act(() => {
-    return hook.result.current.hold(DataPageDocument.makeEmpty());
+    return hook.result.current.hold(document);
   });
   return { ...hook, onLoadAgain };
 }
@@ -90,13 +97,19 @@ it("keeps the snapshot until the copy was stored, including rejected copies", as
     "copy" as DataPageIdentity["dataPageId"],
   );
   await act(async () => {
-    await expect(result.current.keepAsCopy(id)).resolves.toBe("copy");
+    await expect(result.current.keepAsCopy(id)).resolves.toEqual({
+      dataPageId: "copy",
+      missingPictureCount: 0,
+    });
   });
   expect(result.current.versions).toHaveLength(0);
 });
 
 it("shares simultaneous requests for one version while another version saves independently", async () => {
-  const { result } = _setUp();
+  const fileId = "11111111-1111-4111-8111-111111111111.png";
+  const document = DataPageDocument.makeEmpty();
+  document.header.cover = { picture: { fileId }, alt: "" };
+  const { result } = _setUp(document);
   const first = result.current.versions[0]!.id;
   act(() => {
     result.current.showTheirs();
@@ -107,19 +120,29 @@ it("shares simultaneous requests for one version while another version saves ind
   vi.mocked(DataPageDraftClient.createPageCopy)
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValueOnce("second" as DataPageIdentity["dataPageId"]);
+  vi.mocked(DataPagePictureClient.copyAll).mockResolvedValueOnce([fileId]);
   const fromDialog = result.current.keepAsCopy(first);
   const fromNotice = result.current.keepAsCopy(first);
   await act(async () => {
-    await expect(result.current.keepAsCopy(second)).resolves.toBe("second");
+    await expect(result.current.keepAsCopy(second)).resolves.toEqual({
+      dataPageId: "second",
+      missingPictureCount: 0,
+    });
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
   expect(result.current.versions.map(prop("id"))).toEqual([first]);
   await act(async () => {
     pending.resolve("first" as DataPageIdentity["dataPageId"]);
     await expect(Promise.all([fromDialog, fromNotice])).resolves.toEqual([
-      "first",
-      "first",
+      { dataPageId: "first", missingPictureCount: 1 },
+      { dataPageId: "first", missingPictureCount: 1 },
     ]);
+  });
+  expect(DataPagePictureClient.copyAll).toHaveBeenCalledExactlyOnceWith({
+    from: "page",
+    to: "first",
+    fileIds: [fileId],
+    expectedAccountId: auth.id,
   });
   expect(result.current.versions).toHaveLength(0);
 });
