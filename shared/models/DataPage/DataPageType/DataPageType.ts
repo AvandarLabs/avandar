@@ -6,7 +6,7 @@ const DATA_PAGE_TYPES = {
   donor_report: true,
 } as const;
 
-/** The starting format carried on a page row, without restricting its content. */
+/** The format that supplies a page’s starting content. */
 export type DataPageType = keyof typeof DATA_PAGE_TYPES;
 
 /** The page types in the order shown in the page chooser. */

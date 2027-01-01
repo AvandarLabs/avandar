@@ -17,6 +17,36 @@ function _makeOwnerGuard(accountId: string) {
   };
 }
 
+function _makePageMetadataUpdate({
+  title,
+  pageType,
+  now,
+  dataPageId,
+}: {
+  title: string;
+  pageType: NonNullable<SaveDraftOptions["pageType"]> | null;
+  now: string;
+  dataPageId: DataPage.Id;
+}) {
+  return {
+    // IPC runs consecutive statements on the same SQLite connection.
+    // A matching next revision alone cannot prove this save succeeded.
+    sql: `update "data_pages"
+          set "name" = case
+              when "visibility" = 'draft' then coalesce(nullif(?, ''), "name")
+              else "name"
+            end,
+            "page_type" = coalesce(?, "page_type"),
+            "updated_at" = ?
+          where changes() = 1 and "id" = ? and "snapshot_transition_kind" is null
+            and (
+              "page_type" <> ?
+              or ("visibility" = 'draft' and "name" <> ? and ? <> '')
+            )`,
+    params: [title, pageType, now, dataPageId, pageType, title, title],
+  };
+}
+
 function _makeSaveTransaction(
   options: Readonly<SaveDraftOptions & { accountId: string }>,
 ): Parameters<DataPageDraftClientDependencies["transaction"]>[0] {
@@ -45,31 +75,12 @@ function _makeSaveTransaction(
               options.expectedRevision,
             ],
           },
-      {
-        // IPC runs consecutive statements on the same SQLite connection.
-        // A matching next revision alone cannot prove this save succeeded.
-        sql: `update "data_pages"
-          set "name" = case
-              when "visibility" = 'draft' then coalesce(nullif(?, ''), "name")
-              else "name"
-            end,
-            "page_type" = coalesce(?, "page_type"),
-            "updated_at" = ?
-          where changes() = 1 and "id" = ? and "snapshot_transition_kind" is null
-            and (
-              "page_type" <> ?
-              or ("visibility" = 'draft' and "name" <> ? and ? <> '')
-            )`,
-        params: [
-          title,
-          pageType,
-          now,
-          options.dataPageId,
-          pageType,
-          title,
-          title,
-        ],
-      },
+      _makePageMetadataUpdate({
+        title,
+        pageType,
+        now,
+        dataPageId: options.dataPageId,
+      }),
     ],
   };
 }

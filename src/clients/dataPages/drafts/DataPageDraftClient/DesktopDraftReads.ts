@@ -20,6 +20,19 @@ const SummaryRow = z.object({
   updated_at: z.string(),
 });
 
+function _getDraftSql(includePageType: boolean | undefined): string {
+  const pageTypeColumn = includePageType ? ', p."page_type"' : "";
+  const pageJoin = includePageType
+    ? 'left join "data_pages" p on p."id" = d."data_page_id"'
+    : "";
+  return `select o."account_id" as "draft_account_id", d."data_page_id", d."document",
+      d."revision", d."updated_at", d."updated_by"${pageTypeColumn}
+    from "_data_page_drafts_owner" o left join "data_pages__drafts" d
+      on d."data_page_id" = ? and o."account_id" = ?
+    ${pageJoin}
+    where o."singleton" = 1`;
+}
+
 async function _getDraft(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
@@ -39,18 +52,9 @@ async function _getDraft(
   if (expectedAccountId !== undefined && expectedAccountId !== accountId) {
     throw new Error("The editor's account is no longer signed in");
   }
-  const pageTypeColumn = includePageType ? ', p."page_type"' : "";
-  const pageJoin = includePageType
-    ? 'left join "data_pages" p on p."id" = d."data_page_id"'
-    : "";
   const rows = await readOwnedRows({
     account: { accountId, generation: scope.generation },
-    sql: `select o."account_id" as "draft_account_id", d."data_page_id", d."document",
-      d."revision", d."updated_at", d."updated_by"${pageTypeColumn}
-    from "_data_page_drafts_owner" o left join "data_pages__drafts" d
-      on d."data_page_id" = ? and o."account_id" = ?
-    ${pageJoin}
-    where o."singleton" = 1`,
+    sql: _getDraftSql(includePageType),
     params: [dataPageId, accountId],
   });
   assertRequestAccount(scope);
