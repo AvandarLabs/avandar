@@ -1,12 +1,12 @@
 import { createWebLogger } from "@avandar/logger";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { saveMemberWorkspaceRoles } from "@/clients/permissions/PermissionsClientOperations";
 import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
-import { saveMemberWorkspaceRoles } from "./PermissionsClientOperations";
-import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { RoleGroupWithMatrix } from "@/clients/permissions/createRoleGroupWithMatrixFromRow";
 
 type Row = Record<string, unknown>;
 
