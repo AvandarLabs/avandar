@@ -28,6 +28,7 @@ import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator"
 import type {
   NeededColumnsByDatasetId,
   RelationFetchedListener,
+  VirtualDatasetSnapshot,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
@@ -48,6 +49,7 @@ export type IWorkspaceQetlClient = Module<
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           rebuildVirtualDatasets?: boolean;
+          virtualDatasetSnapshot?: VirtualDatasetSnapshot;
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
@@ -131,15 +133,30 @@ type WorkspaceCatalogReaders = {
   getConceptIds: () => Promise<Concept.Id[]>;
 };
 
-function _createRebuildingCatalogReaders(
-  workspaceId: Workspace.Id,
-): WorkspaceCatalogReaders {
+function _createRebuildingCatalogReaders({
+  workspaceId,
+  snapshot,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  snapshot?: VirtualDatasetSnapshot;
+}>): WorkspaceCatalogReaders {
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   let datasetsPromise: Promise<Dataset.T[]> | undefined;
   let conceptIdsPromise: Promise<Concept.Id[]> | undefined;
   return {
     getDatasets: () => {
       datasetsPromise ??= DatasetClient.getAll(inWorkspace).then((datasets) => {
+        if (snapshot) {
+          // A reader's verified sources can only narrow the independent
+          // workspace check, including a case type's contributing datasets.
+          return datasets.filter((dataset) => {
+            const checked = snapshot.datasetsById.get(dataset.id);
+            return (
+              dataset.workspaceId === workspaceId &&
+              checked?.sourceType === dataset.sourceType
+            );
+          });
+        }
         if (DatasetClient.QueryKeys?.getAll) {
           AvaQueryClient.setQueryData(
             DatasetClient.QueryKeys.getAll(inWorkspace),
@@ -153,7 +170,7 @@ function _createRebuildingCatalogReaders(
     getConceptIds: () => {
       conceptIdsPromise ??= ConceptClient.getAll(inWorkspace).then(
         (concepts) => {
-          if (ConceptClient.QueryKeys?.getAll) {
+          if (!snapshot && ConceptClient.QueryKeys?.getAll) {
             AvaQueryClient.setQueryData(
               ConceptClient.QueryKeys.getAll(inWorkspace),
               concepts,
@@ -282,6 +299,7 @@ type RunQueryOptions = {
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
@@ -308,6 +326,13 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         // issue several queries per column.
         const userId = await assertWorkspaceMembership({ workspaceId });
 
+        const snapshot = query.virtualDatasetSnapshot;
+        if (
+          snapshot &&
+          (snapshot.userId !== userId || snapshot.workspaceId !== workspaceId)
+        ) {
+          throw new Error("The dataset snapshot belongs to a different session");
+        }
         const queryOptions = {
           ...query,
           ...(assertQueryRelations
@@ -318,7 +343,10 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           ? _createWorkspaceQetlClient({
               workspaceId,
               userId,
-              catalogReaders: _createRebuildingCatalogReaders(workspaceId),
+              catalogReaders: _createRebuildingCatalogReaders({
+                workspaceId,
+                snapshot,
+              }),
             })
           : await getClient({ workspaceId, userId });
         return returnType === "parquet"

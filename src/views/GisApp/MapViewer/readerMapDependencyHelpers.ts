@@ -39,7 +39,7 @@ export function getReaderMapDependenciesFromConfig(
 
 /**
  * Loads case type fields and their contributing datasets for useReaderMapGrant
- * and hasReaderMapVirtualAccess. A known field can have no mapping.
+ * and loadReaderMapVirtualSnapshot. A known field can have no mapping.
  */
 export async function loadReaderMapConcepts(workspaceId: Workspace.Id): Promise<{
   attributes: ConceptAttribute.T[];
@@ -66,7 +66,7 @@ export async function loadReaderMapConcepts(workspaceId: Workspace.Id): Promise<
 
 /**
  * Lists every mapped dataset for useReaderMapGrant and
- * hasReaderMapVirtualAccess. An unknown case type has no reliable list.
+ * loadReaderMapVirtualSnapshot. An unknown case type has no reliable list.
  */
 export function getDatasetIdsFromReaderMapConcepts({
   conceptIds,

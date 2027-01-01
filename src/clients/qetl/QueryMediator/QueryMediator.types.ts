@@ -15,6 +15,8 @@ import type {
   PrincipalKey,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   DatasetDuckDbLease,
   PublicSnapshotDuckDbOwner,
@@ -208,8 +210,22 @@ export type DatasetsById = Record<Dataset.Id, Dataset.T | undefined>;
  */
 export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
 
+/**
+ * A live reader's checked sources, shared by its layer queries and their
+ * nested reads. The opaque grant ID scopes results without exposing SQL.
+ * Session membership and workspace relation checks still apply.
+ */
+export type VirtualDatasetSnapshot = Readonly<{
+  grantId: string;
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  datasetsById: ReadonlyMap<Dataset.Id, Dataset.T>;
+  definitionsById: ReadonlyMap<Dataset.Id, VirtualDataset.T>;
+}>;
+
 /** Options for one Qetl query. */
 export type RunQetlQueryOptions = {
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   rawSql: string;
   returnType?: "parquet" | "js";
   datasetDuckDbLease?: DatasetDuckDbLease;
@@ -264,6 +280,7 @@ export type QetlRunQuery = {
 
 /** Options for the part of a Qetl query that runs under a held lease. */
 export type RunLeasedQueryOptions = {
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   freshColumnCatalog?: FreshColumnCatalog;
   /** Current SQL records shared by every nested rebuild in this execution. */
   freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;

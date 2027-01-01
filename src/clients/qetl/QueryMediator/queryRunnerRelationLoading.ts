@@ -127,6 +127,7 @@ async function _getGuardedRelationSources(
   }
   const sources = await getRelationSources(queryOptions.queryDependencies, {
     freshVirtualRecordsByDatasetId: queryOptions.freshVirtualRecordsByDatasetId,
+    virtualDatasetSnapshot: queryOptions.virtualDatasetSnapshot,
   });
   const sourceIds = new Set(sources.map(prop("dataset.id")));
   const hasUnavailableSource = queryOptions.queryDependencies.some((id) => {
@@ -169,6 +170,7 @@ async function _getUncachedRelationSources({
   const additionalSources =
     missingSourceIds.length > 0
       ? await getRelationSources(missingSourceIds, {
+          virtualDatasetSnapshot: queryOptions.virtualDatasetSnapshot,
           freshVirtualRecordsByDatasetId:
             queryOptions.freshVirtualRecordsByDatasetId,
         })
@@ -280,13 +282,25 @@ async function _acquireAndLoadRelations(
     definitionByDatasetId: catalog.definitionByDatasetId,
     neededByDatasetId: options.neededByDatasetId,
   });
+  // The shared storage key includes only the immediate SQL. A descendant
+  // can change underneath that key. Keep reader rebuilds out of storage
+  // and mark their loaded tables stale for the next lease, even offline.
+  const fetched = queryOptions.virtualDatasetSnapshot
+    ? acquired.fetchedRelationBytes.map((relation) => {
+        return relation.definition
+          ? { ...relation, staleAt: Number.NEGATIVE_INFINITY }
+          : relation;
+      })
+    : acquired.fetchedRelationBytes;
   await RelationLoading.loadRelationBytes({
     columnReplacements: catalog.columnReplacements,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
     principalKey: runnerOptions.principalKey,
     relationCache: runnerOptions.relationCache,
-    relations: acquired.cachedRelations.concat(acquired.fetchedRelationBytes),
-    relationsToStore: acquired.fetchedRelationBytes,
+    relations: acquired.cachedRelations.concat(fetched),
+    relationsToStore: queryOptions.virtualDatasetSnapshot
+      ? fetched.filter((relation) => !relation.definition)
+      : fetched,
   });
 }
 

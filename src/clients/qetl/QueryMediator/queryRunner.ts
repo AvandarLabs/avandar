@@ -291,6 +291,7 @@ function _toNestedQueryOptions(options: {
     derivedDatasetId:
       queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
     rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
+    virtualDatasetSnapshot: queryOptions.virtualDatasetSnapshot,
     ...(queryOptions.assertQueryRelations
       ? { assertQueryRelations: queryOptions.assertQueryRelations }
       : {}),

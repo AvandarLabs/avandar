@@ -2,16 +2,21 @@ import type { RunQetlQueryOptions } from "@/clients/qetl/QueryMediator/QueryMedi
 
 /**
  * Whether a query builds its virtual datasets from their SQL instead of
- * serving rows loaded earlier. A query with an assertion always does, since
- * earlier rows carry no plan to check.
+ * serving rows loaded earlier. Cached rows cannot establish which nested
+ * definitions or relation plans produced them, so callers checking either
+ * need a rebuild.
  */
 export function isRebuildingVirtualDatasets(
   options: Readonly<
-    Pick<RunQetlQueryOptions, "assertQueryRelations" | "rebuildVirtualDatasets">
+    Pick<
+      RunQetlQueryOptions,
+      "assertQueryRelations" | "rebuildVirtualDatasets" | "virtualDatasetSnapshot"
+    >
   >,
 ): boolean {
   return (
     options.rebuildVirtualDatasets === true ||
+    options.virtualDatasetSnapshot !== undefined ||
     options.assertQueryRelations !== undefined
   );
 }

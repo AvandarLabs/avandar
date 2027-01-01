@@ -16,6 +16,8 @@ import {
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { createResolvedFixture } from "@/clients/maps/MapLayerSpatialQuery/getResolvedMapLayerMetadata/__tests__/getResolvedMapLayerMetadata.fixtures";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createSpatialEnvelopeResult, mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
@@ -50,6 +52,10 @@ const mock = vi.hoisted(() => {
     getMappings: vi.fn(),
     canvas: vi.fn<(options: MapCanvasOptions) => void>(),
     runQuery: vi.fn(),
+    runRawQuery: vi.fn(),
+    getTableNames: vi.fn(),
+    getMember: vi.fn(),
+    storeRelation: vi.fn(),
     useRoles: vi.fn(),
     user: { id: "map-reader" as User.Id } as { id: User.Id } | undefined,
   };
@@ -118,6 +124,30 @@ vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
 });
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
   return { WorkspaceQuerySession: { runQuery: mock.runQuery } };
+});
+vi.mock("@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership", () => {
+  return { assertWorkspaceMembership: mock.getMember };
+});
+vi.mock("@/clients/ontology/ConceptClient", () => {
+  return { ConceptClient: { getAll: async () => [] } };
+});
+vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
+  return (await import("@/lib/dataDictionaries/loadColumnReplacements/__tests__/noDictionaryBindingsClient"))
+    .NO_DICTIONARY_BINDINGS_CLIENT_MODULE;
+});
+vi.mock("@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache", async () => {
+  const { createInMemoryRelationCache } = await import("@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache");
+  return { DexieRelationCache: { ...createInMemoryRelationCache(), write: mock.storeRelation } };
+});
+vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
+  return {
+    DuckDbClient: {
+      getTableOrViewNames: mock.getTableNames,
+      loadParquet: vi.fn(),
+      projectParquetBlob: async ({ parquetBlob }: { parquetBlob: Blob }) => parquetBlob,
+      runRawQuery: mock.runRawQuery,
+    },
+  };
 });
 vi.mock("@/views/GisApp/useDuckDbSpatialAvailability", () => {
   return { useDuckDbSpatialAvailability: () => "available" };
@@ -935,6 +965,170 @@ it("withholds every layer until a virtual dataset's source becomes readable", as
     expect(getDataSql()).toHaveLength(2);
   });
   expect(mock.getDefinitions).toHaveBeenCalledTimes(2);
+});
+
+it("draws each reader grant from its checked virtual SQL even when only a nested definition changes", async ({ onTestFinished }) => {
+  await _useRealMapRendering();
+  const { WorkspaceQuerySession } = await vi.importActual<
+    typeof import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession")
+  >("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
+  const client = _makeQueryClient();
+  onTestFinished(() => {
+    client.clear();
+    AvaQueryClient.clear();
+    QueryableRelationColumns.clear();
+  });
+  const child = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+  const root = _makeDefinition({ rawSql: `SELECT * FROM "${child.id}"` });
+  const first = _makeDefinition({ datasetId: child.id, rawSql: "SELECT 1 AS lat, 2 AS lon" });
+  const second = { ...first, rawSql: "SELECT 3 AS lat, 4 AS lon" };
+  const stale = [_makeDefinition({ rawSql: "SELECT 5 AS lat, 6 AS lon" })];
+  const sharedKey = VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", [VIRTUAL.id]));
+  AvaQueryClient.setQueryData(sharedKey, stale);
+  mock.user = { id: uuid<User.Id>() };
+  mock.getMember.mockResolvedValue(mock.user.id);
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [LAYERS[0]!] },
+  });
+  mock.getDatasets.mockImplementation(async ({
+    where: filters,
+  }: { where: { id?: { in: Dataset.Id[] } } }) => {
+    return [VIRTUAL, child].filter(({ id }) => !filters.id || filters.id.in.includes(id));
+  });
+  _serveDefinitions([root, first]);
+  mock.getTableNames.mockResolvedValue([]);
+  mock.runQuery.mockImplementation(WorkspaceQuerySession.runQuery);
+  const pointQuery = vi.fn();
+  const { getDataSql } = mockPointLayerQueries({
+    runSpatialQueryMock: pointQuery,
+    mappableRowCount: 1,
+  });
+  const executed: string[] = [];
+  mock.runRawQuery.mockImplementation(async (rawSql: string, options: { returnType?: string }) => {
+    if (options.returnType === "parquet") {
+      executed.push(rawSql);
+      return new Blob([rawSql]);
+    }
+    return pointQuery({ rawSql });
+  });
+
+  const layerQueries = () => client.getQueryCache().findAll({
+    queryKey: [WORKSPACE_ID, "mapLayerData"],
+  });
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })(), client);
+  await waitFor(() => {
+    expect(layerQueries().map((query) => query.state.error)).toEqual([null]);
+    expect(getDataSql()).toHaveLength(1);
+  });
+  expect(executed).toEqual([first.rawSql, root.rawSql, first.rawSql, root.rawSql]);
+  const originalKey = layerQueries()[0]!.queryKey;
+  expect(JSON.stringify(originalKey)).not.toContain(first.rawSql);
+  expect(container.innerHTML).not.toContain(first.rawSql);
+
+  // Keep the old layer result warm despite the unchanged map and root SQL.
+  mock.getTableNames.mockResolvedValue([VIRTUAL.id, child.id]);
+  _serveDefinitions([root, second]);
+  executed.length = 0;
+  await act(async () => {
+    await client.invalidateQueries({
+      queryKey: VirtualDatasetClient.QueryKeys.getAll(where("workspace_id", "eq", WORKSPACE_ID)),
+    });
+  });
+  await waitFor(() => {
+    expect(getDataSql()).toHaveLength(2);
+  });
+  expect(executed).toEqual([second.rawSql, root.rawSql, second.rawSql, root.rawSql]);
+  const active = layerQueries().find((query) => query.isActive());
+  expect(active?.queryKey).not.toEqual(originalKey);
+  expect(active?.meta?.persist).toBe(false);
+  expect(mock.getDefinitions).toHaveBeenCalledTimes(4);
+  expect(AvaQueryClient.getQueryData(sharedKey)).toEqual(stale);
+  expect(AvaQueryClient.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([sharedKey]);
+  expect(mock.storeRelation).not.toHaveBeenCalled();
+  expect(QueryableRelationColumns.isStale({ datasetId: VIRTUAL.id, now: Date.now() })).toBe(true);
+});
+
+it.each(["account", "workspace", "unverified source", "revoked access", "missing definition"] as const)(
+  "stops the reader before virtual execution after a change of %s",
+  async (change) => {
+    AvaQueryClient.clear();
+    QueryableRelationColumns.clear();
+    await _useRealMapRendering();
+    const { WorkspaceQuerySession } = await vi.importActual<
+      typeof import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession")
+    >("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
+    const other = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+    mock.user = { id: uuid<User.Id>() };
+    mock.getMember.mockResolvedValue(change === "account" ? uuid<User.Id>() : mock.user.id);
+    mock.getMap.mockResolvedValue({
+      ...LIVE_MAP,
+      config: { ...LIVE_MAP.config, layers: [LAYERS[0]!] },
+    });
+    mock.getDatasets.mockResolvedValue([VIRTUAL, other]);
+    _serveDefinitions([_makeDefinition({ rawSql: "SELECT 1 AS lat, 2 AS lon" })]);
+    const { getDataSql } = mockPointLayerQueries({
+      runSpatialQueryMock: mock.runQuery,
+      mappableRowCount: 1,
+    });
+    _renderWithQueries(_makeReader({ mode: "print" })());
+    await waitFor(() => {
+      expect(getDataSql()).toHaveLength(1);
+    });
+    if (change === "revoked access") {
+      mock.getDatasets.mockResolvedValue([other]);
+    }
+    const [query] = mock.runQuery.mock.calls[0]!;
+    const snapshot = query.virtualDatasetSnapshot;
+    const expectedReason = change === "account" || change === "workspace"
+      ? "different session"
+      : change === "missing definition"
+        ? "outside the verified snapshot"
+        : "Cannot query relation";
+    await expect(WorkspaceQuerySession.runQuery({
+      ...query,
+      virtualDatasetSnapshot: change === "missing definition"
+        ? { ...snapshot, definitionsById: new Map() }
+        : snapshot,
+      workspaceId: change === "workspace" ? uuid<Workspace.Id>() : WORKSPACE_ID,
+      rawSql: `SELECT * FROM "${change === "unverified source" ? other.id : VIRTUAL.id}"`,
+    })).rejects.toThrow(expectedReason);
+    expect(mock.getMember).toHaveBeenCalledOnce();
+    expect(mock.getDefinitions).toHaveBeenCalledOnce();
+    expect(mock.runRawQuery).not.toHaveBeenCalled();
+  },
+);
+
+it("clears the open popup only when a checked virtual source changes", async () => {
+  await _useRealMapRendering();
+  const client = _makeQueryClient();
+  const child = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+  const root = _makeDefinition({ rawSql: `SELECT * FROM "${child.id}"` });
+  const original = _makeDefinition({
+    datasetId: child.id,
+    rawSql: "SELECT 1 AS lat, 2 AS lon",
+  });
+  mock.getDatasets.mockResolvedValue([VIRTUAL, DATASETS[1]!, child]);
+  _serveDefinitions([root, original]);
+  mockPointLayerQueries({ runSpatialQueryMock: mock.runQuery, mappableRowCount: 1 });
+  _renderWithQueries(_makeReader({ mode: "read" })(), client);
+  await screen.findByRole("region", { name: AUTHOR_TITLE });
+  const moved = _moveMapAndOpenDetails();
+  const recheck = async () => {
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: VirtualDatasetClient.QueryKeys.getAll(where("workspace_id", "eq", WORKSPACE_ID)),
+      });
+    });
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+  };
+  await recheck();
+  expect(screen.getByText("Clinic A")).toBeVisible();
+  _serveDefinitions([root, { ...original, rawSql: "SELECT 3 AS lat, 4 AS lon" }]);
+  await recheck();
+  expect(screen.queryByText("Clinic A")).not.toBeInTheDocument();
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(moved);
+  expect(screen.getByRole("button", { name: "Collapse the legend" })).toBeVisible();
 });
 
 it("checks only reachable virtual definitions and accepts a shared virtual source", async () => {

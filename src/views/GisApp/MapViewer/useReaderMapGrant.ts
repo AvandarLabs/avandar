@@ -8,7 +8,7 @@ import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { resolveRenderJitterSalt } from "@/views/GisApp/layers/resolveRenderJitterSalt/resolveRenderJitterSalt";
 import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
-import { hasReaderMapVirtualAccess } from "./hasReaderMapVirtualAccess";
+import { loadReaderMapVirtualSnapshot } from "./loadReaderMapVirtualSnapshot";
 import {
   getDatasetIdsFromReaderMapConcepts,
   getReaderMapDependenciesFromConfig,
@@ -16,6 +16,7 @@ import {
 } from "./readerMapDependencyHelpers";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { User } from "$/models/User/User";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerMetadata } from "@/views/GisApp/layers/useMapLayerRendering";
 import type {
   MapViewerSource,
@@ -29,7 +30,7 @@ type ReaderMapGrant =
       kind: "ready";
       avaMap: AvaMap.T;
       jitterSalt: string;
-      metadata: MapLayerMetadata;
+      metadata: MapLayerMetadata & { virtualDatasetSnapshot: VirtualDatasetSnapshot };
     };
 
 const ACCESS_QUERY_OPTIONS = {
@@ -151,11 +152,9 @@ export function useReaderMapGrant({
       ? datasetQuery.data
       : undefined;
   const granted = datasets && hasMapDatasetAccess(datasetIds, datasets);
-  const virtualIds = granted && datasets
-    ? datasets.flatMap(({ id, sourceType }) => {
-        return sourceType === "virtual" && datasetIds.includes(id) ? [id] : [];
-      })
-    : [];
+  // An empty set of virtual definitions also scopes execution. A changed
+  // case type mapping must not introduce an unchecked virtual source.
+  const needsSnapshot = Boolean(granted && dependencies && mappedIds);
   const [, , virtualQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
     queryKey: [
@@ -164,24 +163,24 @@ export function useReaderMapGrant({
       mapId,
       datasetQuery.dataUpdatedAt,
       conceptQuery.dataUpdatedAt,
-      virtualIds,
+      datasetIds,
     ],
-    enabled: virtualIds.length > 0,
+    enabled: needsSnapshot,
     queryFn: () => {
-      return hasReaderMapVirtualAccess({
+      return loadReaderMapVirtualSnapshot({
         workspaceId,
-        virtualIds,
+        userId,
+        rootIds: datasetIds,
         datasets: datasets ?? [],
         conceptSources: concepts?.sources,
       });
     },
   });
-  const virtualGranted = virtualIds.length === 0
-    ? true
-    : _isSettled(virtualQuery) && virtualQuery.isSuccess
+  const virtualDatasetSnapshot =
+    needsSnapshot && _isSettled(virtualQuery) && virtualQuery.isSuccess
       ? virtualQuery.data
       : undefined;
-  const needsColumns = granted && virtualGranted && datasetIds.length > 0;
+  const needsColumns = Boolean(virtualDatasetSnapshot && datasetIds.length > 0);
   const [, , columnQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
     queryKey: [
@@ -190,7 +189,7 @@ export function useReaderMapGrant({
       mapId,
       datasetQuery.dataUpdatedAt,
     ],
-    enabled: Boolean(needsColumns),
+    enabled: needsColumns,
     queryFn: () => {
       return DatasetColumnClient.getAll(inWorkspace);
     },
@@ -211,7 +210,7 @@ export function useReaderMapGrant({
     !readableMap ||
     !dependencies ||
     (concepts && !mappedIds) ||
-    virtualGranted === false ||
+    virtualDatasetSnapshot === false ||
     (datasets && !granted)
   ) {
     return { kind: "noAccess" };
@@ -224,7 +223,7 @@ export function useReaderMapGrant({
   if (datasetIds.length > 0) {
     checks.push(datasetQuery);
   }
-  if (virtualIds.length > 0) {
+  if (needsSnapshot) {
     checks.push(virtualQuery);
   }
   if (needsColumns) {
@@ -246,7 +245,7 @@ export function useReaderMapGrant({
   const ready = checks.every((query) => {
     return _isSettled(query) && query.isSuccess;
   });
-  if (!datasets || !ready) {
+  if (!datasets || !virtualDatasetSnapshot || !ready) {
     return { kind: "loading" };
   }
   return {
@@ -255,6 +254,7 @@ export function useReaderMapGrant({
     jitterSalt,
     metadata: {
       datasets,
+      virtualDatasetSnapshot,
       datasetColumns: needsColumns ? columnQuery.data : [],
       conceptAttributes: concepts?.attributes,
     },

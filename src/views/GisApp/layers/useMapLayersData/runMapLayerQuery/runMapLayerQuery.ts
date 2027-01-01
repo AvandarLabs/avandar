@@ -16,6 +16,7 @@ import type {
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 /** Everything a layer query reads besides the layer itself. */
@@ -44,6 +45,7 @@ export type MapLayerQueryContext = {
    * for a publish, so the snapshot shows what the datasets define now.
    */
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   /** Publication checks on the exact concept plans used by every query. */
   assertQueryRelations?: QueryRelationAssertion;
 };
@@ -79,6 +81,7 @@ type LayerCompileOptions = SpatialFilterCompileOptions & {
   workspaceId: Workspace.Id;
   signal: AbortSignal | undefined;
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   assertQueryRelations?: QueryRelationAssertion;
 };
 
@@ -97,6 +100,7 @@ function _createCompileOptions(
     resolveMetadata: _createMetadataResolver(context),
     signal,
     rebuildVirtualDatasets: context.rebuildVirtualDatasets,
+    virtualDatasetSnapshot: context.virtualDatasetSnapshot,
     ...(context.assertQueryRelations
       ? { assertQueryRelations: context.assertQueryRelations }
       : {}),
@@ -118,6 +122,7 @@ async function _runSpatialLayer(
     workspaceId: compileOptions.workspaceId,
     signal: compileOptions.signal,
     rebuildVirtualDatasets: compileOptions.rebuildVirtualDatasets,
+    virtualDatasetSnapshot: compileOptions.virtualDatasetSnapshot,
     ...(compileOptions.assertQueryRelations
       ? { assertQueryRelations: compileOptions.assertQueryRelations }
       : {}),

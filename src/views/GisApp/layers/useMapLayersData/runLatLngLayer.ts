@@ -17,6 +17,7 @@ import type {
 import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 type RunLatLngLayerOptions = {
@@ -29,6 +30,7 @@ type RunLatLngLayerOptions = {
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   assertQueryRelations?: QueryRelationAssertion;
 };
 
@@ -107,6 +109,7 @@ export async function runLatLngLayer(
           workspaceId: options.workspaceId,
           signal: options.signal,
           rebuildVirtualDatasets: options.rebuildVirtualDatasets,
+          virtualDatasetSnapshot: options.virtualDatasetSnapshot,
           ...(options.assertQueryRelations
             ? { assertQueryRelations: options.assertQueryRelations }
             : {}),
@@ -123,6 +126,9 @@ export async function runLatLngLayer(
         ? pointSource.categoryColumn?.propertyName
         : pointSource.rowCategoryValueName,
     };
+  }
+  if (options.virtualDatasetSnapshot) {
+    throw new Error("Map queries with verified sources require compiled SQL.");
   }
   if (options.assertQueryRelations) {
     throw new Error(

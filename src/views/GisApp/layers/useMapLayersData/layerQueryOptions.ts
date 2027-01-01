@@ -9,11 +9,13 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { MapOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 import type { UseQueryOptions } from "@tanstack/react-query";
 
 /** The render inputs every layer's query reads, including its last data. */
 export type LayerQueryContext = {
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;
   zoomBand: number;
@@ -108,6 +110,9 @@ function _buildLayerQueryKey({
       context.layers,
       isLatLngPointLayer ? { zoomBand: context.zoomBand } : undefined,
     ),
+    ...(context.virtualDatasetSnapshot
+      ? [context.virtualDatasetSnapshot.grantId]
+      : []),
   ];
 }
 
@@ -151,6 +156,9 @@ export function createLayerQuery({
 
   return {
     enabled: isEnabled,
+    ...(context.virtualDatasetSnapshot
+      ? { gcTime: 0, meta: { persist: false } }
+      : {}),
 
     // `context.zoomBand` is read by `runLatLngLayer` but only enters the key
     // for a lat/lng layer, which is the only binding that reaches it: every
@@ -169,6 +177,7 @@ export function createLayerQuery({
         layer,
         context: {
           stack: context.layers,
+          virtualDatasetSnapshot: context.virtualDatasetSnapshot,
           workspaceId: context.workspaceId,
           zoomBand: context.zoomBand,
           simplificationReferenceLatitude:

@@ -4,6 +4,7 @@ import { LiveMapViewerCanvas } from "./LiveMapViewerCanvas";
 import { ReaderMapInteractionContext } from "./ReaderMapInteractionContext";
 import { useReaderMapGrant } from "./useReaderMapGrant";
 import type { User } from "$/models/User/User";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapViewerSource, ReaderLiveMapViewerResult } from "./MapViewer.types";
 import type { ReaderMapInteraction } from "./ReaderMapInteractionContext";
 import type { ReactNode } from "react";
@@ -14,6 +15,26 @@ type Props = {
   checkingRoles: boolean;
   render: (result: ReaderLiveMapViewerResult) => ReactNode;
 };
+
+function _hasSameSources({
+  previous,
+  current,
+}: Readonly<{
+  previous: VirtualDatasetSnapshot;
+  current: VirtualDatasetSnapshot;
+}>): boolean {
+  return (
+    previous === current ||
+    (previous.datasetsById.size === current.datasetsById.size &&
+      [...previous.datasetsById.keys()].every((id) => {
+        return (
+          current.datasetsById.has(id) &&
+          previous.definitionsById.get(id)?.rawSql ===
+            current.definitionsById.get(id)?.rawSql
+        );
+      }))
+  );
+}
 
 /**
  * Authorizes ReaderLiveMapViewer's drawing and remembers its interactions
@@ -33,6 +54,7 @@ export function ReaderMapViewerAccess({
   }, [config]);
   const [saved, setSaved] = useState<{
     configKey: string;
+    snapshot: VirtualDatasetSnapshot;
     interaction: ReaderMapInteraction;
   }>();
   if (
@@ -44,9 +66,27 @@ export function ReaderMapViewerAccess({
   if (grant.kind !== "ready") {
     return render(grant);
   }
+  const snapshot = grant.metadata.virtualDatasetSnapshot;
+  // The popup holds row values from the old drawing. Camera and legend
+  // choices remain valid when a nested source changes under the same map.
+  if (
+    saved?.interaction.popup &&
+    saved.configKey === configKey &&
+    !_hasSameSources({ previous: saved.snapshot, current: snapshot })
+  ) {
+    setSaved({
+      configKey,
+      snapshot,
+      interaction: { ...saved.interaction, popup: undefined },
+    });
+  }
   const update = (changes: ReaderMapInteraction): void => {
     setSaved((current) => {
-      return { configKey, interaction: { ...current?.interaction, ...changes } };
+      return {
+        configKey,
+        snapshot,
+        interaction: { ...current?.interaction, ...changes },
+      };
     });
   };
   return render({

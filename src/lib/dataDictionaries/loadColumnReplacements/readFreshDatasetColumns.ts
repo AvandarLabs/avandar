@@ -38,7 +38,11 @@ async function _fetchMissingColumns({
   missingIds.forEach((id) => {
     const columns = buckets[id] ?? [];
     freshCatalog.columnsByDatasetId.set(id, columns);
-    if (datasetIds.length > 1 && DatasetColumnClient.QueryKeys?.getAll) {
+    if (
+      !freshCatalog.isPrivate &&
+      datasetIds.length > 1 &&
+      DatasetColumnClient.QueryKeys?.getAll
+    ) {
       AvaQueryClient.setQueryData(
         DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [id])),
         columns,
@@ -77,6 +81,7 @@ export async function readFreshDatasetColumns(
   });
   const batchKey = datasetIds.join("\0");
   if (
+    !freshCatalog.isPrivate &&
     DatasetColumnClient.QueryKeys?.getAll &&
     (missingIds.length > 0 || !syncedKeys.has(batchKey))
   ) {

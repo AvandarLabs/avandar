@@ -1,4 +1,5 @@
 import { makeIdLookupMap, promiseReduce } from "@avandar/utils";
+import { uuid } from "$/lib/uuid";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import {
@@ -6,8 +7,11 @@ import {
   loadReaderMapConcepts,
 } from "./readerMapDependencyHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 function _getDependencies(
   rawSql: string | undefined,
@@ -35,36 +39,49 @@ function _getDependencies(
   }
 }
 
+type SnapshotOptions = {
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  rootIds: readonly Dataset.Id[];
+  datasets: readonly Dataset.T[];
+  conceptSources?: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
+};
+
 /**
- * Checks the virtual sources of a live reader map for useReaderMapGrant.
+ * Returns the exact records useReaderMapGrant checks for a live reader map.
  * Missing or circular dependencies deny the map. A failed metadata request
  * rejects so the reader can retry the check.
  */
-export async function hasReaderMapVirtualAccess({
+export async function loadReaderMapVirtualSnapshot({
+  userId,
   workspaceId,
-  virtualIds,
+  rootIds,
   datasets,
   conceptSources,
-}: Readonly<{
-  workspaceId: Workspace.Id;
-  virtualIds: readonly Dataset.Id[];
-  datasets: readonly Dataset.T[];
-  conceptSources?: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
-}>): Promise<boolean> {
+}: Readonly<SnapshotOptions>): Promise<VirtualDatasetSnapshot | false> {
   const readable = makeIdLookupMap(datasets);
-  const definitions = new Map<Dataset.Id, string>();
+  const datasetsById = new Map<Dataset.Id, Dataset.T>();
+  const definitionsById = new Map<Dataset.Id, VirtualDataset.T>();
   const visiting = new Set<Dataset.Id>();
   const checked = new Set<Dataset.Id>();
   let sources = conceptSources;
 
   const visit = async (ids: readonly Dataset.Id[]): Promise<boolean> => {
-    if (ids.some((id) => !readable.has(id) || visiting.has(id))) {
+    const complete = ids.every((id) => {
+      const dataset = readable.get(id);
+      if (!dataset || visiting.has(id)) {
+        return false;
+      }
+      datasetsById.set(id, dataset);
+      return true;
+    });
+    if (!complete) {
       return false;
     }
     const pending = [...new Set(ids)].filter((id) => {
       return readable.get(id)?.sourceType === "virtual" && !checked.has(id);
     });
-    const missing = pending.filter((id) => !definitions.has(id));
+    const missing = pending.filter((id) => !definitionsById.has(id));
     if (missing.length > 0) {
       const rows = await VirtualDatasetClient.getAll({
         where: { workspace_id: { eq: workspaceId }, dataset_id: { in: missing } },
@@ -72,12 +89,12 @@ export async function hasReaderMapVirtualAccess({
       const matches = rows.filter((row) => {
         return row.workspaceId === workspaceId && missing.includes(row.datasetId);
       });
-      matches.forEach(({ datasetId, rawSql }) => {
-        definitions.set(datasetId, rawSql);
+      matches.forEach((row) => {
+        definitionsById.set(row.datasetId, row);
       });
       if (
         matches.length !== missing.length ||
-        missing.some((id) => !definitions.has(id))
+        missing.some((id) => !definitionsById.has(id))
       ) {
         return false;
       }
@@ -89,7 +106,7 @@ export async function hasReaderMapVirtualAccess({
       if (!allowed || checked.has(id)) {
         return allowed;
       }
-      const dependencies = _getDependencies(definitions.get(id));
+      const dependencies = _getDependencies(definitionsById.get(id)?.rawSql);
       if (!dependencies) {
         return false;
       }
@@ -112,5 +129,8 @@ export async function hasReaderMapVirtualAccess({
     }, true);
   };
 
-  return visit(virtualIds);
+  if (!(await visit(rootIds))) {
+    return false;
+  }
+  return { grantId: uuid(), userId, workspaceId, datasetsById, definitionsById };
 }

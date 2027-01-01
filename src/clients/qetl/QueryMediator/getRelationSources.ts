@@ -26,6 +26,7 @@ import type {
   DatasetsById,
   DatasetsBySourceType,
   RelationSource,
+  VirtualDatasetSnapshot,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 type SourceRecordReaderOptions = {
@@ -288,16 +289,43 @@ export async function getRelationSources(
   relation: readonly Dataset.Id[],
   options: Readonly<{
     freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
+    virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   }> = {},
 ): Promise<RelationSource[]> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("id", "in", relation));
+  const snapshot = options.virtualDatasetSnapshot;
+  const datasets = snapshot
+    ? relation.map((id) => {
+        const dataset = snapshot.datasetsById.get(id);
+        if (
+          !dataset ||
+          dataset.id !== id ||
+          dataset.workspaceId !== snapshot.workspaceId
+        ) {
+          throw new Error("The dataset is outside the verified snapshot");
+        }
+        return dataset;
+      })
+    : await DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("id", "in", relation));
   const datasetsById = makeIdLookupRecord(datasets);
   const datasetsBySourceType = makeBucketRecord(datasets, {
     key: "sourceType",
   });
   return promiseFlatMap(objectKeys(datasetsBySourceType), (sourceType) => {
+    if (sourceType === "virtual" && snapshot) {
+      return datasetsBySourceType.virtual.map((dataset) => {
+        const sourceDataset = snapshot.definitionsById.get(dataset.id);
+        if (
+          !sourceDataset ||
+          sourceDataset.datasetId !== dataset.id ||
+          sourceDataset.workspaceId !== snapshot.workspaceId
+        ) {
+          throw new Error("The virtual source is outside the verified snapshot");
+        }
+        return { dataset, sourceDataset, sourceType: "virtual" as const };
+      });
+    }
     return _getExtractorsForSourceType({
       sourceType,
       datasetsBySourceType,

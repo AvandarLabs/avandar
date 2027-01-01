@@ -13,6 +13,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { AvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 
@@ -36,6 +37,7 @@ function _getSpatialFeatureCollections(
 
 /** Workspace metadata already checked for the map being drawn. */
 export type MapLayerMetadata = {
+  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
   datasets: readonly Dataset.T[];
   datasetColumns?: DatasetColumn.T[];
   conceptAttributes?: ConceptAttribute.T[];
@@ -89,6 +91,7 @@ export function useMapLayerRendering(
   }, [renderedLayers]);
   const layerQueryStates = useMapLayersData({
     layers: queryLayers,
+    virtualDatasetSnapshot: options.metadata?.virtualDatasetSnapshot,
     workspaceId: options.workspaceId,
     zoom: options.view.zoom,
     simplificationReferenceLatitude,

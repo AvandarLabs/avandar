@@ -122,6 +122,17 @@ it("accepts an existing fresh live code list with zero pairs", async () => {
   ).toEqual([]);
 });
 
+it("keeps a private rebuild's column conversions out of the shared cache", async () => {
+  const freshCatalog = { ...createFreshColumnCatalog(), isPrivate: true };
+  const result = await loadColumnReplacements([DATASET_A, DATASET_B], {
+    freshCatalog,
+  });
+  expect(
+    result.replacementsByDatasetId[DATASET_A]?.[0]?.valueMapping?.pairs,
+  ).toEqual([]);
+  expect(AvaQueryClient.getQueryCache().getAll()).toEqual([]);
+});
+
 it("shares fresh column reads across projection and replacement calls without redundant batch cache writes", async () => {
   const freshCatalog = createFreshColumnCatalog();
   const writes = vi.spyOn(AvaQueryClient, "setQueryData");

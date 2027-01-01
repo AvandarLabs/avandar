@@ -18,6 +18,7 @@ import {
   EMPTY_MAP_OVERLAY,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { runSpatialQueryMock, spatialAvailability } = vi.hoisted(() => {
@@ -135,6 +136,42 @@ describe("useMapLayersData while a layer's next query loads", () => {
       { wrapper: wrapperForHook, initialProps },
     );
   };
+
+  it("clears previous spatial features when the reader grants a new snapshot", async () => {
+    const layer = createSpatialLayer();
+    const snapshot = {
+      grantId: uuid(),
+      workspaceId,
+      userId: uuid<User.Id>(),
+      datasetsById: new Map(),
+      definitionsById: new Map(),
+    };
+    runSpatialQueryMock.mockResolvedValueOnce(
+      createSpatialEnvelopeResult(firstFeatures),
+    );
+    runSpatialQueryMock.mockReturnValueOnce(neverSettles());
+    const { result, rerender } = renderHook(
+      (grantId: string) => {
+        return useMapLayersData({
+          layers: [layer],
+          jitterSalt: "test-map-salt",
+          workspaceId,
+          virtualDatasetSnapshot: { ...snapshot, grantId },
+          overlay: EMPTY_MAP_OVERLAY,
+        });
+      },
+      { wrapper: wrapperForHook, initialProps: snapshot.grantId },
+    );
+    await waitFor(() => {
+      expect(getSpatialFeatures(result.current.get(layer.id))).toEqual(firstFeatures);
+    });
+    const grantId = uuid();
+    rerender(grantId);
+    expect(result.current.get(layer.id)?.data).toBeUndefined();
+    expect(runSpatialQueryMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ virtualDatasetSnapshot: { ...snapshot, grantId } }),
+    );
+  });
 
   it("keeps a spatial layer's previous features while its next zoom band loads", async () => {
     const layer = createSpatialLayer();
