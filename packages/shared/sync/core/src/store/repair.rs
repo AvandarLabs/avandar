@@ -10,12 +10,12 @@ use rusqlite::{Connection, Transaction};
 use uuid::Uuid;
 
 use super::queue::{
-    enqueue, find_changed_records, find_dependents, find_table_and_key, load_changed_records,
-    load_operation_by_id, load_seqs, parse_stored_id, record_change, show_remaining_edits,
+    decode_request, enqueue, find_dependents, load_changed_records, load_operation_by_id,
+    load_seqs, parse_stored_id, record_change, show_remaining_edits,
 };
 use super::{
-    Catalog, ChangeEvent, Core, Operation, OperationState, SyncError, ValidatedChange,
-    ValidatedOperation, WireApplyRequest, save_operation, snapshot_base_row_if_absent,
+    Catalog, ChangeEvent, Core, Operation, OperationState, Row, SyncError, ValidatedChange,
+    ValidatedOperation, apply_overlay_change, save_operation, snapshot_base_row_if_absent,
     validate_operation,
 };
 
@@ -79,6 +79,11 @@ impl Core {
     /// made since the refusal. Everything that depends on the refused edit follows
     /// directly behind it in the old order, and waits again unless another
     /// refused edit still blocks it.
+    ///
+    /// An edit can also be blocked for a record that a pull has brought since. It
+    /// does not depend on the refused edit any more, so a discard keeps it and puts
+    /// it at the end of the line. Its value then wins over that of a newer edit of
+    /// the same column.
     ///
     /// # Errors
     ///
@@ -270,7 +275,7 @@ fn load_moved_operation(tx: &Transaction<'_>, seq: i64) -> Result<MovedOperation
             Ok((id, request_bytes, row.get(2)?, row.get(3)?))
         },
     )?;
-    let request: WireApplyRequest = serde_json::from_slice(&request_bytes)?;
+    let request = decode_request::<Row>(seq, &request_bytes)?;
     let changes = request.changes.into_iter().map(|change| {
         Ok(ValidatedChange {
             key: parse_stored_id(&change.key)?,
@@ -291,8 +296,9 @@ fn load_moved_operation(tx: &Transaction<'_>, seq: i64) -> Result<MovedOperation
 }
 
 /// Adds a moved operation at the end of the line, and shows its changes unless a
-/// refused operation blocks it. It was validated when it was saved, and the
-/// server decides about records that have changed since.
+/// refused operation blocks it. No other edit comes after it, so its changes lie
+/// on top of the visible rows. It was validated when it was saved, and the server
+/// decides about records that have changed since.
 fn append_moved_operation(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -303,11 +309,26 @@ fn append_moved_operation(
         submitted_at,
         waits_for_file,
     } = moved;
-    enqueue(tx, catalog, operation, submitted_at, *waits_for_file)?;
-    let records = find_changed_records(&operation.changes);
-    for record in &records {
-        let (table_spec, key) = find_table_and_key(catalog, record)?;
-        snapshot_base_row_if_absent(tx, table_spec, key)?;
+    let (_, state) = enqueue(tx, catalog, operation, submitted_at, *waits_for_file)?;
+    if state == OperationState::Blocked {
+        return Ok(());
     }
-    show_remaining_edits(tx, catalog, &records)
+    for change in &operation.changes {
+        let table_spec = catalog
+            .table(&change.table)
+            .ok_or_else(|| SyncError::UnknownTable {
+                table: change.table.clone(),
+            })?;
+        snapshot_base_row_if_absent(tx, table_spec, change.key)?;
+        apply_overlay_change(
+            tx,
+            table_spec,
+            catalog,
+            change.key,
+            change.kind,
+            &change.data,
+            submitted_at,
+        )?;
+    }
+    Ok(())
 }

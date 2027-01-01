@@ -313,6 +313,8 @@ fn a_correction_that_is_refused_again_blocks_the_same_edits() {
     refuse_next(&mut core, "forbidden");
     assert_eq!(states(&core), [Refused, Blocked]);
     assert_eq!(blockers(&core), [None, Some(FIXED)]);
+    assert_eq!(row(&core, "comments", COMMENT), None);
+    assert_eq!(row(&core, "comment_reactions", REACTION), None);
 
     let correction = insert_comment_with(FIXED_AGAIN, COMMENT, "shortest");
     fix(&mut core, FIXED, correction).expect("fix");

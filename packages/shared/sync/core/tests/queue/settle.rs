@@ -532,6 +532,41 @@ fn an_edit_that_cannot_be_read_stops_the_line_and_stays() {
 }
 
 #[test]
+fn a_repair_that_needs_an_unreadable_edit_changes_nothing() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(insert_reaction(REACTION, COMMENT))
+        .expect("save");
+    core.submit(edit_title(NOTE, "first")).expect("save");
+    let second = core.submit(edit_title(NOTE, "second")).expect("save");
+    refuse_next(&mut core, "forbidden");
+    Connection::open(&computer.path)
+        .expect("open the store")
+        .execute(
+            "UPDATE operations SET request_bytes = x'00' WHERE seq IN (2, 3)",
+            [],
+        )
+        .expect("damage the reaction and the first title");
+    let before = snapshot(&core);
+
+    // The correction moves the reaction, and without the second title the row
+    // needs the first one.
+    let correction = insert_comment_with(id(110), COMMENT, "shorter");
+    let results = [
+        core.resolve(COMMENT_OPERATION, Resolution::Fix(correction)),
+        core.undo(second.operation_id, &[]),
+    ];
+
+    for result in results {
+        assert!(
+            matches!(result, Err(SyncError::CorruptState { .. })),
+            "{result:?}"
+        );
+    }
+    assert_eq!(snapshot(&core), before);
+}
+
+#[test]
 fn a_refusal_ends_the_pause_and_the_count_of_failures() {
     let (mut core, _computer) = downloaded_core();
     core.submit(insert_comment(COMMENT)).expect("save");

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, OptionalExtension, Params, Transaction};
-use serde::de::IgnoredAny;
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -472,7 +472,7 @@ fn replay_edits(tx: &Transaction<'_>, catalog: &Catalog, edits: &Edits) -> Resul
     for (seq, records) in edits {
         let (request_bytes, submitted_at): (Vec<u8>, String) =
             statement.query_row([seq], |row| Ok((row.get(0)?, row.get(1)?)))?;
-        let request: WireApplyRequest = serde_json::from_slice(&request_bytes)?;
+        let request = decode_request::<Row>(*seq, &request_bytes)?;
         for change in request.changes {
             let record = (change.table, change.key);
             if !records.contains(&record) {
@@ -514,7 +514,7 @@ fn is_on_server(
     }
 }
 
-pub(super) fn find_table_and_key<'a>(
+fn find_table_and_key<'a>(
     catalog: &'a Catalog,
     (table_name, row_key): &RecordKey,
 ) -> Result<(&'a TableSpec, Uuid), SyncError> {
@@ -567,12 +567,22 @@ fn load_next_operation(conn: &Connection) -> Result<Option<OperationRecord>, Syn
 /// Fails if the stored bytes are not the request of this operation. Sending them
 /// could not settle it.
 fn ensure_readable(operation: &OperationRecord) -> Result<(), SyncError> {
-    let request = serde_json::from_slice::<WireApplyRequest<IgnoredAny>>(&operation.request_bytes);
-    if request.is_ok_and(|request| request.operation_id == operation.operation_id.to_string()) {
+    let request = decode_request::<IgnoredAny>(operation.seq, &operation.request_bytes)?;
+    if request.operation_id == operation.operation_id.to_string() {
         return Ok(());
     }
     Err(SyncError::CorruptState {
-        detail: format!("operation {} has no readable request", operation.seq),
+        detail: format!("operation {} holds the request of another", operation.seq),
+    })
+}
+
+/// Decodes the stored request of an operation, which was valid when it was saved.
+pub(super) fn decode_request<Data: DeserializeOwned>(
+    seq: i64,
+    request_bytes: &[u8],
+) -> Result<WireApplyRequest<Data>, SyncError> {
+    serde_json::from_slice(request_bytes).map_err(|_| SyncError::CorruptState {
+        detail: format!("operation {seq} has no readable request"),
     })
 }
 
