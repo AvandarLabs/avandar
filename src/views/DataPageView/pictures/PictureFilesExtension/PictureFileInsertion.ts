@@ -3,6 +3,7 @@ import { uuid } from "$/lib/uuid";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { CanvasItems } from "@/views/DataPageView/layout/CanvasItems/CanvasItems";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import { PictureFileDrop } from "./PictureFileDrop";
@@ -239,6 +240,22 @@ function _placePicture({
   return position;
 }
 
+/** Places a picture in its own canvas item for a file drop. */
+function _placeOnCanvas({
+  tr,
+  areaPosition,
+  addition,
+}: {
+  tr: Transaction;
+  areaPosition: number;
+  addition: PictureAddition;
+}): void {
+  const { id, token } = addition;
+  const node = tr.doc.type.schema.nodes.image!.create({ id, pictureUploadToken: token });
+  const position = CanvasItems.add({ tr, areaPosition, node });
+  tr.setSelection(NodeSelection.create(tr.doc, position));
+}
+
 function _insertAfter({
   tr,
   position,
@@ -291,6 +308,14 @@ function _insertPictures({
     }
     const id = uuid();
     const addition = { id, file, token: { id } };
+    if (target?.type === "canvas") {
+      if (!PictureFileDrop.canPlacePicture({ doc: tr.doc, target })) {
+        return true;
+      }
+      _placeOnCanvas({ tr, areaPosition: target.position, addition });
+      added.push(addition);
+      return false;
+    }
     if (target && position === undefined) {
       if (!PictureFileDrop.canPlacePicture({ doc: tr.doc, target })) {
         return true;

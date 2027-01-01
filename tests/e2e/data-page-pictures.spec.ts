@@ -386,3 +386,72 @@ test("a saved draft opened offline shows descriptions for uncached pictures", as
     },
   });
 });
+
+for (const width of [1000, 390]) {
+  test(`pictures and their text stay inside canvas items at ${width}px`, async ({ page, pictureDraft }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const ids = [DataPagePictures.makeFileId("image/png"), DataPagePictures.makeFileId("image/png")];
+    const dataPageId = await pictureDraft.seed([{
+      type: "canvas", id: crypto.randomUUID(), height: 400,
+      items: ids.map((fileId, index) => ({
+        id: crypto.randomUUID(), x: index * 600, y: 24, width: 480, height: 320,
+        blocks: [{ type: "image", id: crypto.randomUUID(), picture: { fileId }, alt: index ? "" : "A red picture", caption: index ? undefined : "A caption", width: 31, height: 20 }],
+      })),
+    }]);
+    const file = await makeSmallPicture({ page, width: 31, color: "red" });
+    for (const fileId of ids) {
+      await pictureDraft.admin.storage.from(DataPagePictures.BUCKET).throwOnError().upload(
+        DataPagePictures.getDraftPath({ dataPageId, fileId }), file.buffer, { contentType: file.mimeType },
+      );
+    }
+    await pictureDraft.open(dataPageId);
+    const items = page.locator("[data-page-canvas-item][data-lone-drawing]");
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0).locator("figcaption")).toHaveText("A caption");
+    await expect(items.nth(1).getByLabel("Describe this picture")).toBeVisible();
+    for (let index = 0; index < 2; index++) {
+      const item = items.nth(index);
+      const content = item.locator(":scope > div").first();
+      const picture = item.locator("[data-page-image]");
+      await expect(picture).toBeVisible();
+      const frame = (await content.boundingBox())!;
+      const block = (await picture.boundingBox())!;
+      expect(Math.abs(block.width - frame.width)).toBeLessThanOrEqual(2);
+      expect(block.y).toBeGreaterThanOrEqual(frame.y - 1);
+      expect(block.y + block.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      const details = index ? item.getByLabel("Describe this picture") : item.locator("figcaption");
+      const box = (await details.boundingBox())!;
+      const bounds = (await item.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
+    }
+  });
+}
+
+test("keyboard adds a picture to a canvas and an open row spot", async ({ page, pictureDraft }) => {
+  const dataPageId = await pictureDraft.seed([
+    { type: "canvas", id: crypto.randomUUID(), height: 400, items: [] },
+    { type: "row", id: crypto.randomUUID(), columns: [
+      { id: crypto.randomUUID(), width: 600, blocks: [] },
+      { id: crypto.randomUUID(), width: 600, blocks: [{ type: "paragraph", id: crypto.randomUUID(), content: [{ type: "text", text: "Other column" }] }] },
+    ] },
+  ]);
+  await pictureDraft.open(dataPageId);
+  const add = page.getByRole("toolbar", { name: "Add to this area" }).getByRole("button", { name: "Picture" });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  const canvasSpot = page.locator("[data-page-canvas-item]").getByRole("button", { name: /Choose a picture/ });
+  await expect(canvasSpot).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(canvasSpot).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(canvasSpot).not.toBeFocused();
+  const fill = page.getByRole("toolbar", { name: "Fill this spot" }).getByRole("button", { name: "Picture" });
+  await fill.focus();
+  await page.keyboard.press("Enter");
+  const rowSpot = page.getByRole("button", { name: /Choose a picture/ }).last();
+  await expect(rowSpot).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(rowSpot).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(rowSpot).not.toBeFocused();
+});

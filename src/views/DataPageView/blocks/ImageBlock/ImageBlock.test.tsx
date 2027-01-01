@@ -57,7 +57,7 @@ it.each([PageCoverPicture, PageLogoPicture])(
 
 it("does not couple reader blocks to the editor", () => {
   const files = import.meta.glob<string>(
-    ["../**/*.{ts,tsx}", "!../CanvasArea.tsx", "!../**/*.test.{ts,tsx}"],
+    ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}"],
     { eager: true, query: "?raw", import: "default" },
   );
   expect(Object.keys(files)).toEqual(

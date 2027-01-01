@@ -346,3 +346,13 @@ describe("BlockSizes on a canvas area", () => {
     },
   );
 });
+
+it("gives a new picture a 480 by 320 canvas item", () => {
+  const tr = _open([{ canvas: [] }]);
+  const picture = tr.doc.type.schema.nodes.image!.create();
+  CanvasItems.add({ tr, areaPosition: 0, node: picture });
+  expect(CanvasItems.getBox(tr.doc.firstChild!.firstChild!)).toMatchObject({
+    width: 480,
+    height: 320,
+  });
+});

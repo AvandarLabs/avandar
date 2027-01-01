@@ -92,7 +92,10 @@ function _getPlace({
 
 /** How large a block is when it comes to a canvas area. */
 function _getNewSize(node: ProseMirrorNode): ItemSize {
-  const usualHeight = GadgetViews.get(node.attrs.kind)?.defaultHeight;
+  const usualHeight =
+    node.type.name === "image"
+      ? 320
+      : GadgetViews.get(node.attrs.kind)?.defaultHeight;
   return {
     width: NEW_ITEM.width,
     height: node.attrs.height ?? usualHeight ?? NEW_ITEM.height,

@@ -74,6 +74,9 @@ function _canPlacePicture({
   target: BlockDropTarget;
 }): boolean {
   const { schema } = doc.type;
+  if (target.type === "canvas") {
+    return doc.nodeAt(target.position)?.type.name === "canvasArea";
+  }
   if (target.type === "besideColumn") {
     const row = doc.nodeAt(target.rowPosition);
     return row?.type.name === "row" && row.childCount < MAX_ROW_COLUMNS;
@@ -174,7 +177,7 @@ function _updateLine({
   line: HTMLElement;
 }): void {
   const drop = dropKey.getState(view.state);
-  if (drop?.kind !== "line") {
+  if (drop?.kind !== "line" || drop.target.type === "canvas") {
     line.remove();
     return;
   }
