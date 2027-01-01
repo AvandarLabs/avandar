@@ -69,11 +69,8 @@ it("focuses the conflict band, freezes every editor control, and clears its stic
   expect(band).toBe(document.activeElement);
   expect(conflictFixtureState.session!.isReadOnly).toBe(true);
   expect(conflictFixtureState.session!.editor.isEditable).toBe(false);
-  expect(
-    screen
-      .getByRole("textbox", { name: "Page title" })
-      .hasAttribute("readonly"),
-  ).toBe(true);
+  expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Meals" })).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
   ).toBe(true);
@@ -98,7 +95,7 @@ it("focuses the conflict band, freezes every editor control, and clears its stic
   expect(conflictFixtureState.session!.isReadOnly).toBe(false);
 });
 
-it("keeps the displayed and held document intact when the focused conflict title gets history shortcuts", async () => {
+it("keeps the displayed and held document intact when the conflict band gets history shortcuts", async () => {
   const { onOpenCopy } = await openConflictEditor();
   const { editor } = conflictFixtureState.session!;
   const title = screen.getByRole("textbox", { name: "Page title" });
@@ -115,19 +112,17 @@ it("keeps the displayed and held document intact when the focused conflict title
     await conflictFixtureState.session!.saving.saveNow();
   });
   await screen.findByText("Someone else changed this page");
-  act(() => {
-    title.focus();
-  });
-  expect(document.activeElement).toBe(title);
+  const band = screen.getByRole("alert");
+  expect(document.activeElement).toBe(band);
   const expected = editor.getJSON();
   const held = structuredClone(
     conflictFixtureState.session!.heldVersions.versions[0]!.document,
   );
   expect(held.header.title).toBe("Meals");
   expect(JSON.stringify(held)).toContain("My sentence");
-  fireEvent.keyDown(title, { ctrlKey: true, key: "z" });
+  fireEvent.keyDown(band, { ctrlKey: true, key: "z" });
   expect(editor.getJSON()).toEqual(expected);
-  fireEvent.keyDown(title, { metaKey: true, shiftKey: true, key: "Z" });
+  fireEvent.keyDown(band, { metaKey: true, shiftKey: true, key: "Z" });
   expect(editor.getJSON()).toEqual(expected);
   expect(
     conflictFixtureState.session!.heldVersions.versions[0]!.document,

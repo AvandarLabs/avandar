@@ -57,7 +57,7 @@ function _onTitleKeyDown(options: {
  */
 export function PageTitle({ input, onEnterBody }: Props): ReactNode {
   const { t } = useLingui();
-  const { editor, isReadOnly, startInTitle } = useDataPageEditorSession();
+  const { editor, isReadOnly, saving, startInTitle } = useDataPageEditorSession();
   const { title } = useDataPageAttribute("header");
   useEffect(
     function focusPageTitle() {
@@ -70,6 +70,15 @@ export function PageTitle({ input, onEnterBody }: Props): ReactNode {
     },
     [editor, input, isReadOnly, startInTitle],
   );
+  if (saving?.status === "stale" || saving?.status === "refused") {
+    return (
+      <div className={css.pageTitle}>
+        <h1 className={`${css.pageTitleInput} ${css.lockedTitle}`}>
+          {title.trim() ? title : t`Untitled page`}
+        </h1>
+      </div>
+    );
+  }
   return (
     <Textarea
       ref={input}

@@ -21,3 +21,7 @@
 .pageTitle .pageTitleInput::placeholder {
   color: var(--page-quiet-color, var(--mantine-color-dimmed));
 }
+
+.lockedTitle {
+  margin-block: 0;
+}
