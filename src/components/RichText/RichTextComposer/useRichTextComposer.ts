@@ -284,20 +284,36 @@ function _getComposerSubmitFlags({
   };
 }
 
+/** What is known about saving the box's text. */
+function useSaveState(): Pick<
+  RunSaveDocumentOptions,
+  "isSavingRef" | "setIsSaving" | "setHasDisallowedLink"
+> & { isSaving: boolean; hasDisallowedLink: boolean } {
+  const isSavingRef = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasDisallowedLink, setHasDisallowedLink] = useState(false);
+  return {
+    isSavingRef,
+    isSaving,
+    setIsSaving,
+    hasDisallowedLink,
+    setHasDisallowedLink,
+  };
+}
+
 /** Manages TipTap editor state, mention lookup, validation, and submit. */
 export function useRichTextComposer(
   options: UseRichTextComposerOptions,
 ): RichTextComposerState {
   const submitRef = useRef<() => void>(() => {});
-  const isSavingRef = useRef(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasDisallowedLink, setHasDisallowedLink] = useState(false);
+  const saveState = useSaveState();
+  const { isSavingRef, isSaving, hasDisallowedLink } = saveState;
   const membersLookup = useMembersLookup(options.mentionCandidates);
   const editor = useComposerEditorInstance({
     ...options,
     submitRef,
     onResetDisallowedLink: () => {
-      setHasDisallowedLink(false);
+      saveState.setHasDisallowedLink(false);
     },
   });
   useClearWhenSavedElsewhere({
@@ -313,14 +329,8 @@ export function useRichTextComposer(
   });
   const onSubmitClick = (): void => {
     if (!isSavingRef.current && !isSubmitDisabled) {
-      _runSaveDocument({
-        editor,
-        membersLookup,
-        isSavingRef,
-        setIsSaving,
-        setHasDisallowedLink,
-        onSubmit: options.onSubmit,
-      });
+      const { onSubmit } = options;
+      _runSaveDocument({ ...saveState, editor, membersLookup, onSubmit });
     }
   };
   submitRef.current = onSubmitClick;

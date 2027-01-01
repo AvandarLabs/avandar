@@ -8,6 +8,7 @@ import { OfflineNotice } from "@/views/IndividualManagerApp/SingleIndividualView
 import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
 import { usePostCaseComment } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
 import type { ReactNode } from "react";
@@ -17,6 +18,30 @@ type Props = {
   individualId: Individual.Id;
   mentionCandidates: readonly MentionCandidate[];
 };
+
+/**
+ * Posts what is in the box, as a new comment when the earlier one was deleted
+ * or refused. Returns whether the update is posted.
+ */
+async function _postUpdate({
+  draft,
+  postComment,
+  document,
+  plainText,
+}: Readonly<{
+  draft: ReturnType<typeof useCaseActivityDraft>;
+  postComment: ReturnType<typeof usePostCaseComment>["postComment"];
+  document: RichTextDocument.T;
+  plainText: string;
+}>): Promise<boolean> {
+  const attempt = await draft.beginAttempt(document, plainText);
+  const outcome = await postComment(attempt);
+  if (outcome !== "needs_new_attempt") {
+    return outcome === "posted";
+  }
+  const newAttempt = await draft.replaceAttempt(attempt, plainText);
+  return (await postComment(newAttempt)) === "posted";
+}
 
 /**
  * The composer docked under a case's feed. Keeps a draft per person and case
@@ -64,14 +89,8 @@ export function CaseActivityComposer({
       notice={<OfflineNotice isOnline={isOnline} />}
       onChange={draft.saveDraft}
       subscribeToSaved={draft.subscribeToPosted}
-      onSubmit={async (document, plainText) => {
-        const attempt = await draft.beginAttempt(document, plainText);
-        const outcome = await postComment(attempt);
-        if (outcome !== "needs_new_attempt") {
-          return outcome === "posted";
-        }
-        const newAttempt = await draft.replaceAttempt(attempt, plainText);
-        return (await postComment(newAttempt)) === "posted";
+      onSubmit={(document, plainText) => {
+        return _postUpdate({ draft, postComment, document, plainText });
       }}
     />
   );

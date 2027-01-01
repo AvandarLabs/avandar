@@ -123,12 +123,15 @@ function _isWorthKeeping(
  * left. `change` runs again on its own result, which must not change it
  * further.
  */
-async function _changeDraft(
-  scope: CaseActivityDraftScope,
+async function _changeDraft({
+  scope,
+  change,
+}: Readonly<{
+  scope: CaseActivityDraftScope;
   change: (
     draft: StoredCaseActivityDraft | undefined,
-  ) => StoredCaseActivityDraft | undefined,
-): Promise<void> {
+  ) => StoredCaseActivityDraft | undefined;
+}>): Promise<void> {
   const address = _getAddress(scope);
   await Promise.all([
     LocalRecordCaches.update(address, (stored) => {
@@ -156,8 +159,11 @@ export function saveCaseActivityDraft(
   scope: CaseActivityDraftScope,
   document: RichTextDocument.T,
 ): void {
-  void _changeDraft(scope, (draft) => {
-    return { ...draft, document };
+  void _changeDraft({
+    scope,
+    change: (draft) => {
+      return { ...draft, document };
+    },
   });
 }
 
@@ -240,10 +246,13 @@ export async function replaceCaseActivityAttempt(
     // Another box replaced the same attempt already.
     return stored;
   }
-  await _changeDraft(scope, (draft) => {
-    return draft && isReplacedAttempt(draft.attempt)
-      ? { ...draft, attempt }
-      : draft;
+  await _changeDraft({
+    scope,
+    change: (draft) => {
+      return draft && isReplacedAttempt(draft.attempt)
+        ? { ...draft, attempt }
+        : draft;
+    },
   });
   return attempt;
 }
@@ -262,18 +271,21 @@ export async function clearPostedCaseActivityDraft(
   posted: CaseActivityAttempt,
 ): Promise<void> {
   const isFirstAnswer = PostedCaseActivity.add(scope, posted);
-  await _changeDraft(scope, (draft) => {
-    const isPostedAttempt =
-      draft?.attempt?.intention.operationId === posted.intention.operationId;
-    if (draft === undefined || (!isFirstAnswer && !isPostedAttempt)) {
-      return draft;
-    }
-    const document = isSameStoredValue({
-      left: draft.document,
-      right: posted.body,
-    })
-      ? EMPTY_DOCUMENT
-      : draft.document;
-    return isPostedAttempt ? { document } : { ...draft, document };
+  await _changeDraft({
+    scope,
+    change: (draft) => {
+      const isPostedAttempt =
+        draft?.attempt?.intention.operationId === posted.intention.operationId;
+      if (draft === undefined || (!isFirstAnswer && !isPostedAttempt)) {
+        return draft;
+      }
+      const document = isSameStoredValue({
+        left: draft.document,
+        right: posted.body,
+      })
+        ? EMPTY_DOCUMENT
+        : draft.document;
+      return isPostedAttempt ? { document } : { ...draft, document };
+    },
   });
 }

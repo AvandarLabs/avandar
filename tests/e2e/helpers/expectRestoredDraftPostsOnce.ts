@@ -30,7 +30,10 @@ export type FirstPostLocation =
   | "refused";
 
 /** Returns whether a page request stores a new comment. */
-function _isCommentInsert(request: Request, host: TestHost | undefined) {
+function _isCommentInsert({
+  request,
+  host,
+}: Readonly<{ request: Request; host: TestHost | undefined }>) {
   if (request.method() !== "POST") {
     return false;
   }
@@ -55,7 +58,7 @@ async function _loseAnswerToNextCommentInsert(options: {
   const { page, host } = options;
   const answeredStatus = Promise.withResolvers<number>();
   await page.route("**/*", async (route) => {
-    if (!_isCommentInsert(route.request(), host)) {
+    if (!_isCommentInsert({ request: route.request(), host })) {
       await route.fallback();
       return;
     }
@@ -107,10 +110,122 @@ async function _sendWithoutAccess(
   }
 }
 
-async function _expectComposerText(page: Page, text: string): Promise<void> {
+async function _expectComposerText({
+  page,
+  text,
+}: Readonly<{ page: Page; text: string }>): Promise<void> {
+  await expect(page.getByLabel("Write an update", { exact: true })).toHaveText(
+    text,
+    { timeout: MEDIUM_WAIT },
+  );
+}
+
+type RestoredDraftOptions = Readonly<
+  Omit<OpenSyncCasePageOptions, "casePath" | "host" | "withGate"> & {
+    admin: ReturnType<typeof createSupabaseAdminClient>;
+    workspaceSlug: string;
+    firstPostLocation: FirstPostLocation;
+    /** A user who is no member of the workspace. */
+    otherUserEmail: string;
+  }
+>;
+
+/** Starts the sync host of this computer, unless the web app posts. */
+async function _startHostFor(
+  options: Readonly<{
+    firstPostLocation: FirstPostLocation;
+    setup: SeedSyncCaseContextResult;
+    baseURL: string | undefined;
+  }>,
+): Promise<TestHost | undefined> {
+  const { firstPostLocation, setup, baseURL } = options;
+  if (firstPostLocation === "server") {
+    return undefined;
+  }
+  const host = await startSyncHost({
+    workspaceId: setup.workspaceId,
+    personId: setup.ownerId,
+    allowedOrigin: baseURL ? new URL(baseURL).origin : undefined,
+    pollIntervalMs: 0,
+  });
+  await host.pull();
+  return host;
+}
+
+type DraftCase = RestoredDraftOptions &
+  Readonly<{
+    page: Page;
+    host: TestHost | undefined;
+    setup: SeedSyncCaseContextResult;
+  }>;
+
+/**
+ * Posts an update whose answer is lost, brings its first copy to where the
+ * case wants it, and reloads the page with the draft restored.
+ */
+async function _postWithLostAnswerAndReload(options: DraftCase): Promise<void> {
+  const { page, host, setup, admin, firstPostLocation } = options;
+  await expect(page.getByText("No activity on this case yet")).toBeVisible({
+    timeout: MEDIUM_WAIT,
+  });
+
+  const waitForLostAnswer = await _loseAnswerToNextCommentInsert({
+    page,
+    host,
+  });
+  await SyncTestHostCase.postCaseComment({ page, text: COMMENT_TEXT });
+  await waitForLostAnswer();
   await expect(
-    page.getByLabel("Write an update", { exact: true }),
-  ).toHaveText(text, { timeout: MEDIUM_WAIT });
+    page.getByRole("button", { name: "Post", exact: true }),
+  ).toBeEnabled();
+  await _expectComposerText({ page, text: COMMENT_TEXT });
+  if (firstPostLocation === "computer_and_server") {
+    await host?.sync();
+  }
+  if (firstPostLocation === "refused") {
+    const { otherUserEmail } = options;
+    await _sendWithoutAccess({ admin, host: host!, setup, otherUserEmail });
+  }
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await _expectComposerText({ page, text: COMMENT_TEXT });
+  await SyncTestHostCase.expectCaseCommentCardCount({
+    page,
+    text: COMMENT_TEXT,
+    count: firstPostLocation === "refused" ? 0 : 1,
+  });
+}
+
+/** Posts the restored draft and asserts that one comment exists everywhere. */
+async function _postAgainAndExpectOneComment(
+  options: DraftCase,
+): Promise<void> {
+  const { page, host, setup, admin, firstPostLocation } = options;
+  const postButton = page.getByRole("button", { name: "Post", exact: true });
+  await postButton.click();
+  await _expectComposerText({ page, text: "" });
+  await expect(postButton).toBeDisabled();
+
+  const synced = await host?.sync();
+  if (synced) {
+    expect(synced.status).toMatchObject({
+      waitingCount: 0,
+      refusedCount: firstPostLocation === "refused" ? 1 : 0,
+    });
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await SyncTestHostCase.expectCaseCommentCardCount({
+    page,
+    text: COMMENT_TEXT,
+    count: 1,
+  });
+  await _expectComposerText({ page, text: "" });
+  expect(
+    await SyncTestHostCaseOracles.countServerCaseComments({
+      admin,
+      individualId: setup.individualId,
+    }),
+  ).toBe(1);
 }
 
 /**
@@ -119,18 +234,9 @@ async function _expectComposerText(page: Page, text: string): Promise<void> {
  * update that was refused meanwhile also stays in the queue of this computer.
  */
 export async function expectRestoredDraftPostsOnce(
-  options: Readonly<
-    Omit<OpenSyncCasePageOptions, "casePath" | "host" | "withGate"> & {
-      admin: ReturnType<typeof createSupabaseAdminClient>;
-      workspaceSlug: string;
-      firstPostLocation: FirstPostLocation;
-      /** A user who is no member of the workspace. */
-      otherUserEmail: string;
-    }
-  >,
+  options: RestoredDraftOptions,
 ): Promise<void> {
   const { admin, browser, baseURL, email, password } = options;
-  const { firstPostLocation } = options;
   let conceptId: string | undefined;
   let host: TestHost | undefined;
   let context: BrowserContext | undefined;
@@ -143,78 +249,20 @@ export async function expectRestoredDraftPostsOnce(
       recordName: "E2E Abena Owusu",
     });
     conceptId = setup.conceptId;
-    const { individualId, casePath } = setup;
-    if (firstPostLocation !== "server") {
-      host = await startSyncHost({
-        workspaceId: setup.workspaceId,
-        personId: setup.ownerId,
-        allowedOrigin: baseURL ? new URL(baseURL).origin : undefined,
-        pollIntervalMs: 0,
-      });
-      await host.pull();
-    }
+    const { firstPostLocation } = options;
+    host = await _startHostFor({ firstPostLocation, setup, baseURL });
     const opened = await SyncTestHostCase.openSyncCasePage({
       browser,
       baseURL,
-      casePath,
+      casePath: setup.casePath,
       host,
       email,
       password,
     });
     context = opened.context;
-    const { page } = opened;
-    const postButton = page.getByRole("button", { name: "Post", exact: true });
-    await expect(page.getByText("No activity on this case yet")).toBeVisible({
-      timeout: MEDIUM_WAIT,
-    });
-
-    const waitForLostAnswer = await _loseAnswerToNextCommentInsert({
-      page,
-      host,
-    });
-    await SyncTestHostCase.postCaseComment({ page, text: COMMENT_TEXT });
-    await waitForLostAnswer();
-    await expect(postButton).toBeEnabled();
-    await _expectComposerText(page, COMMENT_TEXT);
-    if (firstPostLocation === "computer_and_server") {
-      await host?.sync();
-    }
-    if (firstPostLocation === "refused") {
-      const { otherUserEmail } = options;
-      await _sendWithoutAccess({ admin, host: host!, setup, otherUserEmail });
-    }
-
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await _expectComposerText(page, COMMENT_TEXT);
-    await SyncTestHostCase.expectCaseCommentCardCount({
-      page,
-      text: COMMENT_TEXT,
-      count: firstPostLocation === "refused" ? 0 : 1,
-    });
-    await postButton.click();
-    await _expectComposerText(page, "");
-    await expect(postButton).toBeDisabled();
-
-    const synced = await host?.sync();
-    if (synced) {
-      expect(synced.status).toMatchObject({
-        waitingCount: 0,
-        refusedCount: firstPostLocation === "refused" ? 1 : 0,
-      });
-    }
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await SyncTestHostCase.expectCaseCommentCardCount({
-      page,
-      text: COMMENT_TEXT,
-      count: 1,
-    });
-    await _expectComposerText(page, "");
-    expect(
-      await SyncTestHostCaseOracles.countServerCaseComments({
-        admin,
-        individualId,
-      }),
-    ).toBe(1);
+    const draftCase = { ...options, page: opened.page, host, setup };
+    await _postWithLostAnswerAndReload(draftCase);
+    await _postAgainAndExpectOneComment(draftCase);
   } finally {
     await SyncTestHostCase.cleanupSyncCaseTest({
       contexts: [context],

@@ -226,6 +226,18 @@ async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
   return row!;
 }
 
+function _makeHardDeleteRejection(table: string): () => Promise<never> {
+  return () => {
+    return Promise.reject(
+      new SyncBindError({
+        code: "unsupported_operation",
+        message: "Hard delete is not supported by the sync binding.",
+        table,
+      }),
+    );
+  };
+}
+
 /**
  * Binds a table's structural CRUD spec to a local `SyncHost`, producing the
  * `ModelCrudFunctions` surface without naming application tables, reading the
@@ -245,15 +257,7 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     workspaceColumn: spec.workspaceColumn ?? DEFAULT_WORKSPACE_COLUMN,
     host,
   };
-  const rejectHardDelete = () => {
-    return Promise.reject(
-      new SyncBindError({
-        code: "unsupported_operation",
-        message: "Hard delete is not supported by the sync binding.",
-        table: ctx.tableName,
-      }),
-    );
-  };
+  const rejectHardDelete = _makeHardDeleteRejection(ctx.tableName);
   return {
     getById: async ({ id }) => {
       return _runGetById<M>({ ctx, id: id ?? undefined });

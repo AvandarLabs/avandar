@@ -99,19 +99,14 @@ function useDraftScope(
   }, [userId, workspaceId, individualId]);
 }
 
-/**
- * The signed-in member's unsent update for a case on this device, saved as
- * they type. Without a signed-in member nothing is loaded or saved, and the
- * status is `ready`.
- */
-export function useCaseActivityDraft(
-  workspaceId: Workspace.Id,
-  individualId: Individual.Id,
-): CaseActivityDraft {
-  const userId = useCurrentUser()?.id;
-  const records = useLocalRecords({ workspaceId, userId: userId ?? "" });
-  const status = userId === undefined ? "ready" : records.status;
-  const scope = useDraftScope({ userId, workspaceId, individualId });
+/** The stored draft that a box opens with, once the records are `ready`. */
+function useStoredDraft({
+  scope,
+  status,
+}: Readonly<{
+  scope: CaseActivityDraftScope | undefined;
+  status: LocalRecordCacheStatus;
+}>): RichTextDocument.T | undefined {
   const initialDraft = useMemo(() => {
     return scope === undefined || status !== "ready"
       ? undefined
@@ -125,6 +120,17 @@ export function useCaseActivityDraft(
     },
     [scope, status],
   );
+  return initialDraft;
+}
+
+/**
+ * Holds what was typed until typing pauses. `flushDraft` writes it at once,
+ * which also happens on a case switch and when the composer goes away.
+ */
+function usePendingDraft(scope: CaseActivityDraftScope | undefined): {
+  scheduleSave: (pendingDraft: PendingDraft) => void;
+  flushDraft: () => void;
+} {
   // The pending draft carries its own scope, so a flush that runs after a
   // case switch still writes it to the case it was typed in.
   const pendingDraftRef = useRef<PendingDraft | undefined>(undefined);
@@ -139,6 +145,63 @@ export function useCaseActivityDraft(
   useEffect(() => {
     return flushDraft;
   }, [flushDraft, scope]);
+
+  return {
+    flushDraft,
+    scheduleSave: (pendingDraft) => {
+      pendingDraftRef.current = pendingDraft;
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(flushDraft, SAVE_DELAY_MS);
+    },
+  };
+}
+
+/** The steps of one post. Each first writes what was typed. */
+function _makePostSteps({
+  scope,
+  flushDraft,
+}: Readonly<{
+  scope: CaseActivityDraftScope | undefined;
+  flushDraft: () => void;
+}>): Pick<
+  CaseActivityDraft,
+  "beginAttempt" | "replaceAttempt" | "clearPostedDraft"
+> {
+  return {
+    beginAttempt: (document, plainText) => {
+      flushDraft();
+      return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
+    },
+    replaceAttempt: (replaced, plainText) => {
+      return replaceCaseActivityAttempt(scope, {
+        replaced,
+        bodyText: plainText,
+      });
+    },
+    clearPostedDraft: (posted) => {
+      flushDraft();
+      if (scope !== undefined) {
+        void clearPostedCaseActivityDraft(scope, posted);
+      }
+    },
+  };
+}
+
+/**
+ * The signed-in member's unsent update for a case on this device, saved as
+ * they type. Without a signed-in member nothing is loaded or saved, and the
+ * status is `ready`.
+ */
+export function useCaseActivityDraft(
+  workspaceId: Workspace.Id,
+  individualId: Individual.Id,
+): CaseActivityDraft {
+  const userId = useCurrentUser()?.id;
+  const records = useLocalRecords({ workspaceId, userId: userId ?? "" });
+  const status = userId === undefined ? "ready" : records.status;
+  const scope = useDraftScope({ userId, workspaceId, individualId });
+  const initialDraft = useStoredDraft({ scope, status });
+  const { scheduleSave, flushDraft } = usePendingDraft(scope);
 
   const subscribeToPosted = useCallback<CaseActivityDraft["subscribeToPosted"]>(
     (onPosted) => {
@@ -157,26 +220,9 @@ export function useCaseActivityDraft(
       if (scope === undefined || status !== "ready") {
         return;
       }
-      pendingDraftRef.current = { scope, document };
-      window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(flushDraft, SAVE_DELAY_MS);
+      scheduleSave({ scope, document });
     },
-    beginAttempt: (document, plainText) => {
-      flushDraft();
-      return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
-    },
-    replaceAttempt: (replaced, plainText) => {
-      return replaceCaseActivityAttempt(scope, {
-        replaced,
-        bodyText: plainText,
-      });
-    },
-    clearPostedDraft: (posted) => {
-      flushDraft();
-      if (scope !== undefined) {
-        void clearPostedCaseActivityDraft(scope, posted);
-      }
-    },
+    ..._makePostSteps({ scope, flushDraft }),
     subscribeToPosted,
   };
 }

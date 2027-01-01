@@ -52,6 +52,30 @@ async function _insertComment(
   }
 }
 
+/** Sends one attempt to the case that it was written for. */
+async function _postAttempt({
+  attempt,
+  workspaceId,
+  individualId,
+  onPosted,
+}: PostCaseCommentOptions & {
+  attempt: CaseActivityAttempt;
+}): Promise<PostOutcome> {
+  const { intention, body, bodyText, bodySchemaVersion } = attempt;
+  const isCommentThere = await _insertComment({
+    data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
+    intention,
+  });
+  // If another box of this page already posted the update, the post is over:
+  // the member deleted it on purpose, the server refused it afterwards, or
+  // that box posted it again as a new comment.
+  if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
+    return "needs_new_attempt";
+  }
+  onPosted(attempt);
+  return "posted";
+}
+
 /** Posts a comment to a case and refreshes only that case's feed. */
 export function usePostCaseComment(
   options: Readonly<PostCaseCommentOptions>,
@@ -61,28 +85,7 @@ export function usePostCaseComment(
   const { mutateAsync, isPending } = useMutation({
     // The member can open another case before the update is sent, and a
     // mutation runs with the newest render. So the case comes with each call.
-    mutationFn: async ({
-      attempt,
-      workspaceId,
-      individualId,
-      onPosted,
-    }: PostCaseCommentOptions & {
-      attempt: CaseActivityAttempt;
-    }): Promise<PostOutcome> => {
-      const { intention, body, bodyText, bodySchemaVersion } = attempt;
-      const isCommentThere = await _insertComment({
-        data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
-        intention,
-      });
-      // If another box of this page already posted the update, the post is
-      // over: the member deleted it on purpose, the server refused it
-      // afterwards, or that box posted it again as a new comment.
-      if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
-        return "needs_new_attempt";
-      }
-      onPosted(attempt);
-      return "posted";
-    },
+    mutationFn: _postAttempt,
     onSettled: (_outcome, _error, { individualId }) => {
       return queryClient.invalidateQueries({
         queryKey: buildCaseActivityFeedQueryKey(individualId),
