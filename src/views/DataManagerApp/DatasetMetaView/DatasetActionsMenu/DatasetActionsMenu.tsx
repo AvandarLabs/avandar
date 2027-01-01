@@ -15,8 +15,10 @@ import { DatasetCloudSyncMenuItem } from "@/views/DataManagerApp/DatasetMetaView
 import { DatasetRefreshMenuItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetRefreshMenuItem";
 import { DeleteDatasetConfirmBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DeleteDatasetConfirmBody";
 import { DictionaryMenuItems } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DictionaryMenuItems";
+import { FindLocationsMenuItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/FindLocationsMenuItem";
 import { ShareDatasetMenuItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type { ReactNode } from "react";
 
@@ -24,6 +26,9 @@ type Props = {
   dataset: Dataset.T;
   /** Cloud-sync control for uploaded datasets that support offline-only. */
   cloudSync?: DatasetCloudSyncControl;
+
+  /** Called with the run's ID when Find locations starts a run. */
+  onLocationsRunStarted?: (jobId: BackgroundJob.Id) => void;
 };
 
 function useDeleteDatasetAction(dataset: Dataset.T): {
@@ -75,15 +80,13 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
 /**
  * Overflow menu in `DatasetMetaView` holding whole-dataset actions: sharing,
  * switching between online sync and offline-only storage, dictionary tools,
- * live-source refresh, and deletion.
+ * finding locations from addresses, live-source refresh, and deletion.
  *
  * Delete sits at the foot behind a confirmation naming linked datasets so the
  * most destructive action stays separate from everyday operations.
  */
-export function DatasetActionsMenu({
-  dataset,
-  cloudSync,
-}: Readonly<Props>): ReactNode {
+export function DatasetActionsMenu(props: Readonly<Props>): ReactNode {
+  const { cloudSync, dataset, onLocationsRunStarted } = props;
   const { t } = useLingui();
   const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
 
@@ -106,6 +109,10 @@ export function DatasetActionsMenu({
         <DictionaryMenuItems
           datasetId={dataset.id}
           sourceType={dataset.sourceType}
+        />
+        <FindLocationsMenuItem
+          dataset={dataset}
+          onRunStarted={onLocationsRunStarted}
         />
         <DatasetRefreshMenuItem dataset={dataset} />
         <Menu.Item
