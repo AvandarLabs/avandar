@@ -3,11 +3,14 @@ import { where } from "@avandar/utils";
 import { useId, useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { resolveRenderJitterSalt } from "@/views/GisApp/layers/resolveRenderJitterSalt/resolveRenderJitterSalt";
 import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
+import { hasReaderMapVirtualAccess } from "./hasReaderMapVirtualAccess";
 import {
+  getDatasetIdsFromReaderMapConcepts,
   getReaderMapDependenciesFromConfig,
   loadReaderMapConcepts,
 } from "./readerMapDependencyHelpers";
@@ -94,20 +97,27 @@ export function useReaderMapGrant({
       conceptIds,
     ],
     enabled: conceptIds.length > 0,
-    queryFn: () => {
-      return loadReaderMapConcepts({ workspaceId, conceptIds });
+    queryFn: async () => {
+      const { attributes, sources } = await loadReaderMapConcepts(workspaceId);
+      return {
+        attributes: attributes.filter((field) => conceptIds.includes(field.conceptId)),
+        sources,
+      };
     },
   });
   const concepts =
     _isSettled(conceptQuery) && conceptQuery.isSuccess
       ? conceptQuery.data
       : undefined;
-  const datasetIds =
-    conceptIds.length === 0
-      ? (dependencies?.datasetIds ?? [])
-      : concepts?.kind === "ready" && dependencies
-        ? [...new Set([...dependencies.datasetIds, ...concepts.datasetIds])]
-        : [];
+  const mappedIds = conceptIds.length === 0
+    ? []
+    : concepts && getDatasetIdsFromReaderMapConcepts({
+        conceptIds,
+        sources: concepts.sources,
+      });
+  const datasetIds = dependencies && mappedIds
+    ? [...new Set([...dependencies.datasetIds, ...mappedIds])]
+    : [];
   const [, , datasetQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
     queryKey: [
@@ -141,7 +151,37 @@ export function useReaderMapGrant({
       ? datasetQuery.data
       : undefined;
   const granted = datasets && hasMapDatasetAccess(datasetIds, datasets);
-  const needsColumns = granted && datasetIds.length > 0;
+  const virtualIds = granted && datasets
+    ? datasets.flatMap(({ id, sourceType }) => {
+        return sourceType === "virtual" && datasetIds.includes(id) ? [id] : [];
+      })
+    : [];
+  const [, , virtualQuery] = useQuery({
+    ...ACCESS_QUERY_OPTIONS,
+    queryKey: [
+      ...VirtualDatasetClient.QueryKeys.getAll(inWorkspace),
+      ...scope,
+      mapId,
+      datasetQuery.dataUpdatedAt,
+      conceptQuery.dataUpdatedAt,
+      virtualIds,
+    ],
+    enabled: virtualIds.length > 0,
+    queryFn: () => {
+      return hasReaderMapVirtualAccess({
+        workspaceId,
+        virtualIds,
+        datasets: datasets ?? [],
+        conceptSources: concepts?.sources,
+      });
+    },
+  });
+  const virtualGranted = virtualIds.length === 0
+    ? true
+    : _isSettled(virtualQuery) && virtualQuery.isSuccess
+      ? virtualQuery.data
+      : undefined;
+  const needsColumns = granted && virtualGranted && datasetIds.length > 0;
   const [, , columnQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
     queryKey: [
@@ -170,7 +210,8 @@ export function useReaderMapGrant({
   if (
     !readableMap ||
     !dependencies ||
-    concepts?.kind === "noAccess" ||
+    (concepts && !mappedIds) ||
+    virtualGranted === false ||
     (datasets && !granted)
   ) {
     return { kind: "noAccess" };
@@ -182,6 +223,9 @@ export function useReaderMapGrant({
   }
   if (datasetIds.length > 0) {
     checks.push(datasetQuery);
+  }
+  if (virtualIds.length > 0) {
+    checks.push(virtualQuery);
   }
   if (needsColumns) {
     checks.push(columnQuery);

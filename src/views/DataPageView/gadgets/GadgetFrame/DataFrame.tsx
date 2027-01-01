@@ -9,6 +9,7 @@ import { getAutomaticTitle } from "./getAutomaticTitle";
 import { ResettableGadgetBoundary } from "./ResettableGadgetBoundary";
 import { useDataFrameEditing } from "./useDataFrameEditing";
 import { useDataFrameState } from "./useDataFrameState";
+import type { MapGadgetSettings } from "$/models/DataPage/gadgets/MapGadgetDescriptor/MapGadgetDescriptor";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
@@ -114,9 +115,12 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
   ) {
     return renderFrame(state);
   }
+  // The map descriptor validated the settings of the block being drawn.
+  const { view: camera } = frame.shown.block.settings as MapGadgetSettings;
   return (
     <ResettableGadgetBoundary kind={block.kind} mode={mode} retry={frame.retry}>
       <ReaderMapAccess
+        key={camera.type === "bookmark" ? camera.bookmarkId : camera.type}
         data={data}
         mapId={shownRequest.mapId}
         renderFrame={(access, retry) => {

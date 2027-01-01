@@ -4,6 +4,7 @@ import { noop, where } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -14,6 +15,7 @@ import {
 } from "@/clients/__tests__/mapPublication.fixtures";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { createResolvedFixture } from "@/clients/maps/MapLayerSpatialQuery/getResolvedMapLayerMetadata/__tests__/getResolvedMapLayerMetadata.fixtures";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createSpatialEnvelopeResult, mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
@@ -29,9 +31,11 @@ import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { DataPageReader } from "../DataPageReader";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapCanvasOptions } from "@/views/GisApp/MapCanvas/useMapCanvas";
+import type { MapViewerCamera } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactElement, ReactNode } from "react";
 
 const mock = vi.hoisted(() => {
@@ -40,6 +44,7 @@ const mock = vi.hoisted(() => {
     getMap: vi.fn(),
     getSalt: vi.fn(),
     getDatasets: vi.fn(),
+    getDefinitions: vi.fn(),
     getColumns: vi.fn(),
     getAttributes: vi.fn(),
     getMappings: vi.fn(),
@@ -84,6 +89,16 @@ vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
   return {
     DatasetColumnClient: withQueryHooks(
       { ...createServiceClient("DatasetColumnClient"), getAll: mock.getColumns },
+      { queryFns: ["getAll"] },
+    ),
+  };
+});
+vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", async () => {
+  const { createServiceClient } = await import("@avandar/clients");
+  const { withQueryHooks } = await import("@avandar/query-hooks");
+  return {
+    VirtualDatasetClient: withQueryHooks(
+      { ...createServiceClient("VirtualDataset"), getAll: mock.getDefinitions },
       { queryFns: ["getAll"] },
     ),
   };
@@ -167,6 +182,33 @@ const LIVE_MAP = {
   id: MAP_ID,
   workspaceId: WORKSPACE_ID,
 };
+const VIRTUAL = { ...DATASETS[0]!, workspaceId: WORKSPACE_ID, sourceType: "virtual" } as const;
+
+function _makeDefinition({
+  datasetId = VIRTUAL.id,
+  rawSql,
+}: Readonly<{ datasetId?: Dataset.Id; rawSql: string }>): VirtualDataset.T {
+  return Model.make("VirtualDataset", {
+    id: uuid<VirtualDataset.Id>(),
+    workspaceId: WORKSPACE_ID,
+    datasetId,
+    createdAt: VIRTUAL.createdAt,
+    updatedAt: VIRTUAL.updatedAt,
+    rawSql,
+    isPlaces: false,
+    linkedSourceDatasetId: undefined,
+  });
+}
+
+function _serveDefinitions(records: readonly VirtualDataset.T[]): void {
+  mock.getDefinitions.mockImplementation(
+    async ({ where: filters }: { where: { dataset_id: { in: Dataset.Id[] } } }) => {
+      return records.filter(({ datasetId }) => {
+        return filters.dataset_id.in.includes(datasetId);
+      });
+    },
+  );
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -174,6 +216,7 @@ beforeEach(() => {
   mock.getMap.mockResolvedValue(LIVE_MAP);
   mock.getSalt.mockResolvedValue("test-salt");
   mock.getDatasets.mockResolvedValue(DATASETS);
+  mock.getDefinitions.mockResolvedValue([]);
   mock.getColumns.mockResolvedValue([]);
   mock.getAttributes.mockResolvedValue([]);
   mock.getMappings.mockResolvedValue([]);
@@ -256,14 +299,19 @@ it.each(["map", "dataset"] as const)("retries a settled %s access failure", asyn
 function _makeReader({
   height,
   mode,
+  view = MAP.settings.view,
   workspaceId = WORKSPACE_ID,
 }: {
   height?: number;
   mode: "read" | "print";
+  view?: MapViewerCamera;
   workspaceId?: Workspace.Id;
 }) {
   const data = createLiveGadgetDataSource({ workspaceId });
-  const document = { ...DataPageDocument.makeEmpty(), blocks: [{ ...MAP, height }] };
+  const document = {
+    ...DataPageDocument.makeEmpty(),
+    blocks: [{ ...MAP, height, settings: { ...MAP.settings, view } }],
+  };
   return () => (
     <DataPageReader
       document={document}
@@ -840,4 +888,178 @@ it("waits for a successful retry when the concept mapping request fails", async 
   await screen.findByRole("region", { name: AUTHOR_TITLE });
   expect(mock.getMappings).toHaveBeenCalledTimes(2);
   expect(mock.getMap).toHaveBeenCalledOnce();
+});
+
+it("withholds every layer until a virtual dataset's source becomes readable", async () => {
+  await _useRealMapRendering();
+  const leaf = createMapPublicationFixture().dataset;
+  const readable = [VIRTUAL, DATASETS[1]!];
+  mock.getDatasets.mockResolvedValue(readable);
+  const client = _makeQueryClient();
+  const sharedKey = VirtualDatasetClient.QueryKeys.getAll(
+    where("dataset_id", "in", [VIRTUAL.id]),
+  );
+  const stale = [_makeDefinition({ rawSql: "SELECT 1" })];
+  client.setQueryData(sharedKey, stale);
+  const fresh = Promise.withResolvers<VirtualDataset.T[]>();
+  mock.getDefinitions.mockReturnValue(fresh.promise);
+  const { getDataSql } = mockPointLayerQueries({
+    runSpatialQueryMock: mock.runQuery,
+    mappableRowCount: 1,
+  });
+
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })(), client);
+  await waitFor(() => {
+    expect(mock.getDefinitions).toHaveBeenCalledOnce();
+  });
+  expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.canvas).not.toHaveBeenCalled();
+  expect(mock.runQuery).not.toHaveBeenCalled();
+
+  fresh.resolve([_makeDefinition({ rawSql: `SELECT * FROM "${leaf.id}"` })]);
+  await screen.findByRole("region", { name: "Not available" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.canvas).not.toHaveBeenCalled();
+  expect(mock.runQuery).not.toHaveBeenCalled();
+  expect(client.getQueryData(sharedKey)).toEqual(stale);
+
+  mock.getDatasets.mockResolvedValue([...readable, leaf]);
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+  });
+  expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+    screen.getByRole("region", DRAWING),
+  );
+  await waitFor(() => {
+    expect(getDataSql()).toHaveLength(2);
+  });
+  expect(mock.getDefinitions).toHaveBeenCalledTimes(2);
+});
+
+it("checks only reachable virtual definitions and accepts a shared virtual source", async () => {
+  const other = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+  const child = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+  const leaf = { ...VIRTUAL, id: uuid<Dataset.Id>() };
+  mock.getDatasets.mockResolvedValue([VIRTUAL, DATASETS[1]!, leaf, child, other]);
+  _serveDefinitions([
+    _makeDefinition({ rawSql: `SELECT * FROM "${child.id}" JOIN "${leaf.id}" USING (lat)` }),
+    _makeDefinition({ datasetId: child.id, rawSql: `SELECT * FROM "${leaf.id}"` }),
+    _makeDefinition({ datasetId: leaf.id, rawSql: "SELECT 1 AS lat, 2 AS lon" }),
+    _makeDefinition({ datasetId: other.id, rawSql: "SELECT * FROM missing" }),
+  ]);
+  _renderWithQueries(_makeReader({ mode: "print" })());
+  expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+    screen.getByRole("region", DRAWING),
+  );
+  expect(mock.getDefinitions.mock.calls.map(([filters]) => filters.where)).toEqual([
+    { workspace_id: { eq: WORKSPACE_ID }, dataset_id: { in: [VIRTUAL.id] } },
+    { workspace_id: { eq: WORKSPACE_ID }, dataset_id: { in: [child.id, leaf.id] } },
+  ]);
+  expect(mock.getAttributes).not.toHaveBeenCalled();
+});
+
+it.each(["map", "virtual SQL"] as const)(
+  "withholds a case type in the %s until its mapped virtual dataset's source is readable",
+  async (source) => {
+    const fixture = createMapPublicationFixture();
+    const concept = createConceptPublicationFixture(fixture);
+    const mapped = { ...VIRTUAL, id: fixture.dataset.id };
+    const leaf = createMapPublicationFixture().dataset;
+    const readable = [VIRTUAL, DATASETS[1]!, mapped];
+    mock.getDatasets.mockResolvedValue(readable);
+    mock.getAttributes.mockResolvedValue(concept.conceptAttributes);
+    mock.getMappings.mockResolvedValue(concept.datasetColumnMappings);
+    if (source === "map") {
+      mock.getMap.mockResolvedValue({
+        ...LIVE_MAP,
+        config: { ...LIVE_MAP.config, layers: [concept.layer, LAYERS[1]!] },
+      });
+    }
+    _serveDefinitions([
+      _makeDefinition({ rawSql: `SELECT * FROM "concept_${concept.conceptAttributes[0]!.conceptId}"` }),
+      _makeDefinition({ datasetId: mapped.id, rawSql: `SELECT * FROM "${leaf.id}"` }),
+    ]);
+    const client = _makeQueryClient();
+    const { container } = _renderWithQueries(_makeReader({ mode: "read" })(), client);
+    await screen.findByRole("region", { name: "Not available" });
+    expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+    expect(mock.startLayerQueries).not.toHaveBeenCalled();
+    expect(mock.getDefinitions).toHaveBeenCalledTimes(source === "map" ? 1 : 2);
+    expect(mock.getMappings).toHaveBeenCalledOnce();
+
+    mock.getDatasets.mockResolvedValue([...readable, leaf]);
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: DATASET_QUERY_KEY });
+    });
+    expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+      screen.getByRole("region", DRAWING),
+    );
+  },
+);
+
+it.each([
+  ["missing definition", []],
+  ["ambiguous definition", [
+    _makeDefinition({ rawSql: "SELECT * FROM missing" }),
+    _makeDefinition({ rawSql: "SELECT 1" }),
+  ]],
+  ["unknown table", [_makeDefinition({ rawSql: "SELECT * FROM missing" })]],
+  ["unknown case type", [_makeDefinition({ rawSql: `SELECT * FROM "concept_${uuid()}"` })]],
+  ["cycle", [_makeDefinition({ rawSql: `SELECT * FROM "${VIRTUAL.id}"` })]],
+  ["different workspace", [{ ..._makeDefinition({ rawSql: "SELECT 1" }), workspaceId: uuid<Workspace.Id>() }]],
+] as const)("withholds virtual data for an unresolved source (%s)", async (_label, definitions) => {
+  mock.getDatasets.mockResolvedValue([VIRTUAL, DATASETS[1]!]);
+  mock.getDefinitions.mockResolvedValue(definitions);
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })());
+  await screen.findByRole("region", { name: "Not available" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  expect(mock.getDefinitions).toHaveBeenCalledOnce();
+});
+
+it("retries a failed virtual definition check without reloading the map or catalog", async () => {
+  mock.getDatasets.mockResolvedValue([VIRTUAL, DATASETS[1]!]);
+  mock.getDefinitions.mockRejectedValueOnce(new Error("Check failed"))
+    .mockResolvedValue([_makeDefinition({ rawSql: "SELECT * FROM (VALUES (1, 2)) AS points(lat, lon)" })]);
+  const { container } = _renderWithQueries(_makeReader({ mode: "print" })());
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  fireEvent.click(retry);
+  await screen.findByRole("region", { name: AUTHOR_TITLE });
+  expect(mock.getDefinitions).toHaveBeenCalledTimes(2);
+  expect(mock.getMap).toHaveBeenCalledOnce();
+  expect(mock.getDatasets).toHaveBeenCalledOnce();
+});
+
+it("uses a different authored bookmark on the same map after the reader pans", async () => {
+  await _useRealMapRendering();
+  mockPointLayerQueries({ runSpatialQueryMock: mock.runQuery, mappableRowCount: 1 });
+  const north = AvaMapConfig.makeBookmark({ name: "North", view: { center: [3, 51], zoom: 7 } });
+  const south = AvaMapConfig.makeBookmark({ name: "South", view: { center: [4, 42], zoom: 8 } });
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, bookmarks: [north, south] },
+  });
+  const reader = (bookmark: AvaMapConfig.Bookmark) => {
+    return _makeReader({ mode: "read", view: { type: "bookmark", bookmarkId: bookmark.id } })();
+  };
+  const { rerender } = _renderWithQueries(reader(north));
+  await screen.findByRole("region", DRAWING);
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(north.view);
+  const moved = _moveMapAndOpenDetails();
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(moved);
+  rerender(reader(south));
+  await screen.findByRole("region", DRAWING);
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(south.view);
+  act(() => {
+    mock.canvas.mock.lastCall![0].onViewChange?.(moved);
+  });
+  rerender(_makeReader({ mode: "read" })());
+  await screen.findByRole("region", DRAWING);
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(LIVE_MAP.config.view);
+  rerender(reader(north));
+  await screen.findByRole("region", DRAWING);
+  expect(mock.canvas.mock.lastCall![0].view).toEqual(north.view);
 });

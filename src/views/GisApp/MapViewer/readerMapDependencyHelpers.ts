@@ -1,4 +1,4 @@
-import { prop, where } from "@avandar/utils";
+import { makeIdLookupMap, where } from "@avandar/utils";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { getRelationsFromCompoundMapQuery } from "@/clients/maps/getRelationsFromCompoundMapQuery";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
@@ -38,38 +38,45 @@ export function getReaderMapDependenciesFromConfig(
 }
 
 /**
- * The case type fields and all datasets feeding them for useReaderMapGrant.
- * A case type absent from the workspace metadata cannot authorize a layer.
+ * Loads case type fields and their contributing datasets for useReaderMapGrant
+ * and hasReaderMapVirtualAccess. A known field can have no mapping.
  */
-export async function loadReaderMapConcepts(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    conceptIds: readonly Concept.Id[];
-  }>,
-): Promise<
-  | { kind: "noAccess" }
-  | { kind: "ready"; attributes: ConceptAttribute.T[]; datasetIds: Dataset.Id[] }
-> {
-  const inWorkspace = where("workspace_id", "eq", options.workspaceId);
+export async function loadReaderMapConcepts(workspaceId: Workspace.Id): Promise<{
+  attributes: ConceptAttribute.T[];
+  sources: Map<Concept.Id, Dataset.Id[]>;
+}> {
+  const inWorkspace = where("workspace_id", "eq", workspaceId);
   const [attributes, mappings] = await Promise.all([
     ConceptAttributeClient.getAll(inWorkspace),
     DatasetColumnMappingClient.getAll(inWorkspace),
   ]);
-  const knownConcepts = new Set(attributes.map(prop("conceptId")));
-  const allKnown = options.conceptIds.every((id) => {
-    return knownConcepts.has(id);
+  const fields = makeIdLookupMap(attributes);
+  const sources = new Map<Concept.Id, Dataset.Id[]>();
+  attributes.forEach(({ conceptId }) => {
+    sources.set(conceptId, []);
   });
-  if (!allKnown) {
-    return { kind: "noAccess" };
+  mappings.forEach(({ conceptAttributeId, datasetId }) => {
+    const field = fields.get(conceptAttributeId);
+    if (field) {
+      sources.get(field.conceptId)?.push(datasetId);
+    }
+  });
+  return { attributes, sources };
+}
+
+/**
+ * Lists every mapped dataset for useReaderMapGrant and
+ * hasReaderMapVirtualAccess. An unknown case type has no reliable list.
+ */
+export function getDatasetIdsFromReaderMapConcepts({
+  conceptIds,
+  sources,
+}: Readonly<{
+  conceptIds: readonly Concept.Id[];
+  sources: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
+}>): Dataset.Id[] | undefined {
+  if (conceptIds.some((id) => !sources.has(id))) {
+    return undefined;
   }
-  const fields = attributes.filter((attribute) => {
-    return options.conceptIds.includes(attribute.conceptId);
-  });
-  const attributeIds = new Set(fields.map(prop("id")));
-  const datasetIds = mappings
-    .filter((mapping) => {
-      return attributeIds.has(mapping.conceptAttributeId);
-    })
-    .map(prop("datasetId"));
-  return { kind: "ready", attributes: fields, datasetIds };
+  return conceptIds.flatMap((id) => sources.get(id) ?? []);
 }
