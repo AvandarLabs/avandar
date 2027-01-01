@@ -80,6 +80,8 @@ export type DataPageDraftClientApi = {
   hasDraft: (
     options: Readonly<{ dataPageId: DataPage.Id }>,
   ) => Promise<boolean>;
+  /** Drafts available on this computer without a server request. */
+  getLocalDrafts: () => Promise<ReadonlyMap<DataPage.Id, unknown>>;
   /** Reads the titles and dates of drafts editable in this workspace. */
   getDraftSummaries: (
     options: Readonly<{ workspaceId: Workspace.Id }>,

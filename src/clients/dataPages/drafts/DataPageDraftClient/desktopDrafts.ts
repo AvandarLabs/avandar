@@ -215,6 +215,9 @@ function _createRequestApi(
     hasDraft: (options) => {
       return DesktopDraftReads.hasDraft({ request, options });
     },
+    getLocalDrafts: () => {
+      return DesktopDraftReads.getLocalDrafts({ request });
+    },
     getDraftSummaries: (options) => {
       return DesktopDraftReads.getDraftSummaries({ request, options });
     },

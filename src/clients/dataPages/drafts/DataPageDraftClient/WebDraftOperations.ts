@@ -275,6 +275,31 @@ async function _createPageCopy(
   return data as DataPage.Id;
 }
 
+async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> }): ReturnType<DataPageDraftClientApi["getLocalDrafts"]> {
+  try {
+    if (typeof caches === "undefined" || !(await caches.has("supabase-drafts"))) { return new Map(); }
+    const request = await context.getRequest();
+    const cache = await caches.open("supabase-drafts");
+    const entries = await Promise.all((await cache.keys()).map(async (key) => {
+      const params = new URL(key.url).searchParams;
+      if (params.get("__avandar_draft_account") !== request.accountId) { return undefined; }
+      const id = params.get("data_page_id");
+      if (!id?.startsWith("eq.")) { return undefined; }
+      const response = await cache.match(key);
+      if (!response?.ok) { return undefined; }
+      const body: unknown = await response.json().catch(() => undefined);
+      const row: unknown = Array.isArray(body) ? body[0] : body;
+      if (!row || typeof row !== "object" || !("document" in row) || row.document === undefined || row.document === null || !("revision" in row) || typeof row.revision !== "number") { return undefined; }
+      return { id: id.slice(3) as DataPage.Id, document: row.document, revision: row.revision };
+    }));
+    context.assertRequestAccount(request);
+    const valid = entries.filter((entry) => entry !== undefined).sort((a, b) => a.revision - b.revision);
+    return new Map(valid.map(({ id, document }) => [id, document]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** Gives createWebDrafts the reads and writes for its pinned web account. */
 export const WebDraftOperations = {
   /** Builds the named save RPC arguments for normal and closing writes. */
@@ -283,6 +308,8 @@ export const WebDraftOperations = {
   getDraft: _getDraft,
   /** Checks the draft row without requesting its contents. */
   hasDraft: _hasDraft,
+  /** Reads cached documents for the pinned account. */
+  getLocalDrafts: _getLocalDrafts,
   /** Reads every summary page for the pinned account. */
   getDraftSummaries: _getDraftSummaries,
   /** Saves the next revision with the pinned access token. */

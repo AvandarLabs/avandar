@@ -308,6 +308,9 @@ function _createRequestApi(
     hasDraft: (options) => {
       return WebDraftOperations.hasDraft({ context, options });
     },
+    getLocalDrafts: () => {
+      return WebDraftOperations.getLocalDrafts({ context });
+    },
     getDraftSummaries: (options) => {
       return WebDraftOperations.getDraftSummaries({ context, options });
     },
