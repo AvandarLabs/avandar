@@ -13,7 +13,8 @@ import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useC
 import { commitChatSessionIndex } from "@/components/ChatPanel/ChatSessionStore/ChatSessionStore";
 import { act, fireEvent, render, renderHook, screen } from "@/test-utils";
 import {
-  clearCaseActivityDraftIfUnchanged,
+  beginCaseActivityAttempt,
+  clearPostedCaseActivityDraft,
   saveCaseActivityDraft,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/useCaseActivityDraft";
@@ -226,7 +227,10 @@ describe("chat hydration", () => {
       workspaceId: "workspace-1",
       individualId: "case-1",
     };
-    saveCaseActivityDraft(scope, posted);
+    const attempt = await beginCaseActivityAttempt(scope, {
+      document: posted,
+      bodyText: "Posted",
+    });
     await vi.waitFor(() => {
       expect(device.storedText()).toContain("Posted");
     });
@@ -238,7 +242,7 @@ describe("chat hydration", () => {
         "case-1" as Individual.Id,
       );
     });
-    clearCaseActivityDraftIfUnchanged(scope, posted);
+    void clearPostedCaseActivityDraft(scope, attempt);
     await act(async () => {
       letListsGo();
       await sleep(0);

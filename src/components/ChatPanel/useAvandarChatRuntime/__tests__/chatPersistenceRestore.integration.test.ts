@@ -142,7 +142,7 @@ describe("chat persistence across sign-ins and failures", () => {
     expect(app.AgentDashboardCardStore.listUnreported(cards)).toEqual([
       { cardId: CARD_ID, status: cancelled },
     ]);
-    expect(app.loadCaseActivityDraft(draftScope)).toEqual(draft);
+    expect(app.loadCaseActivityDraft(draftScope)).toEqual({ document: draft });
     expect(await restoreThread(BEN_CHAT)).toBeUndefined();
     expect(
       app.loadCaseActivityDraft({ ...draftScope, userId: "ben" }),
@@ -305,15 +305,21 @@ describe("chat persistence across sign-ins and failures", () => {
       };
     };
     const close = await signIn(ANA_CHAT);
+    const posted = await app.beginCaseActivityAttempt(scope, {
+      document: makeDraft("posted"),
+      bodyText: "posted",
+    });
     app.saveCaseActivityDraft(scope, makeDraft("newer"));
     await vi.waitFor(() => {
       expect(device.storedText()).toContain("newer");
     });
     close();
-    app.clearCaseActivityDraftIfUnchanged(scope, makeDraft("posted"));
+    void app.clearPostedCaseActivityDraft(scope, posted);
     await signIn(ANA_CHAT);
 
-    expect(app.loadCaseActivityDraft(scope)).toEqual(makeDraft("newer"));
+    expect(app.loadCaseActivityDraft(scope)).toEqual({
+      document: makeDraft("newer"),
+    });
   });
 
   it("rejects a save that stored only the thread and keeps the tray readable", async () => {
