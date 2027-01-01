@@ -17,21 +17,38 @@ const DEGREES_PER_PIXEL =
 
 type PixelOffset = { xPx: number; yPx: number };
 
-type StackedGroup = { position: GeoJSON.Position; featureIndexes: number[] };
+type LngLat = [longitude: number, latitude: number];
+
+type StackedGroup = { position: LngLat; featureIndexes: number[] };
 
 /**
- * Point features grouped by exact position, keeping only groups of two or
- * more. Each group lists its features in collection order.
+ * A point's longitude and latitude, or `undefined` for a non-point feature
+ * and for a point without both, such as an empty point.
+ */
+function _getLngLat(feature: GeoJSON.Feature): LngLat | undefined {
+  if (feature.geometry.type !== "Point") {
+    return undefined;
+  }
+  const [longitude, latitude] = feature.geometry.coordinates;
+  return Number.isFinite(longitude) && Number.isFinite(latitude)
+    ? [longitude!, latitude!]
+    : undefined;
+}
+
+/**
+ * Point features grouped by exact longitude and latitude, whatever their
+ * altitude, keeping only groups of two or more. Each group lists its features
+ * in collection order.
  */
 function _getStackedGroups(
   features: readonly GeoJSON.Feature[],
 ): StackedGroup[] {
   const groupsByPosition = new Map<string, StackedGroup>();
   features.forEach((feature, featureIndex) => {
-    if (feature.geometry.type !== "Point") {
+    const position = _getLngLat(feature);
+    if (!position) {
       return;
     }
-    const position = feature.geometry.coordinates;
     const positionKey = position.join(",");
     const group = groupsByPosition.get(positionKey);
     if (group) {
@@ -75,9 +92,9 @@ function _getSpiralOffsetsPx(
 
 /** `position` moved by a pixel offset measured at the reference zoom. */
 function _offsetPosition(
-  options: Readonly<{ position: GeoJSON.Position; offsetPx: PixelOffset }>,
-): GeoJSON.Position {
-  const [longitude = 0, latitude = 0] = options.position;
+  options: Readonly<{ position: LngLat; offsetPx: PixelOffset }>,
+): LngLat {
+  const [longitude, latitude] = options.position;
   const latitudeScale = Math.cos((latitude * Math.PI) / 180);
   return [
     longitude + options.offsetPx.xPx * DEGREES_PER_PIXEL,
@@ -88,8 +105,8 @@ function _offsetPosition(
 /** Each stacked feature's drawn position, keyed by its collection index. */
 function _getSpreadPositions(
   options: Readonly<{ groups: readonly StackedGroup[]; spacingPx: number }>,
-): Map<number, GeoJSON.Position> {
-  const spreadPositions = new Map<number, GeoJSON.Position>();
+): Map<number, LngLat> {
+  const spreadPositions = new Map<number, LngLat>();
   options.groups.forEach((group) => {
     const offsets = _getSpiralOffsetsPx({
       slotCount: group.featureIndexes.length,
@@ -144,9 +161,14 @@ export function spreadStackedPoints(
     features: featureCollection.features.map(
       (feature, featureIndex): GeoJSON.Feature => {
         const position = spreadPositions.get(featureIndex);
-        return position === undefined
-          ? feature
-          : { ...feature, geometry: { type: "Point", coordinates: position } };
+        if (position === undefined || feature.geometry.type !== "Point") {
+          return feature;
+        }
+        const altitude = feature.geometry.coordinates.slice(2);
+        return {
+          ...feature,
+          geometry: { type: "Point", coordinates: [...position, ...altitude] },
+        };
       },
     ),
   };

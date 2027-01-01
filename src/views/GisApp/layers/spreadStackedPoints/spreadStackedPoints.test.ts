@@ -261,6 +261,39 @@ describe("spreadStackedPoints", () => {
     expect(leadingOffset.yPx).toBeCloseTo(0, 6);
   });
 
+  it("never treats points without coordinates as a stack", () => {
+    const collection = _makeCollection([
+      _makePoint({ featureId: 0, position: [] }),
+      _makePoint({ featureId: 1, position: [] }),
+    ]);
+
+    expect(
+      spreadStackedPoints({
+        featureCollection: collection,
+        symbolRadiusPx: SYMBOL_RADIUS_PX,
+      }),
+    ).toBe(collection);
+  });
+
+  it("stacks points that differ only in altitude and keeps each altitude", () => {
+    const spread = spreadStackedPoints({
+      featureCollection: _makeCollection([
+        _makePoint({ featureId: 0, position: [...LANDMARK, 10] }),
+        _makePoint({ featureId: 1, position: [...LANDMARK, 380] }),
+      ]),
+      symbolRadiusPx: SYMBOL_RADIUS_PX,
+    });
+    const positions = spread.features.map(_getPosition);
+
+    expect(positions[0]![0]).not.toBe(LANDMARK[0]);
+    expect(positions[0]!.slice(0, 2)).not.toEqual(positions[1]!.slice(0, 2));
+    expect(
+      positions.map((position) => {
+        return position[2];
+      }),
+    ).toEqual([10, 380]);
+  });
+
   it("never modifies the collection it is given", () => {
     const inputFeatures = _makeCollection([
       ..._makeStack({ count: 3, position: LANDMARK }),
