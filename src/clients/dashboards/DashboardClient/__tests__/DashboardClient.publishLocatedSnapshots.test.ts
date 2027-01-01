@@ -222,7 +222,7 @@ describe("publishing located dashboard snapshots", () => {
     ]);
 
     await preparePublishSnapshot({
-      access: capturePublishAccess(OTHER_WORKSPACE_ID),
+      access: capturePublishAccess()(OTHER_WORKSPACE_ID),
       dashboard: makeDashboardForQueries({
         queries: [`SELECT * FROM "${datasetId}"`],
         workspaceId: OTHER_WORKSPACE_ID,
@@ -239,7 +239,7 @@ describe("publishing located dashboard snapshots", () => {
 
     geocodingBindingGetAllMock.mockClear();
     const emptyPrepared = await preparePublishSnapshot({
-      access: capturePublishAccess(OTHER_WORKSPACE_ID),
+      access: capturePublishAccess()(OTHER_WORKSPACE_ID),
       dashboard: makeDashboardForQueries({
         queries: [],
         workspaceId: OTHER_WORKSPACE_ID,

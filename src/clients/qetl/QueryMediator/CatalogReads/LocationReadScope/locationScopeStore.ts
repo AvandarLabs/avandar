@@ -139,6 +139,18 @@ export function getWorkspaceEpoch(workspaceId: Workspace.Id): number {
   return workspaceEpochByWorkspaceId.get(workspaceId) ?? 0;
 }
 
+/** Notes every workspace's epoch and returns a check that one is unchanged. */
+export function captureWorkspaceEpochs(): (
+  workspaceId: Workspace.Id,
+) => boolean {
+  const noted = new Map(workspaceEpochByWorkspaceId);
+  return (workspaceId) => {
+    return (
+      workspaceEpochByWorkspaceId.get(workspaceId) === noted.get(workspaceId)
+    );
+  };
+}
+
 /** Advances and returns the per-workspace revocation epoch. */
 export function advanceWorkspaceEpoch(workspaceId: Workspace.Id): number {
   const updatedEpoch = getWorkspaceEpoch(workspaceId) + 1;

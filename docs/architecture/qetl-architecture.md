@@ -312,9 +312,10 @@ settings or matches make the attempt obsolete.
   stored and name their sources. Any other storage failure is logged and
   ignored.
 - That check does not cover a published saved query itself, because the publish
-  runs its SQL directly. So `loadPublishInputs` notes the session, the access to
-  the workspace, and the access to every dataset before the publish reads
-  anything (`capturePublishAccess`). Right before the first upload,
+  runs its SQL directly. So `publishDashboard` notes the session, the access to
+  every workspace, and the access to every dataset before it reads anything,
+  the dashboard included (`capturePublishAccess`). It names the dashboard's own
+  workspace once the dashboard is read. Right before the first upload,
   `uploadPreparedSnapshots` checks that none of it has changed for the datasets
   the publish uses (`PublishAccess.isAccessCurrent`). Those are the charted
   datasets, every dataset the published maps read, and every dataset a snapshot

@@ -327,7 +327,7 @@ export async function prepareAndUploadSnapshots(
   }>,
 ): Promise<PreparedPublishSnapshot> {
   const prepared = await preparePublishSnapshot({
-    access: capturePublishAccess(options.dashboard.workspaceId),
+    access: capturePublishAccess()(options.dashboard.workspaceId),
     dashboard: options.dashboard,
     settings: { version: 1, slices: options.slices },
     maps: [],

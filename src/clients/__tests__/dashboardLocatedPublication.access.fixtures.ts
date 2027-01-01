@@ -54,10 +54,14 @@ export async function _removeMembership(): Promise<void> {
 }
 
 /**
- * The steps of a publish, in order. It reads `map` while it loads what the maps
- * are compiled from, and `columns` before it reads any chart's rows.
+ * The steps of a publish, in order. It reads `publishSettings` only when it is
+ * given none, `map` while it loads what the maps are compiled from, and
+ * `columns` before it reads any chart's rows.
  */
 type PublishStep =
+  | "dashboard"
+  | "slug"
+  | "publishSettings"
   | "map"
   | "columns"
   | "mapSalt"

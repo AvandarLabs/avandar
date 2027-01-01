@@ -77,12 +77,15 @@ function _makePublishContext({
     dbClient: AvaSupabase.db(),
     parsers: DashboardParsers,
     getDashboardById: async () => {
+      await mocks.dashboard();
       return dashboard;
     },
     validateDashboardSlug: async () => {
+      await mocks.slug();
       return { isValid: true };
     },
     getPublishSettings: async () => {
+      await mocks.publishSettings();
       return { settings, updatedAt: undefined };
     },
     savePublishSettings: async (saved: { settings: PublishSettings.T }) => {

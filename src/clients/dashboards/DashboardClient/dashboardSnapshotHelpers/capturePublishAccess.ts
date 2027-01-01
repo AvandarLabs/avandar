@@ -3,34 +3,42 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { captureDatasetEpochs } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
+import {
+  captureDatasetEpochs,
+  captureWorkspaceEpochs,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PublishAccess } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { PreparePublishSnapshotOptions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.types";
 
 /**
- * Notes the access a publish begins under, before `loadPublishInputs` reads
- * anything. The datasets it uses are added as soon as they become known,
- * such as the ones behind a charted saved query, and the publish checks all of
- * it again before it uploads more or commits.
+ * Notes the access a publish begins under. `publishDashboard` calls it before
+ * it reads anything, and names the workspace once it has read the dashboard.
+ * The datasets the publish uses are added as soon as they become known, such
+ * as the ones behind a charted saved query, and the publish checks all of it
+ * again before it uploads more or commits.
  */
-export function capturePublishAccess(workspaceId: Workspace.Id): PublishAccess {
+export function capturePublishAccess(): (
+  workspaceId: Workspace.Id,
+) => PublishAccess {
   const isSessionCurrent = LocationReadScope.captureCurrentCheck([]);
-  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(workspaceId);
+  const isWorkspaceCurrent = captureWorkspaceEpochs();
   const isDatasetCurrent = captureDatasetEpochs();
-  const usedDatasetIds = new Set<Dataset.Id>();
-  return {
-    isAccessCurrent: () => {
-      return (
-        isSessionCurrent() &&
-        LocationReadScope.getWorkspaceEpoch(workspaceId) === workspaceEpoch &&
-        [...usedDatasetIds].every(isDatasetCurrent)
-      );
-    },
-    recordDatasetUsed: (datasetId) => {
-      usedDatasetIds.add(datasetId);
-    },
+  return (workspaceId) => {
+    const usedDatasetIds = new Set<Dataset.Id>();
+    return {
+      isAccessCurrent: () => {
+        return (
+          isSessionCurrent() &&
+          isWorkspaceCurrent(workspaceId) &&
+          [...usedDatasetIds].every(isDatasetCurrent)
+        );
+      },
+      recordDatasetUsed: (datasetId) => {
+        usedDatasetIds.add(datasetId);
+      },
+    };
   };
 }
 

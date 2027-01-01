@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => {
   return {
     harness: { current: undefined as NodeDuckDbHarness | undefined },
     acquire: vi.fn(),
+    /** Called as a publish reads the dashboard, and then returns nothing. */
+    dashboard: vi.fn(),
+    /** Called as a publish checks the slug, and then returns nothing. */
+    slug: vi.fn(),
+    /** Called as a publish reads its stored settings, and returns nothing. */
+    publishSettings: vi.fn(),
     datasets: vi.fn(),
     columns: vi.fn(),
     virtualDatasets: vi.fn(),

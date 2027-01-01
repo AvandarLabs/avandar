@@ -1,6 +1,9 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { assertPublishAccessCurrent } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import {
+  assertPublishAccessCurrent,
+  capturePublishAccess,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
   preparePublishSnapshot,
@@ -20,8 +23,8 @@ import {
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishRefusableSteps";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
+  assertFreshReviewedConfig,
   hasMatchingEffectivePlan,
-  isDeepEqual,
 } from "@/clients/dashboards/DashboardClient/publishPlanComparisonHelpers";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
@@ -35,6 +38,7 @@ import type {
   PublishDashboardParams,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { PreparePublishSnapshotOptions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.types";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
@@ -139,12 +143,10 @@ async function _getPublishSettings({
   return settings;
 }
 async function _prepareDashboardSnapshots(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    settings: PublishSettings.T;
-    visibility: PublishDashboardParams["visibility"];
-    reviewedPublish?: PublishDashboardParams["reviewedPublish"];
-  }>,
+  options: Readonly<
+    Pick<PreparePublishSnapshotOptions, "access" | "dashboard" | "settings"> &
+      Pick<PublishDashboardParams, "visibility" | "reviewedPublish">
+  >,
 ): Promise<{
   prepared: PreparedPublishSnapshot;
   mapSnapshots: MapSnapshot[];
@@ -155,7 +157,7 @@ async function _prepareDashboardSnapshots(
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
-    access: inputs.access,
+    access: options.access,
     maps: inputs.maps,
     derivedDatasets: inputs.derivedDatasets,
     workspaceDatasets: inputs.datasets,
@@ -180,29 +182,14 @@ async function _prepareDashboardSnapshots(
   });
   return { prepared, mapSnapshots };
 }
-function _assertFreshReviewedConfig({
-  dashboard,
-  params,
-}: Readonly<{
-  dashboard: Dashboard.T;
-  params: PublishDashboardParams;
-}>): void {
-  if (
-    params.reviewedPublish &&
-    !isDeepEqual({
-      left: dashboard.config,
-      right: params.reviewedPublish.dashboardConfig,
-    })
-  ) {
-    throw new PublishPreviewStaleError(params.dashboardId);
-  }
-}
 async function _prepareDashboardForPublish({
   context,
+  getAccess,
   logger,
   params,
 }: Readonly<{
   context: DashboardMutationContext;
+  getAccess: ReturnType<typeof capturePublishAccess>;
   logger: ILogger;
   params: PublishDashboardParams;
 }>): Promise<{
@@ -216,10 +203,11 @@ async function _prepareDashboardForPublish({
     dashboardId: params.dashboardId,
     logger,
   });
-  _assertFreshReviewedConfig({ dashboard, params });
+  assertFreshReviewedConfig({ dashboard, params });
   await _validatePublishSlug({ context, dashboard, params });
   const settings = await _getPublishSettings({ context, params });
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
+    access: getAccess(dashboard.workspaceId),
     dashboard,
     settings,
     visibility: params.visibility,
@@ -371,10 +359,11 @@ export async function publishDashboard(
     params: PublishDashboardParams;
   }>,
 ): Promise<Dashboard.T> {
+  const getAccess = capturePublishAccess();
   const { context, params } = options;
   const logger = context.clientLogger.appendName("publishDashboard");
   const { dashboard, prepared, uploadBucket, mapSnapshots } =
-    await _prepareDashboardForPublish({ context, logger, params });
+    await _prepareDashboardForPublish({ context, getAccess, logger, params });
   const { claimedDashboard, snapshotRevision } = await _stagePublishSnapshot({
     bucket: uploadBucket,
     context,

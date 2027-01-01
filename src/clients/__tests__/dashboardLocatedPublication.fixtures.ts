@@ -207,6 +207,9 @@ function _resetLocationMocks(): void {
 
 /** Lets a publish claim, upload and commit. */
 function _resetPublishMocks(): void {
+  mocks.dashboard.mockResolvedValue(undefined);
+  mocks.slug.mockResolvedValue(undefined);
+  mocks.publishSettings.mockResolvedValue(undefined);
   mocks.session.mockResolvedValue({ user: { id: LOCATED_USER_ID } });
   mocks.workspaces.mockResolvedValue([{ id: LOCATED_WORKSPACE_ID }]);
   mocks.acquire.mockImplementation(async (datasetId: Dataset.Id) => {

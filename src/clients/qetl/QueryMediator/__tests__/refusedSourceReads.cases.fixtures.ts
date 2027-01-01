@@ -60,7 +60,7 @@ function _loadReplacements(): Promise<unknown> {
 
 function _preparePublish(): Promise<unknown> {
   return preparePublishSnapshot({
-    access: capturePublishAccess(DASHBOARD.workspaceId),
+    access: capturePublishAccess()(DASHBOARD.workspaceId),
     dashboard: DASHBOARD,
     settings: { version: 1, slices: {} },
     maps: [],

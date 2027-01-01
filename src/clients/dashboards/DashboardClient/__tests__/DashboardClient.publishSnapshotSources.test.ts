@@ -148,7 +148,7 @@ async function _publishWholeDataset({
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
-      ...capturePublishAccess(DASHBOARD.workspaceId),
+      ...capturePublishAccess()(DASHBOARD.workspaceId),
       slices: { [DATASET_ID]: { mode: "all_columns" } },
       plansByDataset: new Map(hasPlan ? [[DATASET_ID, datasetPlan]] : []),
       requiredLocationOutputsByDatasetId,
@@ -277,7 +277,7 @@ describe("preparePublishSnapshot", () => {
     datasetGetAllMock.mockResolvedValue([_makeDataset("csv_file")]);
     datasetColumnGetAllMock.mockResolvedValue([...columns]);
     const prepared = await preparePublishSnapshot({
-      access: capturePublishAccess(DASHBOARD.workspaceId),
+      access: capturePublishAccess()(DASHBOARD.workspaceId),
       dashboard: {
         ...DASHBOARD,
         config: {
