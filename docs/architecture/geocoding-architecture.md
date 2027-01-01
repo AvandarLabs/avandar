@@ -568,6 +568,10 @@ fans such points out so each one can be seen and clicked.
   the config. The GIS editor and the live viewer get it through
   `useRenderedMapConfigs`, and publishing through `MapQueryInputsLoader`.
   The saved map never holds the resolved default.
+- **Legends.** A legend derived from the drawn copy belongs to the saved
+  layer. `useMapLayerRendering` fingerprints each one for that layer with
+  `PersistedLayerLegends.getLegendUpdatesForMapConfig`, so the editor saves
+  the legend and nothing else from the copy.
 - **Publishing and public viewers.** A published snapshot is compiled from
   that copy, so its layers carry the resolved choice. Public viewers draw
   from the snapshot and never read location settings. Both default and
