@@ -6,9 +6,21 @@ use std::time::{Duration, Instant};
 /// Time between comparisons while the app is in use.
 pub const ACTIVE_POLL_INTERVAL_MS: u64 = 60_000;
 
+/// Why a sync is due. A later reason includes the earlier ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum DueSync {
+    /// Something changed or a time has come. A failed edit keeps waiting.
+    Planned,
+    /// The server may be reachable again, so a failed edit is sent without
+    /// waiting any longer.
+    Signalled,
+}
+
 #[derive(Debug)]
 struct Progress {
-    is_due: bool,
+    /// The sync to start at once. A request during a sync stays here until that
+    /// sync is over.
+    due: Option<DueSync>,
     is_stopped: bool,
     /// When a failed edit may be sent again, if that ends the wait early.
     send_at: Option<Instant>,
@@ -31,7 +43,7 @@ impl Schedule {
         Self {
             interval: Duration::from_millis(poll_interval_ms),
             progress: Mutex::new(Progress {
-                is_due: true,
+                due: Some(DueSync::Planned),
                 is_stopped: poll_interval_ms == 0,
                 send_at: None,
                 woken_at: None,
@@ -41,9 +53,9 @@ impl Schedule {
     }
 
     /// Makes a sync due at once. Returns whether the schedule will act on it.
-    pub(crate) fn request_sync(&self) -> bool {
+    pub(crate) fn request_sync(&self, due: DueSync) -> bool {
         let mut progress = self.lock();
-        progress.is_due = true;
+        progress.due = progress.due.max(Some(due));
         let is_active = !progress.is_stopped;
         drop(progress);
         self.changed.notify_all();
@@ -73,8 +85,8 @@ impl Schedule {
         self.changed.notify_all();
     }
 
-    /// Waits until a sync is due. Returns `false` once the schedule ends.
-    pub(crate) fn wait_until_due(&self) -> bool {
+    /// Waits until a sync is due. Returns `None` once the schedule ends.
+    pub(crate) fn wait_until_due(&self) -> Option<DueSync> {
         let started_at = Instant::now();
         let mut progress = self.lock();
         loop {
@@ -83,11 +95,13 @@ impl Schedule {
             let wait = progress.send_at.map_or(interval_left, |send_at| {
                 interval_left.min(send_at.saturating_duration_since(now))
             });
-            if progress.is_due || progress.is_stopped || wait.is_zero() {
-                progress.is_due = false;
+            if progress.is_stopped {
+                return None;
+            }
+            if progress.due.is_some() || wait.is_zero() {
                 progress.send_at = progress.send_at.filter(|send_at| *send_at > now);
                 progress.woken_at = Some(now);
-                return !progress.is_stopped;
+                return Some(progress.due.take().unwrap_or(DueSync::Planned));
             }
             (progress, _) = self
                 .changed
@@ -110,7 +124,7 @@ mod tests {
     /// Returns how long the schedule waits for the next sync.
     fn wait(schedule: &Schedule) -> Duration {
         let started_at = Instant::now();
-        assert!(schedule.wait_until_due());
+        assert_eq!(schedule.wait_until_due(), Some(DueSync::Planned));
         started_at.elapsed()
     }
 
@@ -143,6 +157,16 @@ mod tests {
 
         // The store still reports the time if it has not tried to send.
         schedule.plan_sends(&[send_at]);
+        assert!(wait(&schedule) >= schedule.interval);
+    }
+
+    #[test]
+    fn a_signal_is_kept_for_exactly_one_sync_whatever_else_makes_that_due() {
+        let schedule = started_schedule();
+        for due in [DueSync::Planned, DueSync::Signalled, DueSync::Planned] {
+            assert!(schedule.request_sync(due));
+        }
+        assert_eq!(schedule.wait_until_due(), Some(DueSync::Signalled));
         assert!(wait(&schedule) >= schedule.interval);
     }
 }

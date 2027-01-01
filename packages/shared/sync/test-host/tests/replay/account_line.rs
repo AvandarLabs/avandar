@@ -1,5 +1,6 @@
 //! The account and the workspace each send their own line of edits.
 
+use super::held_pull::assert_code;
 use super::visible_rows::{Role, SharedWorkspace, damage_waiting_edit};
 use super::*;
 
@@ -51,6 +52,17 @@ fn a_comment_is_sent_while_the_account_line_is_stopped() {
 
     assert_eq!(fixture.comment_count(comment_id), 1);
     assert_eq!(owners(&host), [Value::Null]);
+}
+
+#[test]
+fn a_removed_workspace_is_reported_although_the_account_cannot_sync_either() {
+    let shared = SharedWorkspace::with_role(Role::Owner);
+    let host = shared.spawn(false);
+    host.download();
+    assert_eq!(host.control_post("/control/disconnect").0, 200);
+    assert_eq!(host.control_post("/control/remove").0, 200);
+
+    assert_code(&host.control_post("/control/sync"), 410, "store_removed");
 }
 
 #[test]

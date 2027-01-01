@@ -46,7 +46,7 @@ use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
     LocalPostgresTransport, TransportError, validate_loopback_bind_addr, validate_loopback_origin,
 };
-use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, Schedule};
+use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, DueSync, Schedule};
 use crate::signals_stdio::run_signals_stdio;
 use crate::stores::{Store, Stores, table_names};
 
@@ -179,13 +179,16 @@ impl HostState {
     fn spawn_scheduled_sync(state: &Arc<Self>) -> thread::JoinHandle<()> {
         let state = Arc::clone(state);
         thread::spawn(move || {
-            while state.schedule.wait_until_due() {
-                if state.transport.is_connected()
-                    && matches!(
-                        state.sync_in_turn(|store| state.sync_store(store)),
-                        Err(SyncError::StoreRemoved)
-                    )
-                {
+            while let Some(due) = state.schedule.wait_until_due() {
+                if !state.transport.is_connected() {
+                    continue;
+                }
+                let sync = |store: &Store| state.sync_store(store);
+                let synced = match due {
+                    DueSync::Planned => state.sync_in_turn(sync),
+                    DueSync::Signalled => state.send_in_turn(sync),
+                };
+                if matches!(synced, Err(SyncError::StoreRemoved)) {
                     state.schedule.stop();
                 }
             }
@@ -266,7 +269,8 @@ impl HostState {
 
     /// Runs `attempt` on the account and then on the workspace, once every
     /// earlier sync attempt has ended. A failure in one store does not stop the
-    /// other. The first one is reported.
+    /// other. The first one is reported, unless the workspace was removed: that
+    /// ends its syncs, so no other failure may hide it.
     fn sync_in_turn(
         &self,
         attempt: impl Fn(&Store) -> Result<(), SyncError>,
@@ -278,7 +282,10 @@ impl HostState {
         let workspace = attempt(&self.stores.workspace);
         self.plan_next_send();
         drop(turn);
-        account.and(workspace)
+        match workspace {
+            Err(SyncError::StoreRemoved) => workspace,
+            Ok(()) | Err(_) => account.and(workspace),
+        }
     }
 
     /// Like [`Self::sync_in_turn`], without waiting until a failed edit may be
@@ -317,11 +324,7 @@ impl HostState {
     fn signal(&self, signal: SignalKind) -> bool {
         match signal {
             SignalKind::Start | SignalKind::Foreground | SignalKind::Wake | SignalKind::Network => {
-                for store in self.stores.iter() {
-                    // Only a removed store fails, and the other still counts.
-                    let _ = self.retry_now(store);
-                }
-                self.schedule.request_sync()
+                self.schedule.request_sync(DueSync::Signalled)
             }
             SignalKind::BeforeClose | SignalKind::BeforeUpdate => false,
         }
@@ -384,10 +387,16 @@ impl HostState {
         }
     }
 
+    /// Removes the workspace from the computer and ends the schedule, also when
+    /// some of its files remain. A refused removal leaves both in use.
     fn remove_workspace(&self, discard_unsent: bool) -> Result<(), SyncError> {
-        self.stores.workspace.remove(discard_unsent)?;
-        self.schedule.stop();
-        Ok(())
+        let workspace = &self.stores.workspace;
+        let removed = workspace.remove(discard_unsent);
+        let status = self.with_core(workspace, |core| core.status());
+        if matches!(status, Err(SyncError::StoreRemoved)) {
+            self.schedule.stop();
+        }
+        removed
     }
 }
 
@@ -1065,7 +1074,7 @@ fn handle_page_operation(
             if let Some(barrier) = &state.barrier {
                 barrier.trigger_if(BarrierPoint::AfterLocalCommit);
             }
-            state.schedule.request_sync();
+            state.schedule.request_sync(DueSync::Planned);
             let _ = respond_json(request, 200, &receipt, cors_origin);
         }
         Err(err) => {
