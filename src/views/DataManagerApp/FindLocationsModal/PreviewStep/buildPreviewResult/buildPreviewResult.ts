@@ -17,18 +17,24 @@ type MatchedPreview = {
   longitude: number;
 };
 
+/** Why a sample address has no place to show. */
+type UnmatchedPreview = {
+  /**
+   * - `needsWiderArea`: too weak a match, so the run tries the wider area.
+   * - `notFound`: looked up, with no match at all.
+   * - `tooLong`: never sent, because the search refuses a text this long.
+   * - `lookupFailed`: its lookup gave no answer.
+   */
+  kind: "needsWiderArea" | "notFound" | "tooLong" | "lookupFailed";
+  addressKey: string;
+  sampleText: string;
+};
+
 /**
- * One sample address on the "Preview" page and how its first lookup went:
- * matched at a point, too weak so the run will also look up the wider area,
- * or with no match at all. The page lists these and pins the matched ones.
+ * One sample address on the "Preview" page and how its first lookup went.
+ * The page lists these and pins the matched ones.
  */
-export type PreviewResult =
-  | MatchedPreview
-  | {
-      kind: "needsWiderArea" | "notFound";
-      addressKey: string;
-      sampleText: string;
-    };
+export type PreviewResult = MatchedPreview | UnmatchedPreview;
 
 function _makeLookupResult(options: {
   text: string;
