@@ -3,6 +3,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
+import { Theme } from "@/config/Theme/Theme";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
@@ -50,7 +51,7 @@ export function renderPageHeader(
   } as DataPageEditorSession;
   const view = render(
     <I18nProvider i18n={i18n}>
-      <MantineProvider>
+      <MantineProvider theme={Theme}>
         <DataPageEditorSessionContext.Provider value={session}>
           <PageHeader />
           <EditorContent editor={editor} />

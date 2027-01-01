@@ -20,8 +20,8 @@ export function PageSetupPanel({ header, style, showTitle, coverSwitch, onPart, 
     <Text className={css.phoneNote}>{t`On a phone every page fills the screen.`}</Text>
     <Divider my="sm" />
     <Text className={css.section}>{t`Above the text`}</Text>
-    {showTitle ? <Switch className={css.switch} label={t`Title`} checked={!header.hideTitle} onChange={(event) => onTitle(event.currentTarget.checked, document.activeElement === event.currentTarget)} /> : null}
-    {parts.map(({ value, label, Icon }) => <Switch key={value} ref={value === "cover" ? coverSwitch : undefined} className={css.switch} label={<><Icon size={16} aria-hidden /> {label}</>} checked={isHeaderPartOn(header, value)} onChange={(event) => onPart(value, event.currentTarget.checked)} />)}
+    {showTitle ? <Switch className={css.switch} color="neutral.6" label={t`Title`} checked={!header.hideTitle} onChange={(event) => onTitle(event.currentTarget.checked, document.activeElement === event.currentTarget)} /> : null}
+    {parts.map(({ value, label, Icon }) => <Switch key={value} ref={value === "cover" ? coverSwitch : undefined} className={css.switch} color="neutral.6" label={<><Icon size={16} aria-hidden /> {label}</>} checked={isHeaderPartOn(header, value)} onChange={(event) => onPart(value, event.currentTarget.checked)} />)}
     <Text className={css.hint}>{t`Readers only see the parts you fill in.`}</Text>
     <Divider my="sm" />
     <Text className={css.section}>{t`Look`}</Text>

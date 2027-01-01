@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
+import { NEUTRAL_SHADES } from "$/config/Theme";
 import { renderPageHeader } from "./PageHeader.fixtures";
 
 const profile = vi.hoisted(() => ({ name: "Ana López" }));
@@ -41,6 +42,14 @@ it("fills the author and date and advances focus", () => {
   expect(document.activeElement).toBe(openingLine());
   editor.destroy();
   vi.useRealTimers();
+});
+
+it.each(['Use "Ana López"', "Use today"])("renders %s in the quiet neutral ink", (name) => {
+  const { editor, view } = renderPageHeader();
+  act(() => setDataPageAttribute(editor, { name: "header", value: { title: "Title", author: "", date: "" } }));
+  const button = view.getByRole<HTMLButtonElement>("button", { name });
+  expect(button.style.getPropertyValue("--button-color")).toBe(NEUTRAL_SHADES[7]);
+  editor.destroy();
 });
 
 it("navigates enabled fields on Enter, including after blur", () => {
