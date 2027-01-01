@@ -10,8 +10,9 @@ use rusqlite::{Connection, Transaction};
 use uuid::Uuid;
 
 use super::queue::{
-    decode_request, enqueue, find_dependents, load_changed_records, load_later_unsent_seqs,
-    load_operation_by_id, load_seqs, parse_stored_id, record_change, show_remaining_edits,
+    decode_request, enqueue, find_dependents, has_unsettled_operation, load_changed_records,
+    load_later_unsent_seqs, load_operation_by_id, load_seqs, parse_stored_id, record_change,
+    show_remaining_edits,
 };
 use super::{
     Catalog, ChangeEvent, Core, Operation, OperationState, Row, SyncError, ValidatedChange,
@@ -128,9 +129,10 @@ impl Core {
         let moves = find_moves(&tx, catalog, &removed, correction.is_some())?;
         let (event, new_seqs) =
             replace_operations(&tx, catalog, &removed, &moves, correction.as_ref())?;
+        let has_unsettled = has_unsettled_operation(&tx)?;
         tx.commit()?;
         self.send_line.note_free_space();
-        self.send_line.forget(&removed);
+        self.send_line.forget(&removed, has_unsettled);
         self.send_line.follow_moves(&new_seqs);
         self.publish_change(Some(event));
         Ok(())

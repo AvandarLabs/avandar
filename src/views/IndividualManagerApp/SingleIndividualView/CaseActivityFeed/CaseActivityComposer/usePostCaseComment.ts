@@ -74,9 +74,9 @@ export function usePostCaseComment(
         data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
         intention,
       });
-      // If another box of this page already posted the update, the post is over:
-      // the member deleted it on purpose, the server refused it afterwards, or
-      // that box posted it again as a new comment.
+      // If another box of this page already posted the update, the post is
+      // over: the member deleted it on purpose, the server refused it
+      // afterwards, or that box posted it again as a new comment.
       if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
         return "needs_new_attempt";
       }

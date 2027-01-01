@@ -500,6 +500,30 @@ fn undoing_an_edit_that_an_outdated_app_sent_ends_the_pause() {
 }
 
 #[test]
+fn an_outdated_app_stays_paused_while_another_edit_waits() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let [first, second] = ["first", "second"].map(|title| {
+        let receipt = core.submit(edit_title(NOTE, title)).expect("save");
+        receipt.operation_id
+    });
+    let now = Instant::now();
+    let attempt = claimed(&mut core, now);
+    let outdated = json!({"operationId": first, "status": "update_required"});
+    let outdated = Ok(outdated.to_string().into_bytes());
+    settle(&mut core, attempt, outdated, now).expect_err("the app is outdated");
+
+    core.undo(first, &[]).expect("undo");
+    assert_eq!(pause(&core), Some(PauseReason::UpdateRequired));
+    assert_eq!(next_send_at(&core), Some(now + FIVE_MINUTES));
+
+    core.undo(second, &[]).expect("undo");
+    assert_eq!(states(&core), [Refused]);
+    assert_eq!((pause(&core), next_send_at(&core)), (None, None));
+}
+
+#[test]
 fn undoing_an_edit_keeps_the_wait_that_the_server_asked_for() {
     let (mut core, _computer) = downloaded_core();
     core.submit(insert_comment(COMMENT)).expect("save");

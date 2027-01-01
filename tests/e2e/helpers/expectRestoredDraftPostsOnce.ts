@@ -20,7 +20,8 @@ const COMMENT_TEXT = "called the clinic again";
  * - `server`: the web app sent it straight to the server.
  * - `computer`: it still waits on this computer to be sent.
  * - `computer_and_server`: this computer sent it and downloaded it again.
- * - `refused`: this computer sent it, and keeps it because the server refused it.
+ * - `refused`: this computer sent it, and keeps it because the server refused
+ *   it.
  */
 export type FirstPostLocation =
   | "server"

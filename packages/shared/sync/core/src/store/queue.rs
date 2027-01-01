@@ -697,6 +697,12 @@ fn load_records(conn: &Connection, sql: &str, seq: i64) -> Result<BTreeSet<Recor
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 
+/// Returns whether an operation waits to be sent or for the server's answer.
+pub(super) fn has_unsettled_operation(conn: &Connection) -> Result<bool, SyncError> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM operations WHERE state IN ('waiting', 'sending'))";
+    Ok(conn.query_row(sql, [], |row| row.get(0))?)
+}
+
 /// Later operations that the server cannot have.
 pub(super) fn load_later_unsent_seqs(
     conn: &Connection,

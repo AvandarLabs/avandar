@@ -31,7 +31,8 @@ pub struct SendLine {
     server_wait_until: Option<Instant>,
     /// Whether the server said that it does not accept this version.
     needs_update: bool,
-    /// Whether the disk had no room when the store last recorded something.
+    /// Whether the disk had no room for the last progress of a send, and no edit
+    /// was recorded since.
     is_disk_full: bool,
 }
 
@@ -64,20 +65,29 @@ impl SendLine {
         *self = Self::default();
     }
 
-    /// Starts afresh if the edit that failed last was taken out of the line. Only
-    /// the time that the server asked for remains, because it applies to any edit.
-    pub fn forget(&mut self, removed_seqs: &BTreeSet<i64>) {
-        if self
+    /// Starts afresh if the edit that failed last was taken out of the line, or if
+    /// no edit is left to send. The time that the server asked for remains, because
+    /// it applies to any edit. So does the pause for an outdated app with its wait,
+    /// while there is an edit to send.
+    pub fn forget(&mut self, removed_seqs: &BTreeSet<i64>, has_unsettled: bool) {
+        let is_failure_over = self
             .failed_seq
-            .is_some_and(|seq| removed_seqs.contains(&seq))
-        {
-            *self = Self {
-                attempt: self.attempt,
-                wait_until: self.server_wait_until,
-                server_wait_until: self.server_wait_until,
-                ..Self::default()
-            };
+            .is_some_and(|seq| removed_seqs.contains(&seq));
+        if !is_failure_over && has_unsettled {
+            return;
         }
+        let needs_update = self.needs_update && has_unsettled;
+        *self = Self {
+            attempt: self.attempt,
+            wait_until: if needs_update {
+                self.wait_until
+            } else {
+                self.server_wait_until
+            },
+            server_wait_until: self.server_wait_until,
+            needs_update,
+            ..Self::default()
+        };
     }
 
     /// Keeps the failures with the edit that failed last, if that has a new place.
