@@ -173,9 +173,13 @@ async function _closeDrawer(): Promise<void> {
 }
 
 async function _addGroupWest(): Promise<void> {
-  fireEvent.click(
-    await screen.findByRole("combobox", { name: "User groups" }),
-  );
+  const groupPicker = await screen.findByRole("combobox", {
+    name: "User groups",
+  });
+  await waitFor(() => {
+    expect(groupPicker).toBeEnabled();
+  });
+  fireEvent.click(groupPicker);
   fireEvent.click(
     await screen.findByRole("option", { name: "West", hidden: true }),
   );
