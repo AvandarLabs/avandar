@@ -6,6 +6,7 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "@/clients/__tests__/mapPublication.fixtures";
+import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import {
   getMapReads,
   getMapReadsWithMetadata,
@@ -68,6 +69,23 @@ describe("getMapDatasetReads", () => {
         },
       ]),
     ).toEqual([{ datasetId: dataset.id, columnNames: ["lat", "lon"] }]);
+  });
+
+  it("counts a renamed match column of a located layer under its current name", () => {
+    const { map, dataset, datasetColumns } = createMapPublicationFixture();
+    const matchColumn = { ...datasetColumns[2]!, name: "address quality" };
+    const config = withLocatedDatasetDefaults({
+      mapConfig: map.config,
+      locatedDatasets: new Map([[dataset.id, matchColumn.id]]),
+      datasetColumns: [...datasetColumns.slice(0, 2), matchColumn],
+    });
+
+    expect(getMapReads(config.layers)).toEqual([
+      {
+        datasetId: dataset.id,
+        columnNames: ["lat", "lon", "address quality"],
+      },
+    ]);
   });
 
   it("keeps a displaced layer limited to queried columns", () => {

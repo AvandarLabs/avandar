@@ -1,4 +1,4 @@
-import { vi, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
@@ -15,6 +15,8 @@ import {
   getConceptAttributesMock,
   getMappingsMock,
   getVirtualDatasetsMock,
+  getLocatedDatasetsMock,
+  getPublicationBlockers,
   runQueryMock,
   fixture,
   dashboard,
@@ -22,6 +24,7 @@ import {
   dataset,
   datasetColumns,
 } from "./mapPublicationReadTestHelpers";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 async function readPublishMaps(
@@ -110,6 +113,100 @@ describe("map publication reads", () => {
     expect(
       snapshot.layers[0]!.featureCollection.features[0]!.properties,
     ).toMatchObject({ notes: "Open" });
+  });
+
+  describe("with a located dataset", () => {
+    const matchColumnId = datasetColumns[2]!.id;
+    /** The map listing its own two fields, and a renamed match column. */
+    const listedMap = {
+      ...map,
+      config: {
+        ...map.config,
+        layers: [
+          {
+            ...fixture.layer,
+            popup: {
+              columnIds: [fixture.layer.source.queryColumns[0]!.id],
+              action: undefined,
+            },
+          },
+        ],
+      },
+    };
+
+    beforeEach(() => {
+      getMapByIdMock.mockResolvedValue(listedMap);
+      getDatasetColumnsMock.mockResolvedValue(
+        datasetColumns.map((column) => {
+          return column.id === matchColumnId
+            ? { ...column, name: "address_quality" }
+            : column;
+        }),
+      );
+      getLocatedDatasetsMock.mockResolvedValue({
+        locatedDatasets: new Map([[dataset.id, matchColumnId]]),
+        assertSourcesCurrent: vi.fn(),
+      });
+      mockDuckDb(runQueryMock, {
+        rows: [{ lat: 40, lon: -73, address_quality: "city" }],
+      });
+    });
+
+    it("plans the columns the published map reads, compiling the map it planned", async () => {
+      const captured = await loadPublishMapInputs({
+        dashboard,
+        visibility: "public",
+      });
+
+      const snapshot = await createMapSnapshotFromMapId({
+        mapId: map.id,
+        workspaceId: map.workspaceId,
+        loadedMap: captured.inputsByMapId.get(map.id),
+      });
+
+      expect(captured.maps[0]!.reads).toEqual([
+        {
+          datasetId: dataset.id,
+          datasetName: "Clinics",
+          columnNames: ["lat", "lon", "address_quality"],
+          availableColumns: ["lat", "lon", "address_quality"],
+        },
+      ]);
+      expect(getSentSql(runQueryMock).join("\n")).toContain(
+        '"address_quality"',
+      );
+      expect(
+        snapshot.layers[0]!.featureCollection.features[0]!.properties,
+      ).toMatchObject({ address_quality: "city" });
+      expect(getLocatedDatasetsMock).toHaveBeenCalledOnce();
+      expect(getMapByIdMock).toHaveBeenCalledOnce();
+    });
+
+    it("blocks a page that holds the match column back instead of adding it", async () => {
+      const settings: PublishSettings.T = {
+        version: 1,
+        slices: {
+          [dataset.id]: {
+            mode: "custom",
+            columns: ["lat", "lon"],
+            rowFilters: [],
+          },
+        },
+      };
+
+      const maps = await readPublishMaps({ dashboard, visibility: "public" });
+
+      expect(getPublicationBlockers({ maps, settings })).toEqual([
+        expect.objectContaining({
+          kind: "map_shows_held_back_data",
+          reason: "columns",
+          columnNames: ["address_quality"],
+        }),
+      ]);
+      expect(settings.slices[dataset.id]).toMatchObject({
+        columns: ["lat", "lon"],
+      });
+    });
   });
 
   it("plans mapped case-type datasets while the snapshot queries the case-type view", async () => {

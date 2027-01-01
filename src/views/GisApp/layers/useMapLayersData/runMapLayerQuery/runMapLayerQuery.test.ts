@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
-import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import {
+  createQueryResult,
+  createSpatialEnvelopeResult,
+} from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { runMapLayerQuery } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery/runMapLayerQuery";
 import {
   createQueryableLayer,
@@ -10,6 +13,7 @@ import {
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { MapLayerQueryContext } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery/runMapLayerQuery";
 
 const { runQueryMock, runStructuredMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn(), runStructuredMock: vi.fn() };
@@ -30,11 +34,15 @@ beforeEach(() => {
 
 function _runLayer({
   layer,
-  assertQueryRelations,
-}: Readonly<{
-  layer: MapLayer.T;
-  assertQueryRelations?: QueryRelationAssertion;
-}>) {
+  ...publicationContext
+}: Readonly<
+  { layer: MapLayer.T } & Pick<
+    MapLayerQueryContext,
+    | "assertQueryRelations"
+    | "requireCompleteLocationSources"
+    | "onLocationSourcesRead"
+  >
+>) {
   return runMapLayerQuery({
     layer,
     context: {
@@ -46,7 +54,7 @@ function _runLayer({
       datasetColumns: [],
       overlay: EMPTY_MAP_OVERLAY,
       jitterSalt: "map-salt",
-      assertQueryRelations,
+      ...publicationContext,
     },
   });
 }
@@ -71,6 +79,24 @@ describe("map query publication validation", () => {
     ).rejects.toThrow("Limited contributor");
     expect(assertQueryRelations).toHaveBeenCalledOnce();
     expect(runStructuredMock).not.toHaveBeenCalled();
+  });
+
+  it("reads complete locations for a layer drawn by DuckDB Spatial", async () => {
+    const onLocationSourcesRead = vi.fn();
+    runQueryMock.mockResolvedValue(createSpatialEnvelopeResult([]));
+
+    await _runLayer({
+      layer: createSpatialLayer(),
+      requireCompleteLocationSources: true,
+      onLocationSourcesRead,
+    });
+
+    expect(runQueryMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        requireCompleteLocationSources: true,
+        onLocationSourcesRead,
+      }),
+    );
   });
 
   it("requires compiled SQL for a query with publication validation", async () => {

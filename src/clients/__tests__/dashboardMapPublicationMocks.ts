@@ -105,6 +105,20 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
 vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
   return { DatasetColumnMappingClient: { getAll: getMappingsMock } };
 });
+// None of these suites' datasets have location settings.
+vi.mock(
+  "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers",
+  () => {
+    return {
+      getLocatedDatasetsFromLayers: async () => {
+        return {
+          locatedDatasets: new Map(),
+          assertSourcesCurrent: () => {},
+        };
+      },
+    };
+  },
+);
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { ensureSpatial: vi.fn().mockResolvedValue(true) } };
 });

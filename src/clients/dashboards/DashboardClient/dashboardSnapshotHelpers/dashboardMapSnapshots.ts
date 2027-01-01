@@ -8,6 +8,7 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
@@ -17,7 +18,11 @@ import type {
  * Compiles every map a dashboard shows, but only for a public publish. A
  * workspace dashboard renders its maps live for viewers who can open them.
  * Any map that cannot be compiled rejects the whole call, so a dashboard is
- * never published with some of its maps missing.
+ * never published with some of its maps missing. So does a map whose
+ * locations cannot all be read.
+ *
+ * `onLocationSourcesRead` collects the checks to repeat before the snapshots
+ * are uploaded.
  */
 export async function prepareMapSnapshots(
   options: Readonly<{
@@ -25,6 +30,7 @@ export async function prepareMapSnapshots(
     visibility: PublishedVisibility;
     inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
     publishSettings?: PublishSettings.T;
+    onLocationSourcesRead: LocationSourcesReadListener;
   }>,
 ): Promise<MapSnapshot[]> {
   if (options.visibility !== "public") {
@@ -43,6 +49,8 @@ export async function prepareMapSnapshots(
       await createMapSnapshotFromMapId({
         mapId,
         workspaceId: options.dashboard.workspaceId,
+        requireCompleteLocationSources: true,
+        onLocationSourcesRead: options.onLocationSourcesRead,
         ...(loadedMap ? { loadedMap } : {}),
         ...(loadedMap && publishSettings
           ? {

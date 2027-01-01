@@ -14,7 +14,14 @@ import type {
   MapQueryInputs,
 } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
-import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+
+/** The checks a publication puts on every query of a map. */
+type MapPublicationChecks = Pick<
+  MapSnapshotQueryContext,
+  | "assertQueryRelations"
+  | "requireCompleteLocationSources"
+  | "onLocationSourcesRead"
+>;
 
 /** True when a visible layer's query uses DuckDB Spatial functions. */
 function _layerNeedsSpatial({
@@ -78,6 +85,7 @@ function _createQueryContext(
     avaMap: AvaMap.T;
     inputs: MapQueryInputs;
     jitterSalt: string;
+    publicationChecks: MapPublicationChecks;
   }>,
 ): MapSnapshotQueryContext {
   const { config, datasets, datasetColumns } = options.inputs;
@@ -88,6 +96,7 @@ function _createQueryContext(
     datasets,
     datasetColumns,
     jitterSalt: options.jitterSalt,
+    ...options.publicationChecks,
   };
 }
 
@@ -96,19 +105,29 @@ function _createQueryContext(
  * supplied, or loading and hydrating its saved config like the GIS app does.
  * The map must belong to the requested workspace.
  *
+ * `onLocationSourcesRead` receives one check for the location settings the
+ * map's config was resolved from, and one for each query that read
+ * locations. Run them all just before uploading the snapshot.
+ *
  * @throws MapSnapshotPublishError when a saved filter no longer matches the
  * map's data, so the snapshot would show rows the author filtered out, when
  * the publisher cannot edit the map and so cannot read its salt, or when
  * publishing a layer's color would disclose private values.
  */
 export async function createMapSnapshotFromMapId(
-  options: Readonly<{
-    mapId: AvaMap.Id;
-    workspaceId: Workspace.Id;
-    loadedMap?: LoadedMapQueryInputs;
-    assertQueryRelations?: QueryRelationAssertion;
-  }>,
+  options: Readonly<
+    {
+      mapId: AvaMap.Id;
+      workspaceId: Workspace.Id;
+      loadedMap?: LoadedMapQueryInputs;
+    } & MapPublicationChecks
+  >,
 ): Promise<MapSnapshot> {
+  const {
+    assertQueryRelations,
+    requireCompleteLocationSources,
+    onLocationSourcesRead,
+  } = options;
   const avaMap =
     options.loadedMap?.avaMap ??
     (await MapQueryInputsLoader.getMapForPublish(options));
@@ -124,17 +143,22 @@ export async function createMapSnapshotFromMapId(
   const inputs =
     options.loadedMap?.inputs ??
     (await MapQueryInputsLoader.loadMapQueryInputs(avaMap));
+  onLocationSourcesRead?.(inputs.assertLocationSourcesCurrent);
   await _assertSpatialAvailable(inputs.config);
   return await compileMapSnapshot({
     mapId: avaMap.id,
     mapName: avaMap.name,
     mapConfig: inputs.config,
-    queryContext: {
-      ..._createQueryContext({ avaMap, inputs, jitterSalt }),
-      ...(options.assertQueryRelations
-        ? { assertQueryRelations: options.assertQueryRelations }
-        : {}),
-    },
+    queryContext: _createQueryContext({
+      avaMap,
+      inputs,
+      jitterSalt,
+      publicationChecks: {
+        assertQueryRelations,
+        requireCompleteLocationSources,
+        onLocationSourcesRead,
+      },
+    }),
     placesDatasetIds: inputs.placesDatasetIds,
   });
 }

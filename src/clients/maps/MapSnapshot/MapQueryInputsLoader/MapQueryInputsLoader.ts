@@ -6,6 +6,9 @@ import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
+import { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
+import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { MapSourceHydration } from "@/views/GisApp/useGisApp/MapSourceHydration/MapSourceHydration";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -13,6 +16,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocatedDatasetsRead } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 
 /** Hydrated settings and metadata for map publication checks and queries. */
 export type WorkspaceMapQueryMetadata = {
@@ -28,10 +32,22 @@ export type MapQueryInputs = WorkspaceMapQueryMetadata & {
   config: AvaMapConfig.T;
 };
 
+/**
+ * Map query inputs whose config already has the defaults of datasets with
+ * location settings, so the config planned is the config published.
+ */
+export type LocatedMapQueryInputs = MapQueryInputs & {
+  /**
+   * Throws once access to, or the location settings of, any dataset the
+   * defaults came from may have changed. Call it just before an upload.
+   */
+  assertLocationSourcesCurrent: () => void;
+};
+
 /** One readable map version and the metadata used to hydrate its config. */
 export type LoadedMapQueryInputs = {
   avaMap: AvaMap.T;
-  inputs: MapQueryInputs;
+  inputs: LocatedMapQueryInputs;
 };
 
 type HydrationMetadata = {
@@ -92,7 +108,7 @@ async function _getMapForPublish(
 
 async function _loadMapQueryInputs(
   avaMap: Readonly<AvaMap.T>,
-): Promise<MapQueryInputs> {
+): Promise<LocatedMapQueryInputs> {
   const metadata = await _loadWorkspaceMapQueryMetadata(
     avaMap.workspaceId,
   ).catch((cause: unknown) => {
@@ -102,7 +118,10 @@ async function _loadMapQueryInputs(
       cause,
     });
   });
-  return _hydrateMapQueryInputs({ avaMap, metadata });
+  return await _resolveLocatedMapQueryInputs({
+    avaMap,
+    inputs: _hydrateMapQueryInputs({ avaMap, metadata }),
+  });
 }
 
 async function _loadWorkspaceMapQueryMetadata(
@@ -143,6 +162,62 @@ function _hydrateMapQueryInputs({
   return { ...metadata, config: _hydrateMapConfig({ avaMap, metadata }) };
 }
 
+/**
+ * Verifies the location settings of the datasets the publisher can see. A
+ * dataset hidden from them has no settings to read, and the publication plan
+ * or the layer's own query refuses it.
+ */
+async function _readLocatedDatasets(
+  options: Readonly<{ avaMap: AvaMap.T; inputs: MapQueryInputs }>,
+): Promise<LocatedDatasetsRead> {
+  const { avaMap, inputs } = options;
+  const visibleDatasetIds = new Set(inputs.datasets.map(prop("id")));
+  const located = await getLocatedDatasetsFromLayers({
+    layers: inputs.config.layers.filter((layer) => {
+      const datasetId = getLayerSourceDatasetId(layer);
+      return datasetId !== undefined && visibleDatasetIds.has(datasetId);
+    }),
+    workspaceId: avaMap.workspaceId,
+  });
+  const columnIds = new Set(inputs.datasetColumns.map(prop("id")));
+  located.locatedDatasets.forEach((matchColumnId, datasetId) => {
+    if (!columnIds.has(matchColumnId)) {
+      throw new Error(
+        `Dataset ${datasetId} has location settings for a column that is not in the workspace metadata.`,
+      );
+    }
+  });
+  return located;
+}
+
+async function _resolveLocatedMapQueryInputs({
+  avaMap,
+  inputs,
+}: Readonly<{
+  avaMap: AvaMap.T;
+  inputs: MapQueryInputs;
+}>): Promise<LocatedMapQueryInputs> {
+  const { locatedDatasets, assertSourcesCurrent } = await _readLocatedDatasets({
+    avaMap,
+    inputs,
+  }).catch((cause: unknown) => {
+    throw new MapPublishInputError({
+      mapId: avaMap.id,
+      mapName: avaMap.name,
+      cause,
+    });
+  });
+  return {
+    ...inputs,
+    config: withLocatedDatasetDefaults({
+      mapConfig: inputs.config,
+      locatedDatasets,
+      datasetColumns: inputs.datasetColumns,
+    }),
+    assertLocationSourcesCurrent: assertSourcesCurrent,
+  };
+}
+
 /** Loads and hydrates map query inputs and shared workspace metadata. */
 export const MapQueryInputsLoader = {
   /**
@@ -152,8 +227,9 @@ export const MapQueryInputsLoader = {
    */
   getMapForPublish: _getMapForPublish,
   /**
-   * The map's saved settings matched to current workspace metadata for
-   * publication planning and snapshot creation.
+   * The map's saved settings matched to current workspace metadata, with the
+   * defaults of its located datasets, for a snapshot of a map that was not
+   * captured beforehand.
    */
   loadMapQueryInputs: _loadMapQueryInputs,
   /**
@@ -163,4 +239,13 @@ export const MapQueryInputsLoader = {
   loadWorkspaceMapQueryMetadata: _loadWorkspaceMapQueryMetadata,
   /** Hydrates one captured map against the metadata shared by a publish. */
   hydrateMapQueryInputs: _hydrateMapQueryInputs,
+  /**
+   * Applies the defaults of datasets with location settings to hydrated
+   * inputs, leaving their metadata as it is. Call it before planning what a
+   * map reads, so the plan covers the columns the published map queries.
+   *
+   * Rejects with `MapPublishInputError` when a dataset's settings may not be
+   * read, or name a column the metadata does not list.
+   */
+  resolveLocatedMapQueryInputs: _resolveLocatedMapQueryInputs,
 };

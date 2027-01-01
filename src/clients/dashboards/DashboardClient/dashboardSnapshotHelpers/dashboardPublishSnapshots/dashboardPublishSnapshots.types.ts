@@ -50,17 +50,15 @@ export type WorkspaceSnapshotQueryOptions = Omit<
 };
 
 /** Options for uploading all prepared dashboard dataset snapshots. */
-export type UploadDashboardSnapshotsOptions = {
+export type UploadDashboardSnapshotsOptions = PreparedPublishSnapshot & {
   bucket: SnapshotBucketName;
-  datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   dashboard: Dashboard.T;
-  datasets: readonly Dataset.T[];
   logger: ILogger;
-  slices: PublishSettings.T["slices"];
-  plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
-  requiredLocationOutputsByDatasetId: Readonly<
-    Record<string, readonly string[]>
-  >;
   snapshotRevision: string;
-  derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
+};
+
+/** One dataset's rows, read and ready to upload. */
+export type MaterializedSnapshot = {
+  datasetId: Dataset.Id;
+  parquetBlob: Blob;
 };

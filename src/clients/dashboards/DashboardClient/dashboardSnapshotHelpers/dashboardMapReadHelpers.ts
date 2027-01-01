@@ -180,10 +180,17 @@ async function _loadPublishMapMetadata({
     (await MapQueryInputsLoader.loadWorkspaceMapQueryMetadata(
       workspaceId,
     ).catch(onInputError));
-  const loadedMaps = avaMaps.map((avaMap) => {
+  const hydratedMaps = avaMaps.map((avaMap) => {
     return {
       avaMap,
       inputs: MapQueryInputsLoader.hydrateMapQueryInputs({ avaMap, metadata }),
+    };
+  });
+  const loadedMaps = await promiseMap(hydratedMaps, async (hydratedMap) => {
+    return {
+      avaMap: hydratedMap.avaMap,
+      inputs:
+        await MapQueryInputsLoader.resolveLocatedMapQueryInputs(hydratedMap),
     };
   });
   return { metadata, loadedMaps, onInputError };

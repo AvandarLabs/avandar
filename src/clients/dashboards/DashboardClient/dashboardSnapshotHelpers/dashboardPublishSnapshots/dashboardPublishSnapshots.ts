@@ -28,6 +28,7 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
+  MaterializedSnapshot,
   PreparePublishSnapshotOptions,
   SnapshotDatasetOptions,
   UploadDashboardSnapshotsOptions,
@@ -251,11 +252,6 @@ export async function preparePublishSnapshot(
   };
 }
 
-type MaterializedSnapshot = Readonly<{
-  datasetId: Dataset.Id;
-  parquetBlob: Blob;
-}>;
-
 async function _materializeDashboardSnapshot({
   options,
   dataset,
@@ -328,14 +324,24 @@ async function _settleSnapshotSteps<Result>(
   });
 }
 
+/** Throws when locations read by this publish may have changed since. */
+function _assertSourcesCurrent(
+  sourceAssertions: ReadonlyArray<() => void> = [],
+): void {
+  sourceAssertions.forEach((assertSourcesCurrent) => {
+    assertSourcesCurrent();
+  });
+}
+
 /**
  * Reads every snapshot before writing any of them, so a dataset that cannot
- * be published leaves storage untouched.
+ * be published, or a map whose locations changed while the datasets were
+ * read, leaves storage untouched.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
 ): Promise<void> {
-  const sourceAssertions: Array<() => void> = [];
+  const sourceAssertions = [...(options.mapSourceAssertions ?? [])];
   const snapshots = await _settleSnapshotSteps(
     options.datasets.map((dataset) => {
       return _materializeDashboardSnapshot({
@@ -347,9 +353,7 @@ async function _uploadDashboardSnapshots(
       });
     }),
   );
-  sourceAssertions.forEach((assertSourcesCurrent) => {
-    assertSourcesCurrent();
-  });
+  _assertSourcesCurrent(sourceAssertions);
   await _settleSnapshotSteps(
     snapshots.map(({ datasetId, parquetBlob }) => {
       return PublicDatasetParquetStorageClient.uploadDataset({
@@ -363,35 +367,33 @@ async function _uploadDashboardSnapshots(
   );
 }
 
-/** Copies each dependent dataset's parquet into the target snapshot bucket. */
+/**
+ * Copies each dependent dataset's parquet into the target snapshot bucket,
+ * once the locations in the compiled maps and in every dataset still hold.
+ * With no datasets it only checks the maps, which are uploaded next.
+ */
 export async function uploadPreparedSnapshots(
   options: Readonly<StagePublishSnapshotOptions & { snapshotRevision: string }>,
 ): Promise<void> {
-  if (options.prepared.datasetIds.length === 0) {
+  const { bucket, dashboard, logger, prepared, snapshotRevision } = options;
+  if (prepared.datasetIds.length === 0) {
+    _assertSourcesCurrent(prepared.mapSourceAssertions);
     return;
   }
   // Refresh definitions before the concurrent dataset reads start.
   AvaQueryClient.removeQueries({
     queryKey: [VirtualDatasetClient.getClientName()],
   });
-  options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
-    dashboardId: options.dashboard.id,
-    dependentDatasetIds: options.prepared.datasetIds,
-    uploadBucket: options.bucket,
+  logger.log("Copying dataset parquet blobs to the snapshot bucket", {
+    dashboardId: dashboard.id,
+    dependentDatasetIds: prepared.datasetIds,
+    uploadBucket: bucket,
   });
   await _uploadDashboardSnapshots({
-    bucket: options.bucket,
-    dashboard: options.dashboard,
-    datasetIdsWithColumnReplacements:
-      options.prepared.datasetIdsWithColumnReplacements,
-    datasets: options.prepared.datasets,
-    logger: options.logger,
-    slices: options.prepared.slices,
-    plansByDataset: options.prepared.plansByDataset,
-    requiredLocationOutputsByDatasetId:
-      options.prepared.requiredLocationOutputsByDatasetId,
-    snapshotRevision: options.snapshotRevision,
-    derivedSnapshotAssertionContext:
-      options.prepared.derivedSnapshotAssertionContext,
+    ...prepared,
+    bucket,
+    dashboard,
+    logger,
+    snapshotRevision,
   });
 }

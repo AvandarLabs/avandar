@@ -9,6 +9,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
@@ -98,6 +99,26 @@ export type PreparedPublishSnapshot = PublishDatasets & {
     datasets: readonly Dataset.T[];
     datasetColumns: readonly DatasetColumn.T[];
   }>;
+
+  /**
+   * Checks that the locations in this attempt's compiled maps still hold.
+   * Each throws once they may have changed. They describe reads made by this
+   * attempt only, so never save them or use them for a retry. Left out until
+   * the maps are compiled.
+   */
+  mapSourceAssertions?: ReadonlyArray<() => void>;
+};
+
+/** The snapshots a publish read before claiming or writing anything. */
+export type PreparedDashboardSnapshots = {
+  prepared: PreparedPublishSnapshot;
+  mapSnapshots: MapSnapshot[];
+};
+
+/** A checked publish, ready to claim the dashboard and stage its snapshots. */
+export type PreparedDashboardPublish = PreparedDashboardSnapshots & {
+  dashboard: Dashboard.T;
+  uploadBucket: SnapshotBucketName;
 };
 
 /** Options for staging a publish snapshot into its bucket. */
