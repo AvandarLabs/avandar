@@ -321,6 +321,17 @@ select is_empty(
     where c.contype = 'f' and c.confdeltype = 'c' and parent.relnamespace = 'public'::regnamespace
       and private.sync_access__rule(child.relname) is not null and private.sync_access__rule(parent.relname) is null$q$,
   'no synced table is deleted through a table the proof does not follow');
+-- A delete keeps no child records of a table without a read rule. Workspaces
+-- are left out, because everything of a workspace goes with it.
+select set_eq(
+  $q$select format('%s > %s', parent.relname, child.relname) from pg_constraint c
+    join pg_class child on child.oid = c.conrelid join pg_class parent on parent.oid = c.confrelid
+    where c.contype = 'f' and c.confdeltype = 'c' and parent.relnamespace = 'public'::regnamespace
+      and child.relnamespace = 'public'::regnamespace and parent.relname <> 'workspaces'
+      and has_any_column_privilege('authenticated', child.oid, 'SELECT')
+      and private.sync_access__rule(parent.relname) is not null and private.sync_access__rule(child.relname) is null$q$,
+  $q$values ('dashboards > data_pages__publish_settings'), ('maps > map_jitter_salts')$q$,
+  'only these child records go with their parent and are not kept');
 
 /** Rows of one table, as an ordinary read or as the person-aware rule. */
 create function pg_temp.readable (p_name text, p_table text, p_ordinary boolean) returns text[] language plpgsql as $$
