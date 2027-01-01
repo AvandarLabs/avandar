@@ -327,7 +327,10 @@ authentication.
   tokens, addresses, URLs, or raw server text.
 - **Starting a run.** `startGeocodeDataset({ datasetId, chains, expectedBinding })`
   sends `rpc_background_jobs__start_geocode_dataset` at most once and returns
-  the accepted job ID. `createExpectedGeocodeBinding` copies the seven agreed
+  the accepted job ID. A web start can wait for the session first, so a caller
+  whose agreement can end in that time passes `canSend`. It is asked right
+  before the send and, unlike the abort signal, never gives up on a start
+  already sent. `createExpectedGeocodeBinding` copies the seven agreed
   settings out of the save's result, keeping the timestamp's original text.
   `getRefusalFromGeocodeChains` refuses an invalid selection as a whole before
   anything is sent, and the desktop main process checks the same limits again.

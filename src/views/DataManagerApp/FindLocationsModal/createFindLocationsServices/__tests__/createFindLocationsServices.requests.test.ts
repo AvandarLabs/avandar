@@ -31,6 +31,7 @@ vi.mock(
   },
 );
 
+import { GeocodeRequestError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { APIClient } from "@/clients/APIClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -259,6 +260,19 @@ describe("searchAddress", () => {
     ]);
   });
 
+  it.each([0, 403, 429])(
+    "passes on a failed search with status %i unchanged, after one request",
+    async (status) => {
+      const clients = _spyOnClients();
+      const failure = new GeocodeRequestError(status, 15);
+      clients.search.mockRejectedValue(failure);
+      const { services } = await openTestWindow();
+
+      await expect(services.searchAddress(SEARCH)).rejects.toBe(failure);
+      expect(clients.search).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it.each([
     {
       label: "the page cancels it",
@@ -306,7 +320,9 @@ describe("saveSettings", () => {
     const { services } = await openTestWindow();
 
     expect(await services.saveSettings(WINDOW_DRAFT)).toBe(saved);
-    expect(clients.save.mock.calls).toStrictEqual([[WINDOW_DRAFT]]);
+    expect(clients.save.mock.calls).toStrictEqual([
+      [{ ...WINDOW_DRAFT, canSend: expect.any(Function) }],
+    ]);
   });
 
   it("passes on the server's refusal unchanged", async () => {

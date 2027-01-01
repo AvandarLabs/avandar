@@ -39,6 +39,7 @@ export type AddressSettingsDraft = {
 export type SavedAddressSettings = DatasetGeocodingBinding.T;
 /** Snapshot from the successful save tied to this explicit agreement. */
 export type AgreedRunSummary = RunSummary & {
+  /** From `beginAgreement` of `useFindLocationsSteps`, new on each press. */
   agreementId: string;
   expectedBinding: ExpectedGeocodeBinding;
 };

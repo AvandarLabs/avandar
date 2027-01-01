@@ -15,12 +15,17 @@ import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 const WEB_MUTATION_TIMEOUT_MS = 45_000;
 
 /**
- * The session ticket an operation is bound to, and the signal that stops it.
+ * The session ticket an operation is bound to, and what stops it.
  * `BackgroundJobClient` threads it through every scoped operation.
  */
 export type ScopedOp = Readonly<{
   ticket: Readonly<JobTicket>;
+
+  /** Aborting it also gives up on a request already sent. */
   signal?: AbortSignal;
+
+  /** Asked right before the request is sent. When false, nothing is sent. */
+  canSend?: () => boolean;
 }>;
 
 type FencedOp = Exclude<JobOp, { kind: "wake" }>;
@@ -73,13 +78,13 @@ function _mapFailureReply(
 async function _executeFencedOp(
   options: ScopedOp & Readonly<{ op: FencedOp }>,
 ): Promise<Exclude<JobReply, { kind: "failure" }>> {
-  const { op, ticket, signal } = options;
+  const { op, ticket, signal, canSend } = options;
   if (!_hasValidTarget(op)) {
     throw new BackgroundJobClientError("transient");
   }
   const reply = await (async () => {
     try {
-      return await JobTransport.execute(op, ticket, signal);
+      return await JobTransport.execute(op, ticket, signal, canSend);
     } catch {
       const current = JobSession.isCurrent(ticket.scope, ticket.revision);
       throw new BackgroundJobClientError(current ? "transient" : "stale");

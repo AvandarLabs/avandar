@@ -22,6 +22,7 @@ type SendWebAttemptOptions = {
   config: Readonly<WebEndpointConfig>;
   accessToken: string;
   signal?: AbortSignal;
+  canSend?: () => boolean;
   deps: Readonly<JobTransportDeps>;
 };
 
@@ -31,6 +32,7 @@ type RecoverWeb401Options = {
   config: Readonly<WebEndpointConfig>;
   rejectedBearer: string;
   signal?: AbortSignal;
+  canSend?: () => boolean;
   deps: Readonly<JobTransportDeps>;
 };
 
@@ -66,7 +68,7 @@ function _readWebEndpointConfig(
 async function _sendWebAttempt(
   options: Readonly<SendWebAttemptOptions>,
 ): Promise<JobReply> {
-  const { op, ticket, config, accessToken, signal, deps } = options;
+  const { op, ticket, config, accessToken, signal, canSend, deps } = options;
   const preFence = JobTransportWebAuthHelpers.checkWebFence({
     ticket,
     signal,
@@ -75,6 +77,10 @@ async function _sendWebAttempt(
   });
   if (preFence !== undefined) {
     return preFence;
+  }
+  // Nothing is awaited between this check and the request.
+  if (canSend?.() === false) {
+    return BackgroundJobFailureReplies.network();
   }
   const rawReply = await JobHttp.send({
     op,
@@ -107,7 +113,7 @@ async function _sendWebAttempt(
 async function _recoverWebAfter401(
   options: Readonly<RecoverWeb401Options>,
 ): Promise<JobReply> {
-  const { op, ticket, config, rejectedBearer, signal, deps } = options;
+  const { op, ticket, config, rejectedBearer, signal, canSend, deps } = options;
   const retryBearer =
     await JobTransportWebAuthHelpers.acquireRefreshedRetryBearer({
       ticket,
@@ -127,6 +133,7 @@ async function _recoverWebAfter401(
     config,
     accessToken: retryBearer.accessToken,
     signal,
+    canSend,
     deps,
   });
   if (
@@ -155,6 +162,7 @@ async function _sendInitialAndRecover(
       config: options.config,
       rejectedBearer: options.accessToken,
       signal: options.signal,
+      canSend: options.canSend,
       deps: options.deps,
     });
   }
@@ -166,10 +174,11 @@ async function _executeWeb(
     op: JobOp;
     ticket: Readonly<JobTicket>;
     signal?: AbortSignal;
+    canSend?: () => boolean;
     deps: Readonly<JobTransportDeps>;
   }>,
 ): Promise<JobReply> {
-  const { op, ticket, signal, deps } = options;
+  const { op, ticket, signal, canSend, deps } = options;
   const preFence = JobTransportWebAuthHelpers.checkWebFence({
     ticket,
     signal,
@@ -197,6 +206,7 @@ async function _executeWeb(
     config,
     accessToken: initial.accessToken,
     signal,
+    canSend,
     deps,
   });
 }

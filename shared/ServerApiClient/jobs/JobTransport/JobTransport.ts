@@ -20,11 +20,17 @@ export type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTr
 
 let deps: JobTransportDeps = JobTransportHelpers.createDefaultDeps();
 
-function _checkPrePlatformFence(options: {
+type ExecuteOptions = Readonly<{
+  op: JobOp;
   ticket: Readonly<JobTicket>;
   signal?: AbortSignal;
-}): JobReply | undefined {
-  const { ticket, signal } = options;
+  canSend?: () => boolean;
+}>;
+
+function _checkPrePlatformFence(
+  options: Omit<ExecuteOptions, "op">,
+): JobReply | undefined {
+  const { ticket, signal, canSend } = options;
   if (
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     (ticket.scope.platform === "desktop") !== deps.isDesktopHost()
@@ -34,7 +40,7 @@ function _checkPrePlatformFence(options: {
   if (JobSession.getSnapshot().state !== "ready") {
     return BackgroundJobFailureReplies.session(0);
   }
-  if (signal?.aborted) {
+  if (signal?.aborted || canSend?.() === false) {
     return BackgroundJobFailureReplies.network();
   }
   if (!deps.isOnline()) {
@@ -62,13 +68,9 @@ function _classifyPlatformWaitError(options: {
   return BackgroundJobFailureReplies.session(0);
 }
 
-async function _executeValidated(options: {
-  op: JobOp;
-  ticket: Readonly<JobTicket>;
-  signal?: AbortSignal;
-}): Promise<JobReply> {
-  const { op, ticket, signal } = options;
-  const preFence = _checkPrePlatformFence({ ticket, signal });
+async function _executeValidated(options: ExecuteOptions): Promise<JobReply> {
+  const { op, ticket, signal, canSend } = options;
+  const preFence = _checkPrePlatformFence({ ticket, signal, canSend });
   if (preFence !== undefined) {
     return preFence;
   }
@@ -81,7 +83,7 @@ async function _executeValidated(options: {
   if (platform !== ticket.scope.platform) {
     return BackgroundJobFailureReplies.stale();
   }
-  const postFence = _checkPrePlatformFence({ ticket, signal });
+  const postFence = _checkPrePlatformFence({ ticket, signal, canSend });
   if (postFence !== undefined) {
     return postFence;
   }
@@ -92,20 +94,27 @@ async function _executeValidated(options: {
         signal,
         deps,
       })
-    : await JobTransportWebHelpers.executeWeb({ op, ticket, signal, deps });
+    : await JobTransportWebHelpers.executeWeb({
+        op,
+        ticket,
+        signal,
+        canSend,
+        deps,
+      });
 }
 
 async function _execute(
   op: JobOp,
   ticket: Readonly<JobTicket>,
   signal?: AbortSignal,
+  canSend?: () => boolean,
 ): Promise<JobReply> {
   const parsedOp = BackgroundJobWire.parseJobOp(op);
   if (parsedOp === undefined) {
     return BackgroundJobFailureReplies.invalid(0);
   }
   try {
-    return await _executeValidated({ op: parsedOp, ticket, signal });
+    return await _executeValidated({ op: parsedOp, ticket, signal, canSend });
   } catch {
     if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
       return BackgroundJobFailureReplies.stale();
@@ -196,7 +205,11 @@ function _invokeWake(
  * results. A 401 on a paid start refreshes the session without resending.
  */
 export const JobTransport = {
-  /** Executes one fenced background job operation and returns a `JobReply`. */
+  /**
+   * Executes one fenced background job operation and returns a `JobReply`.
+   * `signal` also stops a request already sent. `canSend` is asked right before
+   * each send, and never stops one already sent.
+   */
   execute: _execute,
 
   /** Executes a fenced wake operation, returning `null` or a typed error. */

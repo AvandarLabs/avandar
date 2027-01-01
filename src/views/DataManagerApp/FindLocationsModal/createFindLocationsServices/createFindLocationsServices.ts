@@ -57,6 +57,12 @@ type WindowGuards = Readonly<{
   /** Also throws on the desktop or once access ended. Use before a send. */
   assertCanSend: (target: CallTarget) => void;
 
+  /**
+   * Whether the window is still open and access still holds. Pass it to a
+   * call that waits before it sends, so the answer is the one at that time.
+   */
+  canStillSend: () => boolean;
+
   /** `_runWithAccess` for the access the window was opened with. */
   runWithAccess: <Result>(
     options: GuardedOperation<Result>,
@@ -156,6 +162,9 @@ function _createWindowGuards(context: WindowContext): WindowGuards {
       }
       _assertAccess(hasAccess);
     },
+    canStillSend: () => {
+      return !context.signal.aborted && hasAccess();
+    },
     runWithAccess: (operationOptions) => {
       return _runWithAccess({ hasAccess, ...operationOptions });
     },
@@ -243,12 +252,16 @@ function _createSettingsAndSearch(
     },
     saveSettings: async (draft) => {
       guards.assertCanSend({ datasetId: draft.datasetId });
-      // Closing the window does not undo a save already sent, so the caller
-      // still gets its result and can refresh what shows the dataset.
+      // Closing the window stops a save that was not sent yet. It does not
+      // undo one already sent, so the caller still gets its result and can
+      // refresh what shows the dataset.
       return guards.runWithAccess({
         signals: [],
         operation: () => {
-          return DatasetGeocodingBindingClient.save(draft);
+          return DatasetGeocodingBindingClient.save({
+            ...draft,
+            canSend: guards.canStillSend,
+          });
         },
       });
     },
@@ -284,8 +297,9 @@ async function _refreshRunningJobs(
 }
 
 /**
- * The calls about a run. Only the start needs the window to be open: a run
- * that was started must still be woken, checked or cancelled after it closes.
+ * The calls about a run. Only the start needs the window to be open, until it
+ * is sent: a run that was started must still be returned, woken, checked or
+ * cancelled after the window closes.
  */
 function _createJobCalls(
   context: WindowContext,
@@ -295,7 +309,10 @@ function _createJobCalls(
   return {
     startRun: async (options) => {
       guards.assertCanSend({ datasetId: options.datasetId });
-      return forJobSession(ticket).startGeocodeDataset(options);
+      return forJobSession(ticket).startGeocodeDataset({
+        ...options,
+        canSend: guards.canStillSend,
+      });
     },
     wake: async ({ signal }) => {
       await forJobSession(ticket, signal).wake();
@@ -320,7 +337,15 @@ function _createJobCalls(
  * Every call belongs to the person, the session and the access to the
  * dataset the window was opened with. Once any of them ends, calls reject
  * and late answers are withheld, even if the person signs in again or
- * reconnects. To go on, create new services from the new ready ticket.
+ * reconnects. To go on, create new services from a ready ticket.
+ *
+ * A changed ticket is not the only sign of that. The ticket stays the same
+ * when the server refuses the dataset, or when the same person signs in again
+ * in another tab. So also watch `LocationReadScopeGuard.getToken` for the
+ * workspace and dataset through `LocationReadScope.subscribe`: a token other
+ * than the one at creation means these services have ended. Create new ones
+ * when the person asks to go on, not by itself, because a dataset that is
+ * still refused ends the new ones too.
  *
  * The desktop app can read but not look up, save or start.
  */

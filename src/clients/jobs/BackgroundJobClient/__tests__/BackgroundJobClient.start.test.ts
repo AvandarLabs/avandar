@@ -300,6 +300,28 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
     }
   });
 
+  it.each(["web", "desktop"])(
+    "sends nothing on the %s when canSend is false",
+    async (platform) => {
+      const fetchImpl = vi.fn<typeof fetch>();
+      const callIpcExecute = vi.fn<() => Promise<JobReply>>();
+      const ticket = await initJobTestSession(
+        platform === "web" ? { fetchImpl } : { callIpcExecute },
+      );
+      const start = forJobSession(ticket).startGeocodeDataset({
+        ...makeStartOptions(),
+        canSend: () => {
+          return false;
+        },
+      });
+
+      expect(await expectClientErrorKind(start)).toBe("transient");
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(callIpcExecute).not.toHaveBeenCalled();
+      expect(JobSession.getSnapshot().state).toBe("ready");
+    },
+  );
+
   it("starts once through desktop IPC and maps its refusal", async () => {
     const ipc = vi
       .fn<() => Promise<JobReply>>()

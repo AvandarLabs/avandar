@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { uuid } from "$/lib/uuid";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
 import type {
   AddressSettingsDraft,
@@ -26,9 +27,15 @@ export type FindLocationsSteps = {
   goToCheckAndAgree: () => void;
 
   /**
+   * Call it when the person agrees, before the settings are saved. Returns
+   * the ID to put in the `agreementId` of the summary they agreed to.
+   */
+  beginAgreement: () => string;
+
+  /**
    * Shows the preview of what was agreed to, once the settings are saved.
-   * Does nothing when the person left the agreement page or changed the
-   * draft while the save was under way.
+   * Does nothing unless that is still the newest agreement: leaving the
+   * agreement page, changing the draft or agreeing again ends it.
    */
   completeAgreement: (summary: AgreedRunSummary) => void;
   goToRun: () => void;
@@ -38,7 +45,13 @@ export type FindLocationsSteps = {
   goBackToPreview: () => void;
 };
 
-type StepsState = { page: FindLocationsPage; draft: AddressSettingsDraft };
+type StepsState = {
+  page: FindLocationsPage;
+  draft: AddressSettingsDraft;
+
+  /** The newest agreement whose settings are still being saved. */
+  pendingAgreementId: string | undefined;
+};
 
 /** Whether `summary` was agreed to for exactly the settings in `draft`. */
 function _isAgreementForDraft(
@@ -62,16 +75,31 @@ function _changeDraft(
   return {
     page: "summary" in current.page ? { step: "chooseAddress" } : current.page,
     draft,
+    pendingAgreementId: undefined,
   };
+}
+
+/** Waits for the save of `agreementId`, and no longer for an earlier one. */
+function _beginAgreement(
+  options: Readonly<{ current: StepsState; agreementId: string }>,
+): StepsState {
+  const { agreementId, current } = options;
+  return current.page.step === "checkAndAgree"
+    ? { ...current, pendingAgreementId: agreementId }
+    : current;
 }
 
 function _completeAgreement(
   options: Readonly<{ current: StepsState; summary: AgreedRunSummary }>,
 ): StepsState {
   const { current, summary } = options;
-  return current.page.step === "checkAndAgree" &&
+  return summary.agreementId === current.pendingAgreementId &&
     _isAgreementForDraft({ summary, draft: current.draft })
-    ? { ...current, page: { step: "preview", summary } }
+    ? {
+        ...current,
+        page: { step: "preview", summary },
+        pendingAgreementId: undefined,
+      }
     : current;
 }
 
@@ -91,7 +119,7 @@ function _createMoves(
 ): Omit<FindLocationsSteps, "page" | "draft"> {
   const showPageBeforeAgreement = (step: "chooseAddress" | "checkAndAgree") => {
     setState((current) => {
-      return { ...current, page: { step } };
+      return { ...current, page: { step }, pendingAgreementId: undefined };
     });
   };
   const showPageWithinAgreement = (step: "preview" | "run") => {
@@ -107,6 +135,13 @@ function _createMoves(
     },
     goToCheckAndAgree: () => {
       showPageBeforeAgreement("checkAndAgree");
+    },
+    beginAgreement: () => {
+      const agreementId = uuid();
+      setState((current) => {
+        return _beginAgreement({ current, agreementId });
+      });
+      return agreementId;
     },
     completeAgreement: (summary) => {
       setState((current) => {
@@ -140,6 +175,7 @@ export function useFindLocationsSteps(
   const [state, setState] = useState<StepsState>({
     page: { step: options.initialStep },
     draft: options.initialDraft,
+    pendingAgreementId: undefined,
   });
-  return { ...state, ..._createMoves(setState) };
+  return { page: state.page, draft: state.draft, ..._createMoves(setState) };
 }

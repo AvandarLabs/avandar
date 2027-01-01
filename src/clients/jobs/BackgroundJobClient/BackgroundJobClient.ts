@@ -56,10 +56,15 @@ export type StartGeocodeDatasetOptions = Readonly<{
  * The paid start operation exposed by `BackgroundJobClient` and
  * `forJobSession`. It has no query or mutation hook, because a hook would
  * keep the addresses in the mutation cache.
+ *
+ * A start can wait up to 45 seconds for the session before it is sent. Pass
+ * `canSend` when the agreement behind it can end in that time, for example
+ * because its window closes. It is asked right before the request is sent,
+ * and nothing is sent when it returns false. A request already sent goes on.
  */
 export type BackgroundJobStarts = {
   startGeocodeDataset: (
-    options: StartGeocodeDatasetOptions,
+    options: StartGeocodeDatasetOptions & Pick<ScopedOp, "canSend">,
   ) => Promise<BackgroundJob.Id>;
 };
 
@@ -183,10 +188,12 @@ function _runCancel(options: ScopedJobOp): Promise<void> {
 async function _executeStart(
   options: ScopedOp & StartGeocodeDatasetOptions,
 ): Promise<BackgroundJob.Id> {
-  const { ticket, signal, datasetId, chains, expectedBinding } = options;
+  const { ticket, signal, canSend } = options;
+  const { datasetId, chains, expectedBinding } = options;
   const reply = await BackgroundJobFencedOps.execute({
     ticket,
     signal,
+    canSend,
     op: {
       kind: "startGeocodeDataset",
       datasetId,
