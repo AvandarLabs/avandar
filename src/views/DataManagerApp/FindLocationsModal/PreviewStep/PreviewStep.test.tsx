@@ -4,18 +4,24 @@ import { GeocodeRequestError } from "$/ServerApiClient";
 import { act, cleanup, fireEvent, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import {
-  createFakeServices,
-  createTestContextValue,
-  makeAgreedRunSummary,
   makeCandidate,
   makeChain,
   makeSavedSettings,
-  renderInFindLocationsContext,
-  resetFindLocationsTestState,
   TEST_CHAINS,
   TEST_DRAFT,
-  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createTestContextValue,
+  renderInFindLocationsContext,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  resetFindLocationsTestState,
+  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import {
+  createFakeServices,
+  makeAgreedRunSummary,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import { PreviewStep } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewStep";

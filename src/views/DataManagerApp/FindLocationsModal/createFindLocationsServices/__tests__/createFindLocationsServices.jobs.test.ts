@@ -22,7 +22,7 @@ import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixt
 import {
   TEST_CHAINS,
   TEST_JOB_ID,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import {
   LOCATED_ID,
   OTHER_ID,

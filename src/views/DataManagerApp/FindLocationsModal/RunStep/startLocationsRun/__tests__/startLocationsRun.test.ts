@@ -6,14 +6,16 @@ import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/Bac
 import { GeocodeStartRefusedError } from "@/clients/jobs/BackgroundJobClient/GeocodeStartRefusedError";
 import { Logger } from "@/utils/Logger";
 import {
-  createFakeServices,
-  makeAgreedRunSummary,
   TEST_CHAINS,
   TEST_DATASET_ID,
   TEST_JOB_ID,
   TEST_USER_ID,
   TEST_WORKSPACE_ID,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createFakeServices,
+  makeAgreedRunSummary,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { startLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";

@@ -5,7 +5,7 @@ import {
   makeRunSummary,
   SAN_ISIDRO_CHAIN,
   TEST_CHAINS,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { planLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunStep/planLocationsRun/planLocationsRun";
 
 describe("planLocationsRun", () => {

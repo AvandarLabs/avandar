@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CALLE_FALSA_CHAIN, SAN_ISIDRO_CHAIN } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  CALLE_FALSA_CHAIN,
+  SAN_ISIDRO_CHAIN,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { countDistinctFirstLookups, firstLookupText } from "@/views/DataManagerApp/FindLocationsModal/chainLookups/chainLookups";
 
 describe("firstLookupText", () => {

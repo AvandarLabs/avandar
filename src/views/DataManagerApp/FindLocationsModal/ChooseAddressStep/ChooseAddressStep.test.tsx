@@ -2,7 +2,28 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
 import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
-import { collectFromTestRows, createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, STREET_COLUMN, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  LATITUDE_COLUMN,
+  LOCATION_MATCH_COLUMN,
+  LONGITUDE_COLUMN,
+  makeSavedSettings,
+  STREET_COLUMN,
+  TEST_COLUMNS,
+  TEST_DRAFT,
+  TEST_WORKSPACE_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createTestContextValue,
+  renderInFindLocationsContext,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  resetFindLocationsTestState,
+  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import {
+  collectFromTestRows,
+  createFakeServices,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { ChooseAddressStep } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/ChooseAddressStep";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { AddressSettingsDraft, FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";

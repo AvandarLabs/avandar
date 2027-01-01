@@ -8,7 +8,7 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
-import { makeSavedSettings } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { makeSavedSettings } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import {
   LOCATED_ID,
   OWNER_ID,

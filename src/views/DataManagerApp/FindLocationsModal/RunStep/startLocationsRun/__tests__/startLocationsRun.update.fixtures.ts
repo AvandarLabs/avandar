@@ -60,6 +60,7 @@ async function _importPageModules() {
     session,
     webJobs,
     flow,
+    agreements,
     consent,
     dexie,
   ] = await Promise.all([
@@ -71,7 +72,8 @@ async function _importPageModules() {
     import("@tanstack/react-query"),
     import("$/ServerApiClient/jobs/JobSession/JobSession"),
     import("@/hooks/jobs/useBackgroundJob/__tests__/useBackgroundJob.webAbort.fixtures"),
-    import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures"),
+    import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures"),
+    import("@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures"),
     import("@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient"),
     import("@/db/dexie/AvaDexie"),
   ]);
@@ -86,6 +88,7 @@ async function _importPageModules() {
     configureWebAbortTransport: webJobs.configureWebAbortTransport,
     makeWebAbortSession: webJobs.makeWebAbortSession,
     flow,
+    makeAgreedRunSummary: agreements.makeAgreedRunSummary,
     ConsentAuditEntryClient: consent.ConsentAuditEntryClient,
     AvaDexie: dexie.AvaDexie,
   };
@@ -150,7 +153,7 @@ function _createPageActions(options: {
 }): Pick<RunTestPage, "start" | "readConsentEntries" | "setRunStatus"> {
   const { modules, server, services } = options;
   const { ConsentAuditEntryClient, flow } = modules;
-  const { expectedBinding } = flow.makeAgreedRunSummary();
+  const { expectedBinding } = modules.makeAgreedRunSummary();
   return {
     start: () => {
       return modules.startLocationsRun({

@@ -32,7 +32,7 @@ import { isJobTicketCurrent } from "@/lib/jobs/isJobTicketCurrent";
 import {
   TEST_CHAINS,
   TEST_JOB_ID,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import {
   LOCATED_ID,
   OWNER_ID,

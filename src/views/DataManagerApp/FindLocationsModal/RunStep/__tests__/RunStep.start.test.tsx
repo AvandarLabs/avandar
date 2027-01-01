@@ -6,14 +6,16 @@ import {
   AVENIDA_CHAIN,
   CALLE_FALSA_CHAIN,
   DISTRICT_COLUMN,
-  makeAgreedRunSummary,
-  resetFindLocationsTestState,
   TEST_CHAINS,
   TEST_COLUMNS,
   TEST_DATASET_ID,
   TEST_JOB_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  resetFindLocationsTestState,
   TEST_QUERY_CLIENT,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import { makeAgreedRunSummary } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import {
   makeHeldStart,
   openRun,

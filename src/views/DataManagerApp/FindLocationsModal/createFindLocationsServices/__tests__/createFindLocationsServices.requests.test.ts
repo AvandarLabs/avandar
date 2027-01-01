@@ -41,10 +41,10 @@ import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogR
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import {
-  collectFromTestRows,
   makeCandidate,
   TEST_COLUMNS,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import { collectFromTestRows } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import {
   allowDatasetRead,
   LOCATED_ID,

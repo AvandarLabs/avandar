@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CITY_COLUMN, DISTRICT_COLUMN, makeAddressColumn, makeSavedSettings, STREET_COLUMN, TEST_COLUMNS } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  CITY_COLUMN,
+  DISTRICT_COLUMN,
+  makeAddressColumn,
+  makeSavedSettings,
+  STREET_COLUMN,
+  TEST_COLUMNS,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { createInitialDraft } from "@/views/DataManagerApp/FindLocationsModal/createInitialDraft/createInitialDraft";
 
 describe("createInitialDraft", () => {

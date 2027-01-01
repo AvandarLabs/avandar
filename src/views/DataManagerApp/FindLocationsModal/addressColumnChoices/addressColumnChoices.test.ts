@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CITY_COLUMN, DISTRICT_COLUMN, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, makeAddressColumn, makeSavedSettings, SITE_COLUMN, STREET_COLUMN } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  CITY_COLUMN,
+  DISTRICT_COLUMN,
+  LATITUDE_COLUMN,
+  LOCATION_MATCH_COLUMN,
+  LONGITUDE_COLUMN,
+  makeAddressColumn,
+  makeSavedSettings,
+  SITE_COLUMN,
+  STREET_COLUMN,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { columnIdsToOriginalNames, listAddressColumnChoices, preselectAddressColumns } from "@/views/DataManagerApp/FindLocationsModal/addressColumnChoices/addressColumnChoices";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 

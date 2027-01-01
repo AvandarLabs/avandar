@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import {
   CITY_COLUMN,
-  createFakeServices,
-  createTestContextValue,
   DISTRICT_COLUMN,
-  makeAgreedRunSummary,
   STREET_COLUMN,
   TEST_DRAFT,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import { createTestContextValue } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  createFakeServices,
+  makeAgreedRunSummary,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import type { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";

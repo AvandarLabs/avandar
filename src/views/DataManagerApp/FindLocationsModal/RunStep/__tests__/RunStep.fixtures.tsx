@@ -4,13 +4,17 @@ import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/Bac
 import { GeocodeStartRefusedError } from "@/clients/jobs/BackgroundJobClient/GeocodeStartRefusedError";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import {
-  createFakeServices,
-  createTestContextValue,
-  makeAgreedRunSummary,
-  renderInFindLocationsContext,
   TEST_DRAFT,
   TEST_JOB_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createTestContextValue,
+  renderInFindLocationsContext,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  createFakeServices,
+  makeAgreedRunSummary,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import { RunStep } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunStep";

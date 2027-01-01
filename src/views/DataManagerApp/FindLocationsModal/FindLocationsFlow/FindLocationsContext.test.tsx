@@ -3,15 +3,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { render, screen } from "@/test-utils";
 import {
-  createFakeServices,
-  createTestContextValue,
   makeSavedSettings,
-  makeSavedSettingsQuery,
-  renderInFindLocationsContext,
-  resetFindLocationsTestState,
   TEST_COLUMNS,
-  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createTestContextValue,
+  renderInFindLocationsContext,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  makeSavedSettingsQuery,
+  resetFindLocationsTestState,
+  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import { createFakeServices } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 
 /** Shows the saved country as a page would read it. */

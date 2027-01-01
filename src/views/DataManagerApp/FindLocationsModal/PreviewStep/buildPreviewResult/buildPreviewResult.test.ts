@@ -3,7 +3,7 @@ import {
   CALLE_FALSA_CHAIN,
   makeCandidate,
   SAN_ISIDRO_CHAIN,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { buildPreviewResult } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/buildPreviewResult/buildPreviewResult";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 

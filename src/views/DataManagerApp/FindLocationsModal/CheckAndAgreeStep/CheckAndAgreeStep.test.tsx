@@ -3,22 +3,28 @@ import { createExpectedGeocodeBinding } from "@/clients/jobs/BackgroundJobClient
 import { act, cleanup, fireEvent, screen, waitFor } from "@/test-utils";
 import {
   CITY_COLUMN,
-  collectFromTestRows,
-  createFakeServices,
-  createTestContextValue,
   DISTRICT_COLUMN,
   makeChain,
   makeRunSummary,
   makeSavedSettings,
-  renderInFindLocationsContext,
-  resetFindLocationsTestState,
   SAN_ISIDRO_CHAIN,
   TEST_COLUMNS,
   TEST_DATASET_ID,
   TEST_DRAFT,
-  TEST_QUERY_CLIENT,
   TEST_WORKSPACE_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  createTestContextValue,
+  renderInFindLocationsContext,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import {
+  resetFindLocationsTestState,
+  TEST_QUERY_CLIENT,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
+import {
+  collectFromTestRows,
+  createFakeServices,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import { CheckAndAgreeStep } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/CheckAndAgreeStep";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";

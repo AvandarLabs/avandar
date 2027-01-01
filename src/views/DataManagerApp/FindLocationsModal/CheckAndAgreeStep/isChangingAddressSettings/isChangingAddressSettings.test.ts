@@ -4,7 +4,7 @@ import {
   DISTRICT_COLUMN,
   makeSavedSettings,
   STREET_COLUMN,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
 import type { AddressSettingsDraft } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 

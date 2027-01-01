@@ -6,9 +6,9 @@ import { screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import {
   CALLE_FALSA_CHAIN,
-  resetFindLocationsTestState,
   TEST_JOB_ID,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import { resetFindLocationsTestState } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import {
   agreeAndGoToRun,
   openRun,

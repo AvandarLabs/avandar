@@ -8,7 +8,7 @@ import {
   SAN_ISIDRO_CHAIN,
   TEST_CHAINS,
   TEST_ROW_COUNT_BY_ADDRESS_KEY,
-} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { createRunSummary } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/createRunSummary/createRunSummary";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
