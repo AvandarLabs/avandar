@@ -88,6 +88,12 @@ function _classifyHostRequestError(error: unknown): {
   if (hostCode === "not_downloaded") {
     return { code: "not_downloaded", detail: "Rows are not downloaded yet" };
   }
+  if (hostCode === "storage_full") {
+    return { code: "storage_full", detail: "No disk space left" };
+  }
+  if (hostCode === "storage_damaged") {
+    return { code: "storage_damaged", detail: "Stored data is damaged" };
+  }
   if (hostCode === "transport_error") {
     return { code: "transport_error", detail: "Sync host transport failed" };
   }

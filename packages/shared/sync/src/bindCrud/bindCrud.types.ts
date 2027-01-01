@@ -62,6 +62,8 @@ export type SyncBindErrorCode =
   | "invalid_input"
   | "unsupported_operation"
   | "not_downloaded"
+  | "storage_full"
+  | "storage_damaged"
   | "host_protocol_error"
   | "transport_error";
 
