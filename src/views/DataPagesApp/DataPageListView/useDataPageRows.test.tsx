@@ -22,6 +22,8 @@ const mock = vi.hoisted(() => {
       | Array<{ dataPageId: string; title: string; updatedAt: string }>
       | undefined,
     error: false,
+    datasets: [] as Array<{ id: string }>,
+    localDatasets: [] as Array<{ datasetId: string }>,
     local: vi.fn(async () => {
       return new Map();
     }),
@@ -54,7 +56,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       useGetAll: () => {
-        return [[]];
+        return [mock.datasets];
       },
     },
   };
@@ -63,7 +65,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   return {
     LocalDatasetClient: {
       useGetAll: () => {
-        return [[]];
+        return [mock.localDatasets];
       },
     },
   };
@@ -235,6 +237,70 @@ it("refreshes the offline badge when another tab changes the account's cached dr
     });
   } finally {
     otherTab.close();
+  }
+});
+
+it("reads each workspace and local dataset ID once for a page list", () => {
+  const ids = Array.from({ length: 100 }, (_, index) => {
+    return `dataset-${String(index).padStart(3, "0")}`;
+  });
+  let workspaceReads = 0;
+  let localReads = 0;
+  mock.user = undefined;
+  mock.drafts = [];
+  mock.datasets = ids.map((id) => {
+    return {
+      get id() {
+        workspaceReads += 1;
+        return id;
+      },
+    };
+  });
+  mock.localDatasets = ids.map((id, index) => {
+    return {
+      get datasetId() {
+        localReads += 1;
+        return index === 1 ? "unrelated-dataset" : id;
+      },
+    };
+  });
+  const pages = Array.from({ length: 60 }, (_, index) => {
+    return createPartialDoubleForTest<DataPage.T>({
+      id: `page-${index}`,
+      name: "Page",
+      updatedAt: "2026-01-01",
+      config: { sql: ids[index % 2] },
+    });
+  });
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => {
+    return (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+  };
+  try {
+    const { result } = renderHook(
+      () => {
+        return useDataPageRows(pages, "workspace" as DataPage.T["workspaceId"]);
+      },
+      { wrapper },
+    );
+    const statuses = result.current.rows.map(result.current.getOfflineStatus);
+    const full = statuses.filter((status) => {
+      return status === "full";
+    });
+    const missing = statuses.filter((status) => {
+      return status === "none";
+    });
+    expect(full).toHaveLength(30);
+    expect(missing).toHaveLength(30);
+    expect({ workspaceReads, localReads }).toEqual({
+      workspaceReads: 100,
+      localReads: 100,
+    });
+  } finally {
+    mock.datasets = [];
+    mock.localDatasets = [];
   }
 });
 

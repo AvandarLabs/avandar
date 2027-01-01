@@ -114,6 +114,8 @@ export function useDataPageRows(
   });
   const rows = makeDataPageRows({ dataPages, drafts, currentUserId: user?.id });
   const draftIds = new Set(drafts.map(prop("dataPageId")));
+  const workspaceDatasetIds = datasets.map(prop("id"));
+  const localDatasetIds = new Set(localDatasets.map(prop("datasetId")));
   const datasetIdsByMap = new Map(
     maps.map((map) => {
       return [map.id, getDatasetIdsFromMapConfig(map.config)];
@@ -126,14 +128,8 @@ export function useDataPageRows(
         dataPage: row.dataPage,
         hasDraft: draftIds.has(row.dataPage.id),
         localDraft: localDrafts?.get(row.dataPage.id),
-        workspaceDatasetIds: datasets.map((dataset) => {
-          return dataset.id;
-        }),
-        localDatasetIds: new Set(
-          localDatasets.map((dataset) => {
-            return dataset.datasetId;
-          }),
-        ),
+        workspaceDatasetIds,
+        localDatasetIds,
         datasetIdsByMap,
       });
     },
