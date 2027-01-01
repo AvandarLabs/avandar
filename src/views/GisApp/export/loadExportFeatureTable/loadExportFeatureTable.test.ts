@@ -263,4 +263,32 @@ describe("loadExportFeatureTable", () => {
     ]);
     expect(table?.rows).toEqual([["S1", "0.09 mi"]]);
   });
+
+  it("prints a fanned-out layer's stored coordinates", async () => {
+    fetchMapLayerFeatureListMock.mockResolvedValue({
+      columns: [
+        { key: "latitude", label: "latitude", kind: "source" },
+        { key: "longitude", label: "longitude", kind: "source" },
+      ],
+      rows: [
+        { latitude: 40.7484, longitude: -73.9857 },
+        { latitude: 40.7484, longitude: -73.9857 },
+      ],
+      totalCount: 2,
+      distanceUnit: undefined,
+    } satisfies MapLayerFeatureList);
+    const layer: MapLayer.T = { ..._sitesLayer(), spreadsStackedPoints: true };
+
+    const table = await _load(
+      _config({
+        layer,
+        featureList: { columnIds: [LATITUDE.id, LONGITUDE.id] },
+      }),
+    );
+
+    expect(table?.rows).toEqual([
+      ["40.7484", "-73.9857"],
+      ["40.7484", "-73.9857"],
+    ]);
+  });
 });

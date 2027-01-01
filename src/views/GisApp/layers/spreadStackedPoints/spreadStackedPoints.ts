@@ -52,7 +52,8 @@ function _getStackedGroups(
  * Offsets for `slotCount` marks on an Archimedean spiral around the true
  * point. The first slot sits one spacing east of it, each next slot one
  * spacing further along the curve, and each turn one spacing outside the
- * last, so no two marks overlap and a bigger group makes a wider spiral.
+ * last, which keeps neighboring slots apart and makes a bigger group a wider
+ * spiral.
  */
 function _getSpiralOffsetsPx(
   options: Readonly<{ slotCount: number; spacingPx: number }>,

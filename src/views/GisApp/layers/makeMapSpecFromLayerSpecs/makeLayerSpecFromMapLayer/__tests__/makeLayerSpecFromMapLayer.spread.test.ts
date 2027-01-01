@@ -1,11 +1,16 @@
 import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { EMPTY_STATS } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
-import { CLUSTER_MAX_ZOOM } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import {
+  CLUSTER_AUTO_THRESHOLD,
+  CLUSTER_MAX_ZOOM,
+} from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { spreadStackedPoints } from "@/views/GisApp/layers/spreadStackedPoints/spreadStackedPoints";
+import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 /** The Empire State Building, a public landmark. */
 const LANDMARK: GeoJSON.Position = [-73.9857, 40.7484];
@@ -202,6 +207,64 @@ describe("makeLayerSpecFromMapLayer spread stacked points", () => {
     });
     expect(spreadLayer?.filter).toBeUndefined();
     expect(spreadLayer?.paint).toEqual(unclusteredLayer?.paint);
+  });
+
+  it("fans out a circle layer that auto-clusters, using its own radius", () => {
+    const featureCollection = _makeStackedCollection(
+      CLUSTER_AUTO_THRESHOLD + 1,
+    );
+    const base = _makeCircleLayer(true);
+    if (base.symbology.type !== "circle") {
+      throw new Error("Expected circle symbology");
+    }
+    const layer: MapLayer.T = {
+      ...base,
+      symbology: { ...base.symbology, radius: 9 },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection,
+      stats: EMPTY_STATS,
+    });
+
+    expect(spec.sources[MapLayerIds.toSourceId(layer.id)]).toMatchObject({
+      cluster: true,
+    });
+    expect(_getSourceData({ spec, layer })).toBe(featureCollection);
+    expect(
+      spec.sources[MapLayerIds.toSpreadSourceId(layer.id)]?.data,
+    ).toEqual(
+      spreadStackedPoints({ featureCollection, symbolRadiusPx: 9 }),
+    );
+    expect(spec.layers.map(prop("id"))).toContain(
+      MapLayerIds.getSpreadLayerIdFromLayerId(layer.id),
+    );
+  });
+
+  it("spaces a proportional symbol layer's fan-out by its largest radius", () => {
+    const featureCollection = _makeStackedCollection(3);
+    const layer: MapLayer.T = {
+      ..._makeCircleLayer(true),
+      symbology: {
+        type: "proportionalSymbol",
+        value: uuid<QueryColumn.Id>(),
+        minRadius: 4,
+        maxRadius: 24,
+        scale: "sqrt",
+        color: { type: "single", color: "#ef4444" },
+        stroke: { width: 1, color: "#ffffff" },
+      },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection,
+      stats: { valueDomain: [0, 100] },
+      valueColumnName: "cases",
+    });
+
+    expect(_getSourceData({ spec, layer })).toEqual(
+      spreadStackedPoints({ featureCollection, symbolRadiusPx: 24 }),
+    );
   });
 
   it("adds no fan-out to a clustered layer whose points are all apart", () => {

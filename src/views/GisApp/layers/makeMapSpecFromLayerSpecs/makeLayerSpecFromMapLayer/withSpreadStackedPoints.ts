@@ -13,8 +13,10 @@ const UNCLUSTERED_MIN_ZOOM = CLUSTER_MAX_ZOOM + 1;
 
 /**
  * The radius of one drawn mark, or `undefined` when the symbology draws no
- * per-row marks. Proportional symbols use their largest size so no two
- * fanned-out marks can overlap.
+ * per-row marks. Proportional symbols use their largest size, so the fan-out
+ * spacing allows for the biggest mark's fill. Spacing follows the radius
+ * alone: outlines are drawn outside it, so outlines wider than half of
+ * `SPREAD_GAP_PX` can overlap.
  */
 function _getDrawnMarkRadiusPx(
   symbology: MapLayer.Symbology,
