@@ -28,7 +28,14 @@ export function useHeaderPictureFiles({ canAdd, onFile }: {
     }
     const document = focusedSpot.ownerDocument;
     const onPaste = (event: ClipboardEvent) => {
-      if ((event.target !== document && event.target !== document.body) || document.activeElement !== focusedSpot) {
+      const { target } = event;
+      // Firefox can target the enclosing main element while the spot has focus.
+      if (
+        document.activeElement !== focusedSpot ||
+        (target !== document &&
+          target !== document.body &&
+          target !== focusedSpot.closest("main"))
+      ) {
         return;
       }
       pasteFile(event.clipboardData, document, () => event.preventDefault());

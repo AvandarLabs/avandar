@@ -76,7 +76,9 @@ export function createHeaderPicturesFixture({
         <QueryClientProvider client={new QueryClient()}>
           <DataPageEditorSessionContext.Provider value={session}>
             <PageSetupButton />
-            <PageHeader />
+            <main>
+              <PageHeader />
+            </main>
           </DataPageEditorSessionContext.Provider>
         </QueryClientProvider>
       </MantineProvider>

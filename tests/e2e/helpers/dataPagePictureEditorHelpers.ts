@@ -17,6 +17,7 @@ type PictureGesture = "paste" | "drop-above" | "drop-on";
 type AddHeaderPictureWithKeyboardOptions = {
   page: Page;
   tab: "Alt+Tab" | "Tab";
+  backwardToSetup?: boolean;
   label: string;
   file: PictureFile;
   alt: string;
@@ -270,7 +271,7 @@ async function _tabTo({
 }: Readonly<{
   page: Page;
   target: Locator;
-  tab: "Alt+Tab" | "Tab";
+  tab: "Alt+Tab" | "Shift+Alt+Tab" | "Shift+Tab" | "Tab";
 }>): Promise<void> {
   const isFocused = () => {
     return target.evaluate((element) => {
@@ -287,12 +288,17 @@ async function _tabTo({
 export async function addHeaderPictureWithKeyboard({
   page,
   tab,
+  backwardToSetup = false,
   label,
   file,
   alt,
 }: Readonly<AddHeaderPictureWithKeyboardOptions>): Promise<void> {
   const setup = page.getByRole("button", { name: "Page setup" });
-  await _tabTo({ page, target: setup, tab });
+  await _tabTo({
+    page,
+    target: setup,
+    tab: backwardToSetup ? `Shift+${tab}` : tab,
+  });
   await page.keyboard.press("Enter");
   const toggle = page.getByRole("switch", { name: label, exact: true });
   await _tabTo({ page, target: toggle, tab });

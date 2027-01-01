@@ -330,6 +330,7 @@ test("cover and logo added and described with the keyboard survive reload", asyn
   await addHeaderPictureWithKeyboard({
     page,
     tab,
+    backwardToSetup: true,
     label: "Logo",
     file: logo,
     alt: logoAlt,
@@ -559,7 +560,7 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, co
   const hasNativeBytes = evidence?.sizes.some((size) => size > 0) ?? false;
   if (browserName === "firefox" && !hasNativeBytes) {
     // Headless Firefox reports the PNG item but exposes no file bytes.
-    await page.evaluate((encoded) => {
+    const pasteHandled = await page.evaluate((encoded) => {
       const paste = (window as typeof window & { picturePaste: { target: EventTarget } }).picturePaste;
       const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
       const transfer = new DataTransfer();
@@ -567,7 +568,9 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, co
       const event = new Event("paste", { bubbles: true, cancelable: true });
       Object.defineProperty(event, "clipboardData", { value: transfer });
       paste.target.dispatchEvent(event);
+      return event.defaultPrevented;
     }, logo.buffer.toString("base64"));
+    expect(pasteHandled).toBe(true);
   } else {
     expect(hasNativeBytes).toBe(true);
   }

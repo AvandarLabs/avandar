@@ -444,6 +444,37 @@ it.each(["cover", "logo"] as const)("accepts a document-targeted paste only whil
   expect(start).toHaveBeenCalledTimes(2);
 });
 
+it.each(["cover", "logo"] as const)(
+  "adds a picture from a paste on the main element containing the focused %s spot",
+  (part) => {
+    const { start, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: { picture: null, alt: "" } },
+    });
+    const main = view.getByRole("main");
+    const unrelatedMain = document.createElement("main");
+    view.container.append(unrelatedMain);
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    const paste = (target: HTMLElement) => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", {
+        value: { files: [file], getData: () => "" },
+      });
+      fireEvent(target, event);
+      return event;
+    };
+
+    expect(paste(main).defaultPrevented).toBe(false);
+    const spot = view.getByRole("button", { name: /Choose a picture/ });
+    act(() => { spot.focus(); });
+    expect(paste(unrelatedMain).defaultPrevented).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+
+    expect(paste(main).defaultPrevented).toBe(true);
+    expect(start).toHaveBeenCalledOnce();
+    expect(start.mock.calls[0]?.[0].file).toBe(file);
+  },
+);
+
 it.each(["cover", "logo"] as const)("keeps text and blocked document pastes out of the focused %s", (part) => {
   const { session, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
   const spot = view.getByRole("button", { name: /Choose a picture/ });
