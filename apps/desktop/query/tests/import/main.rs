@@ -236,7 +236,6 @@ fn columns(columns: &[avandar_query::Column]) -> Vec<(&str, &str)> {
         .collect()
 }
 
-#[cfg(unix)]
 fn names(staged: &StagedDataset) -> Vec<&str> {
     columns(staged.columns())
         .into_iter()
