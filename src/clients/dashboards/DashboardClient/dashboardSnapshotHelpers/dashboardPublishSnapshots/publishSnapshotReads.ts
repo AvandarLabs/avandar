@@ -26,7 +26,7 @@ async function _getOpenData(
   return await _read({
     datasetIds: [datasetId],
     read: () => {
-    return OpenDataDatasetClient.getOne(where("dataset_id", "eq", datasetId));
+      return OpenDataDatasetClient.getOne(where("dataset_id", "eq", datasetId));
     },
   });
 }
@@ -42,7 +42,7 @@ async function _downloadOpenData({
   return await _read({
     datasetIds: [datasetId],
     read: () => {
-    return OpenDatasetParquetStorageClient.download({ catalogListingId });
+      return OpenDatasetParquetStorageClient.download({ catalogListingId });
     },
   });
 }
@@ -53,7 +53,7 @@ async function _getVirtual(
   return await _read({
     datasetIds: [datasetId],
     read: () => {
-    return VirtualDatasetClient.getOne(where("dataset_id", "eq", datasetId));
+      return VirtualDatasetClient.getOne(where("dataset_id", "eq", datasetId));
     },
   });
 }
@@ -68,11 +68,11 @@ async function _downloadStoredDataset({
   return await _read({
     datasetIds: [datasetId],
     read: () => {
-    return DatasetParquetStorageClient.downloadDataset({
-      workspaceId,
-      datasetId,
-      throwIfNotFound: true,
-    });
+      return DatasetParquetStorageClient.downloadDataset({
+        workspaceId,
+        datasetId,
+        throwIfNotFound: true,
+      });
     },
   });
 }
@@ -87,12 +87,12 @@ async function _getDatasets({
   return await _read({
     datasetIds,
     read: () => {
-    return DatasetClient.getAll({
-      where: {
-        id: { in: [...datasetIds] },
-        workspace_id: { eq: workspaceId },
-      },
-    });
+      return DatasetClient.getAll({
+        where: {
+          id: { in: [...datasetIds] },
+          workspace_id: { eq: workspaceId },
+        },
+      });
     },
   });
 }
@@ -107,12 +107,12 @@ async function _getColumns({
   return await _read({
     datasetIds,
     read: () => {
-    return DatasetColumnClient.getAll({
-      where: {
-        dataset_id: { in: [...datasetIds] },
-        workspace_id: { eq: workspaceId },
-      },
-    });
+      return DatasetColumnClient.getAll({
+        where: {
+          dataset_id: { in: [...datasetIds] },
+          workspace_id: { eq: workspaceId },
+        },
+      });
     },
   });
 }
