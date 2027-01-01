@@ -223,7 +223,8 @@ describe("chat hydration", () => {
       workspaceId: "workspace-1",
       individualId: "case-1",
     };
-    const attempt = await CaseActivityDraftStorage.beginAttempt({ scope,
+    const attempt = await CaseActivityDraftStorage.beginAttempt({
+      scope,
       document: posted,
       bodyText: "Posted",
     });

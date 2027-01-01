@@ -74,7 +74,10 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       result.current.saveDraft(_document("posted"));
     });
-    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
+    const attempt = await result.current.beginAttempt({
+      document: _document("posted"),
+      plainText: "posted",
+    });
     expect(CaseActivityDraftStorage.load(_scope("i1"))).toEqual({
       document: _document("posted"),
       attempt,
@@ -83,11 +86,17 @@ describe("useCaseActivityDraft", () => {
 
   it("finds the attempt of a box that was closed before its answer", async () => {
     const { result, unmount } = _renderDraft();
-    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
+    const attempt = await result.current.beginAttempt({
+      document: _document("posted"),
+      plainText: "posted",
+    });
     unmount();
     const { result: reopened } = _renderDraft();
     expect(
-      await reopened.current.beginAttempt({ document: _document("posted"), plainText: "renamed" }),
+      await reopened.current.beginAttempt({
+        document: _document("posted"),
+        plainText: "renamed",
+      }),
     ).toEqual(attempt);
   });
 
@@ -96,7 +105,10 @@ describe("useCaseActivityDraft", () => {
     act(() => {
       result.current.saveDraft(_document("posted"));
     });
-    const attempt = await result.current.beginAttempt({ document: _document("posted"), plainText: "posted" });
+    const attempt = await result.current.beginAttempt({
+      document: _document("posted"),
+      plainText: "posted",
+    });
     await act(async () => {
       result.current.clearPostedDraft(attempt);
       await vi.advanceTimersByTimeAsync(300);
@@ -112,7 +124,10 @@ describe("useCaseActivityDraft", () => {
       { initialProps: { individualId: "i1" as Individual.Id } },
     );
     const firstCaseDraft = result.current;
-    const earlierAttempt = await firstCaseDraft.beginAttempt({ document: _document("posted earlier"), plainText: "posted earlier" });
+    const earlierAttempt = await firstCaseDraft.beginAttempt({
+      document: _document("posted earlier"),
+      plainText: "posted earlier",
+    });
     act(() => {
       firstCaseDraft.saveDraft(_document("first case"));
     });

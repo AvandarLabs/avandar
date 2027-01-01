@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
-import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import {
   wrapper,
   storeDraft,
@@ -19,6 +18,7 @@ import {
   DELETED_COMMENT,
   REFUSAL,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
+import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";

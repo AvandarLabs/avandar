@@ -153,9 +153,7 @@ function _makeAttempt(
   };
 }
 
-/**
- * A member's unsent case updates on this device, and what was sent of them.
- */
+/** A member's unsent case updates on this device, and what was sent of them. */
 export const CaseActivityDraftStorage = {
   /**
    * The member's unsent update for a case on this device, if any. Wait until
@@ -173,10 +171,7 @@ export const CaseActivityDraftStorage = {
    * document that has no text left is forgotten. Call `forgetEmptied` when a
    * box opens, where undo cannot bring the text back.
    */
-  save: (
-    scope: CaseActivityDraftScope,
-    document: RichTextDocument.T,
-  ): void => {
+  save: (scope: CaseActivityDraftScope, document: RichTextDocument.T): void => {
     void _changeDraft({
       scope,
       change: (draft) => {
@@ -248,7 +243,9 @@ export const CaseActivityDraftStorage = {
       return attempt;
     }
     const isReplacedAttempt = (candidate: CaseActivityAttempt | undefined) => {
-      return candidate?.intention.operationId === replaced.intention.operationId;
+      return (
+        candidate?.intention.operationId === replaced.intention.operationId
+      );
     };
     const stored = _loadDraft(scope)?.attempt;
     if (
@@ -291,15 +288,18 @@ export const CaseActivityDraftStorage = {
       scope,
       change: (draft) => {
         const isPostedAttempt =
-          draft?.attempt?.intention.operationId === posted.intention.operationId;
+          draft?.attempt?.intention.operationId ===
+          posted.intention.operationId;
         if (draft === undefined || (!isFirstAnswer && !isPostedAttempt)) {
           return draft;
         }
-        const document: RichTextDocument.T =
-          isSameStoredValue({ left: draft.document, right: posted.body })
-            ? // What an empty box holds.
-              { type: "doc", content: [{ type: "paragraph" }] }
-            : draft.document;
+        const document: RichTextDocument.T = isSameStoredValue({
+          left: draft.document,
+          right: posted.body,
+        })
+          ? // What an empty box holds.
+            { type: "doc", content: [{ type: "paragraph" }] }
+          : draft.document;
         return isPostedAttempt ? { document } : { ...draft, document };
       },
     });

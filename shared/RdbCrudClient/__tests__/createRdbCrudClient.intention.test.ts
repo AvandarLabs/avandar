@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
-import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
+import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { Widget } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
+import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { SyncHost } from "@avandar/sync";
 import type { Intention } from "@avandar/utils";
 

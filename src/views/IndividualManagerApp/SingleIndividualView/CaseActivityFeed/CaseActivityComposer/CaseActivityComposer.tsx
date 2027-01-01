@@ -44,7 +44,10 @@ async function _postUpdate({
   if (PostedCaseActivity.has(attempt)) {
     return true;
   }
-  const newAttempt = await draft.replaceAttempt({ replaced: attempt, plainText });
+  const newAttempt = await draft.replaceAttempt({
+    replaced: attempt,
+    plainText,
+  });
   return (await postComment(newAttempt)) === "posted";
 }
 

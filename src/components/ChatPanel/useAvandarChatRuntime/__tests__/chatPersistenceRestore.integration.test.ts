@@ -142,7 +142,9 @@ describe("chat persistence across sign-ins and failures", () => {
     expect(app.AgentDashboardCardStore.listUnreported(cards)).toEqual([
       { cardId: CARD_ID, status: cancelled },
     ]);
-    expect(app.CaseActivityDraftStorage.load(draftScope)).toEqual({ document: draft });
+    expect(app.CaseActivityDraftStorage.load(draftScope)).toEqual({
+      document: draft,
+    });
     expect(await restoreThread(BEN_CHAT)).toBeUndefined();
     expect(
       app.CaseActivityDraftStorage.load({ ...draftScope, userId: "ben" }),
@@ -305,7 +307,8 @@ describe("chat persistence across sign-ins and failures", () => {
       };
     };
     const close = await signIn(ANA_CHAT);
-    const posted = await app.CaseActivityDraftStorage.beginAttempt({ scope,
+    const posted = await app.CaseActivityDraftStorage.beginAttempt({
+      scope,
       document: makeDraft("posted"),
       bodyText: "posted",
     });
