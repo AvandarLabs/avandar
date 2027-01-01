@@ -7,6 +7,8 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { PLACES_COLUMNS } from "@/clients/places/places.constants";
 import { renderHook, TestProviders } from "@/test-utils";
+import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -15,18 +17,25 @@ import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 
-const { placesState, useAvaMapRenderMock, useMapLayersDataMock } = vi.hoisted(
-  () => {
-    return {
-      placesState: {
-        placesDatasetIds: new Set<string>(),
-        datasetColumns: [] as unknown[],
-      },
-      useMapLayersDataMock: vi.fn(),
-      useAvaMapRenderMock: vi.fn(),
-    };
-  },
-);
+const {
+  locatedState,
+  placesState,
+  useAvaMapRenderMock,
+  useMapLayersDataMock,
+} = vi.hoisted(() => {
+  return {
+    locatedState: {
+      locatedDatasets: new Map<string, string>(),
+      workspaceIds: [] as string[],
+    },
+    placesState: {
+      placesDatasetIds: new Set<string>(),
+      datasetColumns: [] as unknown[],
+    },
+    useMapLayersDataMock: vi.fn(),
+    useAvaMapRenderMock: vi.fn(),
+  };
+});
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
@@ -57,6 +66,18 @@ vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
     },
   };
 });
+
+vi.mock(
+  "@/views/GisApp/layers/locatedDatasets/useLocatedDatasets/useLocatedDatasets",
+  () => {
+    return {
+      useLocatedDatasets: (options: { workspaceId: string }) => {
+        locatedState.workspaceIds.push(options.workspaceId);
+        return locatedState.locatedDatasets;
+      },
+    };
+  },
+);
 
 vi.mock("@/views/GisApp/layers/useMapLayersData/useMapLayersData", () => {
   return { useMapLayersData: useMapLayersDataMock };
@@ -155,6 +176,35 @@ function _createPlacesFixture(): {
   };
 }
 
+/** The `location_match` column of a dataset with location settings. */
+function _createMatchColumn(datasetId: Dataset.Id): DatasetColumn.T {
+  return Model.make("DatasetColumn", {
+    id: uuid<DatasetColumn.Id>(),
+    datasetId,
+    workspaceId: WORKSPACE_ID,
+    createdAt: NOW,
+    updatedAt: NOW,
+    name: "location_match",
+    originalName: "location_match",
+    originalDataType: "VARCHAR",
+    dataType: "varchar",
+    detectedDataType: "VARCHAR",
+    description: undefined,
+    columnIdx: 2,
+  });
+}
+
+/** A map of one layer whose dataset has location settings. */
+function _createLocatedMapConfig(
+  layer: MapLayer.T = createQueryableLayer(),
+): AvaMapConfig.T {
+  const datasetId = getLayerSourceDatasetId(layer)!;
+  const matchColumn = _createMatchColumn(datasetId);
+  placesState.datasetColumns = [matchColumn];
+  locatedState.locatedDatasets = new Map([[datasetId, matchColumn.id]]);
+  return { ...AvaMapConfig.makeEmpty(), layers: [layer] };
+}
+
 function _getQueryColumnNames(layers: readonly MapLayer.T[]): string[] {
   return layers.flatMap((layer) => {
     return layer.source.queryColumns.map(QueryColumn.getDerivedColumnName);
@@ -180,6 +230,8 @@ describe("useMapLayerRendering", () => {
     vi.clearAllMocks();
     placesState.placesDatasetIds = new Set();
     placesState.datasetColumns = [];
+    locatedState.locatedDatasets = new Map();
+    locatedState.workspaceIds = [];
     useMapLayersDataMock.mockReturnValue(new Map());
     useAvaMapRenderMock.mockReturnValue({ legendUpdates: new Map() });
   });
@@ -266,5 +318,74 @@ describe("useMapLayerRendering", () => {
     expect(result.current.layerFeatureCollections.get(layer.id)).toBe(
       featureCollection,
     );
+  });
+
+  it("queries and draws location_match for a dataset with location settings", () => {
+    _renderRendering(_createLocatedMapConfig());
+
+    const [{ layers: queriedLayers }] = useMapLayersDataMock.mock.lastCall!;
+    const [{ mapConfig: drawnConfig }] = useAvaMapRenderMock.mock.lastCall!;
+    expect(_getQueryColumnNames(queriedLayers)).toContain("location_match");
+    expect(_getQueryColumnNames(drawnConfig.layers)).toContain(
+      "location_match",
+    );
+  });
+
+  it.each([
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ])(
+    "draws a located dataset's layer whose author chose %s with spreading set to %s",
+    (spreadsStackedPoints, expected) => {
+      _renderRendering(
+        _createLocatedMapConfig({
+          ...createQueryableLayer(),
+          spreadsStackedPoints,
+        }),
+      );
+
+      const [{ mapConfig: drawnConfig }] = useAvaMapRenderMock.mock.lastCall!;
+      expect(drawnConfig.layers[0]?.spreadsStackedPoints).toBe(expected);
+    },
+  );
+
+  it("returns the config it drew, for popups, without changing the saved one", () => {
+    const mapConfig = _createLocatedMapConfig();
+    const savedConfig = structuredClone(mapConfig);
+
+    const { result } = _renderRendering(mapConfig);
+
+    const [{ mapConfig: drawnConfig }] = useAvaMapRenderMock.mock.lastCall!;
+    expect(result.current.locatedMapConfig).toEqual(drawnConfig);
+    expect(mapConfig).toEqual(savedConfig);
+  });
+
+  it("looks up location settings in the map's own workspace", () => {
+    _renderRendering(_createLocatedMapConfig());
+
+    expect(new Set(locatedState.workspaceIds)).toEqual(
+      new Set([WORKSPACE_ID]),
+    );
+  });
+
+  it("leaves a dataset without location settings unspread", () => {
+    _renderRendering({
+      ...AvaMapConfig.makeEmpty(),
+      layers: [createQueryableLayer()],
+    });
+
+    const [{ mapConfig: drawnConfig }] = useAvaMapRenderMock.mock.lastCall!;
+    expect(drawnConfig.layers[0]?.spreadsStackedPoints).toBeUndefined();
+  });
+
+  it("keeps the queried layers the same across re-renders of a located map", () => {
+    const { rerender } = _renderRendering(_createLocatedMapConfig());
+    const [{ layers: firstLayers }] = useMapLayersDataMock.mock.calls[0]!;
+
+    rerender();
+
+    const [{ layers: lastLayers }] = useMapLayersDataMock.mock.lastCall!;
+    expect(lastLayers).toBe(firstLayers);
   });
 });

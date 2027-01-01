@@ -8,9 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { PLACES_COLUMNS } from "@/clients/places/places.constants";
 import { act, renderHook, TestProviders } from "@/test-utils";
+import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
 import { makeTextAnnotationFeature } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -23,6 +26,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 const {
   expandPanelMock,
+  locatedState,
   mapCanvasState,
   placesState,
   saveMapConfigMock,
@@ -30,6 +34,7 @@ const {
 } = vi.hoisted(() => {
   return {
     expandPanelMock: vi.fn(),
+    locatedState: { locatedDatasets: new Map<string, string>() },
     saveMapConfigMock: vi.fn(),
     useMapLayersDataMock: vi.fn(() => {
       return new Map();
@@ -135,6 +140,17 @@ vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
     },
   };
 });
+
+vi.mock(
+  "@/views/GisApp/layers/locatedDatasets/useLocatedDatasets/useLocatedDatasets",
+  () => {
+    return {
+      useLocatedDatasets: () => {
+        return locatedState.locatedDatasets;
+      },
+    };
+  },
+);
 
 vi.mock("@/views/GisApp/layers/useMapLayersData/useMapLayersData", () => {
   return {
@@ -272,10 +288,63 @@ describe("useGisApp annotation inspector", () => {
   });
 });
 
-describe("useGisApp places layers", () => {
+/** The layers whose rows the GIS app last loaded. */
+function _getLoadedLayers(): readonly MapLayer.T[] {
+  const [loadOptions] = (useMapLayersDataMock.mock.lastCall ?? []) as [
+    { layers: readonly MapLayer.T[] }?,
+  ];
+  return loadOptions?.layers ?? [];
+}
+
+/** Zooms the map, saves it, and returns the config that was saved. */
+async function _zoomAndSave(
+  app: Readonly<{ current: ReturnType<typeof useGisApp> }>,
+): Promise<AvaMapConfig.T | undefined> {
+  act(() => {
+    app.current.updateConfig((current) => {
+      return { ...current, view: { ...current.view, zoom: 9 } };
+    });
+  });
+  await act(async () => {
+    app.current.saveNow();
+  });
+  return saveMapConfigMock.mock.lastCall?.[0]?.mapConfig;
+}
+
+describe("useGisApp layers", () => {
   beforeEach(() => {
     saveMapConfigMock.mockReset();
     useMapLayersDataMock.mockClear();
+    locatedState.locatedDatasets = new Map();
+  });
+
+  it("loads location_match for a located dataset but never saves it or the spread default", async () => {
+    const layer = createQueryableLayer();
+    const datasetId = getLayerSourceDatasetId(layer)!;
+    const matchColumn = createTextQueryColumn("location_match", datasetId)
+      .baseColumn as DatasetColumn.T;
+    placesState.datasetColumns = [matchColumn];
+    locatedState.locatedDatasets = new Map([[datasetId, matchColumn.id]]);
+    const mapConfig = { ...AvaMapConfig.makeEmpty(), layers: [layer] };
+    const { result } = renderHook(
+      () => {
+        return useGisApp(_createAvaMap(mapConfig), "map-salt");
+      },
+      { wrapper: TestProviders },
+    );
+
+    expect(_getLoadedLayers()[0]?.spreadsStackedPoints).toBe(true);
+    expect(_getQueryColumnNames(_getLoadedLayers())).toContain(
+      "location_match",
+    );
+
+    const savedConfig = await _zoomAndSave(result);
+
+    expect(savedConfig?.view.zoom).toBe(9);
+    expect(savedConfig?.layers[0]?.spreadsStackedPoints).toBeUndefined();
+    expect(_getQueryColumnNames(savedConfig?.layers ?? [])).not.toContain(
+      "location_match",
+    );
   });
 
   it("loads place_id for a places layer but never saves it into the map", async () => {
@@ -289,26 +358,13 @@ describe("useGisApp places layers", () => {
       { wrapper: TestProviders },
     );
 
-    const [loadOptions] = (useMapLayersDataMock.mock.lastCall ?? []) as [
-      { layers: readonly MapLayer.T[] }?,
-    ];
-    const loadedLayers = loadOptions?.layers;
-    expect(_getQueryColumnNames(loadedLayers ?? [])).toContain("place_id");
+    expect(_getQueryColumnNames(_getLoadedLayers())).toContain("place_id");
     expect(_getQueryColumnNames(result.current.mapConfig.layers)).not.toContain(
       "place_id",
     );
 
-    act(() => {
-      result.current.updateConfig((current) => {
-        return { ...current, view: { ...current.view, zoom: 9 } };
-      });
-    });
-    await act(async () => {
-      result.current.saveNow();
-    });
+    const savedConfig = await _zoomAndSave(result);
 
-    const savedConfig: AvaMapConfig.T | undefined =
-      saveMapConfigMock.mock.lastCall?.[0]?.mapConfig;
     expect(savedConfig?.view.zoom).toBe(9);
     expect(_getQueryColumnNames(savedConfig?.layers ?? [])).not.toContain(
       "place_id",

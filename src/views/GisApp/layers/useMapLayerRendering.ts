@@ -6,7 +6,7 @@ import { createMapOverlayFromMapConfig } from "@/views/GisApp/layers/createMapOv
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
 import { useAvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import { useMapLayersData } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
-import { useMapConfigWithPlaceIds } from "@/views/GisApp/places/useMapConfigWithPlaceIds";
+import { useRenderedMapConfigs } from "@/views/GisApp/layers/useRenderedMapConfigs/useRenderedMapConfigs";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -16,6 +16,13 @@ import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/
 /** Loaded layer data plus the renderable map specification. */
 export type MapLayerRendering = AvaMapRender & {
   layerFeatureCollections: Map<MapLayer.Id, GeoJSON.FeatureCollection>;
+
+  /**
+   * The config the layers were drawn from, before places columns: layers of
+   * datasets with location settings carry their spread default and
+   * `location_match`. A read-only viewer builds its popups from it.
+   */
+  locatedMapConfig: AvaMapConfig.T;
 };
 
 /** Collects already-loaded spatial FeatureCollections, keyed by layer. */
@@ -41,11 +48,13 @@ type UseMapLayerRenderingOptions = Readonly<{
 }>;
 
 /**
- * Runs every layer's query and derives the map spec from the results. Places
- * layers also load `place_id`, exact layers query the extra columns their
- * popup and rings need, and displaced points are keyed by `jitterSalt`. The
- * GIS editor and the read-only map viewer both draw through this, so the
- * same map cannot render differently in the two places.
+ * Runs every layer's query and derives the map spec from the results. Layers
+ * of datasets with location settings spread stacked points by default and
+ * load `location_match`, places layers also load `place_id`, exact layers
+ * query the extra columns their popup and rings need, and displaced points
+ * are keyed by `jitterSalt`. The GIS editor and the read-only map viewer both
+ * draw through this, so the same map cannot render differently in the two
+ * places.
  */
 export function useMapLayerRendering(
   options: UseMapLayerRenderingOptions,
@@ -62,15 +71,14 @@ export function useMapLayerRendering(
     // Capture latitude only when a new integer zoom band begins.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [zoomBand]);
-  const renderedMapConfig = useMapConfigWithPlaceIds({
+  const { locatedMapConfig, renderedMapConfig } = useRenderedMapConfigs({
     mapConfig: options.mapConfig,
     workspaceId: options.workspaceId,
     datasetColumns,
   });
-  const renderedLayers = renderedMapConfig.layers;
   const queryLayers = useMemo(() => {
-    return getQueryLayersFromMapLayers(renderedLayers);
-  }, [renderedLayers]);
+    return getQueryLayersFromMapLayers(renderedMapConfig.layers);
+  }, [renderedMapConfig.layers]);
   const layerQueryStates = useMapLayersData({
     layers: queryLayers,
     workspaceId: options.workspaceId,
@@ -90,5 +98,6 @@ export function useMapLayerRendering(
   return {
     ...rendering,
     layerFeatureCollections: _getSpatialFeatureCollections(layerQueryStates),
+    locatedMapConfig,
   };
 }

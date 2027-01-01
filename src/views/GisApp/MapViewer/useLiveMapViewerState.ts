@@ -76,10 +76,10 @@ export function useLiveMapViewerState(
   });
   const config = useMemo(() => {
     return PersistedLayerLegends.withLegendUpdates({
-      mapConfig: hydration.config,
+      mapConfig: rendering.locatedMapConfig,
       legendUpdates: rendering.legendUpdates,
     });
-  }, [hydration.config, rendering.legendUpdates]);
+  }, [rendering.locatedMapConfig, rendering.legendUpdates]);
   return {
     config,
     rendering,

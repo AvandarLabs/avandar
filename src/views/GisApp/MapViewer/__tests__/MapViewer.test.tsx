@@ -1,6 +1,7 @@
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { fireEvent, screen, within } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
@@ -89,7 +90,14 @@ vi.mock(
   },
 );
 vi.mock("@/views/GisApp/layers/useMapLayerRendering", () => {
-  return { useMapLayerRendering: useMapLayerRenderingMock };
+  return {
+    useMapLayerRendering: (options: { mapConfig: unknown }) => {
+      return {
+        locatedMapConfig: options.mapConfig,
+        ...useMapLayerRenderingMock(options),
+      };
+    },
+  };
 });
 vi.mock(
   "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension",
@@ -215,6 +223,59 @@ describe("MapViewer", () => {
     expect(usePlacesDatasetIdsMock).toHaveBeenCalledWith(
       MAP_VIEWER_WORKSPACE_ID,
     );
+  });
+
+  it("shows how a point's address matched in a live popup whose saved fields leave it out", () => {
+    const nameColumn = createTextQueryColumn("name");
+    const matchColumn = createTextQueryColumn("location_match");
+    const base = createQueryableLayer();
+    const savedLayer: MapLayer.T = {
+      ...base,
+      source: {
+        ...base.source,
+        queryColumns: [...base.source.queryColumns, nameColumn],
+      },
+      popup: { columnIds: [nameColumn.id], action: undefined },
+    };
+    const savedMap = createTestViewerMap([savedLayer]);
+    const dataset = savedLayer.source.dataSource as Dataset.T;
+    useGetDatasetsMock.mockReturnValue([[dataset], false]);
+    useGetMapByIdMock.mockReturnValue([savedMap, false]);
+    useMapLayerRenderingMock.mockReturnValue({
+      ...(createTestViewerRendering() as object),
+      locatedMapConfig: {
+        ...savedMap.config,
+        layers: [
+          {
+            ...savedLayer,
+            source: {
+              ...savedLayer.source,
+              queryColumns: [...savedLayer.source.queryColumns, matchColumn],
+            },
+            popup: {
+              columnIds: [nameColumn.id, matchColumn.id],
+              action: undefined,
+            },
+          },
+        ],
+      },
+    });
+
+    renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+    act(() => {
+      useMapCanvasSpy.mock.lastCall?.[0]?.onFeatureClick(
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [0, 0] },
+          properties: { name: "Clinic A", location_match: "City center" },
+        },
+        MapLayerIds.toLayerId(savedLayer.id),
+      );
+    });
+
+    const popup = screen.getByRole("region", { name: "Cases" });
+    expect(within(popup).getByText("location_match")).toBeInTheDocument();
+    expect(within(popup).getByText("City center")).toBeInTheDocument();
   });
 
   it("closes a live popup on Escape after focusing its close button", () => {
