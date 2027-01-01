@@ -1,15 +1,15 @@
 //! The ordered queue of saved operations and what each reply does to it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use rusqlite::{Connection, OptionalExtension, Transaction};
+use rusqlite::{Connection, OptionalExtension, Params, Transaction};
 use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
     Catalog, ChangeEvent, Core, OperationRecord, OperationState, Row, SyncError, TableSpec,
-    ValidatedChange, ValidatedOperation, bump_state_change_seq, is_downloaded,
-    load_rows_for_changes, parse_uuid, replay_edits, replay_operations,
+    ValidatedChange, ValidatedOperation, WireApplyRequest, apply_overlay_change,
+    bump_state_change_seq, is_downloaded, load_row_by_pk, load_rows_for_changes, parse_uuid,
     restore_visible_row_from_base, snapshot_base_row_if_absent,
 };
 use crate::ports::{DeliveryError, HostStatus};
@@ -25,8 +25,9 @@ const SELECT_OPERATIONS: &str = "
 /// Table name and key of a record, as the queue stores them.
 type RecordKey = (String, String);
 
-/// Request bytes and submission time of a saved operation.
-pub(super) type SavedEdit = (Vec<u8>, String);
+/// Operations to replay by their place in the line, each with the records whose
+/// changes count.
+type Edits = BTreeMap<i64, BTreeSet<RecordKey>>;
 
 /// An operation whose state in the store is `sending`.
 #[derive(Debug)]
@@ -187,7 +188,7 @@ pub(super) fn enqueue(
     submitted_at: &str,
 ) -> Result<(i64, OperationState), SyncError> {
     let references = find_references(catalog, &operation.changes);
-    let blocked_by_seq = find_blocker(tx, &operation.changes, &references)?;
+    let blocked_by_seq = find_blocker(tx, catalog, &operation.changes, &references)?;
     let state = if blocked_by_seq.is_some() {
         OperationState::Blocked
     } else {
@@ -234,6 +235,14 @@ pub(super) fn enqueue(
     Ok((seq, state))
 }
 
+/// Records that the changes create or edit.
+pub(super) fn find_changed_records(changes: &[ValidatedChange]) -> BTreeSet<RecordKey> {
+    changes
+        .iter()
+        .map(|change| (change.table.clone(), change.key.to_string()))
+        .collect()
+}
+
 /// Records of this store that the new values refer to.
 fn find_references(catalog: &Catalog, changes: &[ValidatedChange]) -> BTreeSet<RecordKey> {
     let mut references = BTreeSet::new();
@@ -251,9 +260,10 @@ fn find_references(catalog: &Catalog, changes: &[ValidatedChange]) -> BTreeSet<R
 }
 
 /// Returns the oldest refused operation without which one of these records does
-/// not exist.
+/// not exist. A record that reads show exists without any refused one.
 fn find_blocker(
     tx: &Transaction<'_>,
+    catalog: &Catalog,
     changes: &[ValidatedChange],
     references: &BTreeSet<RecordKey>,
 ) -> Result<Option<i64>, SyncError> {
@@ -265,25 +275,38 @@ fn find_blocker(
            AND o.state IN ('refused', 'blocked')",
     )?;
     let mut blocker: Option<i64> = None;
-    let edited = changes
-        .iter()
-        .map(|change| (change.table.clone(), change.key.to_string()));
-    for record in edited.chain(references.iter().cloned()) {
-        let found: Option<i64> = statement.query_row(record, |row| row.get(0))?;
-        blocker = blocker.into_iter().chain(found).min();
+    for record in find_changed_records(changes).union(references) {
+        let (table_name, row_key) = record;
+        let found: Option<i64> = statement.query_row((table_name, row_key), |row| row.get(0))?;
+        if found.is_some() && !is_visible(tx, catalog, record)? {
+            blocker = blocker.into_iter().chain(found).min();
+        }
     }
     Ok(blocker)
 }
 
 /// Takes the changes of a refused operation, and of all that depend on it, off
 /// the visible rows.
+///
+/// A waiting operation depends on it if it uses a record that exists only
+/// because of the refused one or of another that depends on it. An operation
+/// can use only what an earlier one created, so one pass finds them all.
 fn revert_refused(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     refused_seq: i64,
 ) -> Result<ChangeEvent, SyncError> {
     let mut hidden = load_changed_records(tx, refused_seq)?;
-    for seq in load_dependent_seqs(tx, refused_seq)? {
+    let mut missing = load_missing_records(tx, refused_seq)?;
+    let later_seqs = if missing.is_empty() {
+        Vec::new()
+    } else {
+        load_later_waiting_seqs(tx, refused_seq)?
+    };
+    for seq in later_seqs {
+        if load_used_records(tx, seq)?.is_disjoint(&missing) {
+            continue;
+        }
         tx.execute(
             "UPDATE operations
              SET state = 'blocked', blocked_by_seq = ?1, last_error = NULL
@@ -291,6 +314,7 @@ fn revert_refused(
             [refused_seq, seq],
         )?;
         hidden.extend(load_changed_records(tx, seq)?);
+        missing.extend(load_missing_records(tx, seq)?);
     }
     show_remaining_edits(tx, catalog, &hidden)?;
     let tables: BTreeSet<_> = hidden.into_iter().map(|(table, _)| table).collect();
@@ -298,25 +322,6 @@ fn revert_refused(
         seq: bump_state_change_seq(tx)?,
         tables: tables.into_iter().collect(),
     })
-}
-
-/// Waiting operations, in queue order, that use a record which the given one or
-/// another of them creates. An operation can use only what an earlier one
-/// created, so one pass finds them all.
-fn load_dependent_seqs(tx: &Transaction<'_>, seq: i64) -> Result<Vec<i64>, SyncError> {
-    let mut created = load_created_records(tx, seq)?;
-    let mut dependents = Vec::new();
-    if created.is_empty() {
-        return Ok(dependents);
-    }
-    for later_seq in load_later_waiting_seqs(tx, seq)? {
-        if load_used_records(tx, later_seq)?.is_disjoint(&created) {
-            continue;
-        }
-        created.extend(load_created_records(tx, later_seq)?);
-        dependents.push(later_seq);
-    }
-    Ok(dependents)
 }
 
 /// Returns the changed rows of a blocked operation as it leaves them. Reads do
@@ -327,56 +332,138 @@ pub(super) fn load_rows_of_blocked(
     changes: &[ValidatedChange],
     seq: i64,
 ) -> Result<Vec<Row>, SyncError> {
-    for change in changes {
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: change.table.clone(),
-            })?;
-        show_hidden_edits(tx, catalog, table_spec, change.key, seq)?;
-    }
+    let records = find_changed_records(changes);
+    show_hidden_edits(tx, catalog, &records, seq)?;
     let rows = load_rows_for_changes(tx, catalog, changes)?;
-    show_remaining_edits(tx, catalog, &load_changed_records(tx, seq)?)?;
+    show_remaining_edits(tx, catalog, &records)?;
     Ok(rows)
 }
 
-/// Makes a visible row what the edits up to `seq` leave, with those that reads
-/// do not show. The caller takes them off again before the commit.
+/// Makes visible rows what the edits up to `last_seq` leave, with those that
+/// reads do not show. The caller takes these off again before the commit, with
+/// [`show_remaining_edits`].
+///
+/// All blocked edits count, and a refused one only for a record that does not
+/// exist without it.
 pub(super) fn show_hidden_edits(
     tx: &Transaction<'_>,
     catalog: &Catalog,
-    table_spec: &TableSpec,
-    key: Uuid,
-    seq: i64,
+    records: &BTreeSet<RecordKey>,
+    last_seq: i64,
 ) -> Result<(), SyncError> {
-    snapshot_base_row_if_absent(tx, table_spec, key)?;
-    restore_visible_row_from_base(tx, table_spec, key)?;
-    let edits = load_edits_with_hidden(tx, &table_spec.name, key, seq)?;
-    replay_edits(tx, catalog, table_spec, key, &edits)
+    let mut edits = Edits::new();
+    for record in records {
+        let is_visible = is_visible(tx, catalog, record)?;
+        let (table_spec, key) = find_table_and_key(catalog, record)?;
+        snapshot_base_row_if_absent(tx, table_spec, key)?;
+        restore_visible_row_from_base(tx, table_spec, key)?;
+        let (table_name, row_key) = record;
+        let seqs = load_seqs(
+            tx,
+            "SELECT DISTINCT o.seq
+             FROM operation_keys k
+             JOIN operations o ON o.seq = k.operation_seq
+             WHERE k.table_name = ?1 AND k.row_key = ?2 AND o.seq <= ?3
+               AND (o.state <> 'refused' OR (k.change_kind = 'insert' AND NOT ?4))",
+            (table_name, row_key, last_seq, is_visible),
+        )?;
+        for seq in seqs {
+            edits.entry(seq).or_default().insert(record.clone());
+        }
+    }
+    replay_edits(tx, catalog, &edits)
 }
 
 /// Makes each record the server's version with the edits that still cover it.
-fn show_remaining_edits(
+pub(super) fn show_remaining_edits(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     records: &BTreeSet<RecordKey>,
 ) -> Result<(), SyncError> {
-    for (table_name, row_key_text) in records {
-        let table_spec = catalog
-            .table(table_name)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: table_name.clone(),
-            })?;
-        let row_key = parse_uuid("row_key", row_key_text)?;
-        restore_visible_row_from_base(tx, table_spec, row_key)?;
-        if !replay_operations(tx, catalog, table_spec, row_key)? {
+    let mut edits = Edits::new();
+    for record in records {
+        let (table_spec, key) = find_table_and_key(catalog, record)?;
+        restore_visible_row_from_base(tx, table_spec, key)?;
+        let seqs = load_active_seqs(tx, record)?;
+        if seqs.is_empty() {
+            let (table_name, row_key) = record;
             tx.execute(
                 "DELETE FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-                (table_name, row_key_text),
+                (table_name, row_key),
+            )?;
+        }
+        for seq in seqs {
+            edits.entry(seq).or_default().insert(record.clone());
+        }
+    }
+    replay_edits(tx, catalog, &edits)
+}
+
+/// Applies the edits that still cover a row on top of its visible version.
+pub fn replay_operations(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    table_spec: &TableSpec,
+    key: Uuid,
+) -> Result<(), SyncError> {
+    let record = (table_spec.name.clone(), key.to_string());
+    let edits = load_active_seqs(tx, &record)?
+        .into_iter()
+        .map(|seq| (seq, BTreeSet::from([record.clone()])))
+        .collect();
+    replay_edits(tx, catalog, &edits)
+}
+
+/// Applies the changes of saved operations to visible rows, in queue order.
+///
+/// A request can hold many changes, so each one is read once for all records.
+fn replay_edits(tx: &Transaction<'_>, catalog: &Catalog, edits: &Edits) -> Result<(), SyncError> {
+    let mut statement =
+        tx.prepare_cached("SELECT request_bytes, submitted_at FROM operations WHERE seq = ?1")?;
+    for (seq, records) in edits {
+        let (request_bytes, submitted_at): (Vec<u8>, String) =
+            statement.query_row([seq], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        let request: WireApplyRequest = serde_json::from_slice(&request_bytes)?;
+        for change in request.changes {
+            let record = (change.table, change.key);
+            if !records.contains(&record) {
+                continue;
+            }
+            let (table_spec, key) = find_table_and_key(catalog, &record)?;
+            apply_overlay_change(
+                tx,
+                table_spec,
+                catalog,
+                key,
+                change.kind,
+                &change.data,
+                &submitted_at,
             )?;
         }
     }
     Ok(())
+}
+
+/// Returns whether reads show a record.
+fn is_visible(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    record: &RecordKey,
+) -> Result<bool, SyncError> {
+    let (table_spec, key) = find_table_and_key(catalog, record)?;
+    Ok(load_row_by_pk(tx, table_spec, key)?.is_some())
+}
+
+fn find_table_and_key<'a>(
+    catalog: &'a Catalog,
+    (table_name, row_key): &RecordKey,
+) -> Result<(&'a TableSpec, Uuid), SyncError> {
+    let table_spec = catalog
+        .table(table_name)
+        .ok_or_else(|| SyncError::UnknownTable {
+            table: table_name.clone(),
+        })?;
+    Ok((table_spec, parse_uuid("row_key", row_key)?))
 }
 
 /// Describes a failed attempt for the operation record.
@@ -393,14 +480,20 @@ fn error_detail(error: &SyncError) -> String {
 /// Loads the operation to send next. One with an unknown delivery goes first,
 /// because its bytes must be repeated before anything else happens.
 fn load_next_operation(conn: &Connection) -> Result<Option<OperationRecord>, SyncError> {
+    let unknown = load_oldest_operation(conn, OperationState::Sending)?;
+    if unknown.is_some() {
+        return Ok(unknown);
+    }
+    load_oldest_operation(conn, OperationState::Waiting)
+}
+
+fn load_oldest_operation(
+    conn: &Connection,
+    state: OperationState,
+) -> Result<Option<OperationRecord>, SyncError> {
     conn.query_row(
-        &format!(
-            "{SELECT_OPERATIONS}
-             WHERE o.state IN ('sending', 'waiting')
-             ORDER BY o.state = 'waiting', o.seq
-             LIMIT 1"
-        ),
-        [],
+        &format!("{SELECT_OPERATIONS} WHERE o.state = ?1 ORDER BY o.seq LIMIT 1"),
+        [state.as_str()],
         |row| Ok(decode_operation_record(row)),
     )
     .optional()?
@@ -454,12 +547,22 @@ fn load_changed_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<Recor
     )
 }
 
-/// Records that an operation creates.
-fn load_created_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
+/// Records that do not exist without a refused or blocked operation: it creates
+/// them, the server has none, and no operation that reads show creates them.
+fn load_missing_records(tx: &Transaction<'_>, seq: i64) -> Result<BTreeSet<RecordKey>, SyncError> {
     load_records(
         tx,
-        "SELECT table_name, row_key FROM operation_keys
-         WHERE operation_seq = ?1 AND change_kind = 'insert'",
+        "SELECT k.table_name, k.row_key FROM operation_keys k
+         WHERE k.operation_seq = ?1 AND k.change_kind = 'insert'
+           AND NOT EXISTS (
+             SELECT 1 FROM base_rows b
+             WHERE b.table_name = k.table_name AND b.row_key = k.row_key AND b.existed = 1)
+           AND NOT EXISTS (
+             SELECT 1 FROM operation_keys other
+             JOIN operations o ON o.seq = other.operation_seq
+             WHERE other.table_name = k.table_name AND other.row_key = k.row_key
+               AND other.change_kind = 'insert'
+               AND o.state IN ('sending', 'accepted', 'waiting'))",
         seq,
     )
 }
@@ -486,56 +589,32 @@ fn load_records(
 }
 
 fn load_later_waiting_seqs(tx: &Transaction<'_>, after_seq: i64) -> Result<Vec<i64>, SyncError> {
-    let mut stmt = tx.prepare(
+    load_seqs(
+        tx,
         "SELECT seq FROM operations WHERE seq > ?1 AND state = 'waiting' ORDER BY seq ASC",
-    )?;
-    let rows = stmt.query_map([after_seq], |row| row.get(0))?;
-    rows.collect::<Result<_, _>>().map_err(SyncError::from)
+        [after_seq],
+    )
 }
 
-/// Edits of a row that reads show, in queue order.
-pub(super) fn load_active_edits(
+/// Edits of a record that reads show.
+fn load_active_seqs(
     tx: &Transaction<'_>,
-    table_name: &str,
-    key: Uuid,
-) -> Result<Vec<SavedEdit>, SyncError> {
-    let mut stmt = tx.prepare(
-        "SELECT DISTINCT o.seq, o.request_bytes, o.submitted_at
-         FROM operations o
-         INNER JOIN operation_keys k ON k.operation_seq = o.seq
-         WHERE k.table_name = ?1
-           AND k.row_key = ?2
-           AND o.state IN ('sending', 'accepted', 'waiting')
-         ORDER BY o.seq ASC",
-    )?;
-    let rows = stmt.query_map((table_name, key.to_string()), |row| {
-        Ok((row.get(1)?, row.get(2)?))
-    })?;
-    rows.collect::<Result<_, _>>().map_err(SyncError::from)
+    (table_name, row_key): &RecordKey,
+) -> Result<Vec<i64>, SyncError> {
+    load_seqs(
+        tx,
+        "SELECT DISTINCT o.seq
+         FROM operation_keys k
+         JOIN operations o ON o.seq = k.operation_seq
+         WHERE k.table_name = ?1 AND k.row_key = ?2
+           AND o.state IN ('sending', 'accepted', 'waiting')",
+        (table_name, row_key),
+    )
 }
 
-/// Edits of a row up to `seq`, in queue order, with the blocked ones and the
-/// refused one that creates it. A refused edit of an existing row has no part
-/// in what follows it.
-fn load_edits_with_hidden(
-    tx: &Transaction<'_>,
-    table_name: &str,
-    key: Uuid,
-    seq: i64,
-) -> Result<Vec<SavedEdit>, SyncError> {
-    let mut stmt = tx.prepare(
-        "SELECT DISTINCT o.seq, o.request_bytes, o.submitted_at
-         FROM operations o
-         INNER JOIN operation_keys k ON k.operation_seq = o.seq
-         WHERE k.table_name = ?1
-           AND k.row_key = ?2
-           AND o.seq <= ?3
-           AND (o.state != 'refused' OR k.change_kind = 'insert')
-         ORDER BY o.seq ASC",
-    )?;
-    let rows = stmt.query_map((table_name, key.to_string(), seq), |row| {
-        Ok((row.get(1)?, row.get(2)?))
-    })?;
+fn load_seqs(tx: &Transaction<'_>, sql: &str, params: impl Params) -> Result<Vec<i64>, SyncError> {
+    let mut stmt = tx.prepare_cached(sql)?;
+    let rows = stmt.query_map(params, |row| row.get(0))?;
     rows.collect::<Result<_, _>>().map_err(SyncError::from)
 }
 

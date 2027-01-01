@@ -1,4 +1,5 @@
 use OperationState::{Accepted, Blocked, Refused, Waiting};
+use rusqlite::Connection;
 use sync_core::SyncError;
 
 use super::*;
@@ -24,6 +25,19 @@ fn a_refused_edit_does_not_block_the_next_edit_of_that_record() {
     refuse_next(&mut core, "constraint_violation");
     assert_eq!(states(&core), [Refused, Waiting]);
     assert_eq!(title(&core, NOTE), "second");
+}
+
+#[test]
+fn an_edit_with_an_unknown_delivery_goes_before_an_older_waiting_one() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(edit_title(NOTE, "older")).expect("save");
+    core.submit(insert_comment(COMMENT)).expect("save");
+    Connection::open(&computer.path)
+        .expect("open the store")
+        .execute("UPDATE operations SET state = 'sending' WHERE seq = 2", [])
+        .expect("leave the delivery unknown");
+    let attempt = claimed(&mut core, Instant::now());
+    assert_eq!(attempt.operation_id(), COMMENT_OPERATION);
 }
 
 /// The operations that block each edit, in queue order.
@@ -183,6 +197,160 @@ fn another_create_of_a_refused_record_is_blocked() {
     assert_eq!(states(&core), [Refused, Blocked]);
     assert_eq!(blockers(&core), [None, Some(COMMENT_OPERATION)]);
     assert_eq!(row(&core, "comments", COMMENT), None);
+}
+
+/// Downloads a comment with the ID that this computer gave to its own.
+fn download_comment(core: &mut Core) {
+    let comment = json!({"id": COMMENT, "workspace_id": WORKSPACE, "individual_id": null,
+        "body_text": "on the server"});
+    let changes = json!({"comments": [{"key": COMMENT, "version": "1", "row": comment}]});
+    download(core, &changes);
+}
+
+#[test]
+fn a_refused_create_blocks_no_later_save_once_the_server_has_the_record() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "conflict");
+    download_comment(&mut core);
+
+    core.submit(update("comments", COMMENT, json!({"body_text": "Edited"})))
+        .expect("save");
+    core.submit(insert_reaction(REACTION, COMMENT))
+        .expect("save");
+
+    assert_eq!(states(&core), [Refused, Waiting, Waiting]);
+    let comment = row(&core, "comments", COMMENT).expect("a visible comment");
+    assert_eq!(comment["body_text"], "Edited");
+}
+
+#[test]
+fn a_refusal_blocks_no_waiting_edit_of_a_record_that_the_server_has() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    core.submit(update("comments", COMMENT, json!({"body_text": "Edited"})))
+        .expect("save");
+    core.submit(insert_reaction(REACTION, COMMENT))
+        .expect("save");
+    download_comment(&mut core);
+
+    refuse_next(&mut core, "conflict");
+
+    assert_eq!(states(&core), [Refused, Waiting, Waiting]);
+    let comment = row(&core, "comments", COMMENT).expect("a visible comment");
+    assert_eq!(comment["body_text"], "Edited");
+    assert_eq!(comment["individual_id"], Value::Null, "the server's value");
+}
+
+/// Makes the store what a correction of the refused comment leaves: the comment
+/// and everything that it blocked wait to be sent again.
+fn correct_refused_comment(computer: &Computer) {
+    let store = Connection::open(&computer.path).expect("open the store");
+    store
+        .execute_batch(&format!(
+            "UPDATE operations SET state = 'waiting', blocked_by_seq = NULL,
+               refusal_reason = NULL, refused_change = NULL;
+             INSERT INTO base_rows (table_name, row_key, existed)
+               VALUES ('comments', '{COMMENT}', 0);"
+        ))
+        .expect("correct the comment");
+}
+
+#[test]
+fn a_refused_second_create_blocks_nothing_when_the_first_was_accepted() {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let again = json!({"body_text": "Called again"});
+    core.submit(insert(Uuid::new_v4(), "comments", COMMENT, again))
+        .expect("keep the edit");
+    let relink = update("comments", COMMENT, json!({"individual_id": null}));
+    core.submit(relink).expect("keep the edit");
+    correct_refused_comment(&computer);
+    accept_next(&mut core);
+
+    refuse_next(&mut core, "conflict");
+    core.submit(insert_reaction(REACTION, COMMENT))
+        .expect("save");
+
+    assert_eq!(states(&core), [Accepted, Refused, Waiting, Waiting]);
+    let comment = row(&core, "comments", COMMENT).expect("a visible comment");
+    assert_eq!(comment["body_text"], "Called the family");
+    assert_eq!(comment["individual_id"], Value::Null);
+}
+
+#[test]
+fn a_blocked_edit_of_a_record_on_the_server_returns_no_value_of_the_refused_create() {
+    const PERSON_IN_CASE: Uuid = id(21);
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "conflict");
+    let name = json!({"name": "New"});
+    core.submit(insert(id(103), "individuals", PERSON_IN_CASE, name))
+        .expect("save");
+    refuse_next(&mut core, "forbidden");
+    download_comment(&mut core);
+
+    let link = update(
+        "comments",
+        COMMENT,
+        json!({"individual_id": PERSON_IN_CASE}),
+    );
+    let receipt = core.submit(link).expect("keep the edit");
+
+    assert_eq!(receipt.state, Blocked);
+    assert_eq!(receipt.rows[0]["individual_id"], json!(PERSON_IN_CASE));
+    assert_eq!(receipt.rows[0]["body_text"], "on the server");
+}
+
+#[test]
+fn a_blocked_save_returns_every_record_as_all_its_changes_leave_it() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let reaction = json!({"comment_id": COMMENT, "kind": "like"});
+    let changes = vec![
+        Change::insert("comment_reactions", REACTION, object(reaction)),
+        Change::update("individuals", OTHER, object(json!({"name": "Edited"}))),
+        Change::update("comments", COMMENT, object(json!({"body_text": "Edited"}))),
+        Change::update(
+            "comment_reactions",
+            REACTION,
+            object(json!({"kind": "love"})),
+        ),
+    ];
+    let save = Operation::new(id(103), WORKSPACE, changes);
+
+    let first = core.submit(save.clone()).expect("keep the edit");
+    let repeated = core.submit(save).expect("the same edit again");
+
+    assert_eq!(first.state, Blocked);
+    let kinds = [&first.rows[0]["kind"], &first.rows[3]["kind"]];
+    assert_eq!(kinds, ["love", "love"]);
+    assert_eq!(first.rows[1]["name"], "Edited");
+    assert_eq!(first.rows[2]["body_text"], "Edited");
+    assert_eq!(first.rows[2]["individual_id"], json!(OTHER));
+    assert_eq!(repeated.rows, first.rows);
+    let shown = row(&core, "individuals", OTHER).expect("a visible individual");
+    assert_eq!(shown["name"], "on the server");
+}
+
+#[test]
+fn a_blocked_save_that_creates_a_record_twice_is_not_kept() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let reaction = object(json!({"comment_id": COMMENT, "kind": "like"}));
+    let create = Change::insert("comment_reactions", REACTION, reaction);
+    let save = Operation::new(id(103), WORKSPACE, vec![create.clone(), create]);
+
+    let result = core.submit(save);
+
+    assert!(
+        matches!(result, Err(SyncError::RowAlreadyExists { .. })),
+        "{result:?}"
+    );
+    assert_eq!(states(&core), [Refused]);
 }
 
 /// Tasks can belong to a comment.

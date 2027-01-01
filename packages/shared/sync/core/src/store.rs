@@ -26,10 +26,10 @@ pub type Row = Map<String, Value>;
 mod queue;
 mod timestamps;
 
-pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
+pub(crate) use queue::{ClaimedOperation, in_flight_operation_id, replay_operations};
 use queue::{
-    SavedEdit, enqueue, load_active_edits, load_operation_by_id, load_rows_of_blocked,
-    show_hidden_edits,
+    enqueue, find_changed_records, load_operation_by_id, load_rows_of_blocked, show_hidden_edits,
+    show_remaining_edits,
 };
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
@@ -191,8 +191,8 @@ pub struct OperationRecord {
     pub refused_change: Option<u32>,
     /// The refused operation that this one depends on, if blocked.
     pub blocked_by: Option<Uuid>,
-    /// Whether sending keeps failing although the server can be reached. The
-    /// operation is never dropped.
+    /// Whether sending keeps failing. A failure counts if the server answered or
+    /// the outcome is unknown. The operation is never dropped.
     pub has_repeated_failures: bool,
 }
 
@@ -683,10 +683,16 @@ impl Core {
             });
         }
 
+        ensure_records_are_new(&tx, catalog, &validated.changes)?;
         let submitted_at = next_submitted_at(&tx)?;
 
         let (seq, state) = enqueue(&tx, catalog, &validated, &submitted_at)?;
         let is_blocked = state == OperationState::Blocked;
+        let records = find_changed_records(&validated.changes);
+        if is_blocked {
+            // It can edit records that reads do not show.
+            show_hidden_edits(&tx, catalog, &records, seq - 1)?;
+        }
 
         let mut affected_tables = BTreeSet::new();
         for change in &validated.changes {
@@ -698,19 +704,14 @@ impl Core {
                     })?;
 
             snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
-            if is_blocked && change.kind == ChangeKind::Update {
-                // The edited record can be one that reads do not show.
-                show_hidden_edits(&tx, catalog, table_spec, change.key, seq)?;
-            }
-            apply_change_strict(&tx, table_spec, catalog, change, &submitted_at)?;
+            apply_new_change(&tx, table_spec, catalog, change, &submitted_at)?;
             affected_tables.insert(change.table.clone());
         }
 
-        let rows = if is_blocked {
-            load_rows_of_blocked(&tx, catalog, &validated.changes, seq)?
-        } else {
-            load_rows_for_changes(&tx, catalog, &validated.changes)?
-        };
+        let rows = load_rows_for_changes(&tx, catalog, &validated.changes)?;
+        if is_blocked {
+            show_remaining_edits(&tx, catalog, &records)?;
+        }
         let change_seq = bump_state_change_seq(&tx)?;
         tx.commit()?;
 
@@ -968,6 +969,9 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             refused_change INTEGER,
             blocked_by_seq INTEGER REFERENCES operations(seq)
         ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS idx_operations__state_seq
+            ON operations (state, seq);
 
         CREATE INDEX IF NOT EXISTS idx_operations__blocked_by_seq
             ON operations (blocked_by_seq);
@@ -1802,35 +1806,58 @@ pub(crate) fn store_base_row(
     Ok(())
 }
 
-fn apply_change_strict(
+/// Refuses an operation that creates a record which reads show, or creates one
+/// twice.
+fn ensure_records_are_new(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    changes: &[ValidatedChange],
+) -> Result<(), SyncError> {
+    let mut created = BTreeSet::new();
+    for change in changes {
+        if change.kind != ChangeKind::Insert {
+            continue;
+        }
+        let table_spec = catalog
+            .table(&change.table)
+            .ok_or_else(|| SyncError::UnknownTable {
+                table: change.table.clone(),
+            })?;
+        let is_repeated = !created.insert((&change.table, change.key));
+        if is_repeated || load_row_by_pk(tx, table_spec, change.key)?.is_some() {
+            return Err(SyncError::RowAlreadyExists {
+                table: change.table.clone(),
+                key: change.key,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Applies a change of an operation that is being saved. The records it creates
+/// were checked by [`ensure_records_are_new`].
+fn apply_new_change(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
     catalog: &Catalog,
     change: &ValidatedChange,
     submitted_at: &str,
 ) -> Result<(), SyncError> {
-    match change.kind {
-        ChangeKind::Insert => {
-            if load_row_by_pk(tx, table_spec, change.key)?.is_some() {
-                return Err(SyncError::RowAlreadyExists {
-                    table: table_spec.name.clone(),
-                    key: change.key,
-                });
-            }
-            let row =
-                build_local_insert_row(table_spec, catalog, change.key, &change.data, submitted_at);
-            insert_full_row(tx, table_spec, &row)
-        }
-        ChangeKind::Update => {
-            if load_row_by_pk(tx, table_spec, change.key)?.is_none() {
-                return Err(SyncError::RowNotFound {
-                    table: table_spec.name.clone(),
-                    key: change.key,
-                });
-            }
-            update_partial_row(tx, table_spec, change.key, &change.data)
-        }
+    if change.kind == ChangeKind::Update && load_row_by_pk(tx, table_spec, change.key)?.is_none() {
+        return Err(SyncError::RowNotFound {
+            table: table_spec.name.clone(),
+            key: change.key,
+        });
     }
+    apply_overlay_change(
+        tx,
+        table_spec,
+        catalog,
+        change.key,
+        change.kind,
+        &change.data,
+        submitted_at,
+    )
 }
 
 fn apply_overlay_change(
@@ -2000,47 +2027,6 @@ pub(crate) fn load_base_row(
             detail: format!("invalid base_rows entry for {}({key})", table_spec.name),
         }),
     }
-}
-
-/// Applies the edits that still cover a row on top of its visible version, in
-/// queue order. Returns whether any edit covers the row.
-pub(crate) fn replay_operations(
-    tx: &Transaction<'_>,
-    catalog: &Catalog,
-    table_spec: &TableSpec,
-    key: Uuid,
-) -> Result<bool, SyncError> {
-    let edits = load_active_edits(tx, &table_spec.name, key)?;
-    replay_edits(tx, catalog, table_spec, key, &edits)?;
-    Ok(!edits.is_empty())
-}
-
-/// Applies the changes that the given edits make to a row, in their order.
-fn replay_edits(
-    tx: &Transaction<'_>,
-    catalog: &Catalog,
-    table_spec: &TableSpec,
-    key: Uuid,
-    edits: &[SavedEdit],
-) -> Result<(), SyncError> {
-    let key_text = key.to_string();
-    for (request_bytes, submitted_at) in edits {
-        let wire: WireApplyRequest = serde_json::from_slice(request_bytes)?;
-        for change in &wire.changes {
-            if change.table == table_spec.name && change.key == key_text {
-                apply_overlay_change(
-                    tx,
-                    table_spec,
-                    catalog,
-                    key,
-                    change.kind,
-                    &change.data,
-                    submitted_at,
-                )?;
-            }
-        }
-    }
-    Ok(())
 }
 
 fn load_rows_for_changes(
