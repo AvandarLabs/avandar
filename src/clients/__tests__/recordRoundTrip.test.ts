@@ -116,7 +116,7 @@ const MAP_CONFIGS: ReadonlyArray<Readonly<{ version: number }>> = [
 
 const PARSERS_BY_MODEL_NAME = new Map(
   objectValues(
-    import.meta.glob<Record<string, unknown>>("../../models/**/*Parsers.ts", {
+    import.meta.glob<Record<string, unknown>>("../../../shared/models/**/*Parsers.ts", {
       eager: true,
     }),
   )

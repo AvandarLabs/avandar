@@ -59,6 +59,10 @@ function v2Dashboard({
   };
 }
 
+type StoredConfig = Parameters<
+  typeof DashboardParsers.fromModelUpdateToDBUpdate
+>[0]["config"];
+
 describe("AvaPageDataMigration - v3", () => {
   beforeAll(() => {
     AvaPageDataMigrator.registerMigrations([AvaPageDataMigrationV3]);
@@ -315,7 +319,7 @@ describe("AvaPageDataMigration - v3", () => {
       })
       .forEach((page) => {
       const stored = DashboardParsers.fromModelUpdateToDBUpdate({
-        config: page,
+        config: page as StoredConfig,
       });
       expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });

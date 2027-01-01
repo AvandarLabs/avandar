@@ -11,12 +11,20 @@ import type {
   WithQueryHooks,
 } from "@avandar/query-hooks";
 
-/** Creates usable service client. */
-export function createUsableServiceClient<
+/**
+ * A CRUD client of any model spec. `crudFunctions` is left out because its
+ * function types only accept the exact spec they were made for.
+ */
+type AnyModelCrudClient =
   /* oxlint-disable typescript/no-explicit-any --
      Accepts a CRUD client of any model spec */
-  Client extends ModelCrudClient<any> | LocalModelCrudClient<any>,
-  /* oxlint-enable typescript/no-explicit-any */
+  | Omit<ModelCrudClient<any>, "crudFunctions">
+  | Omit<LocalModelCrudClient<any>, "crudFunctions">;
+/* oxlint-enable typescript/no-explicit-any */
+
+/** Creates usable service client. */
+export function createUsableServiceClient<
+  Client extends AnyModelCrudClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,
 >(

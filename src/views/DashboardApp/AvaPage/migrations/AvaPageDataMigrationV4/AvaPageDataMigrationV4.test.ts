@@ -52,6 +52,10 @@ function v3Dashboard(): V3_AvaPageData {
   };
 }
 
+type StoredConfig = Parameters<
+  typeof DashboardParsers.fromModelUpdateToDBUpdate
+>[0]["config"];
+
 describe("AvaPageDataMigration - v4", () => {
   beforeAll(() => {
     AvaPageDataMigrator.registerMigrations([AvaPageDataMigrationV4]);
@@ -121,7 +125,7 @@ describe("AvaPageDataMigration - v4", () => {
   it("is stored under the app's own names in snake case", () => {
     [v3Dashboard(), AvaPageDataMigrationV4.upgrade(v3Dashboard())].forEach((page) => {
       const stored = DashboardParsers.fromModelUpdateToDBUpdate({
-        config: page,
+        config: page as StoredConfig,
       });
       expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });

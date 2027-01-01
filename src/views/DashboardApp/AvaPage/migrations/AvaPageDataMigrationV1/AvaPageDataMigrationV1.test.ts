@@ -87,6 +87,10 @@ const v1Data: V1_AvaPageData = {
   ],
 };
 
+type StoredConfig = Parameters<
+  typeof DashboardParsers.fromModelUpdateToDBUpdate
+>[0]["config"];
+
 describe("AvaPageConfigMigration - v1", () => {
   beforeAll(() => {
     AvaPageDataMigrator.registerMigrations([AvaPageDataMigrationV1]);
@@ -148,7 +152,7 @@ describe("AvaPageConfigMigration - v1", () => {
   it("is stored under the app's own names in snake case", () => {
     [v0Data, v1Data].forEach((page) => {
       const stored = DashboardParsers.fromModelUpdateToDBUpdate({
-        config: page,
+        config: page as StoredConfig,
       });
       expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });
