@@ -29,6 +29,14 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("./useDataPageRows", () => ({
+  useDataPageRows: (pages: DataPage.T[]) => ({ rows: pages.map((dataPage) => ({ dataPage, title: dataPage.name, lastEditedAt: dataPage.updatedAt, isMine: true })), getOfflineStatus: () => "none" }),
+}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@tanstack/react-router")>();
+  return { ...original, useNavigate: () => mocks.navigate, Link: ({ children }: { children: ReactNode }) => <a href="/page">{children}</a> };
+});
+
 vi.mock("@/hooks/users/useCurrentUserProfile", () => {
   return {
     useCurrentUserProfile: (): readonly [unknown, boolean] => {
@@ -81,17 +89,6 @@ vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
   };
 });
 
-// Only `useNavigate` is replaced: the rest of the router package is still
-// imported by the UI kit, and stubbing the whole module breaks `createLink`.
-vi.mock("@tanstack/react-router", async (importOriginal) => {
-  return {
-    ...(await importOriginal<typeof import("@tanstack/react-router")>()),
-    useNavigate: () => {
-      return mocks.navigate;
-    },
-  };
-});
-
 vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
   return {
     AppSlate: ({
@@ -120,6 +117,7 @@ function _makeDataPage(ownerId: string): DataPage.T {
     visibility: "draft",
     updatedAt: "2026-08-01T00:00:00Z",
     config: {},
+    pageType: "blank",
   } as DataPage.T;
 }
 

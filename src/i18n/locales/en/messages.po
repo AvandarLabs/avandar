@@ -18516,3 +18516,43 @@ msgstr "Failed to delete dataset: {0}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"
 msgstr "Second tick value"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Today"
+msgstr "Today"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Yesterday"
+msgstr "Yesterday"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "All types"
+msgstr "All types"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Usual order"
+msgstr "Usual order"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Who can see it"
+msgstr "Who can see it"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Last edited"
+msgstr "Last edited"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Not published"
+msgstr "Not published"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "No pages of this type"
+msgstr "No pages of this type"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Show all pages"
+msgstr "Show all pages"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "We couldn't load your pages."
+msgstr "We couldn't load your pages."

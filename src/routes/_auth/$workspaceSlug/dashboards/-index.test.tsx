@@ -28,10 +28,13 @@ vi.mock("@/views/DataPagesApp/DataPageListView/DataPageListView", () => {
   };
 });
 
+vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<typeof import("@tanstack/react-router")>()), useNavigate: () => vi.fn() }));
+
 const { Route } = await import("./index");
 
 function _renderRouteComponent(): void {
   useGetAllMock.mockReturnValue([[], false]);
+  vi.spyOn(Route, "useSearch").mockReturnValue({});
   vi.spyOn(Route, "useParams").mockReturnValue({ workspaceSlug: "acme" });
   const Component = Route.options.component as () => ReactNode;
   render(<Component />);

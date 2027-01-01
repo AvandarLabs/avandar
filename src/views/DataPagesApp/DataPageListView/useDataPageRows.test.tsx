@@ -1,0 +1,29 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { useDataPageRows } from "./useDataPageRows";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { ReactNode } from "react";
+
+const mock = vi.hoisted(() => ({ user: { id: "me" } as { id: string } | undefined, local: vi.fn(async () => new Map()) }));
+vi.mock("@/hooks/users/useCurrentUser", () => ({ useCurrentUser: () => mock.user }));
+vi.mock("@/clients/dataPages/drafts/dataPageDraftQueries", () => ({ useDataPageDraftSummaries: () => ({ data: [{ dataPageId: "page", title: "Draft title", updatedAt: "2026-02-01" }] }) }));
+vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({ DataPageDraftClient: { getLocalDrafts: mock.local } }));
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => ({ DatasetClient: { useGetAll: () => [[]] } }));
+vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => ({ LocalDatasetClient: { useGetAll: () => [[]] } }));
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => ({ AvaMapClient: { useGetAll: () => [[]] } }));
+
+it("uses readable draft metadata and does not call a converted page offline ready without its cached draft", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const page = { id: "page", name: "Old name", ownerId: "me", updatedAt: "2026-01-01", config: { legacy: true } } as DataPage.T;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { result, rerender } = renderHook(() => useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]), { wrapper });
+  await waitFor(() => expect(mock.local).toHaveBeenCalled());
+  expect(result.current.rows[0].title).toBe("Draft title");
+  expect(result.current.rows[0].lastEditedAt).toBe("2026-02-01");
+  expect(result.current.getOfflineStatus(result.current.rows[0])).toBe("none");
+  expect(client.getQueryCache().find({ queryKey: ["local-drafts", "workspace", "me"] })).toBeDefined();
+  mock.user = undefined;
+  rerender();
+  expect(result.current.getOfflineStatus(result.current.rows[0])).toBe("none");
+});

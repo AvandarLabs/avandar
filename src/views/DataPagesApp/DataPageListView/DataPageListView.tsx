@@ -2,7 +2,7 @@ import { Model } from "@avandar/models";
 import { useMutation } from "@avandar/query-hooks";
 import { prop, where } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@mantine/core";
+import { Button, Skeleton, Stack } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -23,6 +23,9 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { notifyDevAlert } from "@/utils/notifications/notifyDevAlert";
+import { DataPageTable } from "./DataPageTable/DataPageTable";
+import { useDataPageRows } from "./useDataPageRows";
+import type { DataPageListSearch } from "./DataPageListSearch";
 import { DataPageGrid } from "@/views/DataPagesApp/DataPageListView/DataPageGrid";
 import { DataPageListEmptyState } from "@/views/DataPagesApp/DataPageListView/DataPageListEmptyState";
 import { getDataPageOfflineStatus } from "@/views/DataPagesApp/DataPageListView/getDataPageOfflineStatus";
@@ -36,6 +39,11 @@ import type { ReactNode } from "react";
 type Props = {
   dataPages: DataPage.T[];
   workspaceSlug: string;
+  search?: DataPageListSearch;
+  onSearch?: (change: Partial<DataPageListSearch>) => void;
+  isLoading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
 };
 
 type DataPageListViewState = {
@@ -244,6 +252,7 @@ function useDataPageListViewState(
 export function DataPageListView({
   dataPages,
   workspaceSlug,
+  search = {}, onSearch = () => {}, isLoading = false, error, onRetry,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const state = useDataPageListViewState({ dataPages, workspaceSlug });
@@ -265,7 +274,9 @@ export function DataPageListView({
       }
       containerProps={{ p: "md" }}
     >
-      {dataPages.length === 0 ? (
+      {isFlagEnabled(FeatureFlag.EnableDataPages) ? (
+        <NewDataPageList dataPages={dataPages} workspaceSlug={workspaceSlug} search={search} onSearch={onSearch} isLoading={isLoading} error={error} onRetry={onRetry} state={state} />
+      ) : dataPages.length === 0 ? (
         <DataPageListEmptyState
           isCreatePending={state.isCreatePending}
           isCreateDisabled={state.isCreateDisabled}
@@ -281,4 +292,13 @@ export function DataPageListView({
       )}
     </AppSlate>
   );
+}
+
+function NewDataPageList({ dataPages, workspaceSlug, search = {}, onSearch = () => {}, isLoading, error, onRetry, state }: Props & { state: DataPageListViewState }): ReactNode {
+  const workspace = useCurrentWorkspace();
+  const { rows, getOfflineStatus } = useDataPageRows(dataPages, workspace.id);
+  if (isLoading) return <Stack aria-busy="true">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} height={48} />)}</Stack>;
+  if (error) return <div><p><Trans>We couldn't load your pages.</Trans></p><Button onClick={onRetry}><Trans>Try again</Trans></Button></div>;
+  if (dataPages.length === 0) return <DataPageListEmptyState isCreatePending={state.isCreatePending} isCreateDisabled={state.isCreateDisabled} onCreateDataPage={state.onCreateDataPage} />;
+  return <DataPageTable rows={rows} workspaceSlug={workspaceSlug} search={search} onSearch={onSearch} getOfflineStatus={getOfflineStatus} />;
 }
