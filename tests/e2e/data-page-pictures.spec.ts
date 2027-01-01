@@ -389,7 +389,6 @@ test("a saved draft opened offline shows descriptions for uncached pictures", as
 
 for (const width of [1000, 390]) {
   test(`pictures and their text stay inside canvas items at ${width}px`, async ({ page, pictureDraft }) => {
-    await page.setViewportSize({ width, height: 900 });
     const ids = [DataPagePictures.makeFileId("image/png"), DataPagePictures.makeFileId("image/png")];
     const dataPageId = await pictureDraft.seed([{
       type: "canvas", id: crypto.randomUUID(), height: 400,
@@ -405,8 +404,17 @@ for (const width of [1000, 390]) {
       );
     }
     await pictureDraft.open(dataPageId);
+    await page.setViewportSize({ width, height: 900 });
     const items = page.locator("[data-page-canvas-item][data-lone-drawing]");
     await expect(items).toHaveCount(2);
+    let previousPosition: string | undefined;
+    await expect.poll(async () => {
+      const bounds = await items.first().boundingBox();
+      const position = bounds && `${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
+      const settled = position !== undefined && position === previousPosition;
+      previousPosition = position;
+      return settled;
+    }, { intervals: [200] }).toBe(true);
     await expect(items.nth(0).locator("figcaption")).toHaveText("A caption");
     await expect(items.nth(1).getByLabel("Describe this picture")).toBeVisible();
     for (let index = 0; index < 2; index++) {
@@ -446,7 +454,7 @@ test("keyboard adds a picture to a canvas and an open row spot", async ({ page, 
   const dataPageId = await pictureDraft.seed([
     { type: "canvas", id: crypto.randomUUID(), height: 400, items: [] },
     { type: "row", id: crypto.randomUUID(), columns: [
-      { id: crypto.randomUUID(), width: 600, blocks: [] },
+      { id: crypto.randomUUID(), width: 600, blocks: [{ type: "paragraph", id: crypto.randomUUID(), content: [] }] },
       { id: crypto.randomUUID(), width: 600, blocks: [{ type: "paragraph", id: crypto.randomUUID(), content: [{ type: "text", text: "Other column" }] }] },
     ] },
   ]);

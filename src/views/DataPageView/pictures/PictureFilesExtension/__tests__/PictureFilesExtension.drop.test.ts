@@ -524,3 +524,55 @@ it.each([
   editor.destroy();
   host.remove();
 });
+
+it.each([
+  { height: 160, count: 1 },
+  { height: 400, count: 3 },
+])(
+  "grows a $height pixel area for $count full-size pictures and undoes the growth with the drop",
+  ({ height, count }) => {
+    const content = LayoutPages.make([{ canvas: [] }]).toJSON();
+    content.content![0]!.attrs!.height = height;
+    const editor = new Editor({
+      extensions: [...createDataPageNodes(), PictureFilesExtension],
+      content,
+    });
+    const before = editor.state.doc.toJSON();
+    const files = Array.from({ length: count }, (_, index) => {
+      return pictureFile(`${index}.png`);
+    });
+    const result = PictureFileInsertion.createTransaction({
+      view: editor.view,
+      current: {
+        kind: "drop",
+        target: {
+          type: "canvas",
+          position: 0,
+          box: { x: 0, y: 0, width: 480, height: 320 },
+        },
+      },
+      files,
+      openingSelection: editor.state.selection,
+    });
+    expect(result?.added).toHaveLength(count);
+    editor.view.dispatch(result!.tr);
+    const area = editor.state.doc.firstChild!;
+    expect(area.childCount).toBe(count);
+    expect(area.attrs.height).toBeGreaterThan(height);
+    for (let i = 0; i < count; i++) {
+      const a = area.child(i).attrs;
+      expect([a.width, a.height]).toEqual([480, 320]);
+      expect(a.y + a.height).toBeLessThanOrEqual(area.attrs.height);
+      for (let j = i + 1; j < count; j++) {
+        const b = area.child(j).attrs;
+        expect(
+          a.x + a.width <= b.x || b.x + b.width <= a.x ||
+          a.y + a.height <= b.y || b.y + b.height <= a.y,
+        ).toBe(true);
+      }
+    }
+    expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+    expect(editor.state.doc.toJSON()).toEqual(before);
+    editor.destroy();
+  },
+);

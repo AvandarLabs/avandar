@@ -304,7 +304,22 @@ export const CanvasItems = {
   ): number => {
     const { tr, areaPosition, node } = options;
     const area = tr.doc.nodeAt(areaPosition)!;
-    const box = options.box ?? _findFreeBox({ area, size: _getNewSize(node) });
+    const size = _getNewSize(node);
+    let box = options.box ?? _findFreeBox({ area, size });
+    if (
+      !options.box &&
+      node.type.name === "image" &&
+      (box.width !== size.width ||
+        box.height !== size.height ||
+        area.children.some((item) => _doOverlap([box, _getBox(item)])))
+    ) {
+      const bottom = Math.max(0, ...area.children.map((item) => {
+        return item.attrs.y + item.attrs.height;
+      }));
+      box = { x: MARGIN, y: bottom + MARGIN, ...size };
+      const height = Math.max(area.attrs.height, box.y + box.height + MARGIN);
+      tr.setNodeMarkup(areaPosition, undefined, { ...area.attrs, height });
+    }
     const position = areaPosition + area.nodeSize - 1;
     const { canvasItem } = tr.doc.type.schema.nodes;
     tr.insert(position, canvasItem!.create(box, node));
