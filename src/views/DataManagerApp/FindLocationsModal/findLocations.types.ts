@@ -5,6 +5,7 @@ import type {
 import type { CatalogQuery } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { CollectAddressChainsOptions, CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
+import type { GeocodeChainsRefusal } from "$/utils/geocoding/getRefusalFromGeocodeChains/getRefusalFromGeocodeChains";
 import type { GeocodeCandidate } from "@sbfn/geocode/GeocoderProvider.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -57,6 +58,12 @@ export type RunSummary = {
 
   /** At most one run's worth, in the collecting read's order. */
   chains: readonly GeocodeChain[];
+
+  /**
+   * Why none of `chains` may be sent, or undefined when they all may. One
+   * bad address refuses the whole selection, so nobody can agree to it.
+   */
+  chainsRefusal: GeocodeChainsRefusal | undefined;
   rowCountByAddressKey: Readonly<Record<string, number>>;
   rowCount: number;
   distinctAddressCount: number;

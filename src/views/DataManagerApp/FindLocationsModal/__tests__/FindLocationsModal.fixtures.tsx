@@ -219,6 +219,7 @@ export function makeRunSummary(overrides: Partial<RunSummary> = {}): RunSummary 
     countryCode: "pe",
     language: "en",
     chains: TEST_CHAINS,
+    chainsRefusal: undefined,
     rowCountByAddressKey: TEST_ROW_COUNT_BY_ADDRESS_KEY,
     rowCount: 4,
     distinctAddressCount: 3,
