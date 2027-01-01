@@ -57,10 +57,11 @@ export function invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
 }
 
 /**
- * Reports whether `datasetId` is an ordinary unjoined confirmed-unbound
- * dataset whose snapshot epochs should remain unchanged across the active
- * catalog-only cache transition (including paired `setState` + `removed`
- * notifications and cached unbound empty found queries).
+ * Reports whether `datasetId` is an ordinary unjoined dataset, confirmed
+ * unbound or with settings never yet published, whose snapshot epochs should
+ * remain unchanged across the active catalog-only cache transition (including
+ * paired `setState` + `removed` notifications and cached unbound empty found
+ * queries).
  */
 export function isOrdinaryUnboundCatalogTransition(
   options: Readonly<{
@@ -83,14 +84,20 @@ export function isOrdinaryUnboundCatalogTransition(
   if (preservedOrdinaryUnboundDatasetIds.has(datasetId)) {
     return true;
   }
-  const isConfirmedUnbound = getKnownBindingRevision(datasetId) === null;
+  const knownRevision = getKnownBindingRevision(datasetId);
+  const isConfirmedUnbound = knownRevision === null;
+  // Zero epochs and no known revision mean no settings were ever published,
+  // so no query holds a proof to retire. Advancing here would only make a
+  // later reconnect drop the view of a dataset that turns out to be unbound.
+  const isUnpublishedBinding =
+    kind === "binding" && knownRevision === undefined;
   const isUnboundEmptyFound =
     kind === "found" &&
     queryProof !== undefined &&
     queryProof.datasetId === datasetId &&
     queryProof.bindingRevision === null &&
     queryProof.snapshotValue === EMPTY_FOUND_LOCATIONS;
-  if (isConfirmedUnbound || isUnboundEmptyFound) {
+  if (isConfirmedUnbound || isUnpublishedBinding || isUnboundEmptyFound) {
     preservedOrdinaryUnboundDatasetIds.add(datasetId);
     return true;
   }

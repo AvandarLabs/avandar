@@ -1,4 +1,5 @@
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import {
   buildDatasetLocationsCatalog,
@@ -8,6 +9,7 @@ import {
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
 import {
   createBatchAbortGuard,
+  isFatalLocationError,
   rethrowIfLocationLoadAborted,
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
 import { UNREAD_LOCATIONS_STAMP } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
@@ -149,6 +151,37 @@ async function _loadBoundDatasetLocation(
   });
 }
 
+type BindingRead = Readonly<{
+  binding: DatasetGeocodingBinding.T | null;
+  proof: LocationSnapshotConsumptionProof;
+}>;
+
+/**
+ * Reads location settings, starting over when a browser reconnect or desktop
+ * mirror refresh cancels the read, so the load never mistakes that for
+ * settings it could not read. Every other failure is thrown.
+ */
+async function _readBindingAcrossCatalogRefreshes(
+  ticket: LocationReadScopeTicket,
+): Promise<BindingRead> {
+  let wasCatalogRefreshed = false;
+  const unsubscribe = LocationReadScope.subscribe((event) => {
+    if (event.scope === "catalog") {
+      wasCatalogRefreshed = true;
+    }
+  });
+  try {
+    return await CatalogReads.readGeocodingBindingWithProof(ticket);
+  } catch (error) {
+    if (!wasCatalogRefreshed || isFatalLocationError(error)) {
+      throw error;
+    }
+  } finally {
+    unsubscribe();
+  }
+  return await _readBindingAcrossCatalogRefreshes(ticket);
+}
+
 async function _readBindingOrDegrade(
   options: Readonly<{
     datasetId: string;
@@ -165,8 +198,7 @@ async function _readBindingOrDegrade(
 > {
   const { datasetId, ticket, batchGuard } = options;
   try {
-    const { binding, proof } =
-      await CatalogReads.readGeocodingBindingWithProof(ticket);
+    const { binding, proof } = await _readBindingAcrossCatalogRefreshes(ticket);
     return { ok: true, binding, bindingProof: proof };
   } catch (error) {
     rethrowIfLocationLoadAborted({
