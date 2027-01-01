@@ -5,6 +5,7 @@ import { DatasetMetaHeader } from "@/views/DataManagerApp/DatasetMetaView/Datase
 import { DatasetMetaRail } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaRail";
 import { DatasetMetaTabs } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs";
 import { ActiveColumnContext } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ActiveColumnContext";
+import { useDatasetFieldDraft } from "@/views/DataManagerApp/DatasetMetaView/useDatasetFieldDraft";
 import { useDatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { EditableDescriptionState } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel";
@@ -43,12 +44,6 @@ function useSeenDataset(loadedDataset: Dataset.T): {
   };
 }
 
-/**
- * Holds the description field of the page. Until an edit is saved or canceled,
- * the field keeps the typed text, whatever loads meanwhile. Saving then names
- * the dataset as it was when the typing began, so that a description that
- * somebody else saved since is not overwritten as if the person had seen it.
- */
 function useEditableDescription({
   dataset,
   updateDataset,
@@ -56,21 +51,14 @@ function useEditableDescription({
   dataset: Dataset.T;
   updateDataset: DatasetMetaData["updateDataset"];
 }): EditableDescriptionState {
-  const [draft, setDraft] = useState<{
-    description: string;
-    seenDataset: Dataset.T;
-  }>();
-  const seenDataset = draft?.seenDataset ?? dataset;
+  const { text, seenDataset, onChange, clearDraft } = useDatasetFieldDraft({
+    dataset,
+    field: "description",
+  });
 
   return {
-    description: draft?.description ?? dataset.description ?? "",
-    onChange: (nextDescription) => {
-      // Canceling puts the seen text back, and then there is nothing to keep.
-      const isUnchanged = nextDescription === (seenDataset.description ?? "");
-      setDraft(
-        isUnchanged ? undefined : { description: nextDescription, seenDataset },
-      );
-    },
+    description: text,
+    onChange,
     onSave: (newDescription) => {
       updateDataset(
         {
@@ -80,11 +68,7 @@ function useEditableDescription({
               newDescription.trim() === "" ? undefined : newDescription,
           },
         },
-        {
-          onSettled: () => {
-            setDraft(undefined);
-          },
-        },
+        { onSettled: clearDraft },
       );
     },
   };

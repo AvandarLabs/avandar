@@ -387,51 +387,65 @@ describe("DatasetMetaView", () => {
     });
   });
 
-  describe("when a colleague's description loads while one is being typed", () => {
-    const RELOADED_DATASET: Dataset.T = {
-      ...LOADED_DATASET,
-      name: "Renamed",
-      description: "Written by a colleague",
-    };
+  describe.each([
+    {
+      typed: { field: "description", key: "description" },
+      savedBefore: { field: "dataset name", key: "name" },
+    },
+    {
+      typed: { field: "dataset name", key: "name" },
+      savedBefore: { field: "description", key: "description" },
+    },
+  ] as const)(
+    "when a colleague's $typed.field loads while one is being typed",
+    ({ typed, savedBefore }) => {
+      async function _typeThenReload(): Promise<HTMLElement> {
+        const { rerender } = _renderPage();
+        await _saveField({ field: savedBefore.field, value: "Saved before" });
+        const input = await _typeInField({
+          field: typed.field,
+          value: "My draft",
+        });
+        const reloaded = {
+          ...LOADED_DATASET,
+          [savedBefore.key]: "Saved before",
+          [typed.key]: "Written by a colleague",
+        };
+        rerender(<DatasetMetaView dataset={reloaded} />);
+        return input;
+      }
 
-    async function _typeThenReload(): Promise<HTMLElement> {
-      const { rerender } = _renderPage();
-      await _saveField({ field: "dataset name", value: "Renamed" });
-      const input = await _typeInField({
-        field: "description",
-        value: "My draft",
+      it("keeps the text that is being typed", async () => {
+        const input = await _typeThenReload();
+
+        expect(input).toHaveValue("My draft");
       });
-      rerender(<DatasetMetaView dataset={RELOADED_DATASET} />);
-      return input;
-    }
 
-    it("keeps the text that is being typed", async () => {
-      const input = await _typeThenReload();
+      it("saves against the text that the person saw", async () => {
+        const input = await _typeThenReload();
+        fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
 
-      expect(input).toHaveValue("My draft");
-    });
-
-    it("saves against the description that the person saw", async () => {
-      const input = await _typeThenReload();
-      fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
-
-      await waitFor(() => {
-        expect(mocks.updateDataset).toHaveBeenLastCalledWith({
-          from: _applyEdit({ from: LOADED_DATASET, data: { name: "Renamed" } }),
-          data: { description: "My draft" },
+        await waitFor(() => {
+          expect(mocks.updateDataset).toHaveBeenLastCalledWith({
+            from: _applyEdit({
+              from: LOADED_DATASET,
+              data: { [savedBefore.key]: "Saved before" },
+            }),
+            data: { [typed.key]: "My draft" },
+          });
         });
       });
-    });
 
-    it("shows the colleague's description after the edit is canceled", async () => {
-      const input = await _typeThenReload();
-      fireEvent.keyDown(input, { key: "Escape" });
+      it("shows the colleague's text after the edit is canceled", async () => {
+        const input = await _typeThenReload();
+        fireEvent.keyDown(input, { key: "Escape" });
 
-      expect(
-        await screen.findByRole("button", { name: /Written by a colleague/ }),
-      ).toBeVisible();
-    });
-  });
+        expect(
+          await screen.findByRole("button", { name: /Written by a colleague/ }),
+        ).toBeVisible();
+      });
+    },
+  );
 
   it("shows the stored description again after a save that failed", async () => {
     mocks.updateDataset.mockRejectedValueOnce(new Error("Failed to fetch"));
