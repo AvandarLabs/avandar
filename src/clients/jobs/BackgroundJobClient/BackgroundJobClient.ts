@@ -360,9 +360,9 @@ export const BackgroundJobClient = {
    * Sends the agreed addresses and settings once and returns the job ID.
    *
    * This can spend the workspace's lookups, so it is never retried. Only
-   * `GeocodeStartRefusedError` proves nothing started. After any other error
-   * the run may exist: look for it among the unfinished jobs, and never call
-   * this again without a new press.
+   * `GeocodeStartRefusedError` proves nothing started. After any other error,
+   * including an abort, the run may exist: look for it among the unfinished
+   * jobs, and never call this again without a new press.
    */
   startGeocodeDataset: internalClient.startGeocodeDataset,
 };

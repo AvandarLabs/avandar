@@ -137,7 +137,7 @@ function _throwWakeFailure(
     .with("network", () => {
       throw new JobWakeError(0);
     })
-    .with("cancel_not_allowed", "invalid", () => {
+    .with("cancel_not_allowed", "session_refreshed", "invalid", () => {
       throw new JobWakeError(status);
     })
     .exhaustive();

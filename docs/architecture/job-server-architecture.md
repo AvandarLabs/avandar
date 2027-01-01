@@ -314,7 +314,9 @@ authentication.
   offline queues. Web traffic uses `JobHttp` with single-flight 401 refresh.
   After a 401 both paths refresh the session and resend the request once,
   except a start, which is never resent
-  (`BackgroundJobWire.canResendAfterRejection`).
+  (`BackgroundJobWire.canResendAfterRejection`). A start whose refresh worked
+  answers `session_refreshed`, which leaves `JobSession` ready. A refresh that
+  failed answers `session`, which suspends it.
 - **`BackgroundJobClient`**
   (`src/clients/jobs/BackgroundJobClient/BackgroundJobClient.ts`) exposes
   `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`,
@@ -330,10 +332,25 @@ authentication.
   `getRefusalFromGeocodeChains` refuses an invalid selection as a whole before
   anything is sent, and the desktop main process checks the same limits again.
   `GeocodeStartRefusedError` carries one of the eight known hints and, for
-  `allowance_exceeded`, the lookups left. It is the only failure that proves
-  nothing started. After any other error the run may exist, so callers look for
-  it among the unfinished jobs and never send again on their own. The operation
-  has no query or mutation hook, so no cache holds the addresses.
+  `allowance_exceeded`, the lookups left. Its ninth kind, `session_refreshed`,
+  means the server rejected an old sign-in that has since been refreshed: the
+  person is still signed in and can press again. `GeocodeStartRefusedError` is
+  the only failure that proves nothing started. After any other error the run
+  may exist, so callers look for it among the unfinished jobs and never send
+  again on their own. The operation has no query or mutation hook, so no cache
+  holds the addresses.
+- **Late starts on desktop.** The renderer waits 45 seconds for an IPC answer,
+  and one HTTP request may take 15. Bun main sends a start only within 25
+  seconds of receiving it, and otherwise answers `network` without sending
+  (`NON_RESENDABLE_SEND_DEADLINE_MS` in
+  `apps/desktop/main/ipc/registerServerApiHandlers/BackgroundJobHandlers.ts`),
+  so nothing is sent after the renderer stops waiting on its own. An explicit
+  abort is different: it only stops the renderer listening and never reaches
+  Bun main. A start aborted while Bun main refreshes the token can still be
+  sent until that deadline, so callers treat an aborted start like any other
+  error that leaves the run uncertain. Signing out or switching accounts does
+  reach Bun main, which then sends nothing. On the web an abort stops a start
+  that has not been sent yet.
 - **Wake `204`/`null` vs public `void`, and error status codes.** `POST /jobs/wake`
   returns HTTP `204` on success, `503` when job server edge config is missing
   or invalid, and `502` when forwarding to the job server fails. Low-level

@@ -18,16 +18,19 @@ import {
   PRIVATE_SENTINEL,
   resetJobTestState,
   USER_B_ID,
+  WEB_SESSION,
 } from "@/clients/jobs/BackgroundJobClient/__tests__/BackgroundJobClient.fixtures";
 import {
   BackgroundJobClient,
   createExpectedGeocodeBinding,
   forJobSession,
 } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { GeocodeStartRefusedError } from "@/clients/jobs/BackgroundJobClient/GeocodeStartRefusedError";
 import { createGeocodeChainFromParts } from "@/clients/qetl/QueryMediator/datasetLocations/createGeocodeChainFromParts/createGeocodeChainFromParts";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { Session } from "@supabase/supabase-js";
 
 const { chains, expectedBinding } = createStartGeocodeDatasetOpForTest();
 const { datasetId } = expectedBinding;
@@ -44,6 +47,13 @@ function _makeSavedBinding(): DatasetGeocodingBinding.T {
     matchColumnId: PRIVATE_SENTINEL as DatasetColumn.Id,
   });
 }
+
+type WebSessionReply = { data: { session: Session }; error: null };
+
+const VALID_SESSION_REPLY: WebSessionReply = {
+  data: { session: WEB_SESSION },
+  error: null,
+};
 
 function _readSentBody(
   fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>,
@@ -173,7 +183,7 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
     },
   );
 
-  it("reports a rejected sign-in after exactly one send", async () => {
+  it("reports an expired session when a rejected sign-in cannot be refreshed", async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(PRIVATE_SENTINEL, { status: 401 }));
@@ -185,6 +195,35 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
       ),
     ).toBeInstanceOf(SessionExpiredError);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the session ready after a refreshed sign-in so a new press sends once", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 401 }))
+      .mockResolvedValueOnce(Response.json(JOB_1_ID));
+    const ticket = await initJobTestSession({ fetchImpl });
+    const freshSession = { ...WEB_SESSION, access_token: "tok-fresh" };
+    configureJobTestTransport({
+      fetchImpl,
+      getWebSession: vi
+        .fn()
+        .mockResolvedValueOnce(VALID_SESSION_REPLY)
+        .mockResolvedValue({ data: { session: freshSession }, error: null }),
+      refreshForJobs: vi.fn().mockResolvedValue(freshSession),
+    });
+    const start = () => {
+      return forJobSession(ticket).startGeocodeDataset(makeStartOptions());
+    };
+
+    const caught = await catchRejection(start());
+
+    expect(caught).toBeInstanceOf(GeocodeStartRefusedError);
+    expect(caught).toMatchObject({ refusal: { kind: "session_refreshed" } });
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(await start()).toBe(JOB_1_ID);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("rejects as unavailable without a ready session", async () => {
@@ -209,7 +248,7 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
   });
 
   it("stops waiting when cancelled during a stuck session read and never sends late", async () => {
-    const session = Promise.withResolvers<never>();
+    const session = Promise.withResolvers<WebSessionReply>();
     const fetchImpl = vi.fn<typeof fetch>();
     const ticket = await initJobTestSession({ fetchImpl });
     const getWebSession = vi.fn().mockReturnValue(session.promise);
@@ -226,20 +265,24 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
     controller.abort();
 
     expect(await expectClientErrorKind(pending)).toBe("transient");
-    session.reject(new Error(PRIVATE_SENTINEL));
-    await Promise.resolve();
+    session.resolve(VALID_SESSION_REPLY);
+    // A timer runs after every promise step a late send would need.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("gives up on a stuck session read after 45 seconds", async () => {
+  it("gives up on a stuck session read after 45 seconds and never sends late", async () => {
     vi.useFakeTimers();
     try {
+      const session = Promise.withResolvers<WebSessionReply>();
       const fetchImpl = vi.fn<typeof fetch>();
       await initJobTestSession({ fetchImpl });
       configureJobTestTransport({
         fetchImpl,
         getWebSession: () => {
-          return new Promise(() => {});
+          return session.promise;
         },
       });
 
@@ -249,6 +292,8 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
       await vi.advanceTimersByTimeAsync(45_000);
 
       expect(await pending).toBe("transient");
+      session.resolve(VALID_SESSION_REPLY);
+      await vi.advanceTimersByTimeAsync(0);
       expect(fetchImpl).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -276,5 +321,48 @@ describe("BackgroundJobClient.startGeocodeDataset", () => {
       ),
     ).toMatchObject({ refusal: { kind: "already_running" } });
     expect(ipc).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a desktop session ready after a refreshed sign-in so a new press sends once", async () => {
+    const ipc = vi
+      .fn<() => Promise<JobReply>>()
+      .mockResolvedValueOnce({
+        kind: "failure",
+        reason: "session_refreshed",
+        status: 401,
+        data: null,
+      })
+      .mockResolvedValueOnce({ kind: "started", jobId: JOB_1_ID });
+    const ticket = await initJobTestSession({ callIpcExecute: ipc });
+    const start = () => {
+      return forJobSession(ticket).startGeocodeDataset(makeStartOptions());
+    };
+
+    const caught = await catchRejection(start());
+
+    expect(caught).toBeInstanceOf(GeocodeStartRefusedError);
+    expect(caught).toMatchObject({ refusal: { kind: "session_refreshed" } });
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(ipc).toHaveBeenCalledTimes(1);
+    expect(await start()).toBe(JOB_1_ID);
+    expect(ipc).toHaveBeenCalledTimes(2);
+  });
+
+  it("suspends a desktop session whose rejected sign-in cannot be refreshed", async () => {
+    const ipc = vi.fn<() => Promise<JobReply>>().mockResolvedValue({
+      kind: "failure",
+      reason: "session",
+      status: 401,
+      data: null,
+    });
+    await initJobTestSession({ callIpcExecute: ipc });
+
+    expect(
+      await catchRejection(
+        BackgroundJobClient.startGeocodeDataset(makeStartOptions()),
+      ),
+    ).toBeInstanceOf(SessionExpiredError);
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expect(ipc).toHaveBeenCalledTimes(1);
   });
 });

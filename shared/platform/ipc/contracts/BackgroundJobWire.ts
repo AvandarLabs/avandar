@@ -21,6 +21,7 @@ export const JOB_FAILURE_REASONS = [
   "http",
   "network",
   "session",
+  "session_refreshed",
   "stale",
   "cancel_not_allowed",
   "invalid",
@@ -195,6 +196,9 @@ function _isValidFailureStatus(
     })
     .with("session", () => {
       return status === 0 || status === 401;
+    })
+    .with("session_refreshed", () => {
+      return status === 401;
     })
     .with("invalid", () => {
       return status === 0 || (isInteger && status >= 100 && status <= 599);

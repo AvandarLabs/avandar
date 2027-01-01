@@ -137,7 +137,7 @@ describe("BackgroundJobWire start request", () => {
 });
 
 describe("BackgroundJobWire start reply", () => {
-  it("accepts a started run and each known refusal", () => {
+  it("accepts a started run, each known refusal, and a refreshed session", () => {
     const replies = [
       { kind: "started", jobId: JOB_UUID },
       ...GEOCODE_START_REFUSAL_HINTS.map((hint) => {
@@ -145,6 +145,12 @@ describe("BackgroundJobWire start reply", () => {
       }),
       { kind: "startRefused", hint: "allowance_exceeded", remaining: 0 },
       { kind: "startRefused", hint: "allowance_exceeded", remaining: 12 },
+      {
+        kind: "failure",
+        reason: "session_refreshed",
+        status: 401,
+        data: null,
+      },
     ];
 
     expect(GEOCODE_START_REFUSAL_HINTS).toHaveLength(8);
@@ -167,6 +173,7 @@ describe("BackgroundJobWire start reply", () => {
       { ...refused, remaining: PRIVATE_SENTINEL },
       { ...refused, remaining: 1, message: PRIVATE_SENTINEL },
       { kind: "startRefused", hint: "no_binding", remaining: 4 },
+      { kind: "failure", reason: "session_refreshed", status: 0, data: null },
     ];
 
     forgedReplies.forEach((raw) => {

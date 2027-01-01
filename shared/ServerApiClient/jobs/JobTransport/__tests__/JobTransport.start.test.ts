@@ -52,6 +52,12 @@ const SESSION_REJECTED_REPLY: JobReply = {
   status: 401,
   data: null,
 };
+const SESSION_REFRESHED_REPLY: JobReply = {
+  kind: "failure",
+  reason: "session_refreshed",
+  status: 401,
+  data: null,
+};
 
 describe("JobTransport start", () => {
   const sessionRef = { current: null as Session | null };
@@ -98,7 +104,7 @@ describe("JobTransport start", () => {
     const op = createStartGeocodeDatasetOpForTest();
 
     expect(await JobTransport.execute(op, ticket)).toEqual(
-      SESSION_REJECTED_REPLY,
+      SESSION_REFRESHED_REPLY,
     );
     expect(seenAuth).toEqual(["Bearer test-old"]);
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
@@ -250,6 +256,31 @@ describe("JobTransport start", () => {
       owner: { userId: USER_A_ID, generation: 1 },
       op,
     });
+  });
+
+  it("accepts a refreshed desktop session only as the answer to a start", async () => {
+    configureDesktopTransport({
+      isBridgeAvailable: () => {
+        return true;
+      },
+      callIpcExecute: async () => {
+        return SESSION_REFRESHED_REPLY;
+      },
+    });
+    JobSession.observe("SIGNED_IN", USER_A_ID);
+    await JobSession.recheck();
+    const ticket = readReadyTicket();
+
+    expect(
+      await JobTransport.execute(createStartGeocodeDatasetOpForTest(), ticket),
+    ).toEqual(SESSION_REFRESHED_REPLY);
+    expect(await JobTransport.execute({ kind: "wake" }, ticket)).toEqual({
+      kind: "failure",
+      reason: "invalid",
+      status: 0,
+      data: null,
+    });
+    expect(JobSession.getSnapshot().state).toBe("ready");
   });
 
   it("sends nothing from a desktop without a bridge", async () => {

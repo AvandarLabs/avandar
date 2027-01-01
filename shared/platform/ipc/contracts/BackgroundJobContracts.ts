@@ -79,6 +79,9 @@ export type JobOp =
  * - `http`: the server answered with an HTTP 4xx or 5xx status.
  * - `network`: the request never produced a response.
  * - `session`: no usable session credentials, or the server rejected them.
+ * - `session_refreshed`: the server rejected the credentials of an operation
+ *   that is never resent, and refreshing them worked. The session is usable
+ *   and the server did nothing, so a person may ask again.
  * - `stale`: the session scope changed while the request was in flight.
  * - `cancel_not_allowed`: the server refused to cancel the job.
  * - `invalid`: the request or reply failed validation.

@@ -1,4 +1,5 @@
 import { BackgroundJobContracts } from "../../../../../shared/platform/ipc/contracts/BackgroundJobContracts";
+import { BackgroundJobFailureReplies } from "../../../../../shared/platform/ipc/contracts/BackgroundJobFailureReplies";
 import { BackgroundJobWire } from "../../../../../shared/platform/ipc/contracts/BackgroundJobWire";
 import { JobHttp } from "../../../../../shared/ServerApiClient/jobs/JobHttp/JobHttp";
 import { BackgroundJobAuthHelpers } from "./BackgroundJobAuthHelpers";
@@ -11,6 +12,11 @@ import type {
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type { JobAuth } from "../registerAuthHandlers/registerAuthHandlers";
 import type { BackgroundJobAuthContext } from "./BackgroundJobAuthHelpers";
+
+// The renderer stops waiting 45 seconds after it asks, and one HTTP request
+// may take 15. Sending within 25 leaves 5 seconds to spare, so the renderer
+// still hears the answer to anything sent.
+const NON_RESENDABLE_SEND_DEADLINE_MS = 25_000;
 
 /**
  * Registration options for {@link BackgroundJobHandlers.register}, combining
@@ -63,11 +69,10 @@ async function _retryUnauthorizedExecute(
     return retry.reply;
   }
   if (!BackgroundJobWire.canResendAfterRejection(op.kind)) {
-    // The token is fresh again, so the person's next press can succeed.
-    return BackgroundJobAuthHelpers.sessionOrStaleReply({
+    return BackgroundJobAuthHelpers.finalizeExecuteReply({
       context,
       owner,
-      status: 401,
+      reply: BackgroundJobFailureReplies.sessionRefreshed(),
     });
   }
   const retryReply = await _sendWithOwnerFence({
@@ -120,6 +125,20 @@ async function _runSessionRequest(
   }
 }
 
+/**
+ * Returns whether an operation that must never be resent waited so long for a
+ * token that the renderer may give up before hearing the answer.
+ */
+function _isPastSendDeadline(
+  options: Readonly<{ op: JobOp; receivedAtMs: number; nowMs: number }>,
+): boolean {
+  const { op, receivedAtMs, nowMs } = options;
+  return (
+    !BackgroundJobWire.canResendAfterRejection(op.kind) &&
+    nowMs - receivedAtMs >= NON_RESENDABLE_SEND_DEADLINE_MS
+  );
+}
+
 async function _executeValidatedRequest(
   options: Readonly<{
     context: Readonly<BackgroundJobAuthContext>;
@@ -128,12 +147,16 @@ async function _executeValidatedRequest(
   }>,
 ): Promise<JobReply> {
   const { context, owner, op } = options;
+  const receivedAtMs = context.now();
   const initial = await BackgroundJobAuthHelpers.getInitialToken({
     context,
     owner,
   });
   if (initial.kind === "failure") {
     return initial.reply;
+  }
+  if (_isPastSendDeadline({ op, receivedAtMs, nowMs: context.now() })) {
+    return BackgroundJobFailureReplies.network();
   }
   const firstReply = await _sendWithOwnerFence({
     context,

@@ -119,8 +119,7 @@ async function _recoverWebAfter401(
     return retryBearer.reply;
   }
   if (!BackgroundJobWire.canResendAfterRejection(op.kind)) {
-    // The session is fresh again, so the person's next press can succeed.
-    return BackgroundJobFailureReplies.session(401);
+    return BackgroundJobFailureReplies.sessionRefreshed();
   }
   const retryReply = await _sendWebAttempt({
     op,

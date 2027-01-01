@@ -64,7 +64,8 @@ const DESK_SESSION = {
   mode: "online" as const,
   expiresAt: FUTURE_EXPIRES_MS,
 };
-const WEB_SESSION: Session = {
+/** Synthetic web session of user A that is valid for job requests. */
+export const WEB_SESSION: Session = {
   access_token: "tok-a",
   refresh_token: "ref-a",
   expires_in: 3600,

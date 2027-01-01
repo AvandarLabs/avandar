@@ -27,6 +27,7 @@ import {
 import type {
   BackgroundJobExecuteRequest,
   JobOp,
+  JobReply,
 } from "$/platform/ipc/contracts/BackgroundJobContracts";
 
 const ALL_OPS: readonly JobOp[] = [
@@ -176,11 +177,13 @@ describe("registerServerApiHandlers background job execute admission", () => {
     options: Readonly<{
       apiFetch: typeof fetch;
       onRefresh?: () => Promise<void>;
+      now?: () => number;
     }>,
   ) => {
     let tokenCount = 0;
     const harness = makeDesktopApiHarness({
       apiFetch: options.apiFetch,
+      now: options.now,
       authFetch: async (url) => {
         if (url.includes("grant_type=refresh_token")) {
           await options.onRefresh?.();
@@ -263,7 +266,12 @@ describe("registerServerApiHandlers background job execute admission", () => {
 
     expect(
       await callIpc(BackgroundJobContracts.execute, { owner, op }),
-    ).toEqual({ kind: "failure", reason: "session", status: 401, data: null });
+    ).toEqual({
+      kind: "failure",
+      reason: "session_refreshed",
+      status: 401,
+      data: null,
+    });
     expect(harness.apiFetch).toHaveBeenCalledTimes(1);
     expect(harness.authState.accessToken?.token).toBe("tok-2");
 
@@ -297,6 +305,85 @@ describe("registerServerApiHandlers background job execute admission", () => {
       ),
     ).toBe("Bearer tok-2");
   });
+
+  it("reports a rejected session when the token refresh after a 401 fails", async () => {
+    const { harness, owner } = await makeStartHarness({
+      apiFetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+      onRefresh: async () => {
+        throw new TypeError(PRIVATE_SENTINEL);
+      },
+    });
+
+    expect(
+      await callIpc(BackgroundJobContracts.execute, {
+        owner,
+        op: createStartGeocodeDatasetOpForTest(),
+      }),
+    ).toEqual({ kind: "failure", reason: "session", status: 401, data: null });
+    expect(harness.apiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      label: "sends nothing for a start",
+      op: createStartGeocodeDatasetOpForTest(),
+      heldMs: 25_000,
+      reply: { kind: "failure", reason: "network", status: 0, data: null },
+      sendCount: 0,
+    },
+    {
+      label: "still sends a start once",
+      op: createStartGeocodeDatasetOpForTest(),
+      heldMs: 24_999,
+      reply: { kind: "started", jobId: JOB_1_ID },
+      sendCount: 1,
+    },
+    {
+      label: "still sends a cancel once",
+      op: { kind: "cancel", jobId: JOB_1_ID },
+      heldMs: 25_000,
+      reply: { kind: "rpcAccepted", data: null },
+      sendCount: 1,
+    },
+  ] satisfies ReadonlyArray<{
+    label: string;
+    op: JobOp;
+    heldMs: number;
+    reply: JobReply;
+    sendCount: number;
+  }>)(
+    "$label when the refresh before the send took $heldMs ms",
+    async ({ op, heldMs, reply, sendCount }) => {
+      let clockMs = Date.now();
+      const refresh = makeDeferredGate();
+      const { harness, owner } = await makeStartHarness({
+        apiFetch: async () => {
+          return Response.json(JOB_1_ID);
+        },
+        onRefresh: async () => {
+          refresh.start.resolve();
+          await refresh.done.promise;
+        },
+        now: () => {
+          return clockMs;
+        },
+      });
+      harness.authState.accessToken = {
+        token: "expiring",
+        expiresAt: clockMs + 1_000,
+      };
+
+      const pending = callIpc(BackgroundJobContracts.execute, { owner, op });
+      await refresh.start.promise;
+      clockMs += heldMs;
+      refresh.done.resolve();
+
+      expect(await pending).toEqual(reply);
+      expect(harness.apiFetch).toHaveBeenCalledTimes(sendCount);
+    },
+  );
 
   it("sends nothing when the owner signs out during the refresh before the send", async () => {
     const refresh = makeDeferredGate();

@@ -3,6 +3,7 @@ import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire";
 import { JobTransport, SessionExpiredError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
+import { GeocodeStartRefusedError } from "@/clients/jobs/BackgroundJobClient/GeocodeStartRefusedError";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type {
   JobOp,
@@ -50,6 +51,12 @@ function _mapFailureReply(
   }
   if (reply.reason === "cancel_not_allowed" && opKind === "cancel") {
     throw new BackgroundJobClientError("cancel_not_allowed");
+  }
+  if (
+    reply.reason === "session_refreshed" &&
+    opKind === "startGeocodeDataset"
+  ) {
+    throw new GeocodeStartRefusedError({ kind: "session_refreshed" });
   }
   const isAuth = reply.reason === "session" || reply.reason === "http";
   if (reply.status === 401 && isAuth) {

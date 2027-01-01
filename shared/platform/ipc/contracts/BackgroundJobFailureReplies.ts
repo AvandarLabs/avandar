@@ -8,6 +8,15 @@ function _sessionFailure(status: 0 | 401): JobReply {
   return { kind: "failure", reason: "session", status, data: null };
 }
 
+function _sessionRefreshedFailure(): JobReply {
+  return {
+    kind: "failure",
+    reason: "session_refreshed",
+    status: 401,
+    data: null,
+  };
+}
+
 function _networkFailure(): JobReply {
   return { kind: "failure", reason: "network", status: 0, data: null };
 }
@@ -26,6 +35,8 @@ export const BackgroundJobFailureReplies = {
   stale: _staleFailure,
   /** Builds a sanitized `session` failure reply with status `0` or `401`. */
   session: _sessionFailure,
+  /** Builds a sanitized `session_refreshed` failure reply. */
+  sessionRefreshed: _sessionRefreshedFailure,
   /** Builds a sanitized `network` failure reply. */
   network: _networkFailure,
   /** Builds a sanitized `invalid` failure reply with an optional status. */
