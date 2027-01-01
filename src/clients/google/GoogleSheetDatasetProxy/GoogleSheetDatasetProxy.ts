@@ -49,29 +49,19 @@ async function _getErrorFromResponse(response: Response): Promise<Error> {
 async function _fetchDatasetRoute(
   options: Readonly<DatasetReadOptions & { route: "csv" | "version" }>,
 ): Promise<Response> {
-  const answer = await LocationReadScope.runRefusableRead({
+  return await LocationReadScope.runRefusableRead({
     datasetIds: [options.datasetId],
     read: async () => {
       const response = await fetchEdgeFunctionRoute({
         path: `google-sheets/datasets/${encodeURIComponent(options.datasetId)}/${options.route}`,
         fetch: options.datasetFetch,
       });
-      if (response.ok) {
-        return response;
+      if (!response.ok) {
+        throw await _getErrorFromResponse(response);
       }
-      const error = await _getErrorFromResponse(response);
-      // Google refusing its own grant says nothing about the caller's access
-      // to the dataset, whatever HTTP status it came with.
-      if (error instanceof GoogleDriveError) {
-        return error;
-      }
-      throw error;
+      return response;
     },
   });
-  if (answer instanceof GoogleDriveError) {
-    throw answer;
-  }
-  return answer;
 }
 
 async function _fetchCsv(

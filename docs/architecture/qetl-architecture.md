@@ -545,8 +545,9 @@ never in the persisted IndexedDB query cache:
     settings that `runBackgroundParquetTranscoding` reads.
 
   Three kinds of answer end nothing: Google refusing its own grant
-  (`GoogleDriveError`), a public file URL, and a dashboard or publish settings
-  row answered with 403, which is about no dataset. Maps load their inputs in
+  (`GoogleDriveError`, also when the sheet is read by a layer of a map being
+  published), a public file URL, and a dashboard or publish settings row
+  answered with 403, which is about no dataset. Maps load their inputs in
   `MapQueryInputsLoader`, so when a dashboard is published without limits, a 403
   for those inputs stops the publish but ends no access. A query that reads
   settings or found locations fails with the sanitized refusal, also when it

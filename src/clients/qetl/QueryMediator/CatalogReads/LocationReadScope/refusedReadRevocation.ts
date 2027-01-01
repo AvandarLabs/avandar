@@ -1,3 +1,4 @@
+import { GoogleDriveError } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveError";
 import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryScopeRecords";
 import {
@@ -10,6 +11,7 @@ import { isTicketCurrent } from "@/clients/qetl/QueryMediator/CatalogReads/Locat
 import { isOutdatedRefusal } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/outdatedRefusals";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
+import type { LocationAuthDeniedStatus } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import type {
   LocationReadScopeTicket,
   RefusableReadOptions,
@@ -38,6 +40,20 @@ type RefusableAttemptOptions<Data> = Pick<
 type RefusalJudge = (
   options: Readonly<{ error: unknown; query?: Query }>,
 ) => Readonly<{ hasEndedAccess: boolean; isUndecided: boolean }>;
+
+/**
+ * The status of an error that refuses the caller's own access. Google refusing
+ * the grant a sheet is read with says nothing about that access, whatever HTTP
+ * status it came with. Decided here because a read may contain others, as
+ * compiling a map contains its layers' queries.
+ */
+function _getRefusedStatus(
+  error: unknown,
+): LocationAuthDeniedStatus | undefined {
+  return error instanceof GoogleDriveError
+    ? undefined
+    : getRefusedReadStatusFromError(error);
+}
 
 function _getCurrentAccess(datasetIds: readonly Dataset.Id[]): StartingAccess {
   return {
@@ -109,7 +125,7 @@ function _getRefusedAccess(
   options: Readonly<{ error: unknown; startingAccess: StartingAccess }>,
 ): readonly RefusableAccess[] {
   const { error, startingAccess } = options;
-  const status = getRefusedReadStatusFromError(error);
+  const status = _getRefusedStatus(error);
   if (status === undefined) {
     return [];
   }
@@ -203,7 +219,7 @@ async function _attemptRead<Data>(
     judgeUnansweredRequest();
     return data;
   } catch (error) {
-    if (getRefusedReadStatusFromError(error) === undefined) {
+    if (_getRefusedStatus(error) === undefined) {
       judgeUnansweredRequest();
       throw error;
     }
@@ -227,7 +243,9 @@ async function _attemptRead<Data>(
 /**
  * Runs a read and ends the access it proves lost if the server refuses it: the
  * whole session on HTTP 401, or every dataset it named on HTTP 403, since the
- * refusal does not say which of them it was for. The failure is rethrown.
+ * refusal does not say which of them it was for. The failure is rethrown. A
+ * `GoogleDriveError` ends nothing, since Google refused its own grant and not
+ * the caller.
  *
  * Only access that is still the access the read began under ends. A 401 is
  * judged by the session alone, and a 403 by the session and each dataset on
