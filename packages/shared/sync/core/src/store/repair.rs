@@ -129,6 +129,7 @@ impl Core {
         let (event, new_seqs) =
             replace_operations(&tx, catalog, &removed, &moves, correction.as_ref())?;
         tx.commit()?;
+        self.send_line.note_free_space();
         self.send_line.forget(&removed);
         self.send_line.follow_moves(&new_seqs);
         self.publish_change(Some(event));

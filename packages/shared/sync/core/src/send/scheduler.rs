@@ -46,9 +46,7 @@ impl SendLine {
 
     /// Opens an attempt, which the store has already recorded.
     pub fn start_attempt(&mut self) -> Uuid {
-        if self.pause == Some(PauseReason::NoSpace) {
-            self.pause = None;
-        }
+        self.note_free_space();
         *self.attempt.insert(Uuid::new_v4())
     }
 
@@ -86,19 +84,24 @@ impl SendLine {
         self.failed_seq = new_seq.copied().or(self.failed_seq);
     }
 
-    /// Plans the next attempt after `error` kept an edit from being settled.
+    /// Plans the next attempt after `error` kept an edit from being settled. Any
+    /// answer but [`SyncError::UpdateRequired`] shows that the server accepts this
+    /// version again.
     pub fn postpone(&mut self, seq: i64, error: &SyncError, now: Instant) {
-        let retry_after = match error {
+        let (is_answered, retry_after) = match error {
             // Nothing answered, so there is no server to spare. The next save,
             // signal or interval of the host tries again.
             SyncError::Delivery(DeliveryError::NeverSent {
                 is_answered: false, ..
             }) => return,
-            SyncError::Delivery(
-                DeliveryError::NeverSent { retry_after, .. }
-                | DeliveryError::Unknown { retry_after, .. },
-            ) => *retry_after,
-            _ => None,
+            SyncError::Delivery(DeliveryError::NeverSent { retry_after, .. }) => {
+                (true, *retry_after)
+            }
+            SyncError::Delivery(DeliveryError::Unknown { retry_after, .. }) => {
+                (retry_after.is_some(), *retry_after)
+            }
+            // The server answered, also if the store could not record it.
+            _ => (true, None),
         };
         if self.failed_seq.replace(seq) != Some(seq) {
             self.failures = 0;
@@ -108,11 +111,23 @@ impl SendLine {
             self.wait_until = Some(now + UPDATE_RETRY);
             return;
         }
+        if is_answered {
+            self.end_pause(PauseReason::UpdateRequired);
+        }
         self.failures = self.failures.saturating_add(1);
         let (_, random) = Uuid::new_v4().as_u64_pair();
         self.server_wait_until = retry_after.and_then(|wait| now.checked_add(wait));
         self.wait_until =
             Some(now + retry_delay(self.failures, random)).max(self.server_wait_until);
+    }
+
+    /// Ends the pause for a full disk, after the store recorded something again.
+    pub fn note_free_space(&mut self) {
+        self.end_pause(PauseReason::NoSpace);
+    }
+
+    fn end_pause(&mut self, reason: PauseReason) {
+        self.pause.take_if(|current| *current == reason);
     }
 
     /// Pauses the line if `error` means that the disk is full.

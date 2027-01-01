@@ -2347,6 +2347,28 @@ mod tests {
     }
 
     #[test]
+    fn undoing_the_edit_that_a_full_disk_kept_from_being_sent_ends_the_pause() {
+        let dir = TempDir::new().expect("create tempdir");
+        let (mut core, operation_id) = core_with_one_edit(&dir);
+        // Recording an attempt then needs pages that the full disk does not have.
+        core.conn
+            .execute_batch(
+                "CREATE TABLE progress (data BLOB);
+                 CREATE TRIGGER grow AFTER UPDATE ON operations
+                 BEGIN INSERT INTO progress VALUES (zeroblob(100000)); END",
+            )
+            .expect("make every attempt grow the store");
+        limit_disk(&core, 0);
+        let result = claim(&mut core, Instant::now());
+        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert_eq!(pause(&core), Some(PauseReason::NoSpace));
+
+        core.undo(operation_id, &[]).expect("undo");
+
+        assert_eq!(pause(&core), None);
+    }
+
+    #[test]
     fn a_save_on_a_full_disk_stores_nothing_and_earlier_edits_can_be_sent() {
         let dir = TempDir::new().expect("create tempdir");
         let (mut core, operation_id) = core_with_one_edit(&dir);

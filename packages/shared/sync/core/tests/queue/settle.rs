@@ -260,6 +260,54 @@ fn an_outdated_app_keeps_its_edit_and_asks_again_after_five_minutes() {
     assert_eq!(pause(&core), None);
 }
 
+/// A core whose server just said that the app is outdated, and the next attempt.
+fn attempt_of_an_outdated_app(now: Instant) -> (Core, SendAttempt, Computer) {
+    let (mut core, computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    let outdated = json!({"operationId": COMMENT_OPERATION, "status": "update_required"});
+    let outdated = Ok(outdated.to_string().into_bytes());
+    let attempt = claimed(&mut core, now);
+    settle(&mut core, attempt, outdated, now).expect_err("the app is outdated");
+    retry_now(&mut core);
+    let attempt = claimed(&mut core, now);
+    (core, attempt, computer)
+}
+
+#[test]
+fn the_pause_of_an_outdated_app_lasts_until_the_server_answers_something_else() {
+    let busy = DeliveryError::unknown("busy").with_retry_after(FIVE_MINUTES);
+    let outdated = Some(PauseReason::UpdateRequired);
+    for (reply, expected) in [
+        (Err(DeliveryError::never_sent("offline")), outdated),
+        (Err(DeliveryError::unknown("timeout")), outdated),
+        (Err(rolled_back()), None),
+        (Err(busy), None),
+        (Ok(b"no JSON".to_vec()), None),
+    ] {
+        let now = Instant::now();
+        let label = format!("{reply:?}");
+        let (mut core, attempt, _computer) = attempt_of_an_outdated_app(now);
+        settle(&mut core, attempt, reply, now).expect_err("the edit is not settled");
+        assert_eq!(pause(&core), expected, "{label}");
+    }
+}
+
+#[test]
+fn an_accepted_edit_ends_the_pause_of_an_outdated_app_although_it_cannot_be_stored() {
+    let now = Instant::now();
+    let (mut core, attempt, computer) = attempt_of_an_outdated_app(now);
+    Connection::open(&computer.path)
+        .expect("open the store")
+        .execute_batch(
+            "CREATE TRIGGER stop BEFORE UPDATE ON operations
+             BEGIN SELECT RAISE(ABORT, 'no'); END",
+        )
+        .expect("stop every settlement");
+    let result = settle(&mut core, attempt, Ok(accepted(COMMENT_OPERATION)), now);
+    assert!(matches!(result, Err(SyncError::Storage(_))), "{result:?}");
+    assert_eq!(pause(&core), None);
+}
+
 #[test]
 fn a_settlement_that_cannot_be_stored_leads_to_the_same_bytes_again() {
     let (mut core, computer) = downloaded_core();
