@@ -731,6 +731,10 @@ begin
 
   -- A record already captured in this transaction is not returned, which ends
   -- the walk where foreign keys form a cycle.
+  -- The lock gives each deletion one proof: a record that another save changed
+  -- or deleted since this transaction's snapshot raises 40001. Records of one
+  -- table are locked in key order, as `sync_apply` locks the ones it names, so
+  -- two saves never each wait for a record that the other one holds there.
   execute format(
     $query$
       with removed as materialized (
@@ -741,6 +745,8 @@ begin
           private.sync_access__dataset_ids ($1, to_jsonb(t)) as dataset_ids
         from public.%2$I t
         where t.%1$I = any ($2)
+        order by t.%1$I
+        for update
       ), deciding as materialized (
         select
           d.id,

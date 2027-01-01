@@ -883,6 +883,20 @@ select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.removal(seen))), 'acc
 select is(pg_temp.kept('eve'), '["$row second by eve", "name eve again by eve"]', 'which opens only its own versions');
 rollback to savepoint scenario;
 
+-- A new record with that key has only its own writers.
+savepoint scenario;
+create temporary table stale as select pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')) as seen;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"description": "Eve"}'))) from stale;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select pg_temp.let_an_hour_pass();
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.made_again('ana', pg_temp.id_of('map')))), 'accepted', 'a map without a description gets the key of one that had it');
+select is((select jsonb_object_agg(field_name, p.name) from private.sync_last_writers w left join people p on p.id = w.user_id
+  where row_id = pg_temp.id_of('map') and field_name in ('name', 'description')), '{"name": "ana"}', 'only the values it was made with have a writer');
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"description": "second"}') || '{"from": {"description": "Older"}}')) from stale;
+select is((select array_agg(previous_user_id) from public.sync_replaced_versions where field_name = 'description'), array[null::uuid],
+  'its empty description is kept as the work of nobody');
+rollback to savepoint scenario;
+
 -- Erasing a person erases what was kept of their own record and no other.
 savepoint scenario;
 insert into seeded select 'plan', pg_temp.seed('maps', jsonb_build_object('owner_id', p.id,

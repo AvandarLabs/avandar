@@ -424,7 +424,8 @@ execute on function private.sync_replaced_versions__discard (text, uuid, uuid) t
  * Closes the versions of an earlier record once a save made a new one with its
  * key, only for the active apply caller. A version that no deletion claimed by
  * then belongs to a record that went without proof. It gets the name of a
- * deletion that has none.
+ * deletion that has none. The last writers of the earlier record go too, so
+ * call this before the writers of the new one are stored.
  */
 create or replace function private.sync_replaced_versions__close (p_table_id text, p_row_id uuid) returns boolean language plpgsql security definer
 set
@@ -439,6 +440,8 @@ begin
   end if;
   update public.sync_replaced_versions set deletion_id=gen_random_uuid()
   where table_id=p_table_id and row_id=p_row_id and deletion_id is null;
+  delete from private.sync_last_writers
+  where table_id=p_table_id and row_id=p_row_id;
   return true;
 end;
 $$;

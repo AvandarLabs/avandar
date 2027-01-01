@@ -7,4 +7,5 @@ import "./syncRest/writeInventoryCases.mjs";
 import "./syncRest/kitInstallationCases.mjs";
 import "./syncRest/membershipEditsCases.mjs";
 import "./syncRest/caseWriteRaceCases.mjs";
+import "./syncRest/deletionRaceCases.mjs";
 import "./syncRest/parallelWritesCases.mjs";
