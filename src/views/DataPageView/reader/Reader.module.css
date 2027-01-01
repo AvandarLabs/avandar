@@ -3,12 +3,6 @@
  * How each kind of block looks is in `blocks/`, which the editor uses too.
  */
 
-/* A height belongs to one block. It must not reach the blocks inside it. */
-@property --block-height {
-  inherits: false;
-  syntax: "*";
-}
-
 .page [data-tile-id] {
   scroll-margin-top: calc(
     var(--data-page-sticky-offset, 0px) +
@@ -18,17 +12,6 @@
 
 .title {
   margin-block: 0;
-}
-
-.gadget {
-  block-size: var(--block-height, var(--usual-height, auto));
-  position: relative;
-}
-
-/* A block whose words need more room than its height gets taller instead. */
-.gadget:has([data-grows]) {
-  block-size: auto;
-  min-block-size: var(--block-height, var(--usual-height, 0));
 }
 
 .boxTitle {

@@ -1,20 +1,3 @@
-/* A height belongs to one block. It must not reach the blocks inside it. */
-@property --block-height {
-  inherits: false;
-  syntax: "*";
-}
-
-.gadget {
-  block-size: var(--block-height, var(--usual-height, auto));
-  position: relative;
-}
-
-/* A block whose words need more room than its height gets taller instead. */
-.gadget:has([data-grows]) {
-  block-size: auto;
-  min-block-size: var(--block-height, 0);
-}
-
 .gadgetSlot,
 .gadgetSlot > * {
   block-size: 100%;

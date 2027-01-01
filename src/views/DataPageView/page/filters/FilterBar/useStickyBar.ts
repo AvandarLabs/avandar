@@ -38,9 +38,11 @@ export function useStickyBar({ isEnabled }: Readonly<{ isEnabled: boolean }>): {
         return undefined;
       }
       const property = "--data-page-filter-bar-height";
-      const observer = new ResizeObserver(() => {
+      const publishHeight = (): void => {
         around.style.setProperty(property, `${bar.offsetHeight}px`);
-      });
+      };
+      publishHeight();
+      const observer = new ResizeObserver(publishHeight);
       observer.observe(bar);
       return () => {
         observer.disconnect();

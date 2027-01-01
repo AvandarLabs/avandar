@@ -41,7 +41,10 @@ export function ReaderText({ block }: Readonly<Props>): ReactNode {
     case "code":
       return (
         <pre {...props}>
-          <code>{block.code}</code>
+          <code>
+            {block.code}
+            {block.code.endsWith("\n") && <br aria-hidden="true" />}
+          </code>
         </pre>
       );
     case "divider":

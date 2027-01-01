@@ -167,3 +167,18 @@ it.each([
     height,
   );
 });
+
+it("publishes the sticky height before the first resize notification", () => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe(): void {}
+    disconnect(): void {}
+  });
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(48);
+  try {
+    renderFilterBar({ filters: [COUNTY] });
+    const bar = screen.getByRole("group", { name: "Page filters" });
+    expect(bar.parentElement!.style.getPropertyValue("--data-page-filter-bar-height")).toBe("48px");
+  } finally {
+    height.mockRestore();
+  }
+});

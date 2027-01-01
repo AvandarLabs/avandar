@@ -26,7 +26,6 @@ import {
   CASES_FILE,
   CLINIC_ROWS,
   CLINICS_FILE,
-  TOTAL,
 } from "./pageFilterRowsHelpers";
 import type { E2EWorkerDb } from "../../fixtures/e2e.fixture";
 import type { DevDataPage } from "../openDevDataPage";
@@ -39,28 +38,32 @@ type WithPageOptions = {
   e2eWorkerDb: E2EWorkerDb;
   language?: "ar";
   hasTouch?: boolean;
+  deviceScaleFactor?: number;
+  numberOnly?: boolean;
   run: (page: Page, devPage: DevDataPage) => Promise<void>;
 };
 
 /** Opens the page in a context that can keep the datasets' rows. */
 async function _withPage(
-  options: Readonly<WithPageOptions & { seeded: SeededPageFilterData }>,
+  options: Readonly<WithPageOptions & { seeded: SeededPageFilterData; total: number }>,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, language, run, seeded } = options;
   await withDataPageContext({
     browser,
     baseURL,
     hasTouch: options.hasTouch,
+    deviceScaleFactor: options.deviceScaleFactor,
     run: async (context) => {
       const page = await context.newPage();
       await installDataHold(page);
+      const blocks = makePageFilterBlocks(seeded);
       const devPage = await openDevDataPage(page, {
         e2eWorkerDb,
-        blocks: makePageFilterBlocks(seeded),
+        blocks: options.numberOnly ? blocks.slice(0, 1) : blocks,
         language,
       });
       await expect(
-        getPageFilterBlock({ page, name: "total" }).getByText(String(TOTAL)),
+        getPageFilterBlock({ page, name: "total" }).getByText(String(options.total)),
       ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
@@ -155,11 +158,16 @@ export function setUpPageFilterSuite(options?: Readonly<{
   withPage: (options: Readonly<WithPageOptions>) => Promise<void>;
 } {
   const seeded: SeededPageFilterData = { datasetIds: {} };
-  _seedBeforeAll(seeded, options?.caseRows ?? CASE_ROWS);
+  const suiteRows = options?.caseRows ?? CASE_ROWS;
+  _seedBeforeAll(seeded, suiteRows);
   _removeAfterAll(seeded);
   return {
     withPage: async (options) => {
-      await _withPage({ ...options, seeded });
+      await _withPage({
+        ...options,
+        seeded,
+        total: (suiteRows).reduce((sum, row) => sum + Number(row.cases), 0),
+      });
     },
   };
 }

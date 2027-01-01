@@ -41,7 +41,7 @@ export function GadgetTitleLine({
             }}
           />
         ) : name || title ? (
-          <Text className={isNumber ? css.number : css.title}>
+          <Text component="span" className={isNumber ? css.number : css.title}>
             {name || title}
           </Text>
         ) : null)}

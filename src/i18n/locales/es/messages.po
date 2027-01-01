@@ -1817,6 +1817,11 @@ msgstr "La hoja tiene una fila de encabezado"
 msgid "Wider than the text"
 msgstr "Más ancho que el texto"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone view"
+msgstr "Vista de teléfono"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 #: src/components/maps/MapSelect/MapSelect.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
@@ -1858,6 +1863,12 @@ msgstr "{shareClause} perderá el acceso."
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
 msgid "Show title"
 msgstr "Mostrar título"
+
+#. placeholder {0}: spots.length
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
+"left out.}}"
+msgstr "{0, plural, one {Se omite # espacio vacío.} other {Se omiten # espacios vacíos.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
@@ -3058,6 +3069,10 @@ msgstr "Encima del texto"
 msgid "One standard deviation around the mean"
 msgstr "Una desviación estándar alrededor de la media"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Show the first"
+msgstr "Mostrar el primero"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Liberty"
 msgstr "Liberty"
@@ -3701,6 +3716,10 @@ msgstr "Tipo de {entryName}"
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 msgid "Contains…"
 msgstr "Contiene…"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Page view"
+msgstr "Vista de página"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Global Editor"
@@ -5595,6 +5614,10 @@ msgstr "Columna 5"
 msgid "Use only letters, numbers, and hyphens."
 msgstr "Usa solo letras, números y guiones."
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "This page is not published yet"
+msgstr "Esta página aún no se ha publicado"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StrokeControls.tsx
 msgid "Outline"
 msgstr "Contorno"
@@ -5850,6 +5873,10 @@ msgstr "Estos conjuntos de datos no se eliminaron porque no tiene permiso para "
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/NumberRangeFilterInput.tsx
 msgid "to"
 msgstr "a"
+
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "Open this page on a computer to edit it."
+msgstr "Abre esta página en una computadora para editarla."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogCompanion.ts
 msgid "We couldn't find \"{displayName}\" in the catalog. Try adding it again."
@@ -6565,6 +6592,8 @@ msgid "Columns added"
 msgstr "Columnas agregadas"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "Editar"
@@ -6947,6 +6976,7 @@ msgid "Method"
 msgstr "Método"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "This page can't be opened here yet. Ask your workspace admin."
 msgstr "Esta página aún no se puede abrir aquí. Consulta al administrador de tu "
 "espacio de trabajo."
@@ -7495,6 +7525,10 @@ msgid "A map could not be prepared for publishing. Open it in Maps to check its 
 "layers."
 msgstr "No se pudo preparar un mapa para su publicación. Ábralo en Maps para "
 "comprobar sus capas."
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Editing"
+msgstr "Editando"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardHeader.tsx
 msgid "Draft case type"
@@ -8254,6 +8288,7 @@ msgid "Displace within"
 msgstr "Desplazar dentro de"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Volver a cargar"
@@ -9897,6 +9932,10 @@ msgstr "Descargar PDF"
 msgid "Enter a name."
 msgstr "Ingrese un nombre."
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "How the page looks on a phone."
+msgstr "Cómo se ve la página en un teléfono."
+
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
@@ -10033,6 +10072,11 @@ msgstr "Nuevo campo"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "¡Espacio de trabajo creado exitosamente!"
+
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
+#: src/views/DataPageView/reader/ReaderHeader.tsx
+msgid "Untitled page"
+msgstr "Página sin título"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -10859,6 +10903,10 @@ msgstr "{threshold}% o más"
 msgid "{0, plural, one {# feature} other {# features}}"
 msgstr "{0, plural, one {# entidad} other {# entidades}}"
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "It opens here once it is published."
+msgstr "Se abrirá aquí cuando se publique."
+
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "You are not connected to the internet, so chat runs on this computer "
 "with the offline models."
@@ -11600,6 +11648,7 @@ msgstr "No vinculado"
 msgid "Running offline"
 msgstr "Ejecutándose sin conexión"
 
+#: src/clients/dataPages/drafts/dataPageDraftQueries.ts
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "No se pudo cargar esta página."
@@ -11902,6 +11951,10 @@ msgstr "Días a años"
 msgid "Convert values and add column descriptions"
 msgstr "Convertir valores y agregar descripciones de columnas"
 
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader view"
+msgstr "Vista de lectura"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "It is in the open editor. Save the dashboard to keep it."
 msgstr "Está en el editor abierto. Guarda el panel para conservarlo."
@@ -12201,6 +12254,10 @@ msgstr "No podemos abrir esta página"
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
 msgstr "Registros agregados manualmente"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Filters you try here don't change the page."
+msgstr "Los filtros que pruebes aquí no cambian la página."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChips.tsx
 msgid "Using"
@@ -12790,6 +12847,10 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "¡Su compra fue exitosa!"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "What readers see."
+msgstr "Lo que ven los lectores."
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Algunas partes del SQL no se pueden representar en el formulario "
@@ -13000,6 +13061,10 @@ msgstr "El conjunto de datos combinado necesita al menos una columna y ninguna "
 msgid "Remove row filter"
 msgstr "Eliminar filtro de fila"
 
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+msgid "Draft. Only people who can edit this page can see it."
+msgstr "Borrador. Solo las personas que pueden editar esta página pueden verla."
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardBody.tsx
 msgid "Let people create cases by hand too"
 msgstr "Permitir que las personas también creen casos manualmente"
@@ -13129,6 +13194,10 @@ msgstr "Solo los administradores de configuraciones del espacio de trabajo "
 #: src/lib/plugins/PluginMenuSlot/usePluginCommandRunner/usePluginCommandRunner.ts
 msgid "Could not load {pluginName}"
 msgstr "No se pudo cargar {pluginName}"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "There is nothing to read yet."
+msgstr "Aún no hay nada que leer."
 
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Pick which global filters apply to this visualization."
@@ -14894,6 +14963,7 @@ msgstr "No se pudo eliminar el diccionario. Inténtalo de nuevo o comunícate co
 "soporte."
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "Sin conexión. Comprueba tu conexión a Internet y vuelve a elegir "
 "«Recargar»."
@@ -15150,6 +15220,10 @@ msgstr "Cambiar espacio de trabajo"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Se agregó una tarjeta: \"{0}\"."
+
+#: src/views/DataPageView/page/PageView/PageViewLine.tsx
+msgid "Back to editing"
+msgstr "Volver a editar"
 
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
@@ -18453,6 +18527,10 @@ msgstr "Abajo a la izquierda"
 msgid "Picture added"
 msgstr "Imagen añadida"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "One part can't be shown in this version of Avandar."
+msgstr "Una parte no se puede mostrar en esta versión de Avandar."
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -18604,6 +18682,10 @@ msgstr "{0} imprimen columnas diferentes, por lo que no hay un conjunto de "
 msgid "Annotation text"
 msgstr "Texto de la anotación"
 
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader"
+msgstr "Lectura"
+
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
@@ -18613,6 +18695,10 @@ msgstr "Gráfico sin título"
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY hace referencia a la columna \"{columnName}\", que no está en "
 "la lista SELECT."
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone"
+msgstr "Teléfono"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx

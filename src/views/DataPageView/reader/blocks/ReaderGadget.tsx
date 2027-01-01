@@ -3,7 +3,6 @@ import { useContext } from "react";
 import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { GadgetViews } from "../../gadgets/GadgetViews/GadgetViews";
 import { useBlockFilterScope } from "../../page/filters/useBlockFilterScope/useBlockFilterScope";
-import classes from "../Reader.module.css";
 import { ReaderContext } from "../ReaderContext";
 import { getReaderBlockProps } from "./getReaderBlockProps";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -39,7 +38,6 @@ export function ReaderGadget({
         isOnPage,
         numberPlace,
         usualHeight: defaultHeight,
-        className: classes.gadget,
       })}
     >
       <GadgetFrame

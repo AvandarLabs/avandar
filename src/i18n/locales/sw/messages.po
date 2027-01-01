@@ -1807,6 +1807,11 @@ msgstr "Karatasi ina safu ya kichwa"
 msgid "Wider than the text"
 msgstr "Pana zaidi ya maandishi"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone view"
+msgstr "Mwonekano wa simu"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 #: src/components/maps/MapSelect/MapSelect.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
@@ -1848,6 +1853,12 @@ msgstr "{shareClause} hatapata tena idhini ya kufikia."
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
 msgid "Show title"
 msgstr "Onyesha kichwa"
+
+#. placeholder {0}: spots.length
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
+"left out.}}"
+msgstr "{0, plural, one {Nafasi # tupu imeachwa.} other {Nafasi # tupu zimeachwa.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
@@ -3043,6 +3054,10 @@ msgstr "Juu ya maandishi"
 msgid "One standard deviation around the mean"
 msgstr "Kiwango kimoja cha kawaida karibu na wastani"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Show the first"
+msgstr "Onyesha ya kwanza"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Liberty"
 msgstr "Liberty"
@@ -3683,6 +3698,10 @@ msgstr "Aina ya {entryName}"
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 msgid "Contains…"
 msgstr "Inajumuisha…"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Page view"
+msgstr "Mwonekano wa ukurasa"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Global Editor"
@@ -5576,6 +5595,10 @@ msgstr "Safu wima ya 5"
 msgid "Use only letters, numbers, and hyphens."
 msgstr "Tumia herufi, nambari na vistari pekee."
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "This page is not published yet"
+msgstr "Ukurasa huu bado haujachapishwa"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StrokeControls.tsx
 msgid "Outline"
 msgstr "Muhtasari"
@@ -5830,6 +5853,10 @@ msgstr "Seti hizi za data hazikufutwa kwa sababu huna ruhusa ya kuzifuta, na "
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/NumberRangeFilterInput.tsx
 msgid "to"
 msgstr "kwa"
+
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "Open this page on a computer to edit it."
+msgstr "Fungua ukurasa huu kwenye kompyuta ili kuuhariri."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogCompanion.ts
 msgid "We couldn't find \"{displayName}\" in the catalog. Try adding it again."
@@ -6540,6 +6567,8 @@ msgid "Columns added"
 msgstr "Safu wima zimeongezwa"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "Hariri"
@@ -6918,6 +6947,7 @@ msgid "Method"
 msgstr "Mbinu"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "This page can't be opened here yet. Ask your workspace admin."
 msgstr "Ukurasa huu hauwezi kufunguliwa hapa bado. Muulize msimamizi wa nafasi "
 "yako ya kazi."
@@ -7463,6 +7493,10 @@ msgid "A map could not be prepared for publishing. Open it in Maps to check its 
 "layers."
 msgstr "Ramani haikuweza kutayarishwa kwa ajili ya kuchapishwa. Ifungue kwenye "
 "Maps ili uangalie tabaka zake."
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Editing"
+msgstr "Inahaririwa"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardHeader.tsx
 msgid "Draft case type"
@@ -8220,6 +8254,7 @@ msgid "Displace within"
 msgstr "Sambaza ndani ya"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Pakia upya"
@@ -9852,6 +9887,10 @@ msgstr "Pakua PDF"
 msgid "Enter a name."
 msgstr "Weka jina."
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "How the page looks on a phone."
+msgstr "Jinsi ukurasa unavyoonekana kwenye simu."
+
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
@@ -9986,6 +10025,11 @@ msgstr "Uwanja mpya"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "Ofisi imeundwa kwa mafanikio!"
+
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
+#: src/views/DataPageView/reader/ReaderHeader.tsx
+msgid "Untitled page"
+msgstr "Ukurasa usio na jina"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -10811,6 +10855,10 @@ msgstr "{threshold}% au zaidi"
 msgid "{0, plural, one {# feature} other {# features}}"
 msgstr "{0, plural, one {# kipengele} other {# vipengele}}"
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "It opens here once it is published."
+msgstr "Utafunguka hapa ukishachapishwa."
+
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "You are not connected to the internet, so chat runs on this computer "
 "with the offline models."
@@ -11551,6 +11599,7 @@ msgstr "Haijaunganishwa"
 msgid "Running offline"
 msgstr "Inaendeshwa bila mtandao"
 
+#: src/clients/dataPages/drafts/dataPageDraftQueries.ts
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "Ukurasa huu haukuweza kupakiwa."
@@ -11852,6 +11901,10 @@ msgstr "Siku hadi miaka"
 msgid "Convert values and add column descriptions"
 msgstr "Badilisha thamani na uongeze maelezo ya safu"
 
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader view"
+msgstr "Mwonekano wa msomaji"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "It is in the open editor. Save the dashboard to keep it."
 msgstr "Iko kwenye kihariri kilichofunguliwa. Hifadhi dashibodi ili ibaki."
@@ -12151,6 +12204,10 @@ msgstr "Hatuwezi kufungua ukurasa huu"
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
 msgstr "Rekodi zilizoongezwa kwa mkono"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Filters you try here don't change the page."
+msgstr "Vichujio unavyojaribu hapa havibadilishi ukurasa."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChips.tsx
 msgid "Using"
@@ -12740,6 +12797,10 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "Malipo yako yalifanikiwa!"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "What readers see."
+msgstr "Wanachoona wasomaji."
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Baadhi ya sehemu za SQL haziwezi kuwakilishwa katika fomu ya mwongozo."
@@ -12944,6 +13005,10 @@ msgstr "Seti iliyounganishwa ya data inahitaji angalau safu moja, na hakuna "
 msgid "Remove row filter"
 msgstr "Ondoa kichujio cha safu"
 
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+msgid "Draft. Only people who can edit this page can see it."
+msgstr "Rasimu. Watu wanaoweza kuhariri ukurasa huu pekee ndio wanaoweza kuuona."
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardBody.tsx
 msgid "Let people create cases by hand too"
 msgstr "Pia waruhusu watu kuunda kesi kwa mkono"
@@ -13073,6 +13138,10 @@ msgstr "Ni wasimamizi pekee wa mipangilio ya eneo la kazi wanaweza kufungua "
 #: src/lib/plugins/PluginMenuSlot/usePluginCommandRunner/usePluginCommandRunner.ts
 msgid "Could not load {pluginName}"
 msgstr "Imeshindikana kupakia {pluginName}"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "There is nothing to read yet."
+msgstr "Bado hakuna cha kusoma."
 
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Pick which global filters apply to this visualization."
@@ -14826,6 +14895,7 @@ msgstr "Kamusi haikuweza kufutwa. Tafadhali jaribu tena au wasiliana na "
 "usaidizi."
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "Hakuna muunganisho. Angalia intaneti yako, kisha uchague \"Pakia upya\" "
 "tena."
@@ -15078,6 +15148,10 @@ msgstr "Badilisha Nafasi ya Kazi"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Imeongeza kadi: \"{0}\"."
+
+#: src/views/DataPageView/page/PageView/PageViewLine.tsx
+msgid "Back to editing"
+msgstr "Rudi kuhariri"
 
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
@@ -18356,6 +18430,10 @@ msgstr "Chini kushoto"
 msgid "Picture added"
 msgstr "Picha imeongezwa"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "One part can't be shown in this version of Avandar."
+msgstr "Sehemu moja haiwezi kuonyeshwa katika toleo hili la Avandar."
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -18505,6 +18583,10 @@ msgstr "{0} huchapisha safu tofauti, kwa hivyo hakuna seti ya pamoja ya safu za 
 msgid "Annotation text"
 msgstr "Maandishi ya dokezo"
 
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader"
+msgstr "Msomaji"
+
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
@@ -18514,6 +18596,10 @@ msgstr "Chati isiyo na kichwa"
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY inarejelea safu wima \"{columnName}\" ambayo haipo kwenye "
 "orodha ya SELECT."
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone"
+msgstr "Simu"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx

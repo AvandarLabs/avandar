@@ -23,7 +23,7 @@ export function ReaderContainer({ container }: Readonly<Props>): ReactNode {
       data-surface={surface}
       data-max-width={maxWidth}
     >
-      {title ? <p className={classes.boxTitle}>{title}</p> : null}
+      {title ? <div className={classes.boxTitle}>{title}</div> : null}
       <div className={rowClasses.rowBlockStack}>
         <ReaderBlocks blocks={blocks} />
       </div>

@@ -41,6 +41,7 @@ type SeedAvaMapOptions = {
   ownerEmail: string;
   name: string;
   sourceDataset?: SeededMapDataset;
+  additionalSourceDatasets?: readonly SeededMapDataset[];
 };
 
 function _buildSeededLayer(sourceDataset: SeededMapDataset) {
@@ -80,9 +81,8 @@ function _buildSeededLayer(sourceDataset: SeededMapDataset) {
 /**
  * Inserts a map owned by the given user and returns its id.
  *
- * When `sourceDataset` is supplied, seeds one real Dataset-backed V1 layer so
- * chat map discovery and viewer eligibility checks pass. Otherwise inserts an
- * empty map for GIS authoring specs.
+ * Source datasets create Dataset-backed V1 layers, for example to exercise
+ * map access across several sources. Without sources the map is empty.
  *
  * This seeds a test precondition before a page loads, so the application's
  * React Query cache cannot become stale from a direct database write.
@@ -106,7 +106,10 @@ export async function seedAvaMap(
         basemap: { type: "builtIn", style: "avandar" },
         view: { center: [-119.4, 36.8], zoom: 6 },
         bookmarks: [],
-        layers: sourceDataset ? [_buildSeededLayer(sourceDataset)] : [],
+        layers: [
+          ...(sourceDataset ? [sourceDataset] : []),
+          ...(options.additionalSourceDatasets ?? []),
+        ].map(_buildSeededLayer),
       },
     })
     .select("id")

@@ -15,7 +15,7 @@
   border: 0;
   font-size: 16px;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 22px;
   overflow-wrap: anywhere;
   padding: 0;
   resize: none;
@@ -24,16 +24,25 @@
 .title {
   font-size: 16px;
   font-weight: 650;
+  line-height: 22px;
   overflow-wrap: anywhere;
 }
 
 .number {
   font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
 .numberInput textarea {
   font-size: 14px;
+  line-height: 20px;
+}
+
+.line > :is(.title, .number) {
+  text-align: start;
+  unicode-bidi: normal;
 }
 
 .input textarea:focus-visible {
@@ -43,6 +52,16 @@
 
 .input textarea::placeholder {
   color: var(--mantine-color-dimmed);
+}
+
+[class~="ProseMirror"][aria-readonly="true"] .input textarea {
+  min-block-size: 0;
+}
+
+[class~="ProseMirror"][aria-readonly="true"]
+  .line
+  :global([data-gadget-toolbar]) {
+  display: none;
 }
 
 /*

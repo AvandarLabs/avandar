@@ -15,6 +15,7 @@ export async function withDataPageContext<T>(
     browser: Browser;
     baseURL: string | undefined;
     hasTouch?: boolean;
+    deviceScaleFactor?: number;
     run: (context: BrowserContext) => Promise<T>;
   }>,
 ): Promise<T> {
@@ -25,7 +26,7 @@ export async function withDataPageContext<T>(
     browserType.name() === "webkit"
       ? await mkdtemp(join(tmpdir(), "e2e-data-page-webkit-"))
       : undefined;
-  const contextOptions = { baseURL, hasTouch, reducedMotion: "reduce" as const };
+  const contextOptions = { baseURL, hasTouch, deviceScaleFactor: options.deviceScaleFactor, reducedMotion: "reduce" as const };
   try {
     const context = profileDirectory
       ? await browserType.launchPersistentContext(profileDirectory, {

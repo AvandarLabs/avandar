@@ -1726,6 +1726,11 @@ msgstr "该表有一个标题行"
 msgid "Wider than the text"
 msgstr "宽于文本"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone view"
+msgstr "手机视图"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 #: src/components/maps/MapSelect/MapSelect.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
@@ -1767,6 +1772,12 @@ msgstr "{shareClause} 将失去访问权限。"
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
 msgid "Show title"
 msgstr "显示标题"
+
+#. placeholder {0}: spots.length
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
+"left out.}}"
+msgstr "{0, plural, other {已省略 # 个空白位置。}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
@@ -2913,6 +2924,10 @@ msgstr "文本上方"
 msgid "One standard deviation around the mean"
 msgstr "均值周围的一个标准差"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Show the first"
+msgstr "显示第一个"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Liberty"
 msgstr "Liberty"
@@ -3524,6 +3539,10 @@ msgstr "{entryName} 的类型"
 #: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 msgid "Contains…"
 msgstr "包含…"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Page view"
+msgstr "页面视图"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Global Editor"
@@ -5339,6 +5358,10 @@ msgstr "第 5 列"
 msgid "Use only letters, numbers, and hyphens."
 msgstr "只能使用字母、数字和连字符。"
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "This page is not published yet"
+msgstr "此页面尚未发布"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StrokeControls.tsx
 msgid "Outline"
 msgstr "轮廓"
@@ -5583,6 +5606,10 @@ msgstr "这些数据集未被删除，因为您无权删除它们，它们仍在
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/NumberRangeFilterInput.tsx
 msgid "to"
 msgstr "到"
+
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "Open this page on a computer to edit it."
+msgstr "请在电脑上打开此页面进行编辑。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogCompanion.ts
 msgid "We couldn't find \"{displayName}\" in the catalog. Try adding it again."
@@ -6256,6 +6283,8 @@ msgid "Columns added"
 msgstr "已添加列"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "编辑"
@@ -6622,6 +6651,7 @@ msgid "Method"
 msgstr "方法"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "This page can't be opened here yet. Ask your workspace admin."
 msgstr "目前无法在此打开此页面。请联系工作区管理员。"
 
@@ -7141,6 +7171,10 @@ msgstr "您处于离线状态"
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
 msgstr "无法准备要发布的地图。请在 Maps 中打开该地图，检查其图层。"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Editing"
+msgstr "正在编辑"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardHeader.tsx
 msgid "Draft case type"
@@ -7876,6 +7910,7 @@ msgid "Displace within"
 msgstr "在以下范围内偏移"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新加载"
@@ -9445,6 +9480,10 @@ msgstr "下载 PDF"
 msgid "Enter a name."
 msgstr "请输入名称。"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "How the page looks on a phone."
+msgstr "页面在手机上的显示效果。"
+
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
@@ -9570,6 +9609,11 @@ msgstr "新字段"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "工作区创建成功！"
+
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
+#: src/views/DataPageView/reader/ReaderHeader.tsx
+msgid "Untitled page"
+msgstr "未命名页面"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -10364,6 +10408,10 @@ msgstr "{threshold}% 或以上"
 msgid "{0, plural, one {# feature} other {# features}}"
 msgstr "{0, plural, one {# 个要素} other {# 个要素}}"
 
+#: src/views/DataPageView/DraftReaderView/NotPublishedYetView.tsx
+msgid "It opens here once it is published."
+msgstr "发布后将在此处打开。"
+
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "You are not connected to the internet, so chat runs on this computer "
 "with the offline models."
@@ -11075,6 +11123,7 @@ msgstr "未绑定"
 msgid "Running offline"
 msgstr "正在离线运行"
 
+#: src/clients/dataPages/drafts/dataPageDraftQueries.ts
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "无法加载此页面。"
@@ -11363,6 +11412,10 @@ msgstr "天转年"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ApplyDictionaryMenuItem.tsx
 msgid "Convert values and add column descriptions"
 msgstr "转换值并添加列描述"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader view"
+msgstr "阅读视图"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "It is in the open editor. Save the dashboard to keep it."
@@ -11653,6 +11706,10 @@ msgstr "无法打开此页面"
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
 msgstr "手动添加的记录"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "Filters you try here don't change the page."
+msgstr "在此尝试的筛选条件不会更改页面。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChips.tsx
 msgid "Using"
@@ -12221,6 +12278,10 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "您的结账成功！"
 
+#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+msgid "What readers see."
+msgstr "读者看到的内容。"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "SQL 的部分内容无法在手动表单中表示。"
@@ -12413,6 +12474,10 @@ msgstr "合并数据集至少需要一列，且任意两列的名称都不能相
 msgid "Remove row filter"
 msgstr "移除行过滤器"
 
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+msgid "Draft. Only people who can edit this page can see it."
+msgstr "草稿。只有可以编辑此页面的人才能查看。"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardBody.tsx
 msgid "Let people create cases by hand too"
 msgstr "也允许用户手动创建案例"
@@ -12537,6 +12602,10 @@ msgstr "只有工作区设置管理员可以打开工作区设置。"
 #: src/lib/plugins/PluginMenuSlot/usePluginCommandRunner/usePluginCommandRunner.ts
 msgid "Could not load {pluginName}"
 msgstr "无法加载 {pluginName}"
+
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "There is nothing to read yet."
+msgstr "目前没有可阅读的内容。"
 
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Pick which global filters apply to this visualization."
@@ -14212,6 +14281,7 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 msgstr "无法删除字典。请重试或联系支持团队。"
 
 #: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "无连接。请检查网络，然后再次选择“重新加载”。"
 
@@ -14457,6 +14527,10 @@ msgstr "切换工作区"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a card: \"{0}\"."
 msgstr "已添加卡片：“{0}”。"
+
+#: src/views/DataPageView/page/PageView/PageViewLine.tsx
+msgid "Back to editing"
+msgstr "返回编辑"
 
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
@@ -17602,6 +17676,10 @@ msgstr "左下方"
 msgid "Picture added"
 msgstr "图片已添加"
 
+#: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
+msgid "One part can't be shown in this version of Avandar."
+msgstr "此版本的 Avandar 无法显示其中一部分。"
+
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
@@ -17743,6 +17821,10 @@ msgstr "{0} 个打印项使用了不同的列，因此没有可保留的共同�
 msgid "Annotation text"
 msgstr "注释文本"
 
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Reader"
+msgstr "阅读"
+
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
@@ -17751,6 +17833,10 @@ msgstr "未命名的图表"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY 引用了不在 SELECT 列表中的列“{columnName}”。"
+
+#: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
+msgid "Phone"
+msgstr "手机"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx

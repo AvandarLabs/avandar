@@ -12,6 +12,12 @@
   syntax: "<length>";
 }
 
+/* A height belongs to one block, not to the blocks inside it. */
+@property --block-height {
+  inherits: false;
+  syntax: "*";
+}
+
 /* Computed once for the page, so that all its text starts on one line. */
 @property --page-text-width {
   inherits: true;
@@ -28,6 +34,7 @@
   --page-text-width: 38em;
 
   color: var(--mantine-color-text);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 
   /* Tabs and line breaks stay as written, such as in a pasted table. */
@@ -187,6 +194,18 @@
 
 .textBlocks [data-page-gadget] {
   --block-gap: 24px;
+}
+
+/* A lone canvas drawing takes its item's height instead. */
+.textBlocks :where([data-page-gadget]) {
+  block-size: var(--block-height, var(--usual-height, auto));
+  position: relative;
+}
+
+/* A gadget with growing content can exceed its saved height. */
+.textBlocks :where([data-page-gadget]:has([data-grows])) {
+  block-size: auto;
+  min-block-size: var(--block-height, 0);
 }
 
 /* Data sits closer to the heading that introduces it. */

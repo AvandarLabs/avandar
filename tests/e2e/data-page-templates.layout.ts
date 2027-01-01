@@ -57,7 +57,17 @@ test.describe("Data page templates and setup", () => {
       await expectWidth({ locator: chart, width: 680 });
       const [groundBox, slateBox] = await Promise.all([
         frame.boundingBox(),
-        frame.locator("..").boundingBox(),
+        frame.evaluate((element) => {
+          let ancestor = element.parentElement;
+          while (ancestor && getComputedStyle(ancestor).display === "contents") {
+            ancestor = ancestor.parentElement;
+          }
+          if (!ancestor) {
+            throw new Error("No measurable page container");
+          }
+          const { x, width } = ancestor.getBoundingClientRect();
+          return { x, width };
+        }),
       ]);
       expect(groundBox!.x).toBeCloseTo(slateBox!.x, 0);
       expect(groundBox!.x + groundBox!.width).toBeCloseTo(

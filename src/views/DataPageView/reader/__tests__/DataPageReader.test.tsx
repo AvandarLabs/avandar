@@ -478,6 +478,18 @@ it("uses the shared quote, code and divider structure and explicit spacing", () 
   expect(screen.getByRole("separator")).toHaveAttribute("data-tile-id", "divider");
 });
 
+it("keeps the final empty line of code visible without changing its text", () => {
+  const { container } = _renderReader([
+    { type: "code", id: "with-newline", code: "SELECT 1;\n" },
+    { type: "code", id: "without-newline", code: "SELECT 2;" },
+  ]);
+  const withNewline = container.querySelector('[data-tile-id="with-newline"] code');
+  const withoutNewline = container.querySelector('[data-tile-id="without-newline"] code');
+  expect(withNewline?.textContent).toBe("SELECT 1;\n");
+  expect(withNewline?.querySelector('br[aria-hidden="true"]')).not.toBeNull();
+  expect(withoutNewline?.querySelector("br")).toBeNull();
+});
+
 it("keeps shared row and box stacks around their blocks", () => {
   const { container } = _renderReader([
     {
@@ -499,6 +511,15 @@ it("keeps shared row and box stacks around their blocks", () => {
   expect(box).toHaveAttribute("data-max-width", "narrow");
   expect([...box.children].map(prop("textContent"))).toEqual(["Note", "In a box"]);
   expect(box.lastElementChild).toHaveClass(rowClasses.rowBlockStack);
+});
+
+it("keeps a box title outside prose paragraph direction rules", () => {
+  _renderReader([
+    makeBox({ id: "box-title", title: "By place", blocks: [makeParagraph("Content")] }),
+  ]);
+  const title = screen.getByText("By place");
+  expect(title.tagName).toBe("DIV");
+  expect(title.matches("p, blockquote, [data-heading]")).toBe(false);
 });
 
 it.each(DATA_PAGE_CONTAINER_SURFACES)("draws a %s box without a title", (surface) => {
