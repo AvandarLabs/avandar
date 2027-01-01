@@ -1,9 +1,10 @@
-import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import {
   CLAIM_ID,
   collectUnhandledRejections,
+  createNestedCheckpointHandler,
   createRunClaimedJobHarness,
+  createStubGeocodeDatasetStore,
   expectStateRecord,
   makeNestedCheckpointState,
   parseNestedCheckpointState,
@@ -293,20 +294,10 @@ describe("runClaimedJob checkpoint saves", () => {
   it("releases original nested state when an identity parseState handler mutates state in place without saveState", async () => {
     const harness = createRunClaimedJobHarness({
       claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
-      handler: registerJobHandler<unknown, NestedCheckpointState>({
-        jobType: "geocode_dataset",
-        parsePayload: (raw) => {
-          return raw;
-        },
-        parseState: (raw) => {
-          return parseNestedCheckpointState(raw);
-        },
-        run: async (context) => {
+      handler: createNestedCheckpointHandler({
+        onRun: (context) => {
           context.state.cursor.page = 99;
           context.state.seenIds.push("row-2");
-          await waitForAbort(context.shutdownSignal);
-          context.shutdownSignal.throwIfAborted();
-          return { status: "succeeded", result: {} };
         },
       }),
     });
@@ -320,23 +311,16 @@ describe("runClaimedJob checkpoint saves", () => {
   it("releases original nested state when parseState and run mutate nested properties without saveState", async () => {
     const harness = createRunClaimedJobHarness({
       claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
-      handler: registerJobHandler<unknown, NestedCheckpointState>({
-        jobType: "geocode_dataset",
-        parsePayload: (raw) => {
-          return raw;
-        },
+      handler: createNestedCheckpointHandler({
         parseState: (raw) => {
           const parsed = parseNestedCheckpointState(raw);
           parsed.cursor.page = 50;
           parsed.seenIds.push("parsed");
           return parsed;
         },
-        run: async (context) => {
+        onRun: (context) => {
           context.state.cursor.page = 99;
           context.state.seenIds.push("run");
-          await waitForAbort(context.shutdownSignal);
-          context.shutdownSignal.throwIfAborted();
-          return { status: "succeeded", result: {} };
         },
       }),
     });
@@ -354,24 +338,17 @@ describe("runClaimedJob checkpoint saves", () => {
     };
     const harness = createRunClaimedJobHarness({
       claimedJob: createTestClaimedJob({ state: makeNestedCheckpointState() }),
-      handler: registerJobHandler<unknown, NestedCheckpointState>({
-        jobType: "geocode_dataset",
-        parsePayload: (raw) => {
-          return raw;
-        },
+      handler: createNestedCheckpointHandler({
         parseState: (raw) => {
           const parsed = parseNestedCheckpointState(raw);
           parsed.cursor.page = 50;
           return parsed;
         },
-        run: async (context) => {
+        onRun: async (context) => {
           context.state.cursor.page = 99;
           context.state.seenIds.push("unpersisted");
           await context.saveState(nextSnapshot);
           nextSnapshot.cursor.page = 777;
-          await waitForAbort(context.shutdownSignal);
-          context.shutdownSignal.throwIfAborted();
-          return { status: "succeeded", result: {} };
         },
       }),
     });
@@ -380,5 +357,43 @@ describe("runClaimedJob checkpoint saves", () => {
     expect(harness.jobStore.releasedJobs).toEqual([
       expectStateRecord({ cursor: { page: 2 }, seenIds: ["row-1", "row-2"] }),
     ]);
+  });
+
+  it("skips finish and release when saveState is a stale no-op after a heartbeat throw and scoped store reports lost", async () => {
+    const observed = { progress: false, kind: "", aborted: false };
+    const { jobStore, run } = createRunClaimedJobHarness({
+      bindGeocodeRun: ({ onLost }) => {
+        return createStubGeocodeDatasetStore({
+          reserve: async () => {
+            onLost();
+            return { kind: "lost" };
+          },
+        });
+      },
+      handlerRun: async (context) => {
+        observed.progress = await context.reportProgress({
+          current: 1,
+          total: 2,
+        });
+        await context.saveState({ completedSteps: 1 });
+        const reserved = await context.geocodeStore?.reserve({
+          level: 0,
+          textRefs: [0],
+          dailyCeiling: 2400,
+        });
+        observed.kind = reserved?.kind ?? "";
+        observed.aborted = context.shutdownSignal.aborted;
+        await context.saveState({ completedSteps: 2 });
+        return { status: "succeeded", result: { completedSteps: 2 } };
+      },
+    });
+    jobStore.heartbeat = async () => {
+      throw new Error("Heartbeat reset");
+    };
+    jobStore.saveState = async () => {};
+    await run();
+    expect(observed).toEqual({ progress: true, kind: "lost", aborted: true });
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.releasedJobs).toEqual([]);
   });
 });

@@ -1,8 +1,11 @@
+import { createFakeRpcClient } from "@job-server/jobStore/createSupabaseJobStore/__tests__/createSupabaseJobStore.fixtures";
+import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import {
   CLAIM_ID,
   createRunClaimedJobHarness,
+  createStubGeocodeDatasetStore,
   expectErrorLogEntry,
   expectFinishedRecord,
   expectStateRecord,
@@ -14,6 +17,7 @@ import {
   waitForGate,
 } from "@job-server/workLoop/runClaimedJob/__tests__/runClaimedJob.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
 describe("runClaimedJob lifecycle", () => {
   beforeEach(() => {
@@ -262,4 +266,101 @@ describe("runClaimedJob lifecycle", () => {
       expect.objectContaining({ level: "warn" }),
     );
   });
+
+  it("binds a fresh geocodeStore per run without exposing claimId, supabaseAdminClient, or reconcile", async () => {
+    const CLAIM_ID_B = "66666666-6666-4666-8666-666666666666";
+    const boundClaims: string[] = [];
+    const seenContextKeys: string[][] = [];
+    const seenStoreCount: number[] = [];
+
+    const runWithClaim = async (claimId: string) => {
+      const { jobStore, logger, run } = createRunClaimedJobHarness({
+        claimedJob: createTestClaimedJob({ claimId, job: { attemptCount: 1 } }),
+        bindGeocodeRun: (bindOptions) => {
+          boundClaims.push(bindOptions.claimId);
+          return createStubGeocodeDatasetStore();
+        },
+        handlerRun: async (context) => {
+          seenContextKeys.push(Object.keys(context));
+          seenStoreCount.push(context.geocodeStore === undefined ? 0 : 1);
+          await context.saveState({ completedSteps: 1 });
+          return { status: "succeeded", result: { completedSteps: 1 } };
+        },
+      });
+      await run();
+      expect(jobStore.boundGeocodeRuns).toHaveLength(1);
+      expect(jobStore.boundGeocodeRuns[0]?.claimId).toBe(claimId);
+      expect(
+        JSON.stringify(
+          jobStore.savedStates.map((entry) => {
+            return entry.state;
+          }),
+        ),
+      ).not.toContain(claimId);
+      expect(
+        JSON.stringify(
+          jobStore.finishedJobs.map((entry) => {
+            return entry.outcome;
+          }),
+        ),
+      ).not.toContain(claimId);
+      expect(
+        JSON.stringify(
+          jobStore.releasedJobs.map((entry) => {
+            return entry.state;
+          }),
+        ),
+      ).not.toContain(claimId);
+      expect(JSON.stringify(logger.entries)).not.toContain(claimId);
+    };
+
+    await runWithClaim(CLAIM_ID);
+    await runWithClaim(CLAIM_ID_B);
+
+    expect(boundClaims).toEqual([CLAIM_ID, CLAIM_ID_B]);
+    expect(seenStoreCount).toEqual([1, 1]);
+    seenContextKeys.forEach((keys) => {
+      expect(keys).toContain("geocodeStore");
+      expect(keys).not.toContain("claimId");
+      expect(keys).not.toContain("supabaseAdminClient");
+      expect(keys).not.toContain("reconcile");
+      expect(keys).not.toContain("reconcileGeocodeSubmission");
+    });
+  });
+
+  it.each(["return", "early_throw"] as const)(
+    "aborts geocodeStore after handler %s so late calls reject without RPCs",
+    async (exitMode) => {
+      const fake = createFakeRpcClient(async () => {
+        return {
+          data: { kind: "ok", covered: [], submissions: [], lookupCount: 0 },
+          error: undefined,
+        };
+      });
+      const supabaseStore = createSupabaseJobStore({
+        supabaseAdminClient: fake.client,
+      });
+      let retainedStore: GeocodeDatasetStore | undefined;
+      const { jobStore, run } = createRunClaimedJobHarness({
+        claimedJob: createTestClaimedJob({ job: { attemptCount: 1 } }),
+        bindGeocodeRun: supabaseStore.bindGeocodeRun,
+        handlerRun: async (context) => {
+          retainedStore = context.geocodeStore;
+          if (exitMode === "early_throw") {
+            throw new Error("Transient lookup error");
+          }
+          return { status: "succeeded", result: {} };
+        },
+      });
+
+      await run();
+
+      expect(jobStore.boundGeocodeRuns[0]?.signal.aborted).toBe(true);
+      await expect(retainedStore?.inspect()).rejects.toMatchObject({
+        name: "GeocodeStoreError",
+        code: "aborted",
+      });
+      expect(fake.calls).toEqual([]);
+    },
+  );
 });

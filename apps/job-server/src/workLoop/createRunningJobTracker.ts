@@ -27,7 +27,9 @@ export type RunningJobTracker = {
    * state the job was claimed with.
    */
   getLatestState: () => unknown;
-  /** True once any heartbeat answered false (cancelled or claim reclaimed). */
+  /** Latches ownership loss, stops timers, and aborts the run signal. */
+  markOwnershipLost: () => void;
+  /** True once a heartbeat or scoped store call reported ownership loss. */
   hasLostOwnership: () => boolean;
   /** True once the handler inactivity timer expired before stop or loss. */
   didTimeOutForInactivity: () => boolean;
@@ -137,10 +139,21 @@ async function _writeHeartbeat(
   }
 }
 
+function _markOwnershipLost(context: TrackerContext): void {
+  const { state, trackerOptions } = context;
+  if (state.hasFinalizedStop || state.hasLostOwnership) {
+    return;
+  }
+  state.hasLostOwnership = true;
+  _stopTimers(context);
+  state.trackerAbortController.abort();
+  trackerOptions.onAbort("ownership_lost");
+}
+
 function _startHeartbeat(
   options: TrackerContext & Readonly<{ resetInactivityOnSuccess: boolean }>,
 ): Promise<boolean> {
-  const { state, trackerOptions } = options;
+  const { state } = options;
   const heartbeatPromise = _writeHeartbeat(options).then(
     ({ isStillRunning, didSucceed }) => {
       if (state.inFlightHeartbeat === heartbeatPromise) {
@@ -150,10 +163,7 @@ function _startHeartbeat(
         return false;
       }
       if (!isStillRunning) {
-        state.hasLostOwnership = true;
-        _stopTimers(options);
-        state.trackerAbortController.abort();
-        trackerOptions.onAbort("ownership_lost");
+        _markOwnershipLost(options);
         return false;
       }
       if (
@@ -368,6 +378,9 @@ export function createRunningJobTracker(
     },
     getLatestState: () => {
       return state.latestState;
+    },
+    markOwnershipLost: () => {
+      _markOwnershipLost(context);
     },
     hasLostOwnership: () => {
       return state.hasLostOwnership;

@@ -1,4 +1,5 @@
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 
 /**
@@ -47,6 +48,14 @@ export type JobStoreHeartbeatParams = {
   signal?: AbortSignal;
 };
 
+/** Parameters for `JobStore.bindGeocodeRun`, scoped to one active claim. */
+export type BindGeocodeRunOptions = {
+  jobId: BackgroundJob.Id;
+  claimId: string;
+  signal: AbortSignal;
+  onLost: () => void;
+};
+
 /**
  * Reads and writes background jobs for the work loop. The loop depends only
  * on this type, so tests run it against an in-memory store.
@@ -85,4 +94,11 @@ export type JobStore = {
       signal?: AbortSignal;
     }>,
   ) => Promise<void>;
+  /**
+   * Creates a claim-scoped geocoding store bound to one active job run.
+   * Present on live Supabase stores and injectable on fake stores in tests.
+   */
+  bindGeocodeRun?: (
+    options: Readonly<BindGeocodeRunOptions>,
+  ) => GeocodeDatasetStore;
 };
