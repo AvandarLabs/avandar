@@ -35,6 +35,8 @@ export type CaseActivityAttempt = {
    */
   bodyText: string;
   bodySchemaVersion: number;
+  /** The attempt that this one replaces, because its comment was deleted. */
+  replacedOperationId?: string;
 };
 
 /**
@@ -60,6 +62,7 @@ const AttemptSchema = z.object({
   body: RichTextDocumentSchema,
   bodyText: z.string(),
   bodySchemaVersion: z.number(),
+  replacedOperationId: z.uuid().optional(),
 });
 
 const StoredDraftSchema = z.object({
@@ -214,7 +217,10 @@ export async function replaceDeletedCaseActivityAttempt(
   update: Readonly<{ deleted: CaseActivityAttempt; bodyText: string }>,
 ): Promise<CaseActivityAttempt> {
   const { deleted, bodyText } = update;
-  const attempt = _makeAttempt({ document: deleted.body, bodyText });
+  const attempt = {
+    ..._makeAttempt({ document: deleted.body, bodyText }),
+    replacedOperationId: deleted.intention.operationId,
+  };
   if (scope === undefined) {
     return attempt;
   }

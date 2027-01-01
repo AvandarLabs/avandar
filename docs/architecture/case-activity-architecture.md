@@ -121,7 +121,8 @@ that were sent. It is stored before the request leaves.
 - A deleted comment stays readable. If the person deleted the comment that an
   earlier send stored, the composer posts the text as a new comment with new
   IDs. It does not when this page already posted that comment from another box,
-  because the deletion then came after the post.
+  because the deletion then came after the post, or when another box already
+  posted the text again.
 - An operation ID that was used for other content is always an error.
 - A successful post ends the attempt. Emptying the box keeps it beside an empty
   document only while that box is open, so that undo can bring the text back.

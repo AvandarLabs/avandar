@@ -6,7 +6,7 @@ import type {
 
 type PostedListener = (postedDocument: RichTextDocument.T) => void;
 
-/** The operation IDs of the attempts that were posted. */
+/** The operation IDs of the attempts that were posted or replaced by one. */
 const POSTED_OPERATION_IDS = new Set<string>();
 
 /** The listeners of each member and case, by `_makeScopeKey`. */
@@ -31,23 +31,30 @@ export const PostedCaseActivity = {
    * case. Returns whether this is the first answer to the attempt. A later
    * answer tells nobody, because the member can already have written the same
    * words again.
+   *
+   * The attempt that this one replaced counts as posted too, so a box that
+   * learns later that its comment was deleted does not post the text again.
    */
   add: (
     scope: Readonly<CaseActivityDraftScope>,
     attempt: Readonly<CaseActivityAttempt>,
   ): boolean => {
-    const { operationId } = attempt.intention;
+    const { intention, replacedOperationId } = attempt;
+    const { operationId } = intention;
     if (POSTED_OPERATION_IDS.has(operationId)) {
       return false;
     }
     POSTED_OPERATION_IDS.add(operationId);
+    if (replacedOperationId !== undefined) {
+      POSTED_OPERATION_IDS.add(replacedOperationId);
+    }
     LISTENERS.get(_makeScopeKey(scope))?.forEach((onPosted) => {
       onPosted(attempt.body);
     });
     return true;
   },
 
-  /** Tells whether an attempt was posted, from whichever box. */
+  /** Tells whether an attempt or its replacement was posted, from any box. */
   has: (attempt: Readonly<CaseActivityAttempt>): boolean => {
     return POSTED_OPERATION_IDS.has(attempt.intention.operationId);
   },

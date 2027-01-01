@@ -5,6 +5,7 @@ import {
   clearPostedCaseActivityDraft,
   forgetEmptiedCaseActivityDraft,
   loadCaseActivityDraft,
+  replaceDeletedCaseActivityAttempt,
   saveCaseActivityDraft,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
@@ -145,6 +146,19 @@ describe("caseActivityDraftStorage", () => {
     expect(loadCaseActivityDraft(CASE_ONE)).toEqual({
       document: EMPTY_BOX,
       attempt: later,
+    });
+  });
+
+  it("stores which attempt a new one replaces", async () => {
+    const deleted = await _beginAttempt("draft");
+    const replacement = await replaceDeletedCaseActivityAttempt(CASE_ONE, {
+      deleted,
+      bodyText: "draft",
+    });
+    expect(replacement.replacedOperationId).toBe(deleted.intention.operationId);
+    expect(loadCaseActivityDraft(CASE_ONE)).toEqual({
+      document: DRAFT,
+      attempt: replacement,
     });
   });
 

@@ -27,6 +27,15 @@ describe("PostedCaseActivity", () => {
     expect(PostedCaseActivity.has(other)).toBe(false);
   });
 
+  it("counts the attempt that a posted one replaced as posted", () => {
+    const deleted = _makeAttempt();
+    PostedCaseActivity.add(SCOPE, {
+      ..._makeAttempt(),
+      replacedOperationId: deleted.intention.operationId,
+    });
+    expect(PostedCaseActivity.has(deleted)).toBe(true);
+  });
+
   it("tells listeners only about the first answer to an attempt", () => {
     const attempt = _makeAttempt();
     const onPosted = vi.fn();

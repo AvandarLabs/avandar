@@ -49,13 +49,13 @@ export function usePostCaseComment(
     }: PostCaseCommentOptions & {
       attempt: CaseActivityAttempt;
     }): Promise<PostOutcome> => {
-      const { intention, ...comment } = attempt;
+      const { intention, body, bodyText, bodySchemaVersion } = attempt;
       const { deletedAt } = await CommentClient.insert({
-        data: { ...comment, individualId, workspaceId },
+        data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
         intention,
       });
-      // When this page already posted the comment from another box, the member
-      // deleted it on purpose, so its text is not posted again.
+      // If another box of this page already posted the update, the member
+      // deleted it on purpose, or that box posted it again as a new comment.
       if (deletedAt !== undefined && !PostedCaseActivity.has(attempt)) {
         return "deleted";
       }

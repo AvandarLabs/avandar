@@ -702,6 +702,32 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
     expect(_readDraftText("u1")).toBe("New: Called the clinic");
   });
 
+  it("posts nothing more when a box finds the comment deleted after the other posted it again", async () => {
+    await _postLeaveAndReturn();
+    const secondSend = Promise.withResolvers<Comment.T>();
+    insert.mockReturnValueOnce(secondSend.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(2);
+    });
+    insert.mockResolvedValue({} as Comment.T);
+    await _answer(DELETED_COMMENT);
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(3);
+      expect(_readDraftText("u1")).toBeUndefined();
+    });
+    await act(async () => {
+      secondSend.resolve(DELETED_COMMENT);
+    });
+
+    // The box keeps its text until its own send is over.
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(insert).toHaveBeenCalledTimes(3);
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
   it("gives one new intention to both boxes that find the comment deleted", async () => {
     await _postLeaveAndReturn();
     fireEvent.click(screen.getByRole("button", { name: "Post" }));
