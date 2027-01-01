@@ -27,14 +27,15 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sync_core::pull::{PullResponse, PullStep, install, prepare};
+use sync_core::send::{claim, next_send_at, retry_now, settle};
 use sync_core::{
-    Catalog, Change, Core, DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord,
-    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport, send_next,
+    Catalog, Change, Core, DeliveryError, Filter, HostStatus, Operation, OperationRecord,
+    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
@@ -110,6 +111,8 @@ struct SignalInput {
 #[serde(rename_all = "camelCase")]
 struct PendingOutcomeSummary {
     operation_id: String,
+    /// The workspace of the edit, or none for an edit of the account.
+    workspace_id: Option<String>,
     state: OperationState,
     outcome: &'static str,
 }
@@ -178,7 +181,10 @@ impl HostState {
         thread::spawn(move || {
             while state.schedule.wait_until_due() {
                 if state.transport.is_connected()
-                    && matches!(state.sync_cycle(), Err(SyncError::StoreRemoved))
+                    && matches!(
+                        state.sync_in_turn(|store| state.sync_store(store)),
+                        Err(SyncError::StoreRemoved)
+                    )
                 {
                     state.schedule.stop();
                 }
@@ -223,23 +229,30 @@ impl HostState {
             })
     }
 
+    /// Lists the edits of the workspace, then those of the account. Each line
+    /// counts its edits on its own.
     fn list_operations(&self) -> Result<Vec<OperationRecord>, SyncError> {
-        self.with_core(&self.stores.workspace, |core| core.list_operations())
+        let mut operations = Vec::new();
+        for store in self.stores.iter() {
+            operations.extend(self.with_core(store, |core| core.operations())?);
+        }
+        Ok(operations)
     }
 
     fn status_payload(&self) -> Result<StatusResponsePayload, SyncError> {
-        let (mut status, operations) = self.with_core(&self.stores.workspace, |core| {
-            Ok((core.status()?, core.list_operations()?))
-        })?;
+        let read = |core: &mut Core| Ok((core.status()?, core.operations()?));
+        let (mut status, mut operations) = self.with_core(&self.stores.workspace, read)?;
         if let Some(account) = &self.stores.account {
-            let account = self.with_core(account, |core| core.status())?;
-            status.last_pull_complete &= account.last_pull_complete;
+            let (account_status, account_operations) = self.with_core(account, read)?;
+            add_status(&mut status, &account_status);
+            operations.extend(account_operations);
         }
         status.change_seq = self.change_seq()?;
         let pending_outcomes = operations
-            .iter()
+            .into_iter()
             .map(|op| PendingOutcomeSummary {
                 operation_id: op.operation_id.to_string(),
+                workspace_id: op.workspace_id.map(|id| id.to_string()),
                 state: op.state,
                 outcome: outcome_for_state(op.state),
             })
@@ -251,60 +264,111 @@ impl HostState {
         })
     }
 
-    /// Runs `attempt` once every earlier sync attempt has ended.
+    /// Runs `attempt` on the account and then on the workspace, once every
+    /// earlier sync attempt has ended. A failure in one store does not stop the
+    /// other. The first one is reported.
     fn sync_in_turn(
         &self,
-        attempt: impl FnOnce() -> Result<(), SyncError>,
-    ) -> Result<StatusResponsePayload, SyncError> {
+        attempt: impl Fn(&Store) -> Result<(), SyncError>,
+    ) -> Result<(), SyncError> {
         let turn = self.sync_turn.lock().map_err(|_| SyncError::CorruptState {
             detail: "sync turn lock poisoned".to_owned(),
         })?;
-        attempt()?;
+        let account = self.stores.account.as_ref().map_or(Ok(()), &attempt);
+        let workspace = attempt(&self.stores.workspace);
+        self.plan_next_send();
         drop(turn);
-        self.status_payload()
+        account.and(workspace)
     }
 
-    /// Sends the waiting edits, then pulls. An edit that cannot be sent keeps
-    /// the workspace from updating, but not the account, whose edits stay here.
-    /// The send error is the one reported.
-    fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
-        self.sync_in_turn(|| {
-            let sent = self.send_waiting();
-            let account = self.pull_account();
-            sent?;
-            self.pull_store(&self.stores.workspace).and(account)
+    /// Like [`Self::sync_in_turn`], without waiting until a failed edit may be
+    /// sent again.
+    fn send_in_turn(
+        &self,
+        attempt: impl Fn(&Store) -> Result<(), SyncError>,
+    ) -> Result<(), SyncError> {
+        self.sync_in_turn(|store| {
+            self.retry_now(store)?;
+            attempt(store)
         })
     }
 
-    fn send_waiting(&self) -> Result<(), SyncError> {
-        let max_sends = self.list_operations()?.len().saturating_add(4);
-        for _ in 0..max_sends {
-            let has_sent = self.with_core(&self.stores.workspace, |core| {
-                let has_sendable = core.list_operations()?.iter().any(|op| {
-                    matches!(op.state, OperationState::Sending | OperationState::Waiting)
-                });
-                if has_sendable {
-                    send_next(core, &self.transport)?;
-                }
-                Ok(has_sendable)
-            })?;
-            if !has_sent {
-                break;
-            }
+    /// Makes the schedule run when the wait of a failed edit ends.
+    fn plan_next_send(&self) {
+        let mut send_times = Vec::new();
+        for store in self.stores.iter() {
+            // A removed store fails here and has nothing to send.
+            let send_at = self.with_core(store, |core| Ok(next_send_at(core)));
+            send_times.extend(send_at.ok().flatten());
         }
-        Ok(())
+        self.schedule.plan_sends(&send_times);
     }
 
-    /// Pulls the account first. A failure there does not keep the workspace
-    /// from updating.
-    fn pull_stores(&self) -> Result<(), SyncError> {
-        let account = self.pull_account();
-        self.pull_store(&self.stores.workspace).and(account)
+    fn retry_now(&self, store: &Store) -> Result<(), SyncError> {
+        self.with_core(store, |core| {
+            retry_now(core);
+            Ok(())
+        })
     }
 
-    fn pull_account(&self) -> Result<(), SyncError> {
-        let account = self.stores.account.as_ref();
-        account.map_or(Ok(()), |store| self.pull_store(store))
+    /// Syncs soon when a signal means that the server may have changed
+    /// unnoticed or can be reached again. Returns whether the schedule will act
+    /// on it.
+    fn signal(&self, signal: SignalKind) -> bool {
+        match signal {
+            SignalKind::Start | SignalKind::Foreground | SignalKind::Wake | SignalKind::Network => {
+                for store in self.stores.iter() {
+                    // Only a removed store fails, and the other still counts.
+                    let _ = self.retry_now(store);
+                }
+                self.schedule.request_sync()
+            }
+            SignalKind::BeforeClose | SignalKind::BeforeUpdate => false,
+        }
+    }
+
+    /// Brings one store up to date with the server.
+    ///
+    /// The core refuses a pull while it is unknown whether the server stored an
+    /// edit, so that edit is sent again first. If that fails, nothing is pulled.
+    /// Otherwise the waiting edits are sent, also after a failed pull, and a
+    /// second pull brings back what the server made of them.
+    fn sync_store(&self, store: &Store) -> Result<(), SyncError> {
+        let mut pulled = self.pull_store(store);
+        if matches!(pulled, Err(SyncError::UnknownOperationInFlight { .. })) {
+            self.send_store(store)?;
+            pulled = self.pull_store(store);
+        }
+        let mut has_sent = false;
+        let sent = loop {
+            match self.send_store(store) {
+                Ok(true) => has_sent = true,
+                Ok(false) => break Ok(()),
+                Err(error) => break Err(error),
+            }
+        };
+        let pulled_again = if has_sent {
+            self.pull_store(store)
+        } else {
+            Ok(())
+        };
+        pulled.and(sent).and(pulled_again)
+    }
+
+    /// Sends the next edit of one store without holding it while the server
+    /// answers. Returns whether there was one that may be sent now.
+    fn send_store(&self, store: &Store) -> Result<bool, SyncError> {
+        let claimed = self.with_core(store, |core| claim(core, Instant::now()))?;
+        let Some(attempt) = claimed else {
+            return Ok(false);
+        };
+        if let Some(barrier) = &self.barrier {
+            barrier.trigger_if(BarrierPoint::BeforeDispatch);
+        }
+        let reply = Transport::request(&self.transport, Route::Apply, attempt.request_bytes());
+        // Settle also after an error, because the line waits for it.
+        self.with_core(store, |core| settle(core, attempt, reply, Instant::now()))?;
+        Ok(true)
     }
 
     /// Pulls one store without holding it while the server answers.
@@ -325,6 +389,17 @@ impl HostState {
         self.schedule.stop();
         Ok(())
     }
+}
+
+/// Adds the account's line to the status of the workspace.
+fn add_status(status: &mut HostStatus, account: &HostStatus) {
+    status.waiting_count += account.waiting_count;
+    status.sending_count += account.sending_count;
+    status.accepted_count += account.accepted_count;
+    status.refused_count += account.refused_count;
+    status.blocked_count += account.blocked_count;
+    status.last_pull_complete &= account.last_pull_complete;
+    status.pause = status.pause.or(account.pause);
 }
 
 const fn outcome_for_state(state: OperationState) -> &'static str {
@@ -708,22 +783,20 @@ fn handle_control_route(
                 return;
             }
             state.transport.set_connected(true);
-            respond_sync_result(request, state.sync_cycle(), cors_origin);
+            let result = state.send_in_turn(|store| state.sync_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/sync") => {
-            respond_sync_result(request, state.sync_cycle(), cors_origin);
+            let result = state.send_in_turn(|store| state.sync_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/pull") => {
-            let result = state.sync_in_turn(|| state.pull_stores());
-            respond_sync_result(request, result, cors_origin);
+            let result = state.sync_in_turn(|store| state.pull_store(store));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/send-next") => {
-            let result = state.sync_in_turn(|| {
-                state.with_core(&state.stores.workspace, |core| {
-                    send_next(core, &state.transport)
-                })
-            });
-            respond_sync_result(request, result, cors_origin);
+            let result = state.send_in_turn(|store| state.send_store(store).map(drop));
+            respond_sync_result(state, request, result, cors_origin);
         }
         (Method::Post, "/control/remove") => {
             handle_remove(state, request, cors_origin);
@@ -797,7 +870,7 @@ fn handle_signal(state: &HostState, request: Request, cors_origin: Option<&str>)
     let Some((request, input)) = read_control_input::<SignalInput>(request, cors_origin) else {
         return;
     };
-    let body = json!({ "syncs": state.schedule.signal(input.signal) });
+    let body = json!({ "syncs": state.signal(input.signal) });
     let _ = respond_json(request, 200, &body, cors_origin);
 }
 
@@ -992,6 +1065,7 @@ fn handle_page_operation(
             if let Some(barrier) = &state.barrier {
                 barrier.trigger_if(BarrierPoint::AfterLocalCommit);
             }
+            state.schedule.request_sync();
             let _ = respond_json(request, 200, &receipt, cors_origin);
         }
         Err(err) => {
@@ -1101,12 +1175,14 @@ fn handle_changes(state: &HostState, request: Request, query_str: &str, cors_ori
     );
 }
 
+/// Answers with the status after a sync attempt, or with its error.
 fn respond_sync_result(
+    state: &HostState,
     request: Request,
-    result: Result<StatusResponsePayload, SyncError>,
+    result: Result<(), SyncError>,
     cors_origin: Option<&str>,
 ) {
-    match result {
+    match result.and_then(|()| state.status_payload()) {
         Ok(payload) => {
             let _ = respond_json(request, 200, &payload, cors_origin);
         }

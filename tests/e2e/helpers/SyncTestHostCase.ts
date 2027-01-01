@@ -116,6 +116,15 @@ async function _seedSyncCaseContext(
   return { workspaceId, ownerId, ...seeded, casePath };
 }
 
+/**
+ * Closes a context. Requests that the offline gate still forwards are let go
+ * first, because they would fail the test once the context is gone.
+ */
+async function _closeSyncCaseContext(context: BrowserContext): Promise<void> {
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  await context.close();
+}
+
 async function _openSyncCasePage(options: OpenSyncCasePageOptions): Promise<{
   context: BrowserContext;
   page: Page;
@@ -144,7 +153,7 @@ async function _openSyncCasePage(options: OpenSyncCasePageOptions): Promise<{
     await page.goto(options.casePath, { waitUntil: "domcontentloaded" });
     return { context, page, gate };
   } catch (error) {
-    await context.close().catch(() => {});
+    await _closeSyncCaseContext(context).catch(() => {});
     throw error;
   }
 }
@@ -214,7 +223,7 @@ async function _cleanupSyncCaseTest(
 ): Promise<void> {
   await Promise.all(
     options.contexts.map((ctx) => {
-      return ctx?.close().catch(() => {});
+      return ctx && _closeSyncCaseContext(ctx).catch(() => {});
     }),
   );
   await Promise.all(

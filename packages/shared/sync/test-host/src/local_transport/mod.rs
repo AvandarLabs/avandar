@@ -314,23 +314,17 @@ impl LocalPostgresTransport {
         };
         let response_text: String = tx
             .query_one(rpc, &[&payload_str])
-            .map_err(|error| delivery_error_from_postgres_error(&error))?
+            .map_err(|error| {
+                make_delivery_error(&error, "upstream connection dropped during sync rpc")
+            })?
             .get(0);
         if route == Route::Apply
             && let Some(barrier) = &self.barrier
         {
             barrier.trigger_if(BarrierPoint::AfterDispatch);
         }
-        tx.commit().map_err(|err| {
-            err.as_db_error().map_or_else(
-                || DeliveryError::unknown("upstream connection dropped during commit"),
-                |db_err| {
-                    DeliveryError::never_sent(format!(
-                        "postgres commit rolled back ({})",
-                        db_err.code().code()
-                    ))
-                },
-            )
+        tx.commit().map_err(|error| {
+            make_delivery_error(&error, "upstream connection dropped during commit")
         })?;
 
         Ok(response_text.into_bytes())
@@ -424,10 +418,15 @@ fn encode_hex(bytes: &[u8]) -> String {
     out
 }
 
-fn delivery_error_from_postgres_error(error: &postgres::Error) -> DeliveryError {
+/// Reads what a failed request says about the edit in it. Without an error code
+/// the connection is gone, and the server may have stored the edit.
+fn make_delivery_error(error: &postgres::Error, without_code: &str) -> DeliveryError {
     error.as_db_error().map_or_else(
-        || DeliveryError::unknown("upstream connection dropped during sync rpc"),
-        |error| DeliveryError::never_sent(format!("postgres sqlstate {}", error.code().code())),
+        || DeliveryError::unknown(without_code),
+        |error| {
+            let code = error.code().code();
+            DeliveryError::from_database_code(code, format!("postgres sqlstate {code}"))
+        },
     )
 }
 

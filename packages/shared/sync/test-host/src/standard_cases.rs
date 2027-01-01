@@ -5,12 +5,12 @@ use std::collections::VecDeque;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Instant;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sync_core::{
-    Catalog, Core, DeliveryError, Operation, Read, Route, SyncError, Transport, pull, send_next,
-};
+use sync_core::send::{claim, retry_now, settle};
+use sync_core::{Catalog, Core, DeliveryError, Operation, Read, Route, SyncError, Transport, pull};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -154,21 +154,19 @@ impl StandardHost {
 
     fn deliver(&self, delivery: &Delivery, input: &Value) -> Result<Value, String> {
         let stores = self.stores()?;
+        let store = match input["scope"].as_str() {
+            Some("workspace") => Some(&stores.workspace),
+            Some("account") => stores.account.as_ref(),
+            _ => None,
+        };
+        let store = store.ok_or("unknown scope")?;
         let replies: Vec<Value> = serde_json::from_value(input["replies"].clone())
             .map_err(|_| "replies must be a list")?;
         let reply_count = replies.len();
         let transport = ScriptedTransport::new(replies);
         let result = match delivery {
-            Delivery::Send => with_core(&stores.workspace, |core| send_next(core, &transport)),
-            Delivery::Pull => {
-                let store = match input["scope"].as_str() {
-                    Some("workspace") => Some(&stores.workspace),
-                    Some("account") => stores.account.as_ref(),
-                    _ => None,
-                };
-                let store = store.ok_or("unknown pull scope")?;
-                with_core(store, |core| pull(core, &transport))
-            }
+            Delivery::Send => send(store, &transport),
+            Delivery::Pull => with_core(store, |core| pull(core, &transport)),
         };
         let requests = transport.finish(reply_count)?;
         Ok(json!({"error": result.err(), "requests": requests}))
@@ -183,6 +181,20 @@ fn with_core<T>(
     let result = step(core.as_mut().ok_or("store is closed")?);
     drop(core);
     result.map_err(|error| error.to_string())
+}
+
+/// Sends the next edit of a store, also after a failure, without holding the
+/// store while the script answers.
+fn send(store: &Store, transport: &ScriptedTransport) -> Result<(), String> {
+    let claimed = with_core(store, |core| {
+        retry_now(core);
+        claim(core, Instant::now())
+    })?;
+    let Some(attempt) = claimed else {
+        return Ok(());
+    };
+    let reply = transport.request(Route::Apply, attempt.request_bytes());
+    with_core(store, |core| settle(core, attempt, reply, Instant::now()))
 }
 
 enum Delivery {
@@ -290,6 +302,69 @@ mod tests {
         let requests = transport.finish(2).expect("two requests");
         assert_eq!(requests[0]["bytes"], json!(b"unchanged".to_vec()));
         assert_eq!(requests[1]["route"], "pull");
+    }
+
+    fn table(name: &str, scope: &Value, columns: &[(&str, &str)]) -> Value {
+        let columns: Vec<_> = columns
+            .iter()
+            .map(|(name, column_type)| {
+                json!({ "name": name, "columnType": column_type, "nullable": false,
+                    "writePolicy": "insert_optional" })
+            })
+            .collect();
+        json!({ "name": name, "primaryKey": "id", "writable": true, "deletable": false,
+            "scope": scope, "columns": columns })
+    }
+
+    /// A host with one table for the account and one for the workspace.
+    fn account_host(dir: &tempfile::TempDir) -> StandardHost {
+        let (id, workspace_id) = (("id", "uuid"), ("workspace_id", "uuid"));
+        let catalog = json!({ "contract": 1, "tables": [
+            table("notes", &json!({ "column": "workspace_id" }), &[id, workspace_id]),
+            table("workspaces", &json!({ "account": true }), &[id, ("name", "text")]),
+        ] });
+        StandardHost::open(Config {
+            db_path: dir.path().join("workspace.sqlite"),
+            workspace_id: Uuid::new_v4(),
+            person_id: Uuid::new_v4(),
+            catalog: catalog.to_string(),
+        })
+        .expect("open the host")
+    }
+
+    #[test]
+    fn a_saved_account_edit_is_sent_from_the_account_line_without_a_workspace() {
+        let dir = tempfile::tempdir().expect("temporary store");
+        let mut host = account_host(&dir);
+        let server_id = Uuid::new_v4();
+        let page = |complete| {
+            json!({ "serverId": server_id, "changes": {}, "gone": {}, "more": {},
+                "complete": complete })
+        };
+        let pull = json!({ "kind": "pull", "scope": "account",
+            "replies": [page(false), page(true)] });
+        host.command(&pull).expect("download the account");
+        let (operation_id, key) = (Uuid::new_v4(), Uuid::new_v4());
+        let save = json!({ "kind": "request", "request": {
+            "operationId": operation_id, "changes": [{ "table": "workspaces", "key": key,
+                "kind": "insert", "data": { "id": key, "name": "New" } }],
+        } });
+        host.command(&save).expect("save the edit");
+
+        let reply = json!({ "operationId": operation_id, "status": "accepted" });
+        let [workspace_line, account_line] =
+            [("workspace", json!([])), ("account", json!([reply]))].map(|(scope, replies)| {
+                let command = json!({ "kind": "send", "scope": scope, "replies": replies });
+                host.command(&command).expect("send")
+            });
+
+        assert_eq!(workspace_line, json!({ "error": null, "requests": [] }));
+        assert_eq!(account_line["error"], Value::Null);
+        let bytes = account_line["requests"][0]["bytes"].clone();
+        let bytes: Vec<u8> = serde_json::from_value(bytes).expect("request bytes");
+        let request: Value = serde_json::from_slice(&bytes).expect("request JSON");
+        assert_eq!(request["operationId"], json!(operation_id));
+        assert_eq!(request.get("workspaceId"), Some(&Value::Null));
     }
 
     #[test]

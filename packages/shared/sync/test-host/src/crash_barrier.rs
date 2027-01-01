@@ -9,11 +9,12 @@ use std::time::Duration;
 
 /// Synchronization barrier point where tests may hard-kill the host process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::enum_variant_names)]
 pub enum BarrierPoint {
     /// Immediately after `Core::submit` commits to `SQLite`, before any upstream send.
     AfterLocalCommit,
-    /// After the operation is marked `sending` and dispatched, before `PostgreSQL` commits.
+    /// After the operation is marked `sending`, before the request leaves.
+    BeforeDispatch,
+    /// After `PostgreSQL` applied the request, before it commits.
     AfterDispatch,
     /// After `PostgreSQL` commits `public.sync_apply`, before the reply
     /// returns to `sync-core`.
@@ -29,6 +30,7 @@ impl BarrierPoint {
     pub fn from_env_value(raw: &str) -> Option<Self> {
         match raw.trim() {
             "after_local_commit" => Some(Self::AfterLocalCommit),
+            "before_dispatch" => Some(Self::BeforeDispatch),
             "after_dispatch" => Some(Self::AfterDispatch),
             "after_server_commit" => Some(Self::AfterServerCommit),
             "after_pull_reply" => Some(Self::AfterPullReply),
@@ -41,6 +43,7 @@ impl BarrierPoint {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AfterLocalCommit => "after_local_commit",
+            Self::BeforeDispatch => "before_dispatch",
             Self::AfterDispatch => "after_dispatch",
             Self::AfterServerCommit => "after_server_commit",
             Self::AfterPullReply => "after_pull_reply",

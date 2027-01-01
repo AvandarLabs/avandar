@@ -32,7 +32,8 @@ export type SyncHostStatusResponse = {
 export type SyncOperationRecord = {
   seq: number;
   operationId: string;
-  workspaceId: string;
+  /** Null for an edit of the account. */
+  workspaceId: string | null;
   state: SyncOperationState;
   outcome: SyncOperationOutcome;
   requestBytes: number[];

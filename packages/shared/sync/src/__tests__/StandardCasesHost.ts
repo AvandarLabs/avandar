@@ -146,7 +146,7 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     },
     send: async (reply: unknown) => {
       return DispatchReply.parse(
-        await command({ kind: "send", replies: [reply] }),
+        await command({ kind: "send", scope: "workspace", replies: [reply] }),
       );
     },
     accept: () => {
@@ -196,6 +196,7 @@ async function _accept(command: Command): Promise<DispatchResult> {
   return DispatchReply.parse(
     await command({
       kind: "send",
+      scope: "workspace",
       replies: [
         { operationId: nextOperation?.operationId, status: "accepted" },
       ],

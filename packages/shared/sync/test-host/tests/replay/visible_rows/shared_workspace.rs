@@ -210,6 +210,31 @@ impl SharedWorkspace {
         assert_eq!(status, 200, "save the edit: {body}");
     }
 
+    /// Saves a new name for the workspace on the person's computer. The edit
+    /// belongs to the account, so it names no workspace.
+    pub fn rename_workspace_locally(&self, host: &SpawnedHost, name: &str) {
+        let (status, body) = host.page_request(&json!({
+            "operationId": Uuid::new_v4(),
+            "changes": [{
+                "table": "workspaces",
+                "key": self.fixture().workspace_id,
+                "kind": "update",
+                "data": { "name": name },
+            }],
+        }));
+        assert_eq!(status, 200, "save the edit: {body}");
+    }
+
+    pub fn read_workspace_name(&self) -> String {
+        self.connect()
+            .query_one(
+                "SELECT name FROM public.workspaces WHERE id = $1",
+                &[&self.fixture().workspace_id],
+            )
+            .expect("read the workspace")
+            .get(0)
+    }
+
     /// Starts the person's computer with the generated catalog.
     pub fn spawn(&self, start_disconnected: bool) -> SpawnedHost {
         self.workspace.spawn_as(self.person_id, 0, |command| {

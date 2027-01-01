@@ -1,10 +1,16 @@
 #![forbid(unsafe_code)]
 
+#[path = "replay/account_line.rs"]
+mod account_line;
+
 #[path = "replay/connections.rs"]
 mod connections;
 
 #[path = "replay/held_pull.rs"]
 mod held_pull;
+
+#[path = "replay/held_send.rs"]
+mod held_send;
 
 #[path = "replay/schedule.rs"]
 mod schedule;
@@ -24,7 +30,7 @@ mod visible_rows;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{BufRead, BufReader, Read as IoRead, Write as IoWrite};
+use std::io::{BufRead, BufReader, Read as IoRead, Seek, SeekFrom, Write as IoWrite};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -35,14 +41,15 @@ use std::time::{Duration, Instant};
 use postgres::config::Host as PgHost;
 use postgres::{Client, Config, NoTls};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use url::Url;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::enum_variant_names)]
 enum CrashPoint {
     AfterLocalCommit,
+    BeforeDispatch,
     AfterDispatch,
     AfterServerCommit,
 }
@@ -51,6 +58,7 @@ impl CrashPoint {
     const fn env_value(self) -> &'static str {
         match self {
             Self::AfterLocalCommit => "after_local_commit",
+            Self::BeforeDispatch => "before_dispatch",
             Self::AfterDispatch => "after_dispatch",
             Self::AfterServerCommit => "after_server_commit",
         }
@@ -61,6 +69,8 @@ struct ReplayRun {
     comment_count: i64,
     created_events: i64,
     pending_count: usize,
+    /// Digest of the request as it was stored before the host was killed.
+    saved_request: ApplyDispatchDigest,
     dispatch_apply_digests: Vec<ApplyDispatchDigest>,
     local_comment_text: String,
     local_event_kind: String,
@@ -170,17 +180,21 @@ impl LocalDbFixture {
         }
     }
 
+    /// Name under which the server lists the requests of this person's host.
+    fn host_application_name(&self) -> String {
+        format!("sync-test-host-{}", self.author_id.simple())
+    }
+
     fn idle_in_transaction_count(&self) -> i64 {
         let mut client =
             Client::connect(&self.db_url, NoTls).expect("connect for pg_stat_activity");
-        let app_name = format!("sync-test-host-{}", self.author_id.simple());
         client
             .query_one(
                 "SELECT COUNT(*)::bigint
                  FROM pg_stat_activity
                  WHERE application_name = $1
                    AND state = 'idle in transaction'",
-                &[&app_name],
+                &[&self.host_application_name()],
             )
             .expect("query pg_stat_activity")
             .get(0)
@@ -649,6 +663,20 @@ struct ApplyDispatchDigest {
 }
 
 impl ApplyDispatchDigest {
+    /// Describes the request that an entry of the operations list holds.
+    fn from_operation(operation: &Value) -> Self {
+        let bytes: Vec<u8> = serde_json::from_value(operation["requestBytes"].clone())
+            .expect("operation must include requestBytes");
+        let mut sha256 = String::new();
+        for byte in Sha256::digest(&bytes) {
+            write!(&mut sha256, "{byte:02x}").expect("encode digest");
+        }
+        Self {
+            byte_len: bytes.len(),
+            sha256,
+        }
+    }
+
     fn from_entry(entry: &Value) -> Self {
         assert!(entry.get("bytesHex").is_none(), "dispatch logged bytesHex");
         let byte_len = entry
@@ -672,6 +700,30 @@ impl ApplyDispatchDigest {
             byte_len,
             sha256: sha256.to_owned(),
         }
+    }
+}
+
+/// Lists the stored edits of every line.
+fn list_operations(host: &SpawnedHost) -> Vec<Value> {
+    let (status, operations) = host.control_get("/control/operations");
+    assert_eq!(status, 200, "list the operations: {operations}");
+    operations.as_array().expect("operations").clone()
+}
+
+/// Waits until every line is empty, so that the host has nothing left to send or
+/// to pull back.
+fn wait_until_synced(host: &SpawnedHost) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let num_operations = list_operations(host).len();
+        if num_operations == 0 {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{num_operations} edits are not synced"
+        );
+        thread::sleep(Duration::from_millis(10));
     }
 }
 
@@ -720,12 +772,12 @@ fn trigger_crash_at_barrier(
     barrier_dir: &Path,
     comment_id: Uuid,
     op: Value,
-) -> u16 {
+) -> (u16, ApplyDispatchDigest) {
     let host_port = first_host.port;
     let page_token = first_host.page_token.clone();
     let control_token = first_host.control_token.clone();
 
-    match point {
+    let saved_request = match point {
         CrashPoint::AfterLocalCommit => {
             let (tx, rx) = mpsc::channel();
             let handle = thread::spawn(move || {
@@ -747,11 +799,14 @@ fn trigger_crash_at_barrier(
                 0,
                 "server must still have 0 rows at AfterLocalCommit"
             );
+            let saved_request = read_single_request(&first_host);
             first_host.kill_hard();
-            let _ = rx.recv_timeout(Duration::from_secs(5));
+            let reply = rx.recv_timeout(Duration::from_secs(5)).expect("page");
+            assert!(reply.is_err(), "the page must not hear of a failed save");
             let _ = handle.join();
+            saved_request
         }
-        CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
+        CrashPoint::BeforeDispatch | CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
             let (submit_status, receipt) = first_host.page_request(&op);
             assert_eq!(
                 submit_status, 200,
@@ -774,18 +829,7 @@ fn trigger_crash_at_barrier(
 
             wait_for_barrier(barrier_dir, &mut first_host.child);
 
-            if point == CrashPoint::AfterDispatch {
-                assert_eq!(
-                    fixture.idle_in_transaction_count(),
-                    1,
-                    "Postgres must hold an open idle-in-transaction backend for this host at AfterDispatch"
-                );
-                assert_eq!(
-                    fixture.comment_count(comment_id),
-                    0,
-                    "server must have 0 committed rows when killed at AfterDispatch"
-                );
-            } else {
+            if point == CrashPoint::AfterServerCommit {
                 assert_eq!(
                     fixture.comment_count(comment_id),
                     1,
@@ -796,15 +840,34 @@ fn trigger_crash_at_barrier(
                     1,
                     "server trigger must already have written 1 creation event at AfterServerCommit"
                 );
+            } else {
+                assert_eq!(
+                    fixture.idle_in_transaction_count(),
+                    i64::from(point == CrashPoint::AfterDispatch),
+                    "only a dispatched request holds an open transaction at {point:?}"
+                );
+                assert_eq!(
+                    fixture.comment_count(comment_id),
+                    0,
+                    "server must have 0 committed rows when killed at {point:?}"
+                );
             }
 
+            let saved_request = read_single_request(&first_host);
             first_host.kill_hard();
             let _ = rx.recv_timeout(Duration::from_secs(5));
             let _ = handle.join();
+            saved_request
         }
-    }
+    };
 
-    host_port
+    (host_port, saved_request)
+}
+
+fn read_single_request(host: &SpawnedHost) -> ApplyDispatchDigest {
+    let operations = list_operations(host);
+    assert_eq!(operations.len(), 1, "one edit must be stored");
+    ApplyDispatchDigest::from_operation(&operations[0])
 }
 
 fn assert_pending_after_restart(restarted: &SpawnedHost, point: CrashPoint, operation_id: Uuid) {
@@ -820,11 +883,15 @@ fn assert_pending_after_restart(restarted: &SpawnedHost, point: CrashPoint, oper
     );
     let expected_state = match point {
         CrashPoint::AfterLocalCommit => "waiting",
-        CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => "sending",
+        CrashPoint::BeforeDispatch | CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
+            "sending"
+        }
     };
     let expected_outcome = match point {
         CrashPoint::AfterLocalCommit => "queued_local",
-        CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => "unconfirmed_send",
+        CrashPoint::BeforeDispatch | CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
+            "unconfirmed_send"
+        }
     };
     assert_eq!(
         ops_arr[0].get("operationId").and_then(Value::as_str),
@@ -869,10 +936,7 @@ fn assert_pending_after_restart(restarted: &SpawnedHost, point: CrashPoint, oper
         Some(expected_outcome)
     );
 
-    if matches!(
-        point,
-        CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit
-    ) {
+    if point != CrashPoint::AfterLocalCommit {
         let (pull_status, pull_err) = restarted.control_post("/control/pull");
         assert_eq!(
             pull_status, 409,
@@ -991,6 +1055,7 @@ fn collect_settled_run(
     fixture: &LocalDbFixture,
     restarted: SpawnedHost,
     comment_id: Uuid,
+    saved_request: ApplyDispatchDigest,
     dispatch_log: &Path,
 ) -> ReplayRun {
     let (send_status, send_body) = restarted.control_post("/control/send-next");
@@ -1093,6 +1158,7 @@ fn collect_settled_run(
         comment_count,
         created_events,
         pending_count,
+        saved_request,
         dispatch_apply_digests,
         local_comment_text,
         local_event_kind,
@@ -1133,7 +1199,7 @@ fn restart_at(point: CrashPoint) -> ReplayRun {
         barrier: Some((point, &barrier_dir)),
         start_disconnected: false,
     });
-    let host_port =
+    let (host_port, saved_request) =
         trigger_crash_at_barrier(&fixture, first_host, point, &barrier_dir, comment_id, op);
 
     let restarted = SpawnedHost::spawn(&HostSpawnSpec {
@@ -1149,15 +1215,23 @@ fn restart_at(point: CrashPoint) -> ReplayRun {
         start_disconnected: false,
     });
     assert_pending_after_restart(&restarted, point, operation_id);
-    collect_settled_run(&fixture, restarted, comment_id, &dispatch_log)
+    collect_settled_run(
+        &fixture,
+        restarted,
+        comment_id,
+        saved_request,
+        &dispatch_log,
+    )
 }
 
 #[test]
-fn lost_reply_reuses_exact_bytes() {
-    for point in [
-        CrashPoint::AfterLocalCommit,
-        CrashPoint::AfterDispatch,
-        CrashPoint::AfterServerCommit,
+fn an_edit_stopped_at_any_step_is_sent_with_its_saved_bytes_and_stored_once() {
+    for (point, num_dispatches) in [
+        (CrashPoint::AfterLocalCommit, 1),
+        // The kill comes before the first request leaves.
+        (CrashPoint::BeforeDispatch, 1),
+        (CrashPoint::AfterDispatch, 2),
+        (CrashPoint::AfterServerCommit, 2),
     ] {
         let run = restart_at(point);
         assert_eq!(run.comment_count(), 1, "one comment row for {point:?}");
@@ -1177,27 +1251,11 @@ fn lost_reply_reuses_exact_bytes() {
         );
         assert_eq!(run.local_event_kind, "comment_created");
         assert!(!run.local_event_actor.is_empty());
-
-        match point {
-            CrashPoint::AfterLocalCommit => {
-                assert_eq!(
-                    run.dispatch_apply_digests.len(),
-                    1,
-                    "AfterLocalCommit dispatches once after restart"
-                );
-            }
-            CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
-                assert_eq!(
-                    run.dispatch_apply_digests.len(),
-                    2,
-                    "{point:?} must record both initial dispatch and retry"
-                );
-                assert_eq!(
-                    run.dispatch_apply_digests[0], run.dispatch_apply_digests[1],
-                    "retry after {point:?} must reuse byte-for-byte identical request bytes"
-                );
-            }
-        }
+        assert_eq!(
+            run.dispatch_apply_digests,
+            vec![run.saved_request; num_dispatches],
+            "every request must hold the bytes saved before {point:?}"
+        );
     }
 }
 
@@ -1931,6 +1989,26 @@ fn failed_local_commit_returns_typed_error_and_saves_nothing_through_restart() {
     assert_empty_local_state_after_restart(&restarted);
     assert_eq!(fixture.comment_count(bad_comment_id), 0);
     restarted.shutdown();
+}
+
+#[test]
+fn a_page_learns_that_the_stored_data_is_damaged() {
+    let workspace = held_pull::Workspace::downloaded();
+    let host = workspace.spawn(0, |_| {});
+    // The first page names the tables. Everything after it is their content.
+    let mut store = fs::OpenOptions::new()
+        .write(true)
+        .open(workspace.db_path())
+        .expect("open the store");
+    let length = store.metadata().expect("read its size").len();
+    store.seek(SeekFrom::Start(4096)).expect("skip a page");
+    let content = usize::try_from(length - 4096).expect("size fits usize");
+    store.write_all(&vec![0x5A; content]).expect("damage it");
+
+    let (status, body) = host.page_request(&json!({ "table": "individuals" }));
+
+    assert_eq!((status, &body["code"]), (500, &json!("storage_damaged")));
+    assert_eq!(body["error"], "stored data is damaged");
 }
 
 fn assert_rejected_local_commit(host: &SpawnedHost, op: &Value, label: &str) {
