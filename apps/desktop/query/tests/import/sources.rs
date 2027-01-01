@@ -224,7 +224,8 @@ fn convert_named(name: &str) -> Result<StagedDataset, ImportError> {
 #[cfg(unix)]
 #[test]
 fn a_file_name_never_reads_another_file() {
-    // Beside "a*.parquet" lies "ab.parquet" with other rows, in a folder "country=KE".
+    // Beside "a*.parquet" lies "ab.parquet" with other rows, in a folder
+    // "country=KE".
     let staged = convert_named("country=KE/a*.parquet").unwrap();
     assert_eq!((staged.rows(), names(&staged)), (1, vec!["id"]));
 }

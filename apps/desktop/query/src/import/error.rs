@@ -50,9 +50,9 @@ pub enum ImportError {
     /// file it means that no table was found in it.
     #[error("the file is damaged")]
     BrokenFile,
-    /// A cell of a CSV file has a quotation mark that is never closed or that is
-    /// not doubled inside it, or it has two quoted parts, as in `"a" "b"`. The
-    /// rows after it cannot be told apart, so none is kept.
+    /// A cell of a CSV file has a quotation mark that is never closed or that
+    /// is not doubled inside it, or it has two quoted parts, as in `"a" "b"`.
+    /// The rows after it cannot be told apart, so none is kept.
     #[error("line {line} of the file has a broken quotation mark")]
     BrokenLine {
         /// The line of the file on which the cell starts, counted from one.

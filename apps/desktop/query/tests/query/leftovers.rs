@@ -26,24 +26,24 @@ fn assert_nothing_left(statements: &'static str) {
 }
 
 #[test]
-fn a_file_with_a_flag() {
+fn nothing_stays_of_a_file_with_a_flag() {
     assert_nothing_left(r#"close(open("file", O_CREAT, 0600)); chflags("file", UF_IMMUTABLE);"#);
 }
 
 #[test]
-fn a_file_in_a_folder_without_rights() {
+fn nothing_stays_of_a_file_in_a_folder_without_rights() {
     assert_nothing_left(
         r#"mkdir("folder", 0700); close(open("folder/file", O_CREAT, 0600)); chmod("folder", 0);"#,
     );
 }
 
 #[test]
-fn a_file_in_a_folder_that_cannot_be_listed() {
+fn nothing_stays_of_a_file_in_a_folder_that_cannot_be_listed() {
     assert_nothing_left(r#"mkdir("folder", 0300); close(open("folder/file", O_CREAT, 0600));"#);
 }
 
 #[test]
-fn a_file_in_the_place_of_the_scratch_folder() {
+fn nothing_stays_of_a_file_in_the_place_of_the_scratch_folder() {
     assert_nothing_left(
         r"char folder[1024]; getcwd(folder, 1024); rmdir(folder);
            close(open(folder, O_CREAT, 0600));",
@@ -52,7 +52,7 @@ fn a_file_in_the_place_of_the_scratch_folder() {
 
 /// Each of the entries gets its list in another way.
 #[test]
-fn files_and_folders_with_an_access_list() {
+fn nothing_stays_of_files_and_folders_with_an_access_list() {
     assert_nothing_left(
         r#"acl_t list = acl_init(1); acl_entry_t entry; acl_permset_t rights;
            unsigned char everyone[16] = {0xAB, 0xCD, 0xEF, 0xAB, 0xCD, 0xEF, 0xAB, 0xCD,

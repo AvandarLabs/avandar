@@ -4,10 +4,10 @@ Sample files that the web app and the desktop app import, and what each of them
 makes of them. `expected.json` is the one place that says so. These tests read
 it:
 
-| Test                                                                 | Checks                                                                 |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `src/clients/DuckDbClient/__tests__/importParity.executed.test.ts`   | `web` of the CSV files, with the web's own functions on DuckDB 1.5.5 in Node |
-| `apps/desktop/query/tests/import/csv.rs` and `workbook.rs`           | `desktop`, or `web` where a sample has no `desktop`, with the real helper |
+| Test                                                                           | Checks                                                                       |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `src/clients/DuckDbClient/__tests__/importParity.integration.executed.test.ts` | `web` of the CSV files, with the web's own functions on DuckDB 1.5.5 in Node |
+| `apps/desktop/query/tests/import/csv/mod.rs` and `workbook/mod.rs`             | `desktop`, or `web` where a sample has no `desktop`, with the real helper    |
 
 No test checks `web` of the workbooks yet. It is what `sniffXlsx` gave for each
 of them at commit `3928213544bdba7a2f0323d419daaab5f5f68791` of
@@ -62,7 +62,7 @@ repository, so `expected.json` does not have them:
   `apps/desktop/query/tests/import/csv_quotes.rs` build such files.
 - The web can change or lose a cell that lies across a multiple of 32,000,000
   bytes. The desktop does not. A test in
-  `apps/desktop/query/tests/import/csv_rows.rs` builds such a file.
+  `apps/desktop/query/tests/import/csv_rows/large.rs` builds such a file.
 - The web refuses a workbook file above 200 MiB and a table above 20 million
   cells. The desktop has no limit for the file. It reads a workbook that unpacks
   to 4 GiB at most, and a table of up to 100 million cells.
@@ -75,7 +75,7 @@ The web has no limit for columns. The Rust tests use a smaller limit, so
 The desktop detects the types of a CSV on its first 32 MiB, and the web on its
 first 20,480 rows. In a file with very long rows, the desktop then lists a later
 value that does not fit, where the web reads the whole column as text. A test in
-`apps/desktop/query/tests/import/csv_rows.rs` builds such a file.
+`apps/desktop/query/tests/import/csv_rows/large.rs` builds such a file.
 
 Both apps cut the digits of a second after the sixth, and say nothing. Their type
 for a time has no room for more.

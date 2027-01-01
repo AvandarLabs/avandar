@@ -68,8 +68,9 @@ impl Helper {
     }
 
     /// Waits for the end of the import. Returns what its reader says, and
-    /// whether the run was cancelled. A cancelled run ends as cancelled whatever
-    /// its reader does, so only the first part shows how far the reader went.
+    /// whether the run was cancelled. A cancelled run ends as cancelled
+    /// whatever its reader does, so only the first part shows how far the
+    /// reader went.
     pub fn outcome(&mut self) -> (Result<Imported, ImportError>, bool) {
         let Reply::Imported { outcome, .. } = self.receive() else {
             panic!("an import answers with what it found");

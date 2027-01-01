@@ -1,5 +1,5 @@
-//! Finds out what a workbook unpacks to and whether it is whole, before anything
-//! of it is kept.
+//! Finds out what a workbook unpacks to and whether it is whole, before
+//! anything of it is kept.
 
 use std::{
     fs::File,

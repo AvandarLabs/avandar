@@ -38,11 +38,12 @@ const PREVIEW_ROWS: u32 = 200;
 const LEAST_GROUP_ROWS: u64 = 2_048;
 const MOST_GROUP_ROWS: u64 = 20_480;
 
-/// About how many cells are written together in a table of more than 100 columns.
+/// About how many cells are written together in a table of more than 100
+/// columns.
 const GROUP_CELLS: u64 = 2_048_000;
 
-/// How much text is read or written together when the rows of a table are long. A
-/// part of the table ends after the row that reaches it.
+/// How much text is read or written together when the rows of a table are long.
+/// A part of the table ends after the row that reaches it.
 const MOST_PART_BYTES: usize = 32 * 1024 * 1024;
 
 /// How much memory the different texts of all columns can take together in a
@@ -135,8 +136,8 @@ impl Reader<'_> {
     }
 
     /// Writes a part of a table with `num_columns` columns to a file of its own
-    /// in the scratch folder, at most `most_rows` together. `parts` are the ones
-    /// before it.
+    /// in the scratch folder, at most `most_rows` together. `parts` are the
+    /// ones before it.
     fn write_part(
         &self,
         select: &str,
@@ -153,9 +154,9 @@ impl Reader<'_> {
 
     /// Writes the result with a `select` that puts `parts` together, at most
     /// `most_rows` rows together, deletes them and describes the result. When
-    /// [`MOST_PART_BYTES`] ended a part, `most_rows` is how many rows the smallest
-    /// such part has. Otherwise the long texts of several parts would be in memory
-    /// together.
+    /// [`MOST_PART_BYTES`] ended a part, `most_rows` is how many rows the
+    /// smallest such part has. Otherwise the long texts of several parts would
+    /// be in memory together.
     fn stage_parts(
         &self,
         select: &str,
@@ -270,9 +271,9 @@ fn group_rows(num_columns: u64) -> u64 {
     (rows - rows % LEAST_GROUP_ROWS).clamp(LEAST_GROUP_ROWS, MOST_GROUP_ROWS)
 }
 
-/// Returns how many bytes of different texts the engine collects for a column. It
-/// writes the texts of a column with more as they are. Its own limit is too high
-/// for many columns. With fewer, a lower one would only make larger files.
+/// Returns how many bytes of different texts the engine collects for a column.
+/// It writes the texts of a column with more as they are. Its own limit is too
+/// high for many columns. With fewer, a lower one would only make larger files.
 fn most_dictionary_bytes(num_columns: u64) -> Option<u64> {
     (num_columns > 100).then(|| DICTIONARY_BYTES / num_columns)
 }

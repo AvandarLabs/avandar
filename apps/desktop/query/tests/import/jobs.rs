@@ -101,7 +101,7 @@ type Call<'a> = dyn Fn(&ImportJob) -> (Result<(), ImportError>, Instant) + Sync 
 /// Whatever an import or a preview is doing when the cancel arrives, it ends
 /// the same way. Only one that is over by then succeeds.
 #[test]
-fn cancelling_at_any_moment_returns_only_cancelled() {
+fn a_cancel_well_before_the_end_returns_cancelled_and_leaves_nothing() {
     let importer = importer();
     let parquet = importer.admit_parquet(
         "medium.parquet",
@@ -326,6 +326,9 @@ fn an_import_gets_more_time_and_scratch_than_a_query() {
         ..import
     };
     assert_eq!(rest, Limits::default());
+    assert!(import.run_time > Limits::default().run_time);
+    assert!(import.scratch_bytes > Limits::default().scratch_bytes);
+    assert!(import.scratch_entries > Limits::default().scratch_entries);
 }
 
 #[cfg(unix)]

@@ -101,6 +101,7 @@ impl Engine {
             .map_err(|_| QueryError::EngineUnavailable)
     }
 
+    /// Returns the database of the session, for the statements of an import.
     pub const fn connection(&self) -> &Connection {
         &self.connection
     }
@@ -110,6 +111,7 @@ impl Engine {
         &self.scratch
     }
 
+    /// Returns the limits that the session was opened with.
     pub const fn limits(&self) -> Limits {
         self.limits
     }
@@ -262,6 +264,7 @@ fn configured(scratch: &Path, limits: Limits) -> duckdb::Result<Config> {
         .threads(limits.threads.into())
 }
 
+/// Quotes `text` as a string of a SQL statement.
 pub fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }

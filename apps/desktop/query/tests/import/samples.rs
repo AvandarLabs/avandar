@@ -198,33 +198,50 @@ fn imported<Options>(
         )
     });
     let table = staged.map_or_else(refused, |staged| {
-        let lines = lines(importer, &staged);
-        assert_eq!(staged.rows(), lines.len() as u64, "{}", sample.name);
-        let is_listed = lines.len() <= MOST_LISTED_ROWS;
-        Outcome::Read {
-            columns: owned_columns(staged.columns()),
-            row_count: lines.len(),
-            rows: is_listed.then(|| {
-                let rows = lines.iter();
-                rows.map(|row| serde_json::from_str(row).unwrap()).collect()
-            }),
-            rows_sha256: (!is_listed).then(|| hex_digest(&lines.join("\n"))),
-        }
+        outcome_of(importer, sample.name.as_str(), &staged)
     });
-    let preview = match preview {
+    let preview = preview_unlike(preview, first_rows.as_ref());
+    Expected { table, preview }
+}
+
+/// What an import kept, with the digest of its rows when they are many.
+fn outcome_of(importer: &Fixture, name: &str, staged: &StagedDataset) -> Outcome {
+    let lines = lines(importer, staged);
+    assert_eq!(staged.rows(), lines.len() as u64, "{name}");
+    let is_listed = lines.len() <= MOST_LISTED_ROWS;
+    Outcome::Read {
+        columns: owned_columns(staged.columns()),
+        row_count: lines.len(),
+        rows: is_listed.then(|| {
+            let rows = lines.iter();
+            rows.map(|row| serde_json::from_str(row).unwrap()).collect()
+        }),
+        rows_sha256: (!is_listed).then(|| hex_digest(&lines.join("\n"))),
+    }
+}
+
+/// The names and types of the columns, and the rows.
+type Shown = (Vec<(String, String)>, Vec<Vec<Option<String>>>);
+
+/// What a preview shows, unless it is the columns and `first_rows` of the
+/// result.
+fn preview_unlike(
+    preview: Result<Preview, ImportError>,
+    first_rows: Option<&Shown>,
+) -> Option<Outcome> {
+    match preview {
         Err(error) => Some(refused(error)),
         Ok(preview) => {
             let columns = owned_columns(&preview.columns);
             let rows = cells(&preview_batches(preview));
             let row_count = rows.len();
             let shown = (columns, rows);
-            (first_rows.as_ref() != Some(&shown)).then_some(Outcome::Read {
+            (first_rows != Some(&shown)).then_some(Outcome::Read {
                 columns: shown.0,
                 row_count,
                 rows: None,
                 rows_sha256: None,
             })
         }
-    };
-    Expected { table, preview }
+    }
 }

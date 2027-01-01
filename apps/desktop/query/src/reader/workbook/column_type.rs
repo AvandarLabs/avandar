@@ -44,7 +44,7 @@ const FRACTION: u8 = 1 << 6;
 const ROUNDED: u8 = 1 << 7;
 
 impl Evidence {
-    /// Follows `getXlsxCellKindFromCell`.
+    /// Adds what one value says about the type of its column.
     pub(super) fn add(&mut self, value: &Value<'_>) {
         self.0 |= match value {
             Value::Text(_) => TEXT,
@@ -64,7 +64,7 @@ impl Evidence {
         };
     }
 
-    /// Chooses the narrowest type. Follows `getXlsxColumnTypeFromEvidence`.
+    /// Chooses the narrowest type.
     ///
     /// Any text makes the column text, so a code such as `0012` stays as it is.
     /// Numbers without a format join the dates around them. One with a format

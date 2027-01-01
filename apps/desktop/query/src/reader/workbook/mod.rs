@@ -1,6 +1,5 @@
-//! Reads one sheet of an Excel workbook with the rules of the web app in
-//! `src/clients/DuckDbClient/xlsxParse`, so both give the same names, types and
-//! rows.
+//! Reads one sheet of an Excel workbook. The samples in
+//! `tests/data/native-import` fix the names, types and rows that it gives.
 //!
 //! The sheet is read twice. The first time finds the borders of its table and
 //! the type of each column, and the second time keeps the rows.

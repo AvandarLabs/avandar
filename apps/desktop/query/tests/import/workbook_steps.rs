@@ -41,8 +41,8 @@ fn has_result(helper: &Helper) -> bool {
 
 /// Converts a file that the reader finds broken in the end, and then cancels
 /// another run after half of that time. Reports whether that stopped the reader
-/// before it got there. Measures again when it was done too early, because other
-/// programs can slow down one run and not the next.
+/// before it got there. Measures again when it was done too early, because
+/// other programs can slow down one run and not the next.
 fn stops_halfway(helper: &mut Helper) -> bool {
     (0..10).any(|_| {
         let started = Instant::now();
@@ -87,10 +87,10 @@ fn a_cancelled_helper_stops_looking_for_the_table() {
     assert!(stops_halfway(&mut helper));
 }
 
-/// Cancels when `is_time` says so, and checks that the reader did not finish and
-/// that `is_early` finds so from its error. Waits `delay` before the cancel,
-/// and twice as long each time when that was the wrong moment. So it finds the
-/// right one on a slow computer too.
+/// Cancels when `is_time` says so, and checks that the reader did not finish
+/// and that `is_early` finds so from its error. Waits `delay` before the
+/// cancel, and twice as long each time when that was the wrong moment. So it
+/// finds the right one on a slow computer too.
 fn assert_stops_when(
     sheet: Sheet,
     is_time: impl Fn(&Helper) -> bool,

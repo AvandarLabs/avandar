@@ -33,6 +33,8 @@ pub struct Scratch {
 }
 
 impl Scratch {
+    /// Makes the folder at `path` for one owner. Returns
+    /// [`QueryError::ScratchUnavailable`] when it cannot be made.
     pub fn create(path: PathBuf) -> Result<Self, QueryError> {
         #[cfg(unix)]
         let created = {
@@ -54,6 +56,7 @@ impl Scratch {
         })
     }
 
+    /// Returns where the folder is.
     pub fn path(&self) -> &Path {
         &self.path
     }

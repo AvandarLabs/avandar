@@ -73,8 +73,8 @@ pub fn long_texts(num_rows: u64, text_bytes: usize) -> Sheet {
     sheet
 }
 
-/// Texts of more than `text_bytes` bytes each, which start with their number and
-/// a space. They are all different and do not compress well.
+/// Texts of more than `text_bytes` bytes each, which start with their number
+/// and a space. They are all different and do not compress well.
 pub fn different_texts(num_texts: u64, text_bytes: usize) -> impl Iterator<Item = String> {
     let mut digits = String::new();
     for number in 0..4096 {

@@ -158,19 +158,20 @@ fn sample_parquet(importer: &Fixture) -> PathBuf {
     importer.store_parquet("sample.parquet", "SELECT 7::BIGINT AS id", "")
 }
 
-/// A table with so many columns that the engine has no room for all its rows when
-/// it writes them together.
+/// A table with so many columns that the engine has no room for all its rows
+/// when it writes them together.
 const WIDE_ROWS: usize = 4_200;
 const WIDE_COLUMNS: usize = 700;
 
-/// The cells of a row of the wide table. Texts that repeat take the most memory,
-/// because the engine first collects the different ones of each column.
+/// The cells of a row of the wide table. Texts that repeat take the most
+/// memory, because the engine first collects the different ones of each column.
 fn wide_row(row: usize) -> impl Iterator<Item = String> {
     (0..WIDE_COLUMNS).map(move |column| format!("text {}", (row + column) % 600))
 }
 
-/// How many long texts a table has in the tests of its memory, and their length.
-/// The engine has no room for all of them, and none for a whole group of rows.
+/// How many long texts a table has in the tests of its memory, and their
+/// length. The engine has no room for all of them, and none for a whole group
+/// of rows.
 const LONG_TEXTS: u64 = 6_000;
 const LONG_TEXT_BYTES: usize = 16_000;
 
@@ -255,8 +256,8 @@ fn query_staged(importer: &Fixture, staged: &StagedDataset, select: &str) -> Opt
     common::first_text(read_staged(importer, staged, select))
 }
 
-/// How many rows of the staged file stand where the number at the start of their
-/// `column` says, counted from 0.
+/// How many rows of the staged file stand where the number at the start of
+/// their `column` says, counted from 0.
 fn num_in_place(importer: &Fixture, staged: &StagedDataset, column: &str) -> u64 {
     let select = format!(
         "SELECT count(*) FILTER (split_part(numbered::VARCHAR, ' ', 1) = place::VARCHAR)::VARCHAR \

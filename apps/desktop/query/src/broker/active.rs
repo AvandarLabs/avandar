@@ -53,7 +53,8 @@ impl Import {
         let outcome = match self.outcome {
             Some(Err(reason)) => Ok(Err(reason)),
             Some(Ok(imported)) => result.map(|()| Ok(imported)),
-            // The driver ends the session of a helper that reports success here.
+            // The driver ends the session of a helper that reports success
+            // here.
             None => result.and(Err(QueryError::HelperStopped)),
         };
         reply(&self.asker, outcome);

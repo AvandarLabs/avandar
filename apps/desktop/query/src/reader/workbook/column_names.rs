@@ -3,7 +3,6 @@
 use std::collections::{HashMap, HashSet};
 
 /// Names every column after its header, which is empty where there is none.
-/// Follows `makeXlsxColumnNamesFromHeaders`.
 ///
 /// A column without a header becomes `column_` and its position in the table. A
 /// name that is taken gets a number that no other header has. Upper and lower

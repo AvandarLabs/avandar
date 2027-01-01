@@ -1,5 +1,8 @@
 //! How much memory, scratch space and time a large import takes.
 
+mod parquet_files;
+mod texts;
+
 use std::{
     fmt::Write as _,
     io::{BufWriter, Write},
@@ -202,8 +205,8 @@ fn a_large_workbook_of_different_texts_is_imported_in_bounded_memory() {
 }
 
 /// Does the same as [`import_and_report`] for a table as wide as [`WIDE`], with
-/// a preview before it. Then reads the first rows of the result as the app does,
-/// with the memory of an ordinary session.
+/// a preview before it. Then reads the first rows of the result as the app
+/// does, with the memory of an ordinary session.
 fn import_and_open(name: &str, importer: &Fixture, path: &Path, num_rows: u64) {
     let preview = inspect(importer, importer.admit(path).unwrap()).unwrap();
     assert_eq!(preview.columns.len() as u64, WIDE.columns);
@@ -314,128 +317,4 @@ fn write_csv(path: &Path, num_columns: u64, num_rows: u64, row: impl FnMut(u64) 
         writeln!(file, "{line}").unwrap();
     }
     file.flush().unwrap();
-}
-
-/// Imports a CSV of 5,000 rows and 500 columns whose cells hold `texts` in turn.
-fn import_repeated_texts(name: &str, texts: &[String]) {
-    const NUM_ROWS: u64 = 5_000;
-    const NUM_COLUMNS: u64 = 500;
-    let importer = importer();
-    let path = importer.files().join("repeated.csv");
-    let num_texts = texts.len() as u64;
-    write_csv(&path, NUM_COLUMNS, NUM_ROWS, |row| {
-        let cells: Vec<_> = (0..NUM_COLUMNS)
-            .map(|column| {
-                let number = (row * 7 + column) % num_texts;
-                texts[usize::try_from(number).unwrap()].as_str()
-            })
-            .collect();
-        cells.join(",")
-    });
-
-    import_and_report(name, &importer, &path, NUM_ROWS);
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_csv_of_repeated_short_texts_is_imported_in_bounded_memory() {
-    let texts: Vec<_> = (0..100).map(|number| format!("text {number}")).collect();
-
-    import_repeated_texts("CSV of 100 short texts", &texts);
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_csv_of_repeated_long_texts_is_imported_in_bounded_memory() {
-    let texts: Vec<_> = different_texts(50, 200).collect();
-
-    import_repeated_texts("CSV of 50 texts of 200 bytes", &texts);
-}
-
-/// Takes 1 GB of disk space.
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_csv_of_long_rows_is_imported_in_bounded_memory() {
-    const NUM_ROWS: u64 = 20_000;
-    let importer = importer();
-    let path = importer.files().join("long.csv");
-    let mut texts = different_texts(NUM_ROWS, 50_000);
-    write_csv(&path, 1, NUM_ROWS, |_| texts.next().unwrap());
-
-    import_and_report("CSV of long rows", &importer, &path, NUM_ROWS);
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_workbook_of_long_texts_is_imported_in_bounded_memory() {
-    const SIZE: Size = Size {
-        rows: 50_000,
-        columns: 1,
-    };
-    let importer = importer();
-    let path = importer.files().join("long.xlsx");
-    let texts = different_texts(SIZE.rows, 8_000);
-    write_large_workbook(&path, SIZE, texts, |row, number| {
-        write!(row, "<c t=\"s\"><v>{number}</v></c>").unwrap();
-    });
-
-    import_and_report("Workbook of long texts", &importer, &path, SIZE.rows);
-}
-
-/// Imports a Parquet file that holds the rows of `select`.
-fn import_parquet(name: &str, select: &str, num_rows: u64) {
-    let importer = importer();
-    let path = store_large_parquet(&importer, select, "");
-
-    import_and_report(name, &importer, &path, num_rows);
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_parquet_file_of_long_texts_is_imported_in_bounded_memory() {
-    const NUM_ROWS: u64 = 50_000;
-
-    import_parquet(
-        "Parquet of long texts",
-        &select_texts(1, NUM_ROWS, 8_000),
-        NUM_ROWS,
-    );
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_parquet_file_with_long_texts_after_short_ones_is_imported_in_bounded_memory() {
-    const NUM_ROWS: u64 = 80_000;
-    let half = NUM_ROWS / 2;
-    let long = select_texts(1, NUM_ROWS, 8_000);
-    let select = format!(
-        "SELECT CASE WHEN split_part(text_0, ' ', 1)::BIGINT < {half} THEN 'short' \
-         ELSE text_0 END AS text FROM ({long})"
-    );
-
-    import_parquet("Parquet of short, then long texts", &select, NUM_ROWS);
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_parquet_file_of_texts_in_500_columns_is_imported_in_bounded_memory() {
-    const NUM_ROWS: u64 = 5_000;
-
-    import_parquet(
-        "Parquet of 500 columns",
-        &select_texts(500, NUM_ROWS, 100),
-        NUM_ROWS,
-    );
-}
-
-#[ignore = "run it alone, in a release build"]
-#[test]
-fn a_parquet_file_of_texts_in_91_columns_is_imported_in_bounded_memory() {
-    const NUM_ROWS: u64 = 20_000;
-
-    import_parquet(
-        "Parquet of 91 columns",
-        &select_texts(91, NUM_ROWS, 400),
-        NUM_ROWS,
-    );
 }

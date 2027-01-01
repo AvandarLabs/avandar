@@ -121,8 +121,8 @@ pub fn first_text(batches: Vec<RecordBatch>) -> Option<String> {
         .then(|| column.as_string::<i32>().value(0).to_owned())
 }
 
-/// The process IDs of the helpers that run in `folder` or below it. Each runs in
-/// its scratch folder.
+/// The process IDs of the helpers that run in `folder` or below it. Each runs
+/// in its scratch folder.
 #[cfg(unix)]
 pub fn helpers_in(folder: &Path) -> Vec<String> {
     let user = nix::unistd::Uid::current().to_string();

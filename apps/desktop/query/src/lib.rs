@@ -192,8 +192,8 @@ pub struct Limits {
     /// How many threads the engine may use.
     pub threads: u32,
     /// The size of everything in the session's scratch folder. The parts of a
-    /// CSV file, a workbook or a wide Parquet file exist beside the result until
-    /// it is written, so both count.
+    /// CSV file, a workbook or a wide Parquet file exist beside the result
+    /// until it is written, so both count.
     pub scratch_bytes: u64,
     /// How many files and folders the session's scratch folder may hold,
     /// counted through all its subfolders and across all the session's queries.

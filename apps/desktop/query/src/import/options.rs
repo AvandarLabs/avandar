@@ -12,8 +12,8 @@ use crate::ArrowPage;
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct CsvOptions {
-    /// How many lines to leave out at the start of the file. The next row that is
-    /// not empty is the first row of the table.
+    /// How many lines to leave out at the start of the file. The next row that
+    /// is not empty is the first row of the table.
     pub skip_rows: Option<u32>,
     /// What stands between two cells. It is a comma by default, and never
     /// detected. A blank text is passed on as it is, so each line is read as
@@ -26,8 +26,8 @@ pub struct CsvOptions {
     /// detection, and means the quote that is in use.
     pub escape: Option<String>,
     /// What a line starts with that is no row. It is never detected, so a blank
-    /// text means that there is none. Rows that start with `#` are then rows like
-    /// any other.
+    /// text means that there is none. Rows that start with `#` are then rows
+    /// like any other.
     pub comment: Option<String>,
     /// Whether the first row names the columns. It does by default.
     pub has_header: Option<bool>,
@@ -109,8 +109,8 @@ pub struct CsvDetails {
     /// decimals, so their last digits can differ from what the file shows. A
     /// preview counts only the rows that it read.
     pub rounded_numbers: u64,
-    /// How many rows were kept out, also those that the list has no place for. A
-    /// preview counts only the rows that it read.
+    /// How many rows were kept out, also those that the list has no place for.
+    /// A preview counts only the rows that it read.
     pub num_rejected_rows: u64,
     /// How many rows above the header were left out and nobody chose that. They
     /// are in the list of rejected rows and not in `num_rejected_rows`.
@@ -118,10 +118,10 @@ pub struct CsvDetails {
     /// One entry for each error that kept a row out, up to 1,001 errors, with
     /// the start of the row and its place. `line` and `last_line` are the first
     /// and the last line of the row in the file, counted from one, also where
-    /// cells have line ends. A row with two errors has two entries, and the list
-    /// can end early, so only `num_rejected_rows` and `num_rows_above` say how
-    /// many rows were lost. A preview has none. These are not serialized, because
-    /// pages are not text.
+    /// cells have line ends. A row with two errors has two entries, and the
+    /// list can end early, so only `num_rejected_rows` and `num_rows_above` say
+    /// how many rows were lost. A preview has none. These are not serialized,
+    /// because pages are not text.
     #[serde(skip)]
     pub rejected_rows: Vec<ArrowPage>,
 }

@@ -1,5 +1,5 @@
-//! Finds the table of a sheet, the name and the type of each of its columns, and
-//! what is below it.
+//! Finds the table of a sheet, the name and the type of each of its columns,
+//! and what is below it.
 
 use avandar_query::{ImportError, RowsBelow, WorkbookOptions};
 
@@ -35,8 +35,7 @@ pub(super) struct SheetContents {
 }
 
 impl SheetContents {
-    /// Reads a whole sheet. Follows `scanXlsxSheet`, which leaves out the rows
-    /// below the table without a word.
+    /// Reads a whole sheet, and counts the rows with a value below the table.
     ///
     /// The table starts `skip_rows` rows below the first row with cells, and
     /// ends before the first row without a value. It has every column from the
@@ -74,8 +73,8 @@ fn count_rows(
 ) -> Result<Option<RowsBelow>, ImportError> {
     let mut found: Option<RowsBelow> = None;
     let mut last_row = None;
-    let mut next = Some(cell);
-    while let Some(cell) = next {
+    let mut next_cell = Some(cell);
+    while let Some(cell) = next_cell {
         if cell.value.is_some() && last_row != Some(cell.row) {
             last_row = Some(cell.row);
             let rows = found.get_or_insert(RowsBelow {
@@ -85,7 +84,7 @@ fn count_rows(
             });
             rows.num_rows += 1;
         }
-        next = cells.next()?;
+        next_cell = cells.next()?;
     }
     Ok(found)
 }

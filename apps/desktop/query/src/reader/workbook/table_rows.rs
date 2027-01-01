@@ -1,5 +1,5 @@
-//! Keeps the rows of a sheet's table in the engine, each value in the type of its
-//! column, and writes them to files.
+//! Keeps the rows of a sheet's table in the engine, each value in the type of
+//! its column, and writes them to files.
 
 use std::path::PathBuf;
 
@@ -52,9 +52,9 @@ impl<'a> TableRows<'a> {
     }
 
     /// Creates the temporary table `name` and fills it with the next rows, at
-    /// most `most_rows`, or fewer when their texts reach `most_bytes`. Every value
-    /// has the type of its column before the engine gets it, so a row that the
-    /// engine does not keep is never the fault of the file.
+    /// most `most_rows`, or fewer when their texts reach `most_bytes`. Every
+    /// value has the type of its column before the engine gets it, so a row
+    /// that the engine does not keep is never the fault of the file.
     fn keep(&mut self, name: &str, most_rows: u64, most_bytes: usize) -> Result<(), Failure> {
         create_table(self.reader, &self.table.columns, name)?;
         let connection = self.reader.engine.connection();
@@ -73,10 +73,11 @@ impl<'a> TableRows<'a> {
         Ok(appender.flush().map_err(not_kept)?)
     }
 
-    /// Writes every row to files that belong together in this order, and returns
-    /// them with how many rows the result can have in one group. Each file has as
-    /// many, or fewer when their texts are long. The engine takes so much memory
-    /// for a table with many columns that it cannot keep more rows of it.
+    /// Writes every row to files that belong together in this order, and
+    /// returns them with how many rows the result can have in one group. Each
+    /// file has as many, or fewer when their texts are long. The engine takes
+    /// so much memory for a table with many columns that it cannot keep more
+    /// rows of it.
     pub(super) fn write_parts(mut self) -> Result<(Vec<PathBuf>, u64), Failure> {
         let num_columns = self.table.columns.len() as u64;
         let mut parts = Vec::new();

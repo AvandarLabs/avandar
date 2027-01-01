@@ -18,8 +18,8 @@ use crate::engine::literal;
 /// how many rows that is.
 const COLUMNS_AT_ONCE: usize = 50;
 
-/// How large a row group of the chosen file is at least when it says how long its
-/// rows are. Most of a smaller one is not rows.
+/// How large a row group of the chosen file is at least when it says how long
+/// its rows are. Most of a smaller one is not rows.
 const LEAST_GROUP_BYTES: u64 = 1024 * 1024;
 
 /// Keeps the file's rows in their order. The result is a file of its own, never
@@ -99,8 +99,8 @@ fn stage_wide(
     reader.stage_parts(&side_by_side(&groups), &parts, most_rows)
 }
 
-/// Selects the columns of `file` in groups that fit the memory. A column goes by
-/// its number, because its name can be anything.
+/// Selects the columns of `file` in groups that fit the memory. A column goes
+/// by its number, because its name can be anything.
 fn column_groups(file: &str, num_columns: u64) -> Vec<String> {
     let columns: Vec<_> = (1..=num_columns)
         .map(|column| format!("#{column}"))
@@ -118,8 +118,8 @@ fn side_by_side(tables: &[String]) -> String {
     let tables: Vec<_> = tables
         .iter()
         .enumerate()
-        // Each Parquet file has hidden columns, for example `filename`. A column
-        // of that name is ambiguous when the tables share one name.
+        // Each Parquet file has hidden columns, for example `filename`. A
+        // column of that name is ambiguous when the tables share one name.
         .map(|(index, table)| format!("{table} AS group_{index}"))
         .collect();
     format!("FROM {}", tables.join(" POSITIONAL JOIN "))

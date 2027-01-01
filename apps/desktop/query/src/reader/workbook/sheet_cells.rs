@@ -92,8 +92,7 @@ impl<'a> SheetCells<'a> {
         }))
     }
 
-    /// Follows `getXlsxCellKindFromCell`. A text without characters is no value,
-    /// because its cell looks empty.
+    /// A text without characters is no value, because its cell looks empty.
     fn value(
         &self,
         data: &DataRef<'a>,
@@ -152,8 +151,8 @@ fn dated<'a>(written: &WrittenMoment, format: NumberFormat) -> Value<'a> {
 
 /// What a cell holds.
 pub(super) enum Value<'a> {
-    /// A text, an error, a day that no calendar has, or a number that is none or
-    /// too large.
+    /// A text, an error, a day that no calendar has, or a number that is none
+    /// or too large.
     Text(Cow<'a, str>),
     Boolean(bool),
     Number(Number),

@@ -2,7 +2,7 @@
 
 use calamine::{NumberFormat as Format, Style};
 
-/// Follows `XlsxNumberFormat`.
+/// The kinds of number format that decide how a number is read.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum NumberFormat {
     /// Excel decides how to show the number, so it can be anything.

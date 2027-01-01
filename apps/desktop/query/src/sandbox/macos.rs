@@ -23,9 +23,10 @@ const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 /// details, which the system's logging needs. Paths arrive as parameters, so a
 /// folder name is never read as part of a rule.
 ///
-/// The app deletes the scratch folder. So everything in it keeps the mode it was
-/// made with and has no access list and no flag, whichever operation or system
-/// call asks for one. That includes a clone, which has the flags of its original.
+/// The app deletes the scratch folder. So everything in it keeps the mode it
+/// was made with and has no access list and no flag, whichever operation or
+/// system call asks for one. That includes a clone, which has the flags of its
+/// original.
 const PROFILE: &str = r#"(version 1)
 (deny default)
 (deny process-info* file-map-executable iokit-get-properties nvram*)
