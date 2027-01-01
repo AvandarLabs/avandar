@@ -211,7 +211,13 @@ export async function breakFoundLocations(): Promise<void> {
   locationQueryClient.removeQueries({ queryKey: ["GeocodedAddressClient"] });
 }
 
-/** Runs a test body against a native DuckDB connection. */
+/**
+ * Runs a test body against a native DuckDB connection.
+ *
+ * Revoking access queues a cleanup query that nothing awaits. It has to finish
+ * before the connection closes, or it never settles and holds the dataset's
+ * DuckDB queue, which makes every later test wait for its turn.
+ */
 export async function withLocatedDuckDb(
   run: () => Promise<void>,
 ): Promise<void> {
@@ -221,7 +227,11 @@ export async function withLocatedDuckDb(
     try {
       await run();
     } finally {
-      harness.cleanup();
+      try {
+        await LocationReadScope.flushPendingCleanups();
+      } finally {
+        harness.cleanup();
+      }
     }
   });
 }
