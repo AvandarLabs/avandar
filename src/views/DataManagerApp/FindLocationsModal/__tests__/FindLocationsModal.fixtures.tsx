@@ -466,21 +466,32 @@ export function createTestContextValue(
 
 /**
  * Renders a page of the flow on its own. It uses `TEST_QUERY_CLIENT`, so call
- * `resetFindLocationsTestState` in `afterEach`.
+ * `resetFindLocationsTestState` in `afterEach`. `changeContext` shows the same
+ * page again after the dataset, its settings or its columns changed.
  */
 export function renderInFindLocationsContext(
   ui: ReactElement,
   contextValue: FindLocationsContextValue,
-): RenderResult {
-  return render(ui, {
+): RenderResult & {
+  changeContext: (contextValue: FindLocationsContextValue) => void;
+} {
+  let currentValue = contextValue;
+  const result = render(ui, {
     wrapper: ({ children }: { children: ReactNode }) => {
       return (
         <QueryClientProvider client={TEST_QUERY_CLIENT}>
-          <FindLocationsContext.Provider value={contextValue}>
+          <FindLocationsContext.Provider value={currentValue}>
             {children}
           </FindLocationsContext.Provider>
         </QueryClientProvider>
       );
     },
   });
+  return {
+    ...result,
+    changeContext: (nextValue) => {
+      currentValue = nextValue;
+      result.rerender(ui);
+    },
+  };
 }

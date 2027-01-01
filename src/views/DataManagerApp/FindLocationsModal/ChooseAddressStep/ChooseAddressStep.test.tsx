@@ -100,6 +100,31 @@ describe("ChooseAddressStep", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
+  it("goes on without a column the dataset no longer has", () => {
+    const onDraftChange = vi.fn();
+    renderInFindLocationsContext(
+      <ChooseAddressStep
+        draft={{
+          ...TEST_DRAFT,
+          addressColumnIds: [LATITUDE_COLUMN.id, ...TEST_DRAFT.addressColumnIds],
+        }}
+        onDraftChange={onDraftChange}
+        onNext={vi.fn()}
+      />,
+      createTestContextValue(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(onDraftChange).toHaveBeenCalledWith(TEST_DRAFT);
+  });
+
+  it("waits for a column when the dataset has none of the chosen ones", () => {
+    _renderStep({ ...TEST_DRAFT, addressColumnIds: [LATITUDE_COLUMN.id] });
+
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   it("says how to go on when the examples cannot be read", async () => {
     const services = createFakeServices({
       collectAddressChains: vi.fn(async () => {
