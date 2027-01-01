@@ -116,3 +116,43 @@ it("shows the notice for mixed saved page results", async () => {
     delete document.documentElement.dataset.avaPlatform;
   }
 });
+
+it("uses the later saved page result after a temporary session lookup failure", async () => {
+  document.documentElement.dataset.avaPlatform = "desktop";
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const laterCheck = Promise.withResolvers<boolean>();
+    vi.mocked(DataPageDraftClient.isCreatedLocally).mockResolvedValue(false);
+    vi.mocked(DataPageDraftClient.hasDraft).mockResolvedValue(true);
+    serverDraftAccess.rpc
+      .mockRejectedValueOnce(new Error("Connection unavailable"))
+      .mockReturnValueOnce(laterCheck.promise);
+    const opening = openSavedPage();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(4_000);
+    await opening;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    vi.useRealTimers();
+    await screen.findByDisplayValue("Meals");
+
+    mocks.getCurrentSession.mockResolvedValueOnce(undefined);
+    await act(async () => {
+      laterCheck.resolve(false);
+    });
+
+    cleanup();
+    draftFixtureState.offline = true;
+    serverDraftAccess.rpc.mockRejectedValue(
+      new Error("Connection unavailable"),
+    );
+    await openSavedPage();
+    await screen.findByText("You need access");
+    expect(screen.queryByDisplayValue("Meals")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    cleanup();
+    delete document.documentElement.dataset.avaPlatform;
+  }
+});

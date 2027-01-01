@@ -174,7 +174,10 @@ async function _checkDraftAccess(
     keepWatchingUntil,
     rememberLateResult: async () => {
       try {
-        assertCurrentAccount(await AuthClient.getCurrentSession());
+        const currentSession = await AuthClient.getCurrentSession();
+        assertCurrentAccount(
+          currentSession ?? (await AuthClient.getCurrentSession()),
+        );
       } catch {
         return;
       }
