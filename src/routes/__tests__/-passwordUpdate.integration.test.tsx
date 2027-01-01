@@ -50,10 +50,18 @@ vi.mock("@/components/layouts/RootLayout/RootLayout", () => {
   return { RootLayout: Outlet };
 });
 vi.mock("@/components/layouts/AppSlate/AppToolbar/AppToolbar", () => {
-  return { AppToolbar: () => null };
+  return {
+    AppToolbar: () => {
+      return null;
+    },
+  };
 });
 vi.mock("@/views/ProfileView/TutorialSection/TutorialSection", () => {
-  return { TutorialSection: () => null };
+  return {
+    TutorialSection: () => {
+      return null;
+    },
+  };
 });
 
 const USER = {
@@ -94,11 +102,15 @@ function _wireFileRoutes(getParentRoute: () => unknown): void {
   Object.assign(AuthRoute.options, { id: "_auth", getParentRoute });
   Object.assign(WorkspaceRoute.options, {
     path: "$workspaceSlug",
-    getParentRoute: () => AuthRoute,
+    getParentRoute: () => {
+      return AuthRoute;
+    },
   });
   Object.assign(ProfileRoute.options, {
     path: "profile",
-    getParentRoute: () => WorkspaceRoute,
+    getParentRoute: () => {
+      return WorkspaceRoute;
+    },
   });
 }
 

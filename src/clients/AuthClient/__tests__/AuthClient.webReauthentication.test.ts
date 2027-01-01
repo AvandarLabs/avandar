@@ -1,0 +1,233 @@
+// @vitest-environment happy-dom
+/**
+ * Web session reads while the browser user signs in again: guard reads answer
+ * from the live session, and a sign-out or another account discards them.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { AuthClient } from "../AuthClient";
+import {
+  configureWebJobSessionForGoTrue,
+  createStatefulGoTrueMock,
+  makeWebSession,
+} from "./AuthClient.webRaces.fixtures";
+import type { StatefulGoTrueMock } from "./AuthClient.webRaces.fixtures";
+import type { AuthChangeEvent } from "@supabase/supabase-js";
+
+const goTrue = vi.hoisted(() => {
+  return { instance: undefined as StatefulGoTrueMock | undefined };
+});
+
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  return {
+    AvaSupabase: {
+      db: () => {
+        if (goTrue.instance === undefined) {
+          goTrue.instance = createStatefulGoTrueMock();
+        }
+        return { auth: goTrue.instance.auth };
+      },
+    },
+  };
+});
+
+vi.mock("$/platform/isDesktop", () => {
+  return {
+    isDesktop: () => {
+      return false;
+    },
+  };
+});
+
+function _getGoTrue(): StatefulGoTrueMock {
+  if (goTrue.instance === undefined) {
+    goTrue.instance = createStatefulGoTrueMock();
+  }
+  return goTrue.instance;
+}
+
+async function _signInCurrentUser(mock: StatefulGoTrueMock) {
+  const data = makeWebSession("user-a");
+  const credentials = { email: "user-a@example.com", password: "initial" };
+  const initial = mock.queueDeferredSignIn();
+  const attempt = AuthClient.signIn(credentials);
+  initial.finishWith(data);
+  await attempt;
+  return { credentials, data };
+}
+
+describe("AuthClient web reads during reauthentication", () => {
+  const published: Array<{
+    event: AuthChangeEvent;
+    userId: string | undefined;
+  }> = [];
+  let unsubscribe = (): void => {};
+
+  beforeEach(() => {
+    const mock = _getGoTrue();
+    vi.clearAllMocks();
+    mock.reset();
+    published.length = 0;
+    AuthClient.resetManualSignOut();
+    configureWebJobSessionForGoTrue(mock);
+    const sub = AuthClient.onAuthStateChange((event, session) => {
+      JobSession.observe(event, session?.user.id);
+      published.push({ event, userId: session?.user.id });
+    });
+    unsubscribe = () => {
+      sub.unsubscribe();
+    };
+  });
+
+  afterEach(() => {
+    unsubscribe();
+    JobSession.__resetForTests();
+    AuthClient.resetManualSignOut();
+  });
+
+  it("rechecks a guard read overtaken by a complete reauthentication", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+
+    const gate = mock.pauseNextGetSession();
+    const pending = AuthClient.getCurrentSession();
+    await vi.waitFor(() => {
+      expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+    });
+    const deferredSignIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    deferredSignIn.finishWith({
+      user: data.user,
+      session: { ...data.session, access_token: "renewed" },
+    });
+    await attempt;
+    gate.resolve();
+    expect((await pending)?.access_token).toBe("renewed");
+  });
+
+  it("reads the same browser user while reauthentication keeps job access closed", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    try {
+      const read = vi.fn();
+      void AuthClient.getCurrentSession().then(read);
+      await vi.waitFor(() => {
+        expect(read).toHaveBeenCalledWith(data.session);
+      });
+      expect(JobSession.isTransitioning()).toBe(true);
+      expect(JobSession.getSnapshot().scope).toBeUndefined();
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "unavailable",
+      });
+    } finally {
+      signIn.finishWith(data);
+      await attempt;
+    }
+  });
+
+  it.each(["app", "external"])(
+    "discards a browser read held across an %s sign-out",
+    async (source) => {
+      const mock = _getGoTrue();
+      const { credentials, data } = await _signInCurrentUser(mock);
+      const signIn = mock.queueDeferredSignIn();
+      const attempt = AuthClient.signIn(credentials);
+      const gate = mock.pauseNextGetSession();
+      const pending = AuthClient.getCurrentSession();
+      try {
+        await vi.waitFor(() => {
+          expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+        });
+        if (source === "app") {
+          await AuthClient.signOut();
+        } else {
+          mock.emitExternalSignedOut();
+        }
+        gate.resolve();
+        expect(await pending).toBeUndefined();
+      } finally {
+        gate.resolve();
+        signIn.finishWith(data);
+        await attempt.catch(() => {});
+      }
+      await expect(attempt).rejects.toThrow(/superseded/i);
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+      expect(published.at(-1)?.event).toBe("SIGNED_OUT");
+    },
+  );
+
+  it("rejects another browser user during same-user reauthentication", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    mock.auth.getSession.mockResolvedValueOnce({
+      data: { session: makeWebSession("user-b").session },
+      error: null,
+    });
+    try {
+      const read = vi.fn();
+      void AuthClient.getCurrentSession().then(read);
+      await vi.waitFor(() => {
+        expect(read).toHaveBeenCalledWith(undefined);
+      });
+    } finally {
+      signIn.finishWith(data);
+      await attempt;
+    }
+  });
+
+  it("withholds the previous session during a different account sign-in", async () => {
+    const mock = _getGoTrue();
+    await _signInCurrentUser(mock);
+    const signIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn({
+      email: "user-b@example.com",
+      password: "other",
+    });
+    try {
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    } finally {
+      signIn.finishWith(makeWebSession("user-b"));
+      await attempt;
+    }
+    expect((await AuthClient.getCurrentSession())?.user.id).toBe("user-b");
+  });
+
+  it("reads the browser user during failed reauthentication recovery", async () => {
+    const mock = _getGoTrue();
+    const { credentials } = await _signInCurrentUser(mock);
+
+    const deferredSignIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    const duringSignIn = AuthClient.getCurrentSession();
+    const reprobe = mock.pauseNextGetSession();
+    deferredSignIn.failWith(new Error("sign-in failed"));
+    await expect(attempt).rejects.toThrow("sign-in failed");
+    const duringRecovery = AuthClient.getCurrentSession();
+    expect(await AuthClient.readSessionForAuth()).toEqual({
+      kind: "unavailable",
+    });
+    reprobe.resolve();
+    expect((await duringSignIn)?.user.id).toBe("user-a");
+    expect((await duringRecovery)?.user.id).toBe("user-a");
+  });
+
+  it("releases waiting reads on sign-out before a slow reauthentication returns", async () => {
+    const mock = _getGoTrue();
+    const { credentials, data } = await _signInCurrentUser(mock);
+
+    const deferredSignIn = mock.queueDeferredSignIn();
+    const attempt = AuthClient.signIn(credentials);
+    const pending = AuthClient.getCurrentSession();
+    await AuthClient.signOut();
+    expect(await pending).toBeUndefined();
+    deferredSignIn.finishWith(data);
+    await expect(attempt).rejects.toThrow(/superseded/i);
+    expect(await AuthClient.getCurrentSession()).toBeUndefined();
+    expect(published.at(-1)?.event).toBe("SIGNED_OUT");
+    expect(JobSession.getSnapshot().state).toBe("signedOut");
+  });
+});
