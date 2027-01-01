@@ -10,10 +10,10 @@ import {
 } from "./useAvaMapRender.fixtures";
 
 describe("useAvaMapRender fanned-out points", () => {
-  it("includes the clustered layer's fanned-out points in interactive layer IDs", () => {
-    const { layer, queryState } = makeSpreadLayerFixture(
-      makeStackedCollection(),
-    );
+  it("includes the clustered spread layer in interactive layer IDs while preserving input features", () => {
+    const inputFeatures = makeStackedCollection();
+    const beforeDraw = structuredClone(inputFeatures);
+    const { layer, queryState } = makeSpreadLayerFixture(inputFeatures);
     const { result } = renderHook(() => {
       return useAvaMapRender({
         jitterSalt: "test-map-salt",
@@ -25,5 +25,6 @@ describe("useAvaMapRender fanned-out points", () => {
     expect(result.current.interactiveLayerIds).toContain(
       MapLayerIds.getSpreadLayerIdFromLayerId(layer.id),
     );
+    expect(inputFeatures).toEqual(beforeDraw);
   });
 });
