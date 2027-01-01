@@ -39,3 +39,22 @@ it("reads desktop documents only for the local mirror owner", async () => {
   accountState.sessionUserId = "other";
   await expect(harness.client.getLocalDrafts()).rejects.toThrow();
 });
+
+it.each([false, true])("chooses the newest revision regardless of entry order (%s)", async (reverse) => {
+  const entries = [1, 2].map((revision) => ({ request: new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${revision}`), revision }));
+  if (reverse) { entries.reverse(); }
+  vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => entries.map(({ request }) => request), match: async (request: Request) => new Response(JSON.stringify([{ document: { revision: entries.find((entry) => entry.request.url === request.url)?.revision }, revision: entries.find((entry) => entry.request.url === request.url)?.revision }])) }) });
+  expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map([[DATA_PAGE_ID, { revision: 2 }]]));
+});
+
+it("skips malformed JSON, HTTP refusals and an absent session", async () => {
+  const requests = ["broken", "401", "403", "404"].map((id) => new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${id}&__avandar_draft_account=${USER_ID}`));
+  vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => requests, match: async (request: Request) => {
+    const id = new URL(request.url).searchParams.get("data_page_id")?.slice(3);
+    return id === "broken" ? new Response("not json") : new Response(JSON.stringify({ document: {}, revision: 99 }), { status: Number(id) });
+  } }) });
+  expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map());
+  const { client, getSession } = createTestClient();
+  getSession.mockResolvedValueOnce({ data: { session: null }, error: null } as never);
+  expect(await client.getLocalDrafts()).toEqual(new Map());
+});

@@ -58,3 +58,10 @@ it("counts a chart, map and picture in a new page", () => {
   expect(check([picture], [])).toBe("partial");
   expect(check([chart, picture], [a])).toBe("partial");
 });
+
+it.each(["cover", "logo"] as const)("counts a %s picture but not a blank placeholder", (place) => {
+  const withPicture = { ...document, header: { ...document.header, [place]: { picture: { fileId: "file" }, alt: "" } } };
+  const blank = { ...document, header: { ...document.header, [place]: { picture: null, alt: "" } } };
+  expect(status({}, withPicture)).toBe("partial");
+  expect(status({}, blank)).toBe("full");
+});

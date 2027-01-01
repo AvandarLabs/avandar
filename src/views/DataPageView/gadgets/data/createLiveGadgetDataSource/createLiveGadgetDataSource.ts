@@ -46,7 +46,7 @@ async function _getUnavailableReason({
     mapIds.map(async (id) => {
       return getIsOnline()
         ? AvaMapClient.getById({ id: id as AvaMap.Id })
-        : AvaMapClient.withCache(AvaQueryClient).withEnsureQueryData().getById({ id: id as AvaMap.Id });
+        : AvaQueryClient.getQueryData<Awaited<ReturnType<typeof AvaMapClient.getById>>>(AvaMapClient.QueryKeys.getById({ id: id as AvaMap.Id }));
     }),
   );
   const missingMaps = mapIds.filter((_, index) => {
@@ -170,12 +170,24 @@ async function _loadGadget({
   }
 }
 
+function _getCached<T>(key: readonly unknown[]): T {
+  const value = AvaQueryClient.getQueryData<T>(key);
+  if (value === undefined) {
+    throw new Error("The requested data is not available on this computer");
+  }
+  return value;
+}
+
 function _getDatasets(inWorkspace: WorkspaceFilter) {
-  return getIsOnline() ? DatasetClient.getAll(inWorkspace) : DatasetClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(inWorkspace);
+  return getIsOnline()
+    ? DatasetClient.getAll(inWorkspace)
+    : Promise.resolve(_getCached<Awaited<ReturnType<typeof DatasetClient.getAll>>>(DatasetClient.QueryKeys.getAll(inWorkspace)));
 }
 
 function _getColumns(inWorkspace: WorkspaceFilter) {
-  return getIsOnline() ? DatasetColumnClient.getAll(inWorkspace) : DatasetColumnClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(inWorkspace);
+  return getIsOnline()
+    ? DatasetColumnClient.getAll(inWorkspace)
+    : Promise.resolve(_getCached<Awaited<ReturnType<typeof DatasetColumnClient.getAll>>>(DatasetColumnClient.QueryKeys.getAll(inWorkspace)));
 }
 
 async function _getLiveFields({
