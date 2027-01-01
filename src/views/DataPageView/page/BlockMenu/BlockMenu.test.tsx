@@ -11,6 +11,7 @@ import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActi
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle/SpaceHandle";
 import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
@@ -68,11 +69,20 @@ function _open(parts: LayoutPart[]) {
 it("keeps the wide checkbox open and makes each press undoable", async () => {
   const { editor, interactions, view, select } = _open(["#chart"]);
   act(() => {
+    const position = LayoutPages.find(editor.state.doc, "#chart");
     editor.view.dispatch(
-      editor.state.tr.setDocAttribute("style", {
-        ...editor.state.doc.attrs.style,
-        width: "narrow",
-      }),
+      editor.state.tr
+        .setNodeAttribute(position, "kind", "chart")
+        .setNodeAttribute(
+          position,
+          "settings",
+          GadgetViews.get("chart")!.defaultSettings,
+        )
+        .setDocAttribute("style", {
+          ...editor.state.doc.attrs.style,
+          width: "narrow",
+        })
+        .setMeta("addToHistory", false),
     );
   });
   select("#chart");
