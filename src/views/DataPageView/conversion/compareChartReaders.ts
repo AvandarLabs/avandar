@@ -146,6 +146,9 @@ function _compareChart(options: Readonly<CompareChartOptions>): void {
     return chart.id === id;
   });
   const current = block && _analyzeConvertedChart(block);
+  if (block && !old && !current) {
+    return;
+  }
   if (!block) {
     mismatches.push(`Missing chart ${oldId}`);
   }

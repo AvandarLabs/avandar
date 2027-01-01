@@ -139,7 +139,7 @@ it("detects a changed alias target with the source fields", () => {
   expect(mismatches[0]).toContain("local");
 });
 
-it("names each unreadable query without inventing dataset losses", () => {
+it("names invalid SQL when another chart is blank on both pages", () => {
   const config = makeConfig({
     version: 5,
     content: [
@@ -164,17 +164,10 @@ it("names each unreadable query without inventing dataset losses", () => {
     document,
     changes: result.changes,
   });
-  expect(mismatches).toHaveLength(3);
-  expect(mismatches.join(" ")).toContain(
-    "Chart missing query was not compared",
-  );
-  expect(mismatches.join(" ")).toContain(
-    "Converted chart missing query was not compared",
-  );
-  expect(mismatches.join(" ")).toContain(
-    "Converted chart changed query was not compared",
-  );
-  expect(mismatches.join(" ")).not.toContain(DATASET_ID);
+  expect(mismatches).toEqual([
+    expect.stringContaining("Converted chart changed query was not compared"),
+  ]);
+  expect(mismatches[0]).not.toContain(DATASET_ID);
 });
 
 it("credits only merged targets when a partially merged page filter is deleted", () => {

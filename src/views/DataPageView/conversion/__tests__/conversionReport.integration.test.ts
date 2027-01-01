@@ -339,3 +339,68 @@ it.for(["content first", "zones first"])(
     ]);
   },
 );
+
+it.for([
+  { version: 0, rawSql: "" },
+  { version: 0, rawSql: "  " },
+  { version: 0, rawSql: undefined },
+  { version: 1, rawSql: "" },
+  { version: 1, rawSql: "  " },
+  { version: 1, rawSql: undefined },
+] as const)(
+  "accepts a matched version $version chart with no SQL ($rawSql)",
+  ({ version, rawSql }) => {
+    const chart = makeChart({
+      version,
+      vizType: "table",
+      vizConfig: { vizType: "table" },
+      columnBindings: { version: 1, scopeKey: "chart", sqlKey: "", columns: [] },
+    });
+    const config = makeConfig({
+      version: 5,
+      content: [{
+        ...chart,
+        props: {
+          ...chart.props,
+          nlQuery: {
+            prompt: "Unfinished chart",
+            generations: [],
+            ...(rawSql === undefined ? {} : { rawSql }),
+          },
+        },
+      }],
+    });
+    const fields = { datasets: {}, caseTypes: {} };
+    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    assert(result.status === "converted");
+
+    expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+  },
+);
+
+it("reports a one-sided query addition or loss for a matched chart", () => {
+  const fields = { datasets: {}, caseTypes: {} };
+  for (const [before, after, expected] of [
+    ["", "SELECT 1", "Chart chart query was not compared: no readable query"],
+    ["SELECT 1", "", "Converted chart chart query was not compared: no readable query"],
+  ]) {
+    const config = makeConfig({
+      version: 5,
+      content: [makeChart({ version: 0, rawSql: before })],
+    });
+    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    assert(result.status === "converted");
+    const document = DataPageDocument.mapBlocks(result.document, (block) => {
+      return block.type === "gadget" && block.id === "chart"
+        ? {
+            ...block,
+            settings: {
+              query: { sql: after },
+              columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
+            },
+          }
+        : block;
+    });
+    expect(compareWithOldReaders({ config, ...result, document, fields })).toEqual([expected]);
+  }
+});
