@@ -373,7 +373,7 @@ begin
       set local session_replication_role = origin;
       select workspace_id into strict v_workspace from private.sync_deletion_evidence where table_id = p_table and row_id = v_id;
       for v_person in select * from people loop
-        if private.sync_deletion_evidence__allows(v_person.id, p_table, v_id) is distinct from (
+        if private.sync_deletion_evidence__allows(v_person.id, v_workspace, p_table, v_id) is distinct from (
           (v_before ->> v_person.name)::boolean
           and (v_workspace is null or public.util__is_workspace_member(v_workspace, v_person.id))
         ) then
@@ -424,15 +424,15 @@ rollback to savepoint scenario;
 
 savepoint scenario;
 select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), true,
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
   'a mapping of an open layout is proved to a viewer') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), false,
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), false,
   'a visible crosswalk does not prove a mapping of a closed layout') from seeded where name = 'mapping d7500003';
 -- The dataset closes to the viewer. Neither the layout nor its proof changes.
 update public.datasets set is_restricted = true where id = 'd7500001-0000-4000-8000-000000000001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), false,
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), false,
   'losing the dataset later withdraws proof of the mapping') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
+select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', 'd7100001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
   'a person who can still open the dataset keeps proof of the mapping') from seeded where name = 'mapping d7500001';
 rollback to savepoint scenario;
 
@@ -524,7 +524,8 @@ $$;
 
 /** Asks the proof itself, also for a table that no client may write. */
 create function pg_temp.has_proof (p_name text, p_table text, p_key uuid) returns boolean language sql as $$
-  select private.sync_deletion_evidence__allows((select id from people where name = p_name), p_table, p_key);
+  select coalesce(bool_or(private.sync_deletion_evidence__allows((select id from people where name = p_name), e.workspace_id, p_table, p_key)), false)
+  from private.sync_deletion_evidence e where e.table_id = p_table and e.row_id = p_key;
 $$;
 
 /** Moves a person to a role group, or out of every one. */
@@ -1079,16 +1080,16 @@ select is_empty(
 set local role authenticated;
 select throws_ok($q$select private.sync_before_delete('datasets', gen_random_uuid())$q$, '42501', null,
   'a signed-in person cannot call the deletion hook');
-select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uuid())$q$, '42501', null,
+select throws_ok($q$select private.sync_missing_reason(null, 'datasets', gen_random_uuid())$q$, '42501', null,
   'a signed-in person cannot ask why a record is missing');
-select throws_ok($q$do $f$ declare v text; begin v := private.sync_missing_reason('datasets', gen_random_uuid()); end $f$ $q$, '42501', null,
+select throws_ok($q$do $f$ declare v text; begin v := private.sync_missing_reason(null, 'datasets', gen_random_uuid()); end $f$ $q$, '42501', null,
   'an assignment outside the apply function is refused too');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'a signed-in person cannot read the proof');
 select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'a signed-in person cannot read stored roles');
 reset role;
 set local role anon;
 select throws_ok($q$select private.sync_before_delete('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot call the deletion hook');
-select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot ask why a record is missing');
+select throws_ok($q$select private.sync_missing_reason(null, 'datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot ask why a record is missing');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'an anonymous caller cannot read the proof');
 select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'an anonymous caller cannot read stored roles');
 reset role;

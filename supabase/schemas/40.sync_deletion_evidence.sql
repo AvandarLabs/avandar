@@ -6,6 +6,9 @@
  * apart, for that person only. A row holds ids, flags and roles, never a name
  * or any content.
  *
+ * A record is its table, its key and its workspace together. The same key in
+ * another workspace names another record, with its own proof.
+ *
  * Nothing expires. A row lasts as long as its workspace and the account of the
  * person whose record it was. The table lives in `private`, which PostgREST
  * does not serve, and grants nothing to any Data API role.
@@ -33,7 +36,7 @@ create table private.sync_deletion_evidence (
   -- Previous writers of a kept version who could still read the record just
   -- before it was deleted
   previous_writer_ids uuid[] not null default '{}'::uuid[],
-  primary key (table_id, row_id)
+  constraint sync_deletion_evidence__record unique nulls not distinct (table_id, row_id, workspace_id)
 );
 
 alter table private.sync_deletion_evidence enable row level security;

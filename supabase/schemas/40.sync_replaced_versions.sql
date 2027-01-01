@@ -101,13 +101,16 @@ execute on function private.sync_record__visible (text, uuid, uuid) to authentic
 /**
  * Whether the caller may read the source of a retained version.
  *
- * A record that still exists decides through its ordinary reads. For a deleted
- * record the host's proof decides: it names the person who deleted the record
- * and the earlier writers who could still read it. Child records are judged by
- * their own rule as well, because a person can lose them while the record they
- * belonged to stays open.
+ * The source is the record with that key in the workspace of the version. The
+ * same key in another workspace names another record. A record that still
+ * exists decides through its ordinary reads. For a deleted record the host's
+ * proof decides: it names the person who deleted the record and the earlier
+ * writers who could still read it. Child records are judged by their own rule
+ * as well, because a person can lose them while the record they belonged to
+ * stays open. Without a host every record counts as one that exists.
  */
 create or replace function private.sync_replaced_versions__readable (
+  p_workspace_id uuid,
   p_table_id text,
   p_row_id uuid,
   p_field_name text,
@@ -119,8 +122,8 @@ declare
   v_rel oid := to_regclass(format('public.%I',p_table_id));
   v_child text := case when p_field_name like 'children:%' then split_part(p_field_name,':',2) end;
   v_child_id uuid;
-  v_access text;
-  v_has_proof constant boolean := to_regprocedure('private.sync_deleted_access(text,uuid)') is not null;
+  v_access text := 'live';
+  v_has_host constant boolean := to_regprocedure('private.sync_version_access(uuid,text,uuid)') is not null;
 begin
   if v_rel is null or p_table_id='sync_replaced_versions' then return false; end if;
   if v_child is not null then
@@ -132,24 +135,28 @@ begin
     where a.attrelid=v_rel and a.attname=p_field_name and not a.attisdropped
       and has_column_privilege(v_rel,a.attnum,'SELECT')) then return false; end if;
 
-  if not private.sync_record__visible(p_table_id,p_row_id) then
-    if not v_has_proof then return false; end if;
-    v_access := private.sync_deleted_access(p_table_id,p_row_id);
-    if v_access is distinct from 'participant' then return false; end if;
+  if v_has_host then
+    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id);
+  end if;
+  if v_access is null or v_access='reader' or
+    (v_access='live' and not private.sync_record__visible(p_table_id,p_row_id,p_workspace_id)) then
+    return false;
   end if;
   if v_child is null then return true; end if;
 
   -- One part holds only records that the same people may read, so the first
   -- one answers for all of them.
   v_child_id := (p_value->0->>private.sync_record__key(v_child))::uuid;
-  if private.sync_record__visible(v_child,v_child_id) then return true; end if;
-  if not v_has_proof or v_child_id is null then return false; end if;
-  v_access := private.sync_deleted_access(v_child,v_child_id);
-  return v_access is not null;
+  v_access := 'live';
+  if v_has_host then
+    v_access := private.sync_version_access(p_workspace_id,v_child,v_child_id);
+  end if;
+  return v_access is not null and
+    (v_access<>'live' or private.sync_record__visible(v_child,v_child_id,p_workspace_id));
 end;
 $$;
 
-revoke all on function private.sync_replaced_versions__readable (text, uuid, text, jsonb)
+revoke all on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb)
 from
   public,
   anon,
@@ -157,7 +164,7 @@ from
   service_role;
 
 grant
-execute on function private.sync_replaced_versions__readable (text, uuid, text, jsonb) to authenticated;
+execute on function private.sync_replaced_versions__readable (uuid, text, uuid, text, jsonb) to authenticated;
 
 create policy sync_replaced_versions__select on public.sync_replaced_versions for
 select
@@ -167,7 +174,7 @@ select
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
   );
 
 create policy sync_replaced_versions__review on public.sync_replaced_versions
@@ -178,7 +185,7 @@ for update
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
   )
 with
   check (
@@ -187,7 +194,7 @@ with
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
+    private.sync_replaced_versions__readable (workspace_id, table_id, row_id, field_name, value)
   );
 
 grant
@@ -283,7 +290,8 @@ execute on function private.sync_replaced_versions__record (
  *
  * Everyone who last wrote a value in a record gets that record. A part ends
  * after about 1 MiB, so it fits into a download, and never mixes records that
- * different people may read.
+ * different people may read. Records that the host gives no read scope are not
+ * kept, because nobody could read them after the delete.
  *
  * @param p_rows Child records of one table as a JSON array.
  */
@@ -299,7 +307,7 @@ set
   search_path = '' as $$
 declare
   v_stack text;
-  v_scope text := 'null::text';
+  v_scope text := '''''::text';
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid() is null or split_part(v_stack,E'\n',2) !~
@@ -324,6 +332,7 @@ begin
         select distinct l.user_id from private.sync_last_writers l
         where l.table_id=$4 and l.row_id=c.id and l.user_id is not null
       ) w on true
+      where c.scope is not null
     ), numbered as (
       select a.*,dense_rank() over (
         partition by a.user_id order by a.scope,a.bytes_before/1048576)-1 as part

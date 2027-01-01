@@ -525,10 +525,10 @@ select set_eq(
     ('private.sync_last_writers__record(text, uuid, text, uuid)'), ('private.sync_last_writers__get(text, uuid, text)'),
     ('private.sync_replaced_versions__record(uuid, text, uuid, text, jsonb, uuid, uuid)'),
     ('private.sync_replaced_versions__record_children(uuid, text, uuid, text, jsonb, uuid)'),
-    ('private.sync_replaced_versions__readable(text, uuid, text, jsonb)'),
+    ('private.sync_replaced_versions__readable(uuid, text, uuid, text, jsonb)'),
     ('private.sync_record__key(text)'), ('private.sync_record__visible(text, uuid, uuid)'),
-    ('private.sync_deleted_access(text, uuid)'),
-    ('private.sync_before_delete(text, uuid)'), ('private.sync_missing_reason(text, uuid)')) as expected(signature)$q$,
+    ('private.sync_version_access(uuid, text, uuid)'),
+    ('private.sync_before_delete(text, uuid)'), ('private.sync_missing_reason(uuid, text, uuid)')) as expected(signature)$q$,
   'public sync RPCs and private helpers have exact non-grantable execution privileges');
 select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
   cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a

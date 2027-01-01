@@ -4,252 +4,62 @@ drop policy "sync_replaced_versions__select" on "public"."sync_replaced_versions
 
 alter table "public"."sync_replaced_versions" drop constraint "sync_replaced_versions__unique_field";
 
+drop function if exists "private"."sync_deletion_evidence__allows"(p_user_id uuid, p_table_id text, p_row_id uuid);
+
+drop function if exists "private"."sync_missing_reason"(table_id text, row_id uuid);
+
 drop function if exists "private"."sync_replaced_versions__readable"(p_table_id text, p_row_id uuid, p_field_name text);
+
+alter table "private"."sync_deletion_evidence" drop constraint "sync_deletion_evidence_pkey";
+
+drop index if exists "private"."sync_deletion_evidence_pkey";
 
 drop index if exists "public"."sync_replaced_versions__unique_field";
 
+CREATE UNIQUE INDEX sync_deletion_evidence__record ON private.sync_deletion_evidence USING btree (table_id, row_id, workspace_id) NULLS NOT DISTINCT;
+
 CREATE UNIQUE INDEX sync_replaced_versions__unique_field ON public.sync_replaced_versions USING btree (replacing_user_id, operation_id, table_id, row_id, field_name, previous_user_id) NULLS NOT DISTINCT;
+
+alter table "private"."sync_deletion_evidence" add constraint "sync_deletion_evidence__record" UNIQUE using index "sync_deletion_evidence__record";
 
 alter table "public"."sync_replaced_versions" add constraint "sync_replaced_versions__unique_field" UNIQUE using index "sync_replaced_versions__unique_field";
 
 set check_function_bodies = off;
 
-CREATE OR REPLACE FUNCTION private.sync_deleted_access(table_id text, row_id uuid)
- RETURNS text
+CREATE OR REPLACE FUNCTION private.sync_access__exists(p_workspace_id uuid, p_table_id text, p_row_id uuid)
+ RETURNS boolean
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ STABLE
  SET search_path TO ''
 AS $function$
 declare
-  v_stack text;
-  v_key name := private.sync_access__key_column (table_id);
+  v_key name := private.sync_access__key_column (p_table_id);
   v_exists boolean;
 begin
-  get diagnostics v_stack = pg_context;
-  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb\) line [0-9]+ at assignment$'
-  then
-    raise exception 'Direct sync metadata access is not permitted'
-      using errcode = '42501';
-  end if;
-  if v_key is null or private.sync_access__rule (table_id) is null then
-    return null;
+  if v_key is null then
+    return false;
   end if;
   execute format(
-    'select exists (select 1 from public.%I where %I = $1)', table_id, v_key
+    $query$
+      select exists (
+        select 1
+        from public.%I t
+        where
+          t.%I = $1 and
+          private.sync_access__workspace_id ($2, to_jsonb(t)) is not distinct from $3
+      )
+    $query$,
+    p_table_id,
+    v_key
   )
   into v_exists
-  using row_id;
-  if v_exists or not private.sync_deletion_evidence__allows (
-    auth.uid (), table_id, row_id
-  ) then
-    return null;
-  end if;
-  return (
-    select case
-      when auth.uid () = any (e.previous_writer_ids) or
-        auth.uid () = (e.facts ->> 'deleted_by')::uuid then 'participant'
-      else 'reader'
-    end
-    from private.sync_deletion_evidence e
-    where
-      e.table_id = sync_deleted_access.table_id and
-      e.row_id = sync_deleted_access.row_id
-  );
+  using p_row_id, p_table_id, p_workspace_id;
+  return v_exists;
 end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__erase_versions()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-begin
-  delete from public.sync_replaced_versions v
-  using erased e
-  where v.table_id = e.table_id and v.row_id = e.row_id;
-
-  delete from public.sync_replaced_versions v
-  using (
-    select
-      k.id,
-      c.table_id,
-      (k.value -> 0 ->> private.sync_access__key_column (c.table_id))::uuid as row_id
-    from public.sync_replaced_versions k
-    cross join lateral (select split_part(k.field_name, ':', 2) as table_id) c
-    where
-      k.field_name like 'children:%' and
-      k.workspace_id in (select e.workspace_id from erased e)
-  ) part
-  inner join erased e on e.table_id = part.table_id and e.row_id = part.row_id
-  where v.id = part.id;
-  return null;
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_read_scope(p_table_id text, p_row jsonb)
- RETURNS text
- LANGUAGE sql
- STABLE
- SET search_path TO ''
-AS $function$
-  select jsonb_build_array(
-    private.sync_access__owner_id (p_row),
-    case private.sync_access__rule (p_table_id)
-      when 'resource' then to_jsonb(p_row ->> 'id')
-      when 'layout' then to_jsonb(coalesce(p_row ->> 'layout_id', p_row ->> 'id'))
-      else (
-        select jsonb_agg(d.id order by d.id)
-        from unnest(private.sync_access__dataset_ids (p_table_id, p_row)) d (id)
-      )
-    end
-  )::text;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_record__key(p_table_id text)
- RETURNS text
- LANGUAGE sql
- STABLE
- SET search_path TO ''
-AS $function$
-  select a.attname::text
-  from pg_catalog.pg_class c
-  join pg_catalog.pg_namespace n on n.oid=c.relnamespace
-  join pg_catalog.pg_index i on i.indrelid=c.oid and i.indisprimary and i.indnkeyatts=1
-  join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum=i.indkey[0]
-  where n.nspname='public' and c.relname=p_table_id and c.relkind in ('r','p')
-    and a.atttypid='uuid'::regtype;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid DEFAULT NULL::uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-declare v_key text := private.sync_record__key(p_table_id); v_scope text := ''; v_visible boolean;
-begin
-  if v_key is null or p_row_id is null then return false; end if;
-  if p_workspace_id is not null and exists(select 1 from pg_catalog.pg_attribute a
-    where a.attrelid=format('public.%I',p_table_id)::regclass and a.attname='workspace_id' and not a.attisdropped) then
-    v_scope := ' and workspace_id=$2';
-  end if;
-  execute format('select exists(select 1 from public.%I where %I=$1%s)',p_table_id,v_key,v_scope)
-    into v_visible using p_row_id,p_workspace_id;
-  return v_visible;
-exception when insufficient_privilege then return false;
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_replaced_versions__erase_comment()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-begin
-  delete from public.sync_replaced_versions v
-  where v.table_id = 'comments' and v.row_id = new.id;
-  return null;
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb)
- RETURNS boolean
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-declare
-  v_rel oid := to_regclass(format('public.%I',p_table_id));
-  v_child text := case when p_field_name like 'children:%' then split_part(p_field_name,':',2) end;
-  v_child_id uuid;
-  v_access text;
-  v_has_proof constant boolean := to_regprocedure('private.sync_deleted_access(text,uuid)') is not null;
-begin
-  if v_rel is null or p_table_id='sync_replaced_versions' then return false; end if;
-  if v_child is not null then
-    if to_regclass(format('public.%I',v_child)) is null
-      or not has_table_privilege(format('public.%I',v_child),'SELECT') then return false; end if;
-  elsif p_field_name='$row' then
-    if not has_table_privilege(v_rel,'SELECT') then return false; end if;
-  elsif not exists(select 1 from pg_catalog.pg_attribute a
-    where a.attrelid=v_rel and a.attname=p_field_name and not a.attisdropped
-      and has_column_privilege(v_rel,a.attnum,'SELECT')) then return false; end if;
-
-  if not private.sync_record__visible(p_table_id,p_row_id) then
-    if not v_has_proof then return false; end if;
-    v_access := private.sync_deleted_access(p_table_id,p_row_id);
-    if v_access is distinct from 'participant' then return false; end if;
-  end if;
-  if v_child is null then return true; end if;
-
-  -- One part holds only records that the same people may read, so the first
-  -- one answers for all of them.
-  v_child_id := (p_value->0->>private.sync_record__key(v_child))::uuid;
-  if private.sync_record__visible(v_child,v_child_id) then return true; end if;
-  if not v_has_proof or v_child_id is null then return false; end if;
-  v_access := private.sync_deleted_access(v_child,v_child_id);
-  return v_access is not null;
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_stack text;
-  v_scope text := 'null::text';
-begin
-  get diagnostics v_stack = pg_context;
-  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
-    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
-  then
-    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
-  end if;
-  if to_regprocedure('private.sync_read_scope(text,jsonb)') is not null then
-    v_scope := 'private.sync_read_scope($4,r.body)';
-  end if;
-  execute format($insert$
-    insert into public.sync_replaced_versions(workspace_id,table_id,row_id,field_name,value,
-      previous_user_id,replacing_user_id,operation_id)
-    with child as materialized (
-      select r.body,r.position,(r.body->>$7)::uuid as id,octet_length(r.body::text)+2 as bytes,
-        (%s) collate "C" as scope
-      from jsonb_array_elements($5) with ordinality r(body,position)
-    ), authored as (
-      select c.*,w.user_id,
-        sum(c.bytes) over (partition by w.user_id,c.scope order by c.position)-c.bytes as bytes_before
-      from child c left join lateral (
-        select distinct l.user_id from private.sync_last_writers l
-        where l.table_id=$4 and l.row_id=c.id and l.user_id is not null
-      ) w on true
-    ), numbered as (
-      select a.*,dense_rank() over (
-        partition by a.user_id order by a.scope,a.bytes_before/1048576)-1 as part
-      from authored a
-    )
-    select $1,$2,$3,'children:'||$4||':'||n.part,jsonb_agg(n.body order by n.position),n.user_id,auth.uid(),$6
-    from numbered n group by n.user_id,n.part
-  $insert$,v_scope) using p_workspace_id,p_table_id,p_row_id,p_child_table_id,p_rows,p_operation_id,
-    private.sync_record__key(p_child_table_id);
-  return true;
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__allows(p_user_id uuid, p_table_id text, p_row_id uuid)
+CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__allows(p_user_id uuid, p_workspace_id uuid, p_table_id text, p_row_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE
@@ -269,7 +79,10 @@ begin
   select e.*
   into v_proof
   from private.sync_deletion_evidence e
-  where e.table_id = p_table_id and e.row_id = p_row_id;
+  where
+    e.table_id = p_table_id and
+    e.row_id = p_row_id and
+    e.workspace_id is not distinct from p_workspace_id;
 
   if not found then
     return false;
@@ -319,7 +132,7 @@ begin
       )), false),
       coalesce(bool_or(private.sync_access__dataset_allows (
         p_user_id, p_table_id, coalesce(
-          private.util__resource_access_facts ('dataset', (d ->> 'id')::uuid),
+          live.facts,
           private.sync_deletion_evidence__facts_for (
             p_user_id, gone.facts -> 'resource', gone.deleted_at
           )
@@ -327,14 +140,24 @@ begin
       )), false)
     into v_has_datasets, v_was_open, v_is_open
     from jsonb_array_elements(v_proof.facts -> 'datasets') d
+    left join lateral (
+      select private.util__resource_access_facts ('dataset', ds.id) as facts
+      from public.datasets ds
+      where
+        ds.id = (d ->> 'id')::uuid and
+        ds.workspace_id = v_proof.workspace_id
+    ) live on true
     left join private.sync_deletion_evidence gone on
       gone.table_id = 'datasets' and
-      gone.row_id = (d ->> 'id')::uuid;
+      gone.row_id = (d ->> 'id')::uuid and
+      gone.workspace_id = v_proof.workspace_id;
     v_has_datasets_now := v_has_datasets;
     if exists (
       select 1
       from public.crosswalks__layouts l
-      where l.id = (v_proof.facts ->> 'layout_id')::uuid
+      where
+        l.id = (v_proof.facts ->> 'layout_id')::uuid and
+        l.workspace_id = v_proof.workspace_id
     ) then
       v_dataset_ids := private.sync_access__dataset_ids (
         'crosswalks__layouts',
@@ -359,6 +182,289 @@ begin
   ) and private.sync_access__allows (
     p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
     v_has_datasets_now, v_is_open
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_deletion_evidence__erase_versions()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  delete from public.sync_replaced_versions v
+  using erased e
+  where
+    v.table_id = e.table_id and
+    v.row_id = e.row_id and
+    v.workspace_id is not distinct from e.workspace_id;
+
+  delete from public.sync_replaced_versions v
+  using (
+    select
+      k.id,
+      k.workspace_id,
+      c.table_id,
+      (k.value -> 0 ->> private.sync_access__key_column (c.table_id))::uuid as row_id
+    from public.sync_replaced_versions k
+    cross join lateral (select split_part(k.field_name, ':', 2) as table_id) c
+    where
+      k.field_name like 'children:%' and
+      k.workspace_id in (select e.workspace_id from erased e)
+  ) part
+  inner join erased e on
+    e.table_id = part.table_id and
+    e.row_id = part.row_id and
+    e.workspace_id = part.workspace_id
+  where v.id = part.id;
+  return null;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_missing_reason(workspace_id uuid, table_id text, row_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted'
+      using errcode = '42501';
+  end if;
+  if exists (
+    select 1
+    from private.sync_deletion_evidence e
+    where
+      e.table_id = sync_missing_reason.table_id and
+      e.row_id = sync_missing_reason.row_id and
+      (
+        e.workspace_id = sync_missing_reason.workspace_id or
+        e.workspace_id is null or
+        sync_missing_reason.workspace_id is null
+      ) and
+      not private.sync_access__exists (e.workspace_id, e.table_id, e.row_id) and
+      private.sync_deletion_evidence__allows (
+        auth.uid (), e.workspace_id, e.table_id, e.row_id
+      )
+  ) then
+    return 'deleted';
+  end if;
+  return 'unavailable';
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_read_scope(p_table_id text, p_row jsonb)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select case when private.sync_access__rule (p_table_id) is not null then
+    jsonb_build_array(
+      private.sync_access__owner_id (p_row),
+      case private.sync_access__rule (p_table_id)
+        when 'resource' then to_jsonb(p_row ->> 'id')
+        when 'layout' then to_jsonb(coalesce(p_row ->> 'layout_id', p_row ->> 'id'))
+        else (
+          select jsonb_agg(d.id order by d.id)
+          from unnest(private.sync_access__dataset_ids (p_table_id, p_row)) d (id)
+        )
+      end
+    )::text
+  end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_record__key(p_table_id text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select a.attname::text
+  from pg_catalog.pg_class c
+  join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+  join pg_catalog.pg_index i on i.indrelid=c.oid and i.indisprimary and i.indnkeyatts=1
+  join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum=i.indkey[0]
+  where n.nspname='public' and c.relname=p_table_id and c.relkind in ('r','p')
+    and a.atttypid='uuid'::regtype;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare v_key text := private.sync_record__key(p_table_id); v_scope text := ''; v_visible boolean;
+begin
+  if v_key is null or p_row_id is null then return false; end if;
+  if p_workspace_id is not null and exists(select 1 from pg_catalog.pg_attribute a
+    where a.attrelid=format('public.%I',p_table_id)::regclass and a.attname='workspace_id' and not a.attisdropped) then
+    v_scope := ' and workspace_id=$2';
+  end if;
+  execute format('select exists(select 1 from public.%I where %I=$1%s)',p_table_id,v_key,v_scope)
+    into v_visible using p_row_id,p_workspace_id;
+  return v_visible;
+exception when insufficient_privilege then return false;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__erase_comment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  delete from public.sync_replaced_versions v
+  where
+    v.table_id = 'comments' and
+    v.row_id = new.id and
+    v.workspace_id = new.workspace_id;
+  return null;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_rel oid := to_regclass(format('public.%I',p_table_id));
+  v_child text := case when p_field_name like 'children:%' then split_part(p_field_name,':',2) end;
+  v_child_id uuid;
+  v_access text := 'live';
+  v_has_host constant boolean := to_regprocedure('private.sync_version_access(uuid,text,uuid)') is not null;
+begin
+  if v_rel is null or p_table_id='sync_replaced_versions' then return false; end if;
+  if v_child is not null then
+    if to_regclass(format('public.%I',v_child)) is null
+      or not has_table_privilege(format('public.%I',v_child),'SELECT') then return false; end if;
+  elsif p_field_name='$row' then
+    if not has_table_privilege(v_rel,'SELECT') then return false; end if;
+  elsif not exists(select 1 from pg_catalog.pg_attribute a
+    where a.attrelid=v_rel and a.attname=p_field_name and not a.attisdropped
+      and has_column_privilege(v_rel,a.attnum,'SELECT')) then return false; end if;
+
+  if v_has_host then
+    v_access := private.sync_version_access(p_workspace_id,p_table_id,p_row_id);
+  end if;
+  if v_access is null or v_access='reader' or
+    (v_access='live' and not private.sync_record__visible(p_table_id,p_row_id,p_workspace_id)) then
+    return false;
+  end if;
+  if v_child is null then return true; end if;
+
+  -- One part holds only records that the same people may read, so the first
+  -- one answers for all of them.
+  v_child_id := (p_value->0->>private.sync_record__key(v_child))::uuid;
+  v_access := 'live';
+  if v_has_host then
+    v_access := private.sync_version_access(p_workspace_id,v_child,v_child_id);
+  end if;
+  return v_access is not null and
+    (v_access<>'live' or private.sync_record__visible(v_child,v_child_id,p_workspace_id));
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_stack text;
+  v_scope text := '''''::text';
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid() is null or split_part(v_stack,E'\n',2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted' using errcode='42501';
+  end if;
+  if to_regprocedure('private.sync_read_scope(text,jsonb)') is not null then
+    v_scope := 'private.sync_read_scope($4,r.body)';
+  end if;
+  execute format($insert$
+    insert into public.sync_replaced_versions(workspace_id,table_id,row_id,field_name,value,
+      previous_user_id,replacing_user_id,operation_id)
+    with child as materialized (
+      select r.body,r.position,(r.body->>$7)::uuid as id,octet_length(r.body::text)+2 as bytes,
+        (%s) collate "C" as scope
+      from jsonb_array_elements($5) with ordinality r(body,position)
+    ), authored as (
+      select c.*,w.user_id,
+        sum(c.bytes) over (partition by w.user_id,c.scope order by c.position)-c.bytes as bytes_before
+      from child c left join lateral (
+        select distinct l.user_id from private.sync_last_writers l
+        where l.table_id=$4 and l.row_id=c.id and l.user_id is not null
+      ) w on true
+      where c.scope is not null
+    ), numbered as (
+      select a.*,dense_rank() over (
+        partition by a.user_id order by a.scope,a.bytes_before/1048576)-1 as part
+      from authored a
+    )
+    select $1,$2,$3,'children:'||$4||':'||n.part,jsonb_agg(n.body order by n.position),n.user_id,auth.uid(),$6
+    from numbered n group by n.user_id,n.part
+  $insert$,v_scope) using p_workspace_id,p_table_id,p_row_id,p_child_table_id,p_rows,p_operation_id,
+    private.sync_record__key(p_child_table_id);
+  return true;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.sync_version_access(workspace_id uuid, table_id text, row_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(uuid,text,uuid,text,jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted'
+      using errcode = '42501';
+  end if;
+  if private.sync_access__exists (workspace_id, table_id, row_id) then
+    return 'live';
+  end if;
+  return (
+    select case
+      when auth.uid () = any (e.previous_writer_ids) or
+        auth.uid () = (e.facts ->> 'deleted_by')::uuid then 'participant'
+      else 'reader'
+    end
+    from private.sync_deletion_evidence e
+    where
+      e.table_id = sync_version_access.table_id and
+      e.row_id = sync_version_access.row_id and
+      e.workspace_id is not distinct from sync_version_access.workspace_id and
+      private.sync_deletion_evidence__allows (
+        auth.uid (), e.workspace_id, e.table_id, e.row_id
+      )
   );
 end;
 $function$
@@ -390,12 +496,14 @@ begin
         select
           t.%1$I as id,
           to_jsonb(t) as body,
+          private.sync_access__workspace_id ($1, to_jsonb(t)) as workspace_id,
           private.sync_access__dataset_ids ($1, to_jsonb(t)) as dataset_ids
         from public.%2$I t
         where t.%1$I = any ($2)
       ), deciding as materialized (
         select
           d.id,
+          d.workspace_id,
           jsonb_build_object('id', d.id) || case
             when exists (
               select 1
@@ -403,13 +511,16 @@ begin
               where
                 e.table_id = 'datasets' and
                 e.row_id = d.id and
+                e.workspace_id = d.workspace_id and
                 e.deleted_at = now()
             ) then '{}'::jsonb
             else jsonb_build_object(
               'facts', private.util__resource_access_facts ('dataset', d.id)
             )
           end as dataset
-        from (select distinct unnest(dataset_ids) as id from removed) d
+        from (
+          select distinct workspace_id, unnest(dataset_ids) as id from removed
+        ) d
       ), captured as (
         insert into private.sync_deletion_evidence as e (
           table_id, row_id, workspace_id, owner_id, deleted_at, facts,
@@ -418,7 +529,7 @@ begin
         select
           $1,
           r.id,
-          private.sync_access__workspace_id ($1, r.body),
+          r.workspace_id,
           private.sync_access__owner_id (r.body),
           now(),
           case
@@ -429,7 +540,9 @@ begin
               'datasets', (
                 select jsonb_agg(deciding.dataset)
                 from deciding
-                where deciding.id = any (r.dataset_ids)
+                where
+                  deciding.id = any (r.dataset_ids) and
+                  deciding.workspace_id = r.workspace_id
               )
             )
             else '{}'::jsonb
@@ -445,13 +558,13 @@ begin
             where
               v.table_id = $1 and
               v.row_id = r.id and
+              v.workspace_id is not distinct from r.workspace_id and
               v.previous_user_id is not null and
               private.sync_access__may_read (v.previous_user_id, $1, r.body)
           )
         from removed r
-        on conflict (table_id, row_id) do update
+        on conflict (table_id, row_id, workspace_id) do update
         set
-          workspace_id = excluded.workspace_id,
           owner_id = excluded.owner_id,
           deleted_at = excluded.deleted_at,
           facts = excluded.facts,
@@ -871,8 +984,8 @@ begin
       if v_kind in ('update','delete') and v_current is null then
         -- Deleting what is already deleted is done, also when an earlier
         -- change of this request removed it.
-        if v_kind='delete' and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-          v_answer := private.sync_missing_reason(v_table,v_key);
+        if v_kind='delete' and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
+          v_answer := private.sync_missing_reason(v_workspace,v_table,v_key);
           continue when v_answer='deleted';
         end if;
         -- The reason is found below, once the refusal has undone everything.
@@ -1109,8 +1222,8 @@ begin
       v_answer := 'unavailable';
       -- A change once answered `unavailable` never becomes `deleted`.
       if not (v_replay and v_reason='unavailable' and v_index is not distinct from v_position)
-        and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-        v_answer := private.sync_missing_reason(v_change->>'table',(v_change->>'key')::uuid);
+        and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
+        v_answer := private.sync_missing_reason(v_workspace,v_change->>'table',(v_change->>'key')::uuid);
       end if;
       v_missing := v_missing || jsonb_build_array(jsonb_build_object('change',v_index,'reason',v_answer));
       if v_index=v_position then v_named := v_answer; end if;
@@ -1143,8 +1256,8 @@ $function$
   as permissive
   for update
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)))
-with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)))
+with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)));
 
 
 
@@ -1153,7 +1266,7 @@ with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interv
   as permissive
   for select
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(workspace_id, table_id, row_id, field_name, value)));
 
 
 CREATE TRIGGER tr__sync_deletion_evidence__erase_versions AFTER DELETE ON private.sync_deletion_evidence REFERENCING OLD TABLE AS erased FOR EACH STATEMENT EXECUTE FUNCTION private.sync_deletion_evidence__erase_versions();
@@ -1165,16 +1278,20 @@ CREATE TRIGGER tr__comments__erase_replaced_versions AFTER UPDATE ON public.comm
 -- Privileges that `supabase db diff` cannot see: default, schema, column,
 -- and view grants. Appended by `pnpm db:new-migration` from what
 -- `supabase/schemas/` declares. Do not hand-edit; re-run the command.
-revoke all privileges on function private.sync_deleted_access(table_id text, row_id uuid) from public, anon, authenticated, service_role;
-grant EXECUTE on function private.sync_deleted_access(table_id text, row_id uuid) to "authenticated";
+revoke all privileges on function private.sync_access__exists(p_workspace_id uuid, p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
+revoke all privileges on function private.sync_deletion_evidence__allows(p_user_id uuid, p_workspace_id uuid, p_table_id text, p_row_id uuid) from public, anon, authenticated, service_role;
 revoke all privileges on function private.sync_deletion_evidence__erase_versions() from public, anon, authenticated, service_role;
+revoke all privileges on function private.sync_missing_reason(workspace_id uuid, table_id text, row_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_missing_reason(workspace_id uuid, table_id text, row_id uuid) to "authenticated";
 revoke all privileges on function private.sync_read_scope(p_table_id text, p_row jsonb) from public, anon, authenticated, service_role;
 revoke all privileges on function private.sync_record__key(p_table_id text) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_record__key(p_table_id text) to "authenticated";
 revoke all privileges on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__erase_comment() from public, anon, authenticated, service_role;
-revoke all privileges on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) from public, anon, authenticated, service_role;
-grant EXECUTE on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_replaced_versions__readable(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) to "authenticated";
+revoke all privileges on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_version_access(workspace_id uuid, table_id text, row_id uuid) to "authenticated";

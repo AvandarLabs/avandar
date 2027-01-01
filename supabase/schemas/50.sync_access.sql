@@ -219,22 +219,25 @@ from
 /**
  * Groups child records that the same people may read. Kept child records are
  * stored apart for each group, because the group decides as a whole who reads
- * them. It names everything that the read rules take from a record.
+ * them. It names everything that the read rules take from a record, and is null
+ * for a table without a read rule, whose records are not kept.
  */
 create or replace function private.sync_read_scope (p_table_id text, p_row jsonb) returns text language sql stable
 set
   search_path = '' as $$
-  select jsonb_build_array(
-    private.sync_access__owner_id (p_row),
-    case private.sync_access__rule (p_table_id)
-      when 'resource' then to_jsonb(p_row ->> 'id')
-      when 'layout' then to_jsonb(coalesce(p_row ->> 'layout_id', p_row ->> 'id'))
-      else (
-        select jsonb_agg(d.id order by d.id)
-        from unnest(private.sync_access__dataset_ids (p_table_id, p_row)) d (id)
-      )
-    end
-  )::text;
+  select case when private.sync_access__rule (p_table_id) is not null then
+    jsonb_build_array(
+      private.sync_access__owner_id (p_row),
+      case private.sync_access__rule (p_table_id)
+        when 'resource' then to_jsonb(p_row ->> 'id')
+        when 'layout' then to_jsonb(coalesce(p_row ->> 'layout_id', p_row ->> 'id'))
+        else (
+          select jsonb_agg(d.id order by d.id)
+          from unnest(private.sync_access__dataset_ids (p_table_id, p_row)) d (id)
+        )
+      end
+    )::text
+  end;
 $$;
 
 revoke
@@ -460,10 +463,15 @@ from
  * The past answer uses the roles stored with the deletion, and only when the
  * person got their role group before it. A record that followed a dataset also
  * needs one that is open to them today, or was at its own deletion. A layout
- * that still exists answers for today with the datasets it holds now.
+ * that still exists answers for today with the datasets it holds now. Only
+ * datasets and layouts of the same workspace count.
+ *
+ * @param p_workspace_id Workspace of the record. Null for a record outside
+ *   every workspace.
  */
 create or replace function private.sync_deletion_evidence__allows (
   p_user_id uuid,
+  p_workspace_id uuid,
   p_table_id text,
   p_row_id uuid
 ) returns boolean language plpgsql stable
@@ -483,7 +491,10 @@ begin
   select e.*
   into v_proof
   from private.sync_deletion_evidence e
-  where e.table_id = p_table_id and e.row_id = p_row_id;
+  where
+    e.table_id = p_table_id and
+    e.row_id = p_row_id and
+    e.workspace_id is not distinct from p_workspace_id;
 
   if not found then
     return false;
@@ -533,7 +544,7 @@ begin
       )), false),
       coalesce(bool_or(private.sync_access__dataset_allows (
         p_user_id, p_table_id, coalesce(
-          private.util__resource_access_facts ('dataset', (d ->> 'id')::uuid),
+          live.facts,
           private.sync_deletion_evidence__facts_for (
             p_user_id, gone.facts -> 'resource', gone.deleted_at
           )
@@ -541,14 +552,24 @@ begin
       )), false)
     into v_has_datasets, v_was_open, v_is_open
     from jsonb_array_elements(v_proof.facts -> 'datasets') d
+    left join lateral (
+      select private.util__resource_access_facts ('dataset', ds.id) as facts
+      from public.datasets ds
+      where
+        ds.id = (d ->> 'id')::uuid and
+        ds.workspace_id = v_proof.workspace_id
+    ) live on true
     left join private.sync_deletion_evidence gone on
       gone.table_id = 'datasets' and
-      gone.row_id = (d ->> 'id')::uuid;
+      gone.row_id = (d ->> 'id')::uuid and
+      gone.workspace_id = v_proof.workspace_id;
     v_has_datasets_now := v_has_datasets;
     if exists (
       select 1
       from public.crosswalks__layouts l
-      where l.id = (v_proof.facts ->> 'layout_id')::uuid
+      where
+        l.id = (v_proof.facts ->> 'layout_id')::uuid and
+        l.workspace_id = v_proof.workspace_id
     ) then
       v_dataset_ids := private.sync_access__dataset_ids (
         'crosswalks__layouts',
@@ -578,7 +599,7 @@ end;
 $$;
 
 revoke
-execute on function private.sync_deletion_evidence__allows (uuid, text, uuid)
+execute on function private.sync_deletion_evidence__allows (uuid, uuid, text, uuid)
 from
   public,
   anon,
@@ -607,6 +628,51 @@ $$;
 
 revoke
 execute on function private.sync_access__key_column (text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether a record exists in a workspace, or outside every workspace when that
+ * is null. A table without a single UUID key has none.
+ */
+create or replace function private.sync_access__exists (
+  p_workspace_id uuid,
+  p_table_id text,
+  p_row_id uuid
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_key name := private.sync_access__key_column (p_table_id);
+  v_exists boolean;
+begin
+  if v_key is null then
+    return false;
+  end if;
+  execute format(
+    $query$
+      select exists (
+        select 1
+        from public.%I t
+        where
+          t.%I = $1 and
+          private.sync_access__workspace_id ($2, to_jsonb(t)) is not distinct from $3
+      )
+    $query$,
+    p_table_id,
+    v_key
+  )
+  into v_exists
+  using p_row_id, p_table_id, p_workspace_id;
+  return v_exists;
+end;
+$$;
+
+revoke
+execute on function private.sync_access__exists (uuid, text, uuid)
 from
   public,
   anon,
@@ -648,12 +714,14 @@ begin
         select
           t.%1$I as id,
           to_jsonb(t) as body,
+          private.sync_access__workspace_id ($1, to_jsonb(t)) as workspace_id,
           private.sync_access__dataset_ids ($1, to_jsonb(t)) as dataset_ids
         from public.%2$I t
         where t.%1$I = any ($2)
       ), deciding as materialized (
         select
           d.id,
+          d.workspace_id,
           jsonb_build_object('id', d.id) || case
             when exists (
               select 1
@@ -661,13 +729,16 @@ begin
               where
                 e.table_id = 'datasets' and
                 e.row_id = d.id and
+                e.workspace_id = d.workspace_id and
                 e.deleted_at = now()
             ) then '{}'::jsonb
             else jsonb_build_object(
               'facts', private.util__resource_access_facts ('dataset', d.id)
             )
           end as dataset
-        from (select distinct unnest(dataset_ids) as id from removed) d
+        from (
+          select distinct workspace_id, unnest(dataset_ids) as id from removed
+        ) d
       ), captured as (
         insert into private.sync_deletion_evidence as e (
           table_id, row_id, workspace_id, owner_id, deleted_at, facts,
@@ -676,7 +747,7 @@ begin
         select
           $1,
           r.id,
-          private.sync_access__workspace_id ($1, r.body),
+          r.workspace_id,
           private.sync_access__owner_id (r.body),
           now(),
           case
@@ -687,7 +758,9 @@ begin
               'datasets', (
                 select jsonb_agg(deciding.dataset)
                 from deciding
-                where deciding.id = any (r.dataset_ids)
+                where
+                  deciding.id = any (r.dataset_ids) and
+                  deciding.workspace_id = r.workspace_id
               )
             )
             else '{}'::jsonb
@@ -703,13 +776,13 @@ begin
             where
               v.table_id = $1 and
               v.row_id = r.id and
+              v.workspace_id is not distinct from r.workspace_id and
               v.previous_user_id is not null and
               private.sync_access__may_read (v.previous_user_id, $1, r.body)
           )
         from removed r
-        on conflict (table_id, row_id) do update
+        on conflict (table_id, row_id, workspace_id) do update
         set
-          workspace_id = excluded.workspace_id,
           owner_id = excluded.owner_id,
           deleted_at = excluded.deleted_at,
           facts = excluded.facts,
@@ -847,16 +920,16 @@ execute on function private.sync_before_delete (text, uuid) to authenticated;
 /**
  * Explains why a record is missing from the signed-in person's view.
  *
+ * @param workspace_id Workspace that the request names. A record outside every
+ *   workspace is found from any of them. Null finds the record in all of them.
  * @returns `deleted` for an absent record when the caller could read it at
  *   deletion and passes the current access check. Otherwise `unavailable`.
  */
-create or replace function private.sync_missing_reason (table_id text, row_id uuid) returns text language plpgsql stable security definer
+create or replace function private.sync_missing_reason (workspace_id uuid, table_id text, row_id uuid) returns text language plpgsql stable security definer
 set
   search_path = '' as $$
 declare
   v_stack text;
-  v_key name := private.sync_access__key_column (table_id);
-  v_exists boolean;
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
@@ -865,16 +938,21 @@ begin
     raise exception 'Direct sync metadata access is not permitted'
       using errcode = '42501';
   end if;
-  if v_key is null or private.sync_access__rule (table_id) is null then
-    return 'unavailable';
-  end if;
-  execute format(
-    'select exists (select 1 from public.%I where %I = $1)', table_id, v_key
-  )
-  into v_exists
-  using row_id;
-  if not v_exists and private.sync_deletion_evidence__allows (
-    auth.uid (), table_id, row_id
+  if exists (
+    select 1
+    from private.sync_deletion_evidence e
+    where
+      e.table_id = sync_missing_reason.table_id and
+      e.row_id = sync_missing_reason.row_id and
+      (
+        e.workspace_id = sync_missing_reason.workspace_id or
+        e.workspace_id is null or
+        sync_missing_reason.workspace_id is null
+      ) and
+      not private.sync_access__exists (e.workspace_id, e.table_id, e.row_id) and
+      private.sync_deletion_evidence__allows (
+        auth.uid (), e.workspace_id, e.table_id, e.row_id
+      )
   ) then
     return 'deleted';
   end if;
@@ -883,7 +961,7 @@ end;
 $$;
 
 revoke
-execute on function private.sync_missing_reason (text, uuid)
+execute on function private.sync_missing_reason (uuid, text, uuid)
 from
   public,
   anon,
@@ -891,44 +969,34 @@ from
   service_role;
 
 grant
-execute on function private.sync_missing_reason (text, uuid) to authenticated;
+execute on function private.sync_missing_reason (uuid, text, uuid) to authenticated;
 
 /**
- * What the proof of a deleted record lets the signed-in person read of its
- * kept versions.
+ * What decides whether the signed-in person reads the kept versions of a
+ * record.
  *
- * @returns `participant` when they deleted the record, or wrote a replaced
- *   value and could still read the record just before it was deleted. `reader`
- *   for anybody else the proof allows, and null for everybody else and for a
- *   record that exists.
+ * @param workspace_id Workspace of the kept version. Null for a record outside
+ *   every workspace.
+ * @returns `live` for a record that exists there, whose ordinary reads decide.
+ *   For a deleted record `participant` when they deleted it, or wrote a
+ *   replaced value and could still read the record just before it was deleted.
+ *   `reader` for anybody else the proof allows, and null for everybody else.
  */
-create or replace function private.sync_deleted_access (table_id text, row_id uuid) returns text language plpgsql stable security definer
+create or replace function private.sync_version_access (workspace_id uuid, table_id text, row_id uuid) returns text language plpgsql stable security definer
 set
   search_path = '' as $$
 declare
   v_stack text;
-  v_key name := private.sync_access__key_column (table_id);
-  v_exists boolean;
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(uuid,text,uuid,text,jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct sync metadata access is not permitted'
       using errcode = '42501';
   end if;
-  if v_key is null or private.sync_access__rule (table_id) is null then
-    return null;
-  end if;
-  execute format(
-    'select exists (select 1 from public.%I where %I = $1)', table_id, v_key
-  )
-  into v_exists
-  using row_id;
-  if v_exists or not private.sync_deletion_evidence__allows (
-    auth.uid (), table_id, row_id
-  ) then
-    return null;
+  if private.sync_access__exists (workspace_id, table_id, row_id) then
+    return 'live';
   end if;
   return (
     select case
@@ -938,14 +1006,18 @@ begin
     end
     from private.sync_deletion_evidence e
     where
-      e.table_id = sync_deleted_access.table_id and
-      e.row_id = sync_deleted_access.row_id
+      e.table_id = sync_version_access.table_id and
+      e.row_id = sync_version_access.row_id and
+      e.workspace_id is not distinct from sync_version_access.workspace_id and
+      private.sync_deletion_evidence__allows (
+        auth.uid (), e.workspace_id, e.table_id, e.row_id
+      )
   );
 end;
 $$;
 
 revoke
-execute on function private.sync_deleted_access (text, uuid)
+execute on function private.sync_version_access (uuid, text, uuid)
 from
   public,
   anon,
@@ -954,7 +1026,7 @@ from
 
 -- A policy expression runs as the caller, so `authenticated` needs EXECUTE.
 grant
-execute on function private.sync_deleted_access (text, uuid) to authenticated;
+execute on function private.sync_version_access (uuid, text, uuid) to authenticated;
 
 /**
  * Erases the kept versions of records whose proof of deletion was erased.
@@ -968,12 +1040,16 @@ set
 begin
   delete from public.sync_replaced_versions v
   using erased e
-  where v.table_id = e.table_id and v.row_id = e.row_id;
+  where
+    v.table_id = e.table_id and
+    v.row_id = e.row_id and
+    v.workspace_id is not distinct from e.workspace_id;
 
   delete from public.sync_replaced_versions v
   using (
     select
       k.id,
+      k.workspace_id,
       c.table_id,
       (k.value -> 0 ->> private.sync_access__key_column (c.table_id))::uuid as row_id
     from public.sync_replaced_versions k
@@ -982,7 +1058,10 @@ begin
       k.field_name like 'children:%' and
       k.workspace_id in (select e.workspace_id from erased e)
   ) part
-  inner join erased e on e.table_id = part.table_id and e.row_id = part.row_id
+  inner join erased e on
+    e.table_id = part.table_id and
+    e.row_id = part.row_id and
+    e.workspace_id = part.workspace_id
   where v.id = part.id;
   return null;
 end;
@@ -1006,7 +1085,10 @@ set
   search_path = '' as $$
 begin
   delete from public.sync_replaced_versions v
-  where v.table_id = 'comments' and v.row_id = new.id;
+  where
+    v.table_id = 'comments' and
+    v.row_id = new.id and
+    v.workspace_id = new.workspace_id;
   return null;
 end;
 $$;

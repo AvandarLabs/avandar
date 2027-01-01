@@ -20,6 +20,9 @@ create policy probe_read on public.sync_apply_probe for select to authenticated 
 create policy probe_write on public.sync_apply_probe for all to authenticated
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 grant select, insert, update, delete on public.sync_apply_probe to authenticated;
+-- The probe has no read rule. Without this hook a delete keeps the child
+-- records of every table, as on a host that has no such rules.
+drop function private.sync_read_scope (text, jsonb);
 
 /** Builds requests for the installed public RPC under the current role. */
 create function pg_temp.apply_probe(changes jsonb, operation_id uuid default gen_random_uuid(), extra jsonb default '{}')

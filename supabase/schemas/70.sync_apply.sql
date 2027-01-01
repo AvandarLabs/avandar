@@ -323,8 +323,8 @@ begin
       if v_kind in ('update','delete') and v_current is null then
         -- Deleting what is already deleted is done, also when an earlier
         -- change of this request removed it.
-        if v_kind='delete' and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-          v_answer := private.sync_missing_reason(v_table,v_key);
+        if v_kind='delete' and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
+          v_answer := private.sync_missing_reason(v_workspace,v_table,v_key);
           continue when v_answer='deleted';
         end if;
         -- The reason is found below, once the refusal has undone everything.
@@ -561,8 +561,8 @@ begin
       v_answer := 'unavailable';
       -- A change once answered `unavailable` never becomes `deleted`.
       if not (v_replay and v_reason='unavailable' and v_index is not distinct from v_position)
-        and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-        v_answer := private.sync_missing_reason(v_change->>'table',(v_change->>'key')::uuid);
+        and to_regprocedure('private.sync_missing_reason(uuid,text,uuid)') is not null then
+        v_answer := private.sync_missing_reason(v_workspace,v_change->>'table',(v_change->>'key')::uuid);
       end if;
       v_missing := v_missing || jsonb_build_array(jsonb_build_object('change',v_index,'reason',v_answer));
       if v_index=v_position then v_named := v_answer; end if;

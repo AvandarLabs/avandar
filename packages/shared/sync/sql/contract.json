@@ -97,7 +97,7 @@
       "missing": "no deletion evidence"
     },
     {
-      "signature": "private.sync_missing_reason(text,uuid)",
+      "signature": "private.sync_missing_reason(uuid,text,uuid)",
       "returns": "text",
       "allowed": ["deleted", "unavailable"],
       "missing": "unavailable"
@@ -105,12 +105,13 @@
     {
       "signature": "private.sync_read_scope(text,jsonb)",
       "returns": "text",
+      "null": "a delete does not keep these child records",
       "missing": "all child records of one table share their readers"
     },
     {
-      "signature": "private.sync_deleted_access(text,uuid)",
+      "signature": "private.sync_version_access(uuid,text,uuid)",
       "returns": "text",
-      "allowed": ["participant", "reader", null],
+      "allowed": ["live", "participant", "reader", null],
       "missing": "kept versions of deleted records stay hidden"
     }
   ],

@@ -130,21 +130,22 @@ create function pg_temp.sign_in (p_name text) returns void language sql as $$
 $$;
 
 /** Saves changes as a person and returns the answer. */
-create function pg_temp.save (p_name text, p_changes jsonb, p_operation uuid default gen_random_uuid()) returns jsonb language plpgsql as $$
+create function pg_temp.save (p_name text, p_changes jsonb, p_operation uuid default gen_random_uuid(),
+  p_workspace uuid default 'd8100001-0000-4000-8000-000000000001') returns jsonb language plpgsql as $$
 declare v_reply jsonb;
 begin
   perform pg_temp.sign_in(p_name);
   set local role authenticated;
   v_reply := public.sync_apply(jsonb_build_object('contract', 1, 'operationId', p_operation,
-    'workspaceId', 'd8100001-0000-4000-8000-000000000001', 'changes', p_changes));
+    'workspaceId', p_workspace, 'changes', p_changes));
   reset role;
   return v_reply - 'operationId';
 end;
 $$;
 
 /** Saves changes and returns only how it went. */
-create function pg_temp.outcome (p_name text, p_changes jsonb) returns text language sql as $$
-  select coalesce(reply ->> 'reason', reply ->> 'status') from pg_temp.save(p_name, p_changes) reply;
+create function pg_temp.outcome (p_name text, p_changes jsonb, p_workspace uuid default 'd8100001-0000-4000-8000-000000000001') returns text language sql as $$
+  select coalesce(reply ->> 'reason', reply ->> 'status') from pg_temp.save(p_name, p_changes, p_workspace => p_workspace) reply;
 $$;
 
 /** Each foreign key column that leads from a child table to a record's key. */
@@ -317,6 +318,42 @@ begin
   exception when sqlstate 'AV002' then return v_count;
   end;
 end;
+$$;
+
+/** Opens a second workspace that belongs to Eve alone. */
+create function pg_temp.open_second_workspace () returns void language plpgsql as $$
+declare
+  v_workspace constant uuid := 'd8100002-0000-4000-8000-000000000002';
+  v_eve constant uuid := (select id from people where name = 'eve');
+  v_membership uuid;
+begin
+  insert into public.workspaces (id, owner_id, name, slug) values (v_workspace, v_eve, 'Second', 'conflicts-second-ws');
+  insert into public.workspace_memberships (workspace_id, user_id, role_group_id)
+  select v_workspace, v_eve, id from public.role_groups where workspace_id = v_workspace and name = 'Global Admin'
+  on conflict (workspace_id, user_id) do update set role_group_id = excluded.role_group_id returning id into v_membership;
+  set local session_replication_role = replica;
+  update public.workspace_memberships set created_at = now() - interval '1 day', updated_at = now() - interval '1 day' where id = v_membership;
+  insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
+  values ('d8300103-0000-4000-8000-000000000003', v_eve, v_workspace, v_membership, 'Person', 'Person') on conflict do nothing;
+  set local session_replication_role = origin;
+end;
+$$;
+
+/** Puts a record into the second workspace, without its ordinary triggers. */
+create function pg_temp.make_elsewhere (p_table text, p_values jsonb) returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  set local session_replication_role = replica;
+  v_id := pg_temp.seed(p_table, '{"workspace_id": "d8100002-0000-4000-8000-000000000002"}'::jsonb || p_values);
+  set local session_replication_role = origin;
+  return v_id;
+end;
+$$;
+
+/** Dates everything that was deleted so far one hour back. */
+create function pg_temp.let_an_hour_pass () returns void language sql as $$
+  update private.sync_deletion_evidence set deleted_at = deleted_at - interval '1 hour';
+  update private.sync_deletion_roles set deleted_at = deleted_at - interval '1 hour';
 $$;
 
 select no_plan();
@@ -698,6 +735,21 @@ select is(pg_temp.mappings_of('eve'), array['open mapping'], 'and loses one with
 select is((select count(*) from jsonb_array_elements_text(pg_temp.kept('eve')) line where line like '$row%'), 1::bigint,
   'while the crosswalk itself stays readable');
 select is(pg_temp.mappings_of('ana'), array['open mapping', 'shared mapping'], 'the person who deleted it keeps both');
+-- A layout and a mapping of Eve's own workspace with the same keys.
+select pg_temp.open_second_workspace();
+select pg_temp.make_elsewhere('crosswalks__layouts', jsonb_build_object('id', pg_temp.id_of('shared layout'), 'column_names', '["own"]'::jsonb,
+  'crosswalk_id', pg_temp.make_elsewhere('crosswalks', '{}')));
+select is(pg_temp.mappings_of('eve'), array['open mapping'], 'a layout with the same key in another workspace opens no kept mapping');
+select pg_temp.make_elsewhere('crosswalks__mappings', jsonb_build_object('id', pg_temp.id_of('shared mapping'),
+  'layout_id', pg_temp.id_of('shared layout'), 'fill', '{"version": 1, "kind": "empty"}'::jsonb));
+select is(pg_temp.mappings_of('eve'), array['open mapping'], 'nor does a mapping with the same key');
+select is(pg_temp.mappings_of('ana'), array['open mapping', 'shared mapping'], 'and the person who deleted it still keeps both');
+insert into private.sync_deletion_evidence (table_id, row_id, workspace_id, deleted_at) values
+  ('crosswalks__mappings', pg_temp.id_of('open mapping'), 'd8100002-0000-4000-8000-000000000002', now() - interval '1 hour'),
+  ('maps', gen_random_uuid(), 'd8100001-0000-4000-8000-000000000001', now() - interval '1 hour')
+on conflict do nothing;
+delete from private.sync_deletion_evidence where deleted_at < now();
+select is(pg_temp.mappings_of('ana'), array['open mapping', 'shared mapping'], 'erasing the proof of another workspace erases no part');
 rollback to savepoint mapped;
 -- The layout outlives its mapping and then holds other datasets.
 insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
@@ -725,6 +777,121 @@ set local session_replication_role = origin;
 select is(jsonb_array_length(pg_temp.kept('eve')), 1, 'and while the layout that is left stays open to them');
 delete from public.resource_shares where resource_id = pg_temp.id_of('shared dataset');
 select is(pg_temp.kept('eve'), '[]', 'a layout that closed later hides a deleted mapping too');
+rollback to savepoint scenario;
+
+-- A key belongs to its workspace. The same key in another workspace names
+-- another record, whoever made it and whatever happens to it there.
+savepoint scenario;
+select pg_temp.open_second_workspace();
+create temporary table stale as select pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')) as seen;
+create temporary table own as select jsonb_build_object('table', 'maps', 'key', pg_temp.id_of('map'), 'kind', 'insert', 'data', jsonb_build_object(
+  'owner_id', id, 'owner_profile_id', (select id from public.user_profiles where user_id = people.id and workspace_id = 'd8100002-0000-4000-8000-000000000002'),
+  'name', 'Own', 'config', '{}'::jsonb)) as map from people where name = 'eve';
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept('eve'), '["$row Eve by eve"]', 'an author reads their map after it was deleted');
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'deleted', 'and is told in its workspace that it was') from stale;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}')), 'd8100002-0000-4000-8000-000000000002'), 'unavailable',
+  'but not in another workspace') from stale;
+delete from public.workspace_memberships where workspace_id = 'd8100001-0000-4000-8000-000000000001' and user_id = (select id from people where name = 'eve');
+select is(pg_temp.kept('eve'), '[]', 'leaving the workspace hides the map');
+select is(pg_temp.outcome('eve', jsonb_build_array(map), 'd8100002-0000-4000-8000-000000000002'), 'accepted', 'another workspace can use the same key') from own;
+select is(pg_temp.kept('eve'), '[]', 'a map with the same key elsewhere opens nothing');
+select is(pg_temp.kept('ana'), '["$row Eve by eve"]', 'and closes nothing to the person who deleted the first one');
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "late"}'))), 'deleted', 'who is still told that it was deleted') from stale;
+select pg_temp.let_an_hour_pass();
+savepoint made;
+select private.sync_deletion_evidence__capture('maps', array[pg_temp.id_of('map')]);
+select is((select previous_writer_ids from private.sync_deletion_evidence where workspace_id = 'd8100002-0000-4000-8000-000000000002' and table_id = 'maps'),
+  '{}'::uuid[], 'an author of the first map is no earlier writer of the second');
+rollback to savepoint made;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.removal(pg_temp.seen('eve', 'web', 'maps', pg_temp.id_of('map')) || '{"from": {"name": "Older"}}')),
+  'd8100002-0000-4000-8000-000000000002'), 'accepted', 'the second map is deleted too');
+select is(pg_temp.kept('eve'), '["$row Own by eve"]', 'its author reads only that one');
+select is(pg_temp.kept('ana'), '["$row Eve by eve"]', 'and the first one stays with its own people');
+select is((select count(*) from private.sync_deletion_evidence where table_id = 'maps' and row_id = pg_temp.id_of('map')), 2::bigint, 'each deletion has its own proof');
+delete from public.workspaces where id = 'd8100002-0000-4000-8000-000000000002';
+select is(pg_temp.kept(), '["$row Eve by eve"]', 'removing the second workspace erases only what belongs to it');
+select is(pg_temp.kept('ana'), '["$row Eve by eve"]', 'and the first map stays readable');
+delete from private.sync_deletion_evidence where workspace_id = 'd8100001-0000-4000-8000-000000000001';
+select is(pg_temp.kept(), '[]', 'until its own proof is erased');
+rollback to savepoint scenario;
+
+-- The same for a dataset that decides who reads its columns.
+savepoint scenario;
+select pg_temp.open_second_workspace();
+insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
+select 'dataset_columns', pg_temp.id_of('plain'), 'name', '"early"', e.id, a.id, gen_random_uuid() from people e, people a where e.name = 'eve' and a.name = 'ana';
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'datasets', pg_temp.id_of('open dataset'))))), 'accepted', 'a dataset is deleted');
+select is(pg_temp.kept('eve'), '["name early by eve"]', 'an author reads a replaced name of its column');
+set local session_replication_role = replica;
+delete from public.role_group_app_roles r using public.workspace_memberships m
+where r.role_group_id = m.role_group_id and r.app = 'data_sources' and m.workspace_id = 'd8100001-0000-4000-8000-000000000001'
+  and m.user_id = (select id from people where name = 'eve');
+set local session_replication_role = origin;
+select is(pg_temp.kept('eve'), '[]', 'and loses it with their role');
+select pg_temp.make_elsewhere('datasets', jsonb_build_object('id', pg_temp.id_of('open dataset'), 'owner_id', id,
+  'owner_profile_id', 'd8300103-0000-4000-8000-000000000003', 'source_type', 'csv_file')) from people where name = 'eve';
+select is(pg_temp.kept('eve'), '[]', 'a dataset with the same key elsewhere does not bring it back');
+select private.sync_deletion_evidence__capture('dataset_columns',
+  array[pg_temp.make_elsewhere('dataset_columns', jsonb_build_object('dataset_id', pg_temp.id_of('open dataset')))]);
+select isnt((select facts #> '{datasets,0,facts}' from private.sync_deletion_evidence
+  where workspace_id = 'd8100002-0000-4000-8000-000000000002' and table_id = 'dataset_columns'), null, 'the proof of a column there names its own dataset');
+select pg_temp.let_an_hour_pass();
+select private.sync_deletion_evidence__capture('datasets', array[pg_temp.id_of('open dataset')]);
+delete from public.datasets where id = pg_temp.id_of('open dataset');
+select is(pg_temp.kept('eve'), '[]', 'nor does deleting that dataset');
+rollback to savepoint scenario;
+
+-- And for a record that has its workspace from its parent.
+savepoint scenario;
+select pg_temp.open_second_workspace();
+create temporary table rights as select r.id, r.app, r.role from public.role_group_app_roles r join public.role_groups g on g.id = r.role_group_id
+where g.workspace_id = 'd8100001-0000-4000-8000-000000000001' and g.name = 'Global Viewer' order by r.app limit 1;
+insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
+select 'role_group_app_roles', r.id, 'role', '"early"', e.id, a.id, gen_random_uuid() from rights r, people e, people a where e.name = 'eve' and a.name = 'ana';
+select is(pg_temp.kept('eve'), '["role early by eve"]', 'a member reads a replaced right of a role group');
+delete from public.workspace_memberships where workspace_id = 'd8100001-0000-4000-8000-000000000001' and user_id = (select id from people where name = 'eve');
+set local session_replication_role = replica;
+delete from public.role_group_app_roles where id = (select id from rights);
+insert into public.role_groups (id, workspace_id, name)
+values ('d8400001-0000-4000-8000-000000000001', 'd8100002-0000-4000-8000-000000000002', 'Custom');
+insert into public.role_group_app_roles (id, role_group_id, app, role) select id, 'd8400001-0000-4000-8000-000000000001', app, role from rights;
+set local session_replication_role = origin;
+select is(pg_temp.kept('eve'), '[]', 'a right with the same key in a group elsewhere opens nothing');
+rollback to savepoint scenario;
+
+-- A record outside every workspace, whatever workspace the request names.
+savepoint scenario;
+insert into seeded select 'tour', pg_temp.seed('user_nux_progress', jsonb_build_object('user_id', id, 'tutorial_key', 'start')) from people where name = 'kim';
+create temporary table stale as select pg_temp.seen('kim', 'web', 'user_nux_progress', pg_temp.id_of('tour')) as seen;
+select is(pg_temp.outcome('kim', jsonb_build_array(pg_temp.edit(seen, format('{"tutorial_key": "%s"}', tutorial_key)::jsonb)), workspace_id::uuid), 'accepted',
+  format('a person saves their own progress: %s', tutorial_key))
+from stale, (values ('first', 'd8100001-0000-4000-8000-000000000001'), ('second', null)) v (tutorial_key, workspace_id);
+select is((select array_agg(workspace_id) from public.sync_replaced_versions), array[null::uuid], 'its replaced value has no workspace');
+select is(pg_temp.kept('kim'), '["tutorial_key first by kim"]', 'and they read it');
+insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
+select 'user_nux_progress', pg_temp.id_of('tour'), 'tutorial_key', '"other"', e.id, a.id, gen_random_uuid() from people e, people a where e.name = 'eve' and a.name = 'ana';
+select pg_temp.sign_in('kim');
+select private.sync_deletion_evidence__capture('user_nux_progress', array[pg_temp.id_of('tour')]);
+delete from public.user_nux_progress where id = pg_temp.id_of('tour');
+select is(pg_temp.kept('kim'), '["tutorial_key first by kim"]', 'they still read it after the record was deleted');
+select is(pg_temp.kept('eve'), '[]', 'nobody else does');
+select is(pg_temp.outcome('kim', jsonb_build_array(pg_temp.edit(seen, '{"tutorial_key": "late"}')), workspace_id), 'deleted',
+  format('the deletion is told in the scope: %s', coalesce(workspace_id::text, 'none')))
+from stale, unnest(array['d8100001-0000-4000-8000-000000000001', null]::uuid[]) workspace_id;
+delete from auth.users where id = (select id from people where name = 'kim');
+select is(pg_temp.kept(), '[]', 'erasing the account erases every kept value of its record');
+rollback to savepoint scenario;
+
+-- Child records that nobody could read after the delete are not kept.
+savepoint scenario;
+create table public.sync_unruled_children (id uuid primary key, map_id uuid not null references public.maps (id) on delete cascade);
+grant select on public.sync_unruled_children to authenticated;
+insert into public.sync_unruled_children values (gen_random_uuid(), pg_temp.id_of('map'));
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')) || '{"from": {"name": "Older"}}'))),
+  'accepted', 'a map is deleted with child records that have no read rule');
+select is(pg_temp.kept(), '["$row start by nobody"]', 'only the map is kept');
 rollback to savepoint scenario;
 
 -- Deleting what is already deleted.
@@ -818,6 +985,13 @@ select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(comment, '{"dele
   'accepted', 'a delete can also clear a text that the author did not see') from written;
 select is(pg_temp.kept(), '[]', 'and keeps none of it');
 rollback to savepoint replaced;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(pg_temp.seen('ben', 'web', 'individuals', pg_temp.id_of('case')))));
+select pg_temp.open_second_workspace();
+select pg_temp.make_elsewhere('comments', jsonb_build_object('id', pg_temp.id_of('comment'), 'individual_id', pg_temp.make_elsewhere('individuals', '{}'),
+  'author_user_id', id, 'body', '{"type": "doc"}'::jsonb, 'body_text', 'own')) from people where name = 'eve';
+update public.comments set deleted_at = now(), body = null, body_text = null where id = pg_temp.id_of('comment');
+select is(pg_temp.kept(), '["body_text first by eve"]', 'deleting a comment with the same key in another workspace erases nothing here');
+rollback to savepoint replaced;
 insert into public.sync_replaced_versions (table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
 select 'comment_reactions', pg_temp.id_of('reaction'), 'kind', '"like"', e.id, a.id, gen_random_uuid() from people e, people a where e.name = 'eve' and a.name = 'ana';
 select is(pg_temp.outcome('kim', jsonb_build_array(pg_temp.removal(pg_temp.seen('kim', 'web', 'comment_reactions', pg_temp.id_of('reaction'))))),
@@ -890,7 +1064,7 @@ rollback to savepoint scenario;
 -- The functions behind this answer nobody who calls them directly.
 select pg_temp.sign_in('ana');
 set local role authenticated;
-select throws_ok($q$select private.sync_deleted_access('maps', gen_random_uuid())$q$, '42501', 'Direct sync metadata access is not permitted',
+select throws_ok($q$select private.sync_version_access(null, 'maps', gen_random_uuid())$q$, '42501', 'Direct sync metadata access is not permitted',
   'a signed-in person cannot ask for the proof of a deletion');
 select throws_ok($q$select private.sync_replaced_versions__record_children(null, 'maps', gen_random_uuid(), 'comments', '[]', gen_random_uuid())$q$,
   '42501', 'Direct sync metadata access is not permitted', 'nor store a kept version');
