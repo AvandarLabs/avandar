@@ -19,7 +19,8 @@ const mocks = vi.hoisted(() => {
     virtualDatasets: vi.fn(),
     virtualDataset: vi.fn(),
     csvSources: vi.fn(),
-    metadata: vi.fn(),
+    map: vi.fn(),
+    mapSalt: vi.fn(),
     session: vi.fn(),
     workspaces: vi.fn(),
     locationSettings: vi.fn(),
@@ -140,16 +141,20 @@ vi.mock("@/clients/ontology/ConceptClient", () => {
     }),
   };
 });
-vi.mock(
-  "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader",
-  () => {
-    return {
-      MapQueryInputsLoader: {
-        loadWorkspaceMapQueryMetadata: mocks.metadata,
+vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
+  return {
+    ConceptAttributeClient: {
+      getAll: async () => {
+        return [];
       },
-    };
-  },
-);
+    },
+  };
+});
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  return {
+    AvaMapClient: { getById: mocks.map, getJitterSalt: mocks.mapSalt },
+  };
+});
 vi.mock(
   "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
   async () => {

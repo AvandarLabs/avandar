@@ -186,11 +186,24 @@ async function _getSnapshotDatasetBlob(
     .exhaustive();
 }
 
-async function _getPublishDatasets(
-  dashboard: Readonly<Dashboard.T>,
-): Promise<PublishDatasets> {
+/**
+ * Loads the charted datasets, and notes the access that they and every dataset
+ * the maps read, directly or through a saved query, are published under.
+ */
+async function _getPublishDatasets({
+  dashboard,
+  maps,
+  derivedDatasets = [],
+}: Readonly<PreparePublishSnapshotOptions>): Promise<PublishDatasets> {
   const candidateIds = getDatasetIdsFromDashboardConfig(dashboard.config);
-  const isAccessCurrent = LocationReadScope.captureCurrentCheck(candidateIds);
+  const sourceReads = [
+    ...maps.flatMap(prop("reads")),
+    ...derivedDatasets.flatMap(prop("sourceReads")),
+  ];
+  const isAccessCurrent = LocationReadScope.captureCurrentCheck([
+    ...candidateIds,
+    ...sourceReads.map(prop("datasetId")),
+  ]);
   const datasets =
     candidateIds.length === 0
       ? []
@@ -247,7 +260,7 @@ export async function preparePublishSnapshot(
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
   const { datasets, datasetIds, isAccessCurrent } =
-    await _getPublishDatasets(dashboard);
+    await _getPublishDatasets(options);
   const columns = await _getPublishDatasetColumns({
     datasetIds,
     workspaceId: dashboard.workspaceId,
@@ -366,9 +379,23 @@ async function _settleSnapshotSteps<Result>(
 }
 
 /**
+ * Throws when access to a charted dataset, or to one the maps read, is no
+ * longer the access the publish was prepared under. `uploadPreparedSnapshots`
+ * calls it before the first dataset upload, and `publishDashboard` before the
+ * map uploads and before the commit.
+ */
+export function assertPublishAccessCurrent({
+  isAccessCurrent,
+}: Readonly<Pick<PublishDatasets, "isAccessCurrent">>): void {
+  if (!isAccessCurrent()) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+}
+
+/**
  * Reads every snapshot before writing any of them, so a dataset that cannot
  * be published leaves storage untouched. A snapshot query's own check covers
- * only what its SQL reads, so access to the published datasets is checked too.
+ * only what its SQL reads, so the publish's own access is checked too.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
@@ -388,9 +415,7 @@ async function _uploadDashboardSnapshots(
   sourceAssertions.forEach((assertSourcesCurrent) => {
     assertSourcesCurrent();
   });
-  if (!options.isAccessCurrent()) {
-    throw new LocationReadScopeError("dataset-epoch-mismatch");
-  }
+  assertPublishAccessCurrent(options);
   await _settleSnapshotSteps(
     snapshots.map(({ datasetId, parquetBlob }) => {
       return PublicDatasetParquetStorageClient.uploadDataset({

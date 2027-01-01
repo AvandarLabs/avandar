@@ -1,11 +1,15 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import {
+  loadPublishDatasetInputs,
+  loadPublishMapInputs,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import {
   prepareMapSnapshots,
   uploadMapSnapshots,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
+  assertPublishAccessCurrent,
   preparePublishSnapshot,
   uploadPreparedSnapshots,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots";
@@ -140,12 +144,14 @@ async function _getPublishSettings({
   return settings;
 }
 /**
- * Reads what a limited publish is planned from. Its lists cover the whole
- * workspace, so a 403 ends access to every dataset in it.
+ * Reads what the maps are compiled from and, for a limited publish, what the
+ * charts are planned from. Its lists cover the whole workspace, so a 403 ends
+ * access to every dataset in it.
  */
-async function _loadLimitedPublishInputs(
+async function _loadPublishInputs(
   options: Readonly<{
     dashboard: Dashboard.T;
+    hasLimits: boolean;
     visibility: PublishDashboardParams["visibility"];
   }>,
 ): Promise<PublishDatasetInputs> {
@@ -154,7 +160,9 @@ async function _loadLimitedPublishInputs(
       options.dashboard.workspaceId,
     ),
     read: () => {
-      return loadPublishDatasetInputs(options);
+      return options.hasLimits
+        ? loadPublishDatasetInputs(options)
+        : loadPublishMapInputs(options);
     },
   });
 }
@@ -184,16 +192,15 @@ async function _prepareDashboardSnapshots(
   mapSnapshots: MapSnapshot[];
 }> {
   const { dashboard, settings, visibility } = options;
-  const mapInputs = PublishSettings.hasLimits(settings)
-    ? await _loadLimitedPublishInputs({ dashboard, visibility })
-    : undefined;
+  const hasLimits = PublishSettings.hasLimits(settings);
+  const inputs = await _loadPublishInputs({ dashboard, hasLimits, visibility });
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
-    maps: mapInputs?.maps ?? [],
-    derivedDatasets: mapInputs?.derivedDatasets ?? [],
-    workspaceDatasets: mapInputs?.datasets,
-    workspaceDatasetColumns: mapInputs?.datasetColumns,
+    maps: inputs.maps,
+    derivedDatasets: inputs.derivedDatasets,
+    workspaceDatasets: inputs.datasets,
+    workspaceDatasetColumns: inputs.datasetColumns,
   });
   if (
     options.reviewedPublish &&
@@ -209,9 +216,8 @@ async function _prepareDashboardSnapshots(
   const mapSnapshots = await _prepareMapSnapshots({
     dashboard,
     visibility,
-    ...(mapInputs
-      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
-      : {}),
+    inputsByMapId: inputs.inputsByMapId,
+    ...(hasLimits ? { publishSettings: settings } : {}),
   });
   return { prepared, mapSnapshots };
 }
@@ -299,8 +305,7 @@ async function _stagePublishSnapshot(
     }
   >,
 ): Promise<{ claimedDashboard: Dashboard.T; snapshotRevision: string }> {
-  const { bucket, context, dashboard, logger, mapSnapshots, prepared } =
-    options;
+  const { bucket, context, dashboard, mapSnapshots, prepared } = options;
   const claimedDashboard = await createTransitionClaim({
     context,
     dashboard,
@@ -313,6 +318,7 @@ async function _stagePublishSnapshot(
   const snapshotRevision = claimedDashboard.snapshotTransitionRevision;
   try {
     await uploadPreparedSnapshots({ ...options, snapshotRevision });
+    assertPublishAccessCurrent(prepared);
     await uploadMapSnapshots({
       bucket,
       dashboardId: dashboard.id,
@@ -325,12 +331,12 @@ async function _stagePublishSnapshot(
       snapshotRevision,
       datasetIds: prepared.datasetIds,
     });
+    assertPublishAccessCurrent(prepared);
   } catch (error: unknown) {
     await _abortStagedPublishSnapshot({
-      context,
+      ...options,
       dashboard: claimedDashboard,
       error,
-      logger,
     });
     throw error;
   }

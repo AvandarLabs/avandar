@@ -333,17 +333,21 @@ vi.mock(
 vi.mock(
   "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers",
   () => {
+    const emptyInputs = {
+      maps: [],
+      derivedDatasets: [],
+      datasets: [],
+      datasetColumns: [],
+      inputsByMapId: new Map(),
+    };
     return {
       loadPublishDatasetInputs: async (
         options: Parameters<typeof loadPublishMapsMock>[0],
       ) => {
-        return {
-          maps: await loadPublishMapsMock(options),
-          derivedDatasets: [],
-          datasets: [],
-          datasetColumns: [],
-          inputsByMapId: new Map(),
-        };
+        return { ...emptyInputs, maps: await loadPublishMapsMock(options) };
+      },
+      loadPublishMapInputs: async () => {
+        return emptyInputs;
       },
     };
   },

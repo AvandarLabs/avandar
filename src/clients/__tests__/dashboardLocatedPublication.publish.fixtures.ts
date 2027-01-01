@@ -17,6 +17,7 @@ import {
   LOCATED_WORKSPACE_ID,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -30,24 +31,36 @@ type PublishOptions = Readonly<{
   settings: PublishSettings.T;
   isRepublish?: boolean;
   datasetIds?: readonly Dataset.Id[];
+  mapIds?: readonly AvaMap.Id[];
 }>;
 
-/** A dashboard with one chart over each dataset. */
-function _makeChartDashboard(datasetIds: readonly Dataset.Id[]): Dashboard.T {
+/** A dashboard with one chart over each dataset, and each map. */
+function _makeDashboard({
+  datasetIds,
+  mapIds,
+}: Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  mapIds: readonly AvaMap.Id[];
+}>): Dashboard.T {
   return {
     ...DASHBOARD,
     workspaceId: LOCATED_WORKSPACE_ID,
     config: {
       root: {},
-      content: datasetIds.map((id, index) => {
-        return {
-          type: "DataViz",
-          props: {
-            id: `tile-${index}`,
-            nlQuery: { rawSql: `SELECT * FROM "${id}"` },
-          },
-        };
-      }),
+      content: [
+        ...datasetIds.map((id, index) => {
+          return {
+            type: "DataViz",
+            props: {
+              id: `tile-${index}`,
+              nlQuery: { rawSql: `SELECT * FROM "${id}"` },
+            },
+          };
+        }),
+        ...mapIds.map((mapId, index) => {
+          return { type: "Map", props: { id: `map-${index}`, mapId } };
+        }),
+      ],
     },
   };
 }
@@ -81,11 +94,12 @@ function _makePublishContext({
   };
 }
 
-/** Publishes a public dashboard with one chart per dataset. */
+/** Publishes a public dashboard with one chart per dataset, and any maps. */
 export async function _publish(options: PublishOptions): Promise<Dashboard.T> {
-  const dashboard = _makeChartDashboard(
-    options.datasetIds ?? [OUTER_ID, SIBLING_ID],
-  );
+  const dashboard = _makeDashboard({
+    datasetIds: options.datasetIds ?? [OUTER_ID, SIBLING_ID],
+    mapIds: options.mapIds ?? [],
+  });
   return await publishDashboard({
     context: _makePublishContext({ dashboard, settings: options.settings }),
     params: {

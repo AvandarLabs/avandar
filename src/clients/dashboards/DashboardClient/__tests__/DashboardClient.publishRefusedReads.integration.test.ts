@@ -162,15 +162,22 @@ async function _publishRefusing(
 }
 
 /**
- * Publishes a dashboard that shows one map, and tells how many sessions it
- * ended. Every request is answered, except to the refused table.
+ * Publishes a dashboard that shows one map with no limits, and tells how many
+ * sessions it ended and whether access to another dataset is left. Every
+ * request is answered, except to the refused table.
  */
-async function _publishMap(refusedTable?: string) {
+async function _publishMap(
+  refusal: Readonly<{ table: string; status: 401 | 403 }> = {
+    table: "no table",
+    status: 401,
+  },
+) {
+  const siblingTicket = captureCatalogTestTicket(OTHER_DATASET_ID);
   const generation = LocationReadScope.getSessionGeneration();
   fetchMock.mockImplementation(
     makeRefusingFetch({
-      resource: refusedTable ?? "no table",
-      answer: { status: 401, body: { message: "Refused" } },
+      resource: refusal.table,
+      answer: { status: refusal.status, body: { message: "Refused" } },
       rowsByTable: {
         dashboards: [MAP_DASHBOARD_ROW],
         maps: [MAP_ROW],
@@ -187,6 +194,7 @@ async function _publishMap(refusedTable?: string) {
   return {
     error,
     sessionsEnded: LocationReadScope.getSessionGeneration() - generation,
+    isSiblingAccessCurrent: LocationReadScope.isCurrent(siblingTicket),
   };
 }
 
@@ -251,10 +259,30 @@ describe("a published map", () => {
   it.each(["maps", "datasets", "dataset_columns"])(
     "ends the session once when its read of %s is answered 401",
     async (table) => {
-      const { error, sessionsEnded } = await _publishMap(table);
+      const { error, sessionsEnded } = await _publishMap({
+        table,
+        status: 401,
+      });
 
       expect(error).toMatchObject({ cause: { status: 401 } });
       expect(sessionsEnded).toBe(1);
+    },
+  );
+
+  it.each([
+    "datasets",
+    "dataset_columns",
+    "concept_attributes",
+    "datasets__virtual",
+  ])(
+    "ends access to every dataset when the workspace's %s is answered 403",
+    async (table) => {
+      const { error, sessionsEnded, isSiblingAccessCurrent } =
+        await _publishMap({ table, status: 403 });
+
+      expect(error).toMatchObject({ cause: { status: 403 } });
+      expect(sessionsEnded).toBe(0);
+      expect(isSiblingAccessCurrent).toBe(false);
     },
   );
 });

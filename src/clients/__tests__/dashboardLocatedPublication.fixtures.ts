@@ -123,7 +123,8 @@ function _makeDataset({
   });
 }
 
-const DATASETS = [
+/** The located, sibling, middle and outer datasets. */
+export const DATASETS: Dataset.T[] = [
   _makeDataset({ id: LOCATED_DATASET_ID, sourceType: "csv_file" }),
   _makeDataset({ id: SIBLING_ID, sourceType: "csv_file" }),
   _makeDataset({ id: MIDDLE_ID, sourceType: "virtual" }),
@@ -184,14 +185,6 @@ function _resetCatalogMocks(): void {
     return (filters?.where?.dataset_id?.in ?? []).map((datasetId) => {
       return { datasetId };
     });
-  });
-  mocks.metadata.mockImplementation(async () => {
-    return {
-      datasets: DATASETS,
-      datasetColumns: COLUMNS,
-      conceptAttributes: [],
-      virtualSqlByDatasetId: new Map(sqlById),
-    };
   });
 }
 
