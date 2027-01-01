@@ -22,11 +22,15 @@ export function applyTemplate(
     title: header.title,
     hideTitle: header.hideTitle,
   };
-  (["subtitle", "author", "date"] as const).forEach((part) => {
-    if (header[part]?.trim()) {
-      filled[part] = header[part];
-    }
-  });
+  if (header.subtitle?.trim()) {
+    filled.subtitle = header.subtitle;
+  }
+  const author = header.author?.trim() ? header.author : "";
+  const date = header.date?.trim() ? header.date : "";
+  if (author || date) {
+    filled.author = author;
+    filled.date = date;
+  }
   (["cover", "logo"] as const).forEach((part) => {
     if (
       header[part] &&

@@ -9,6 +9,94 @@ import { createPictureUploads } from "@/views/DataPageView/pictures/PictureUploa
 import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates";
 import { applyTemplate } from "./applyTemplate";
 
+function _openWithByline(
+  byline: Pick<DataPageDocument.Header, "author" | "date">,
+) {
+  const empty = DataPageDocument.makeEmpty();
+  return new Editor({
+    extensions: [...createDataPageNodes(), DataPageUpkeep],
+    content: DataPageEditorAdapter.toEditor({
+      ...empty,
+      header: { ...empty.header, ...byline },
+    }),
+  });
+}
+
+it.each([
+  {
+    type: "dashboard",
+    byline: { author: "", date: "January 1, 2027" },
+    expected: { author: "", date: "January 1, 2027" },
+  },
+  {
+    type: "wrapup",
+    byline: { author: "Ana", date: "" },
+    expected: { author: "Ana", date: "" },
+  },
+  {
+    type: "dashboard",
+    byline: { date: "Spring" },
+    expected: { author: "", date: "Spring" },
+  },
+] as const)(
+  "keeps the byline pair when applying $type to $byline",
+  ({ type, byline, expected }) => {
+    const editor = _openWithByline(byline);
+    try {
+      const before = editor.getJSON();
+      applyTemplate(editor, {
+        template: DataPageTemplates.find((template) => template.type === type)!,
+        translate: ({ message }) => {
+          return message ?? "";
+        },
+      });
+      const after = editor.getJSON();
+      expect(after.attrs?.header).toMatchObject(expected);
+      expect(after.attrs?.pageType).toBe(type);
+      expect(after.content).not.toEqual(before.content);
+      expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+      expect(editor.getJSON()).toEqual(before);
+    } finally {
+      editor.destroy();
+    }
+  },
+);
+
+it.each([
+  { type: "dashboard", hasByline: false },
+  { type: "wrapup", hasByline: false },
+  { type: "article", hasByline: true },
+  { type: "donor_report", hasByline: true },
+] as const)(
+  "uses the $type byline defaults when the source has no byline text",
+  ({ type, hasByline }) => {
+    [{}, { author: "", date: "" }, { author: " ", date: " " }].forEach(
+      (byline) => {
+        const editor = _openWithByline(byline);
+        try {
+          applyTemplate(editor, {
+            template: DataPageTemplates.find((template) => {
+              return template.type === type;
+            })!,
+            translate: ({ message }) => {
+              return message ?? "";
+            },
+          });
+          const header = editor.getJSON().attrs?.header;
+          if (hasByline) {
+            expect(header).toMatchObject({ author: "", date: "" });
+          } else {
+            expect(header).not.toHaveProperty("author");
+            expect(header).not.toHaveProperty("date");
+          }
+        } finally {
+          editor.destroy();
+        }
+      },
+    );
+  },
+);
+
 it("preserves filled header and style and undoes the page and type together", () => {
   const original = {
     ...DataPageDocument.makeEmpty(),

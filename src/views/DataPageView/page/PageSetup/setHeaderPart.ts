@@ -28,17 +28,11 @@ export function setHeaderPart(
     if (!isOn) {
       return rest;
     }
-    if (
-      restored &&
-      (restored.author !== undefined || restored.date !== undefined)
-    ) {
-      return {
-        ...rest,
-        ...(restored.author !== undefined ? { author: restored.author } : {}),
-        ...(restored.date !== undefined ? { date: restored.date } : {}),
-      };
-    }
-    return { ...rest, author: "", date: "" };
+    return {
+      ...rest,
+      author: restored?.author ?? "",
+      date: restored?.date ?? "",
+    };
   }
   const { [part]: _previous, ...rest } = header;
   if (!isOn) {

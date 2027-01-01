@@ -25,13 +25,12 @@ describe("header parts", () => {
     ).toEqual(header);
     expect(isHeaderPartOn({ ...header, date: "" }, "byline")).toBe(true);
   });
-  it("restores only the byline fields that were present", () => {
+  it("restores an author and adds the missing date when re-enabled", () => {
+    const restored = { title: "Title", author: "A" };
+    const off = setHeaderPart(restored, { part: "byline", isOn: false });
     expect(
-      setHeaderPart(
-        { title: "Title" },
-        { part: "byline", isOn: true, restored: { author: "A" } },
-      ),
-    ).toEqual({ title: "Title", author: "A" });
+      setHeaderPart(off, { part: "byline", isOn: true, restored }),
+    ).toEqual({ title: "Title", author: "A", date: "" });
   });
   it("restores a removed picture", () => {
     const cover = { picture: null, alt: "Description" };
