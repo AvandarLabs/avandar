@@ -45,6 +45,10 @@ export type RdbCrudModelSpec<
   }) => ExtendedMutationsClient;
 };
 
+/** The raw CRUD functions behind a client of `createRdbCrudClient`. */
+export type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> =
+  SupabaseCrudClient<M, EmptyObject, EmptyObject>["crudFunctions"];
+
 /**
  * Concrete client returned by `createRdbCrudClient`.
  * For now, this is just the Supabase CRUD client. Soon it will widen into

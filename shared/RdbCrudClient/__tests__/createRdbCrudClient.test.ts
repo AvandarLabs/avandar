@@ -19,7 +19,8 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
     AvaSupabase: {
       db: () => {
-        return { from: restFrom };
+        // Web saves are calls of a server function.
+        return { from: restFrom, rpc: restFrom };
       },
     },
   };

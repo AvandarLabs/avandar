@@ -8,7 +8,7 @@ import type {
 
 /** A change of a row, with the row as the person saw it. */
 type SeenRowChangeOptions = Readonly<{
-  ctx: Readonly<SyncBindingContext>;
+  ctx: Readonly<Pick<SyncBindingContext, "primaryKey" | "tableName">>;
   from: SyncRow;
   onlyIfUnchanged?: boolean;
 }>;

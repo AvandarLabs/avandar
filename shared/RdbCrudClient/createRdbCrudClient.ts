@@ -14,8 +14,12 @@ import {
 } from "@avandar/sync";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
+import { createWebCrudFunctions } from "$/RdbCrudClient/createWebCrudFunctions.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
-import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
+import type {
+  RdbCrudFunctions,
+  RdbCrudModelSpec,
+} from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {} from "$/types/env.d.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -24,12 +28,6 @@ import type {
 } from "@avandar/clients";
 import type { Intention } from "@avandar/utils";
 import type { EmptyObject } from "type-fest";
-
-type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> = SupabaseCrudClient<
-  M,
-  EmptyObject,
-  EmptyObject
->["crudFunctions"];
 
 /** Global property key used by test harnesses to inject a local `SyncHost`. */
 export const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
@@ -79,7 +77,7 @@ export async function getSyncPendingOutcomesForTable(
 /**
  * Builds a function that waits for the page's platform and returns the CRUD
  * functions of its backend: a test-only sync host when injected in a test
- * build, SQLite in the desktop shell, or REST on web.
+ * build, SQLite in the desktop shell, or Supabase on web.
  */
 function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
@@ -113,7 +111,12 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
     dbTablePrimaryKey,
     dbClient: AvaSupabase.db(),
   };
-  const supabaseClient = createSupabaseCrudClient<M>(options);
+  const webCrudFunctions = createWebCrudFunctions<M>({
+    tableName,
+    dbTablePrimaryKey,
+    dbClient: options.dbClient,
+    restFunctions: createSupabaseCrudClient<M>(options).crudFunctions,
+  });
   const sqliteClient = createSqliteCrudClient<M>({
     ...options,
     sqliteTransport: ipcSqliteTransport,
@@ -121,21 +124,16 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   return async () => {
     return (await waitForPlatform()) === "desktop"
       ? sqliteClient.crudFunctions
-      : supabaseClient.crudFunctions;
+      : webCrudFunctions;
   };
 }
 
 /**
- * Whether an insert failed because of a record that exists. Postgres gives
- * this code for every unique rule, so the record can be another one.
+ * Whether an insert failed because of a record that exists. The record can be
+ * another one, because the server says this for every unique rule.
  */
 function _isRecordConflict(error: unknown): boolean {
-  return isSyncBindError(error)
-    ? error.code === "row_already_exists"
-    : typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "23505";
+  return isSyncBindError(error) && error.code === "row_already_exists";
 }
 
 /**
@@ -244,29 +242,34 @@ function _createCollectionClient<
 }
 
 /**
- * Creates a CRUD client for a table that is served by Supabase REST on web
- * and by the local SQLite mirror in the desktop shell. Use it, for example,
- * for a client that is built once at module load and shared by the whole app.
+ * Creates a CRUD client for a table that is served by Supabase on web and by
+ * the local SQLite mirror in the desktop shell. Use it, for example, for a
+ * client that is built once at module load and shared by the whole app.
  *
  * Each CRUD call picks its backend when it runs, because the page learns that
  * it is a desktop page only after it loads. A call made before the desktop
  * page is ready waits, and rejects if the page never becomes ready. It never
- * falls back to REST.
+ * falls back to Supabase.
  *
  * An `update` or a delete takes the record that the person saw as `from`, not
  * its ID. Keep that record from the moment the person begins an edit, because
  * a cached copy can be refreshed while they type. Code that holds only an ID
- * reads the record first. A sync host compares `from` with the record that the
- * server holds. REST and SQLite use only its key, and throw if the call has
- * `onlyIfUnchanged`.
+ * reads the record first. The web and a sync host let the server compare
+ * `from` with the record that it holds. SQLite uses only its key, and throws if
+ * the call has `onlyIfUnchanged`.
+ *
+ * When the server refuses a save, the web throws a `SyncApplyError`. Its
+ * `reason` and `hint` say why, and its message can be shown to a person.
+ * Deleting a record that is already deleted succeeds.
  *
  * An `insert` with an `intention` can be repeated with the same data after a
  * lost answer. It then returns the record that the earlier attempt created, as
- * it is now. The data is not compared, so begin a new intention when it
- * changes: with the old one, the earlier record can come back as a success.
- * Through a sync host, a repeat of an attempt that the server refused throws a
- * `SyncBindError` with the code `operation_refused`, and the same data then
- * needs a new intention.
+ * it is now. Begin a new intention when the data changes. With the old one the
+ * web throws (`id_reused`), but a sync host does not compare the data of an
+ * operation that left its queue, and can return the earlier record as a
+ * success. A repeat of an attempt that the server refused throws the same
+ * refusal, with the code `operation_refused`, and the same data then needs a
+ * new intention.
  *
  * Custom `queries` and `mutations` receive the shared Supabase client, so the
  * ones that use it directly reach Supabase REST on both platforms.

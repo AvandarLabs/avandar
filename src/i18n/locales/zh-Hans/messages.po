@@ -223,6 +223,10 @@ msgstr "这些值涵盖的内容及其来源"
 msgid "Change to the values"
 msgstr "更改为这些值"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "To keep your query, save it as a new dataset."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorHeader.tsx
 msgid "Name this case type and say where its fields come from. Map columns from "
 "existing datasets, or add fields to fill in by hand."
@@ -648,6 +652,10 @@ msgstr "来自 PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "We could not confirm that your change was saved"
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
 msgstr "无法读取这些图表设置。"
@@ -675,7 +683,7 @@ msgstr "{0, plural, one {# 行} other {# 行}}"
 msgid "Applying this entry to a dataset adds this description to the column."
 msgstr "将此条目应用于数据集后，会将此描述添加到该列。"
 
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Could not load the dataset's SQL query."
 msgstr "无法加载数据集的 SQL 查询。"
 
@@ -1067,6 +1075,12 @@ msgstr "导出带注释的 PDF"
 msgid "+ Group"
 msgstr "+ 分组"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this item is no longer available. It "
+"may have been deleted, or your access may have changed. Reload the page "
+"to see what is there now."
+msgstr ""
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
 msgstr "在界面中标识每个案例名称的列"
@@ -1154,7 +1168,7 @@ msgid "Nothing has been created or shared with you yet. Create a dashboard to "
 msgstr "您还没有创建任何内容，也没有人向您分享内容。创建一个仪表板，跟踪关键指标和洞察。"
 
 #. placeholder {0}: openDataset.name
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Save: {0}"
 msgstr "保存：{0}"
 
@@ -2012,7 +2026,7 @@ msgstr "此更新中包含不允许的链接。请使用网页链接或电子邮
 msgid "Oops!"
 msgstr "哎呀！"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Dataset saved."
 msgstr "数据集已保存。"
 
@@ -2078,6 +2092,11 @@ msgstr "请先运行查询。"
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useOpenSeatLimitModal.tsx
 msgid "Seat limit reached"
 msgstr "达到座位限制"
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because it is too large. Make it smaller, "
+"then try again."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Could not unpublish dashboard"
@@ -2278,6 +2297,11 @@ msgstr "使用已删除的代码列表进行转换"
 msgid "Copy link to comment"
 msgstr "复制评论链接"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "We could not confirm that your change was saved. Reload the page and "
+"check it before you try again."
+msgstr ""
+
 #: src/views/GisApp/shell/MapToolCluster/MeasureMapTool.tsx
 msgid "Measure distance and area"
 msgstr "测量距离和面积"
@@ -2294,7 +2318,7 @@ msgstr "折叠 Postgres"
 msgid "Add to workspace"
 msgstr "添加到工作区"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace Name"
 msgstr "工作区名称"
 
@@ -2845,6 +2869,11 @@ msgstr "{0}，以及另外 {remainingCount} 个用于命名页面和文档的项
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list"
 msgstr "不在列表中"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "This dataset is no longer available"
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 msgid "Connect to a database"
@@ -3772,7 +3801,7 @@ msgstr "添加图层"
 msgid "Edit access for {0}"
 msgstr "编辑 {0} 的访问权限"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace name is required"
 msgstr "工作区名称是必需的"
 
@@ -4530,8 +4559,8 @@ msgstr "未添加任何内容。"
 
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-msgid "Failed to save dataset: {0}"
-msgstr "保存数据集失败：{0}"
+#~ msgid "Failed to save dataset: {0}"
+#~ msgstr "保存数据集失败：{0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -5309,8 +5338,8 @@ msgstr "您即将将您的订阅计划更改为："
 msgid "First {rowCountText} rows"
 msgstr "前 {rowCountText} 行"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Dataset deleted."
 msgstr "数据集已删除。"
 
@@ -6016,6 +6045,11 @@ msgid "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 "the SQL, and drop a block onto the page."
 msgstr "请让我为此仪表板添加图表。我将选择可视化类型，编写 SQL，并将块放到页面上。"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this page may be out of date. Copy "
+"any text that you want to keep, reload the page, then try again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesEmptyNote.tsx
 msgid "No entries match “{filter}”. Entries match on their own name and on "
 "every column name they also match."
@@ -6345,6 +6379,10 @@ msgstr "与此数据集搭配推荐"
 msgid "Full"
 msgstr "完整"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your query is still open. Save it again in a moment."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader.tsx
 msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "已保存到 Dictionaries，因此任何数据集都可以使用。"
@@ -6672,7 +6710,7 @@ msgstr "没有字段"
 msgid "Places dataset"
 msgstr "地点数据集"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Failed to update workspace name"
 msgstr "更新工作区名称失败"
 
@@ -6999,6 +7037,11 @@ msgstr "隐藏 X 轴"
 msgid "All data"
 msgstr "所有数据"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because an item with the same details already "
+"exists. Reload the page to see it, or change your details and try again."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and only workspace "
 "admins can add datasets. You can still attach the dictionary as "
@@ -7140,6 +7183,11 @@ msgstr "保存到仪表板"
 msgid "The formula that fills {columnName} for {layoutName} isn't a valid "
 "expression. Fix it in Map each dataset."
 msgstr "为 {layoutName} 填充 {columnName} 的公式不是有效表达式。请在“映射每个数据集”中修复。"
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Its data may already be gone. Check it in Data Sources, and delete it "
+"again if it is still there."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextOptionBody.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -7677,8 +7725,8 @@ msgid "Anyone in {app}"
 msgstr "在 {app} 中的任何人"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-msgid "Failed to delete dataset"
-msgstr "删除数据集失败"
+#~ msgid "Failed to delete dataset"
+#~ msgstr "删除数据集失败"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -8724,6 +8772,11 @@ msgid "This version asks for permissions listed on its card. It stays hidden "
 "until you approve them."
 msgstr "此版本请求其卡片上列出的权限。在你批准这些权限前，它会保持隐藏。"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because something that it uses was deleted or "
+"is no longer available. Reload the page, then try again."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock.tsx
 msgid "New field"
@@ -9187,8 +9240,8 @@ msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 msgstr "尚无澄清。日志会随着聊天提出澄清问题而填充。"
 
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "An unexpected error occurred"
-msgstr "发生意外错误"
+#~ msgid "An unexpected error occurred"
+#~ msgstr "发生意外错误"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -9749,6 +9802,10 @@ msgstr "接下来是什么"
 msgid "Turn"
 msgstr "转动"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "We could not confirm that the dataset was deleted"
+msgstr ""
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "X 轴标签"
@@ -10075,6 +10132,11 @@ msgstr "编辑分类"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "all members of "
 msgstr "所有成员的 "
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "You do not have permission to make this change. Ask a workspace admin "
+"for access."
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
@@ -10471,7 +10533,7 @@ msgstr "不包含"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "此图层有一个活动筛选条件，可能会排除所有内容。"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "工作区名称已更新"
 
@@ -10715,6 +10777,11 @@ msgstr "粗糙度 ({0})"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "搜索地址"
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Reload the page to see what was saved, then make the change again if it "
+"is missing."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsButton.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal.tsx
@@ -11113,6 +11180,10 @@ msgstr "永久删除此工作区及其所有数据。此操作无法撤销。"
 msgid "Click a point on the axis"
 msgstr "点击轴上的一个点"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "We could not confirm that your dataset was saved"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
 msgstr "使用助手提取"
@@ -11504,6 +11575,11 @@ msgstr "移除列"
 msgid "Edit {entryName}"
 msgstr "编辑{entryName}"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Someone else changed this after you opened it, so your change was not "
+"saved. Reload the page, then make your change again."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 msgid "Suggest all"
 msgstr "全部建议"
@@ -11535,8 +11611,8 @@ msgstr "灰色"
 
 #. placeholder {0}: err.message
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-msgid "There was an error on update: {0}"
-msgstr "更新时发生错误：{0}"
+#~ msgid "There was an error on update: {0}"
+#~ msgstr "更新时发生错误：{0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -13188,7 +13264,7 @@ msgstr "自定义 URL（可选）"
 msgid "Translate source values"
 msgstr "翻译源值"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "工作区名称已成功保存。"
 
@@ -13273,6 +13349,10 @@ msgstr "为此成员选择用户组"
 #: src/views/GisApp/export/getExportFeatureTableCopy/getExportFeatureTableCopy.ts
 msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgstr "{layerName}中的 {totalCount, plural, one {# 个要素} other {# 个要素}}"
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved. Reload the page, then try again."
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -13910,6 +13990,12 @@ msgid "Are you sure you want to permanently delete <0>{0}</0>? This cannot be "
 "undone."
 msgstr "您确定要永久删除 <0>{0}</0> 吗？此操作无法撤销。"
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment.ts
+msgid "We could not confirm that your update was posted. It is still in the "
+"box. Check your internet connection, then post it again. If you do not "
+"change it, it is posted only once."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 msgid "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
@@ -14079,6 +14165,11 @@ msgstr "Avandar 无法连接到回环、本地链路或私有地址。请使用�
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{entryCount, plural, one {# entry} other {# entries}}"
 msgstr "{entryCount, plural, one {# 个条目} other {# 个条目}}"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+msgid "It may have been deleted, or you may no longer have access to it. If you "
+"still need it, ask a workspace admin."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "No entries yet. The log fills in as the chat panel asks for consent."
@@ -14938,8 +15029,8 @@ msgid "Source values become target values in the linked dataset"
 msgstr "源值在关联数据集中变为目标值"
 
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "Please contact support for assistance."
-msgstr "请联系支持团队获取帮助。"
+#~ msgid "Please contact support for assistance."
+#~ msgstr "请联系支持团队获取帮助。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
@@ -16223,6 +16314,11 @@ msgstr "未命名的图表"
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY 引用了不在 SELECT 列表中的列“{columnName}”。"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this item was deleted. Reload the "
+"page to see what is there now."
+msgstr ""
+
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
@@ -16415,8 +16511,8 @@ msgstr "选择案例类型"
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-msgid "Failed to delete dataset: {0}"
-msgstr "删除数据集失败：{0}"
+#~ msgid "Failed to delete dataset: {0}"
+#~ msgstr "删除数据集失败：{0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

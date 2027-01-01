@@ -249,10 +249,9 @@ async function _assertCanDeleteDataset(datasetId: Dataset.Id): Promise<void> {
 }
 
 /**
- * Throws if the dataset row can still be read. The CRUD client's delete does
- * not report how many rows it removed, so a delete that row level security
- * refuses looks like a success until the row is read back. On desktop the
- * CRUD client reads and deletes the local SQLite mirror, which has no row
+ * Throws if the dataset row can still be read, so that its local copy is kept.
+ * On the web a delete that the server refuses throws before this. On desktop
+ * the CRUD client reads and deletes the local SQLite mirror, which has no row
  * level security, so there this read-back confirms only the local delete.
  */
 async function _assertDatasetRowGone(

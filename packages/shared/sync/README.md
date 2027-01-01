@@ -12,6 +12,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `standardCases` | Generate runnable and pending contract cases for standard clients. |
 | `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. An `update` or a delete takes the whole row that the person saw as `from`, and sends the seen values along. An update sends those of the columns that it changes. A delete, and an update with `onlyIfUnchanged`, sends all of them. `bulkInsert` and `bulkDelete` save more than `MAX_CHANGES_PER_OPERATION` rows as several operations. |
 | `MAX_CHANGES_PER_OPERATION` | The most changes that the server accepts in one operation. |
+| `makeUpdateChange`, `makeDeleteChange` | Build the change of a row that a person saw, with the seen values that the server compares. |
 | `watchTables` | Call a function whenever one of some tables may hold different rows. Returns a function that stops it. |
 | `refreshTables` | Tell the watchers of the changed tables to refresh. Pass it to `SyncHost.observe`. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |
@@ -32,7 +33,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `SyncOperationOutcome`, `SyncOperationState`, `SyncPendingOutcome`, `SyncPendingOutcomeReader` | Describe queued operations and their outcomes. |
 | `LocalSpec`, `LocalRecords`, `LocalCrud` | Describe a model to `createLocalCrudClient`, the rows its own queries and mutations work on, and the resulting client. |
 | `LocalStore`, `LocalOwner`, `LocalScope`, `LocalRecord`, `LocalFileStore`, `LocalStoreErrorCode` | Implement storage for local records. |
-| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. `row_already_exists` means that an insert found its record on this computer, for example because an earlier attempt stored it. `operation_refused` means that the server refused an earlier attempt with the same intention: that edit stays in the queue, and the same data needs a new intention. |
+| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. `row_already_exists` means that an insert found its record on this computer, for example because an earlier attempt stored it. `operation_refused` means that the server refused an earlier attempt with the same intention: that edit stays in the queue, and the same data needs a new intention. It is reported whatever the reason was, also `id_reused`, because the local queue does not keep the reason. |
 
 ## Records for this computer only
 

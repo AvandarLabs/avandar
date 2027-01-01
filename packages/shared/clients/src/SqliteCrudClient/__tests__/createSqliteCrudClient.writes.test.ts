@@ -40,30 +40,30 @@ describe("createSqliteCrudClient (writes)", () => {
     expect(received?.sql).toMatch(/returning \*/);
   });
 
-  it("insert with upsert emits ON CONFLICT DO UPDATE", async () => {
+  it("bulkInsert with upsert emits ON CONFLICT DO UPDATE", async () => {
     let received: Record<string, unknown> | undefined;
     sqliteTransport.query.mockImplementation((payload) => {
       received = payload as Record<string, unknown>;
       return { rows: [{ id: "x1", name: "fresh", color: null }] };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.insert({
-      data: { name: "fresh" },
+    await client.bulkInsert({
+      data: [{ name: "fresh" }],
       upsert: true,
       onConflict: { columnNames: ["id"], ignoreDuplicates: false },
     });
     expect(received?.sql).toMatch(/on conflict \("id"\) do update set/);
   });
 
-  it("insert with upsert + ignoreDuplicates emits ON CONFLICT DO NOTHING", async () => {
+  it("bulkInsert with upsert + ignoreDuplicates emits ON CONFLICT DO NOTHING", async () => {
     let received: Record<string, unknown> | undefined;
     sqliteTransport.query.mockImplementation((payload) => {
       received = payload as Record<string, unknown>;
       return { rows: [{ id: "x1", name: "fresh", color: null }] };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.insert({
-      data: { name: "fresh" },
+    await client.bulkInsert({
+      data: [{ name: "fresh" }],
       upsert: true,
       onConflict: { columnNames: ["id"], ignoreDuplicates: true },
     });

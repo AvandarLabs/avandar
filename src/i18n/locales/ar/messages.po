@@ -228,6 +228,10 @@ msgstr "ما الذي تغطيه هذه القيم ومن أين تأتي"
 msgid "Change to the values"
 msgstr "التغيير إلى القيم"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "To keep your query, save it as a new dataset."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorHeader.tsx
 msgid "Name this case type and say where its fields come from. Map columns from "
 "existing datasets, or add fields to fill in by hand."
@@ -667,6 +671,10 @@ msgstr "من PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "We could not confirm that your change was saved"
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
 msgstr "لا يمكن قراءة إعدادات هذا المخطط."
@@ -695,7 +703,7 @@ msgid "Applying this entry to a dataset adds this description to the column."
 msgstr "يؤدي تطبيق هذا الإدخال على مجموعة بيانات إلى إضافة هذا الوصف إلى "
 "العمود."
 
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Could not load the dataset's SQL query."
 msgstr "لم يتمكن من تحميل استعلام SQL لمجموعة البيانات."
 
@@ -1097,6 +1105,12 @@ msgstr "تصدير PDF معلق"
 msgid "+ Group"
 msgstr "+ مجموعة"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this item is no longer available. It "
+"may have been deleted, or your access may have changed. Reload the page "
+"to see what is there now."
+msgstr ""
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
 msgstr "العمود الذي يحدد اسم كل حالة في واجهة المستخدم"
@@ -1188,7 +1202,7 @@ msgstr "لم يتم إنشاء أي شيء أو مشاركته معك بعد. أ
 "المقاييس والرؤى الرئيسية."
 
 #. placeholder {0}: openDataset.name
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Save: {0}"
 msgstr "حفظ: {0}"
 
@@ -2072,7 +2086,7 @@ msgstr "بعض الروابط في هذا التحديث غير مسموح به�
 msgid "Oops!"
 msgstr "عذرًا!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Dataset saved."
 msgstr "تم حفظ مجموعة البيانات."
 
@@ -2140,6 +2154,11 @@ msgstr "شغّل استعلامًا أولًا."
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useOpenSeatLimitModal.tsx
 msgid "Seat limit reached"
 msgstr "تم الوصول إلى حد المقاعد"
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because it is too large. Make it smaller, "
+"then try again."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Could not unpublish dashboard"
@@ -2350,6 +2369,11 @@ msgstr "تمت الترجمة باستخدام قائمة رموز حُذفت"
 msgid "Copy link to comment"
 msgstr "نسخ رابط التعليق"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "We could not confirm that your change was saved. Reload the page and "
+"check it before you try again."
+msgstr ""
+
 #: src/views/GisApp/shell/MapToolCluster/MeasureMapTool.tsx
 msgid "Measure distance and area"
 msgstr "قياس المسافة والمساحة"
@@ -2366,7 +2390,7 @@ msgstr "طيّ Postgres"
 msgid "Add to workspace"
 msgstr "أضف إلى مساحة العمل"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace Name"
 msgstr "اسم مساحة العمل"
 
@@ -2934,6 +2958,11 @@ msgstr "{0}، و{remainingCount} إضافية تسمّي الصفحة والمس
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list"
 msgstr "غير موجود في القائمة"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "This dataset is no longer available"
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 msgid "Connect to a database"
@@ -3886,7 +3915,7 @@ msgstr "إضافة طبقة"
 msgid "Edit access for {0}"
 msgstr "تحرير الوصول لـ {0}"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace name is required"
 msgstr "اسم مساحة العمل مطلوب"
 
@@ -4669,8 +4698,8 @@ msgstr "لم تتم إضافة أي شيء."
 
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-msgid "Failed to save dataset: {0}"
-msgstr "فشل في حفظ مجموعة البيانات: {0}"
+#~ msgid "Failed to save dataset: {0}"
+#~ msgstr "فشل في حفظ مجموعة البيانات: {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -5474,8 +5503,8 @@ msgstr "أنت على وشك تغيير خطة اشتراكك إلى:"
 msgid "First {rowCountText} rows"
 msgstr "أول {rowCountText} صفًا"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Dataset deleted."
 msgstr "تم حذف مجموعة البيانات."
 
@@ -6206,6 +6235,11 @@ msgid "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 msgstr "اطلب مني إضافة مخطط إلى لوحة المعلومات هذه. سأختار نوع التصور، وأكتب "
 "SQL، وأضع كتلة على الصفحة."
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this page may be out of date. Copy "
+"any text that you want to keep, reload the page, then try again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesEmptyNote.tsx
 msgid "No entries match “{filter}”. Entries match on their own name and on "
 "every column name they also match."
@@ -6543,6 +6577,10 @@ msgstr "موصى به مع مجموعة البيانات هذه"
 msgid "Full"
 msgstr "كامل"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your query is still open. Save it again in a moment."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader.tsx
 msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "تم الحفظ في القواميس، لذا يمكن لأي مجموعة بيانات استخدامه."
@@ -6877,7 +6915,7 @@ msgstr "لا توجد حقول"
 msgid "Places dataset"
 msgstr "مجموعة بيانات الأماكن"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Failed to update workspace name"
 msgstr "فشل في تحديث اسم مساحة العمل"
 
@@ -7213,6 +7251,11 @@ msgstr "إخفاء المحور X"
 msgid "All data"
 msgstr "كل البيانات"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because an item with the same details already "
+"exists. Reload the page to see it, or change your details and try again."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and only workspace "
 "admins can add datasets. You can still attach the dictionary as "
@@ -7361,6 +7404,11 @@ msgid "The formula that fills {columnName} for {layoutName} isn't a valid "
 "expression. Fix it in Map each dataset."
 msgstr "الصيغة التي تملأ {columnName} في {layoutName} ليست تعبيرًا صالحًا. "
 "أصلحها في «تعيين كل مجموعة بيانات»."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Its data may already be gone. Check it in Data Sources, and delete it "
+"again if it is still there."
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextOptionBody.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -7917,8 +7965,8 @@ msgid "Anyone in {app}"
 msgstr "أي شخص في {app}"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-msgid "Failed to delete dataset"
-msgstr "فشل في حذف مجموعة البيانات"
+#~ msgid "Failed to delete dataset"
+#~ msgstr "فشل في حذف مجموعة البيانات"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -8997,6 +9045,11 @@ msgid "This version asks for permissions listed on its card. It stays hidden "
 msgstr "يطلب هذا الإصدار الأذونات المدرجة في بطاقته. وسيظل مخفياً حتى توافق "
 "عليها."
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because something that it uses was deleted or "
+"is no longer available. Reload the page, then try again."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock.tsx
 msgid "New field"
@@ -9473,8 +9526,8 @@ msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 msgstr "لا توجد توضيحات بعد. يتم ملء السجل مع طرح الدردشة لأسئلة توضيحية."
 
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "An unexpected error occurred"
-msgstr "حدث خطأ غير متوقع"
+#~ msgid "An unexpected error occurred"
+#~ msgstr "حدث خطأ غير متوقع"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -10052,6 +10105,10 @@ msgstr "ما التالي"
 msgid "Turn"
 msgstr "تحويل"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "We could not confirm that the dataset was deleted"
+msgstr ""
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "تسمية المحور X"
@@ -10386,6 +10443,11 @@ msgstr "تحرير التصنيف"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "all members of "
 msgstr "جميع الأعضاء في "
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "You do not have permission to make this change. Ask a workspace admin "
+"for access."
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
@@ -10791,7 +10853,7 @@ msgstr "لا يحتوي على"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "يوجد عامل تصفية واحد نشط على هذه الطبقة. قد يستبعد جميع البيانات."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "تم تحديث اسم مساحة العمل"
 
@@ -11041,6 +11103,11 @@ msgstr "خشونة ({0})"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "البحث عن عنوان"
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Reload the page to see what was saved, then make the change again if it "
+"is missing."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsButton.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal.tsx
@@ -11447,6 +11514,10 @@ msgstr "يحذف مساحة العمل هذه وجميع بياناتها نها
 msgid "Click a point on the axis"
 msgstr "انقر على نقطة على المحور"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "We could not confirm that your dataset was saved"
+msgstr ""
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
 msgstr "استخراج باستخدام المساعد"
@@ -11850,6 +11921,11 @@ msgstr "إزالة العمود"
 msgid "Edit {entryName}"
 msgstr "تعديل {entryName}"
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Someone else changed this after you opened it, so your change was not "
+"saved. Reload the page, then make your change again."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 msgid "Suggest all"
 msgstr "اقتراح الكل"
@@ -11883,8 +11959,8 @@ msgstr "رمادي"
 
 #. placeholder {0}: err.message
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-msgid "There was an error on update: {0}"
-msgstr "حدث خطأ أثناء التحديث: {0}"
+#~ msgid "There was an error on update: {0}"
+#~ msgstr "حدث خطأ أثناء التحديث: {0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -13592,7 +13668,7 @@ msgstr "رابط مخصص (اختياري)"
 msgid "Translate source values"
 msgstr "ترجمة قيم المصدر"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "تم حفظ اسم مساحة العمل بنجاح."
 
@@ -13679,6 +13755,10 @@ msgstr "اختر مجموعات المستخدمين لهذا العضو"
 #: src/views/GisApp/export/getExportFeatureTableCopy/getExportFeatureTableCopy.ts
 msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgstr "{totalCount, plural, one {# معلم} other {# معالم}} في {layerName}"
+
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved. Reload the page, then try again."
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -14334,6 +14414,12 @@ msgid "Are you sure you want to permanently delete <0>{0}</0>? This cannot be "
 "undone."
 msgstr "هل أنت متأكد أنك تريد حذف <0>{0}</0> بشكل دائم؟ لا يمكن التراجع عن ذلك."
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment.ts
+msgid "We could not confirm that your update was posted. It is still in the "
+"box. Check your internet connection, then post it again. If you do not "
+"change it, it is posted only once."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 msgid "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
@@ -14509,6 +14595,11 @@ msgstr "لا يمكن لـ Avandar الاتصال بعنوان استرجاع أ
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{entryCount, plural, one {# entry} other {# entries}}"
 msgstr "{entryCount, plural, one {# إدخال} other {# إدخالات}}"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+msgid "It may have been deleted, or you may no longer have access to it. If you "
+"still need it, ask a workspace admin."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "No entries yet. The log fills in as the chat panel asks for consent."
@@ -15397,8 +15488,8 @@ msgid "Source values become target values in the linked dataset"
 msgstr "تصبح قيم المصدر قيمًا هدفية في مجموعة البيانات المرتبطة"
 
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "Please contact support for assistance."
-msgstr "يرجى التواصل مع الدعم للحصول على المساعدة."
+#~ msgid "Please contact support for assistance."
+#~ msgstr "يرجى التواصل مع الدعم للحصول على المساعدة."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
@@ -16723,6 +16814,11 @@ msgstr "مخطط بلا عنوان"
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "يشير ORDER BY إلى العمود \"{columnName}\" غير الموجود في قائمة SELECT."
 
+#: src/lib/webSaves/configureWebSaves.ts
+msgid "Your change was not saved, because this item was deleted. Reload the "
+"page to see what is there now."
+msgstr ""
+
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
@@ -16917,8 +17013,8 @@ msgstr "اختر نوع حالة"
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-msgid "Failed to delete dataset: {0}"
-msgstr "فشل حذف مجموعة البيانات: {0}"
+#~ msgid "Failed to delete dataset: {0}"
+#~ msgstr "فشل حذف مجموعة البيانات: {0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

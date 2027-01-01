@@ -131,6 +131,8 @@ const control = vi.hoisted(() => {
     mutations: [] as Array<{ resolve: () => void; reject: () => void }>,
     deferPreparation: false,
     deferMutation: false,
+    /** Added to the config that is stored, as a database trigger can. */
+    storedConfigChange: {} as Record<string, unknown>,
   };
 });
 
@@ -162,6 +164,7 @@ beforeEach(() => {
   control.mutations = [];
   control.deferPreparation = false;
   control.deferMutation = false;
+  control.storedConfigChange = {};
   getById.mockReset();
 });
 
@@ -199,6 +202,11 @@ function useMockDashboardUpdate(config: {
     const updated = {
       ...variables.from,
       ...variables.data,
+      config: Object.assign(
+        {},
+        variables.data.config,
+        control.storedConfigChange,
+      ) as Dashboard.T["config"],
       updatedAt: `after save ${control.from.length}`,
     };
     latestConfig.current.onSuccess?.(updated, variables);
@@ -337,6 +345,31 @@ describe("dashboard save ordering", () => {
       expect(savedConfig().content).toHaveLength(2);
     },
   );
+
+  it("saves the same field twice in a row from what the server stored first", async () => {
+    control.deferMutation = true;
+    control.storedConfigChange = { publishing: "removed by the server" };
+    renderWithProviders(
+      <DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />,
+    );
+    _add();
+    _save();
+    await waitFor(() => {
+      return expect(control.sent).toEqual([1]);
+    });
+    _add();
+    _save();
+    await act(async () => {
+      return control.mutations[0]?.resolve();
+    });
+    await waitFor(() => {
+      return expect(control.sent).toEqual([1, 2]);
+    });
+    expect(control.from[1]?.config).toMatchObject({
+      content: [expect.anything()],
+      publishing: "removed by the server",
+    });
+  });
 
   it("saves an edit from the dashboard it began with when the route refreshes", async () => {
     const opened = _makeDashboard();

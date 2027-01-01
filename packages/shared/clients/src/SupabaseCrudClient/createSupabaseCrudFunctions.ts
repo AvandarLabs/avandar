@@ -133,27 +133,8 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>({
   params,
 }: {
   ctx: Readonly<SupabaseCrudContext<M>>;
-  params: UpsertOptions & { data: M["DBInsert"]; logger: ILogger };
+  params: { data: M["DBInsert"] };
 }): Promise<M["DBRead"]> {
-  if (params.upsert) {
-    assertIsDefined(
-      params.onConflict,
-      "`onConflict` must be defined when upserting",
-    );
-    const { columnNames, ignoreDuplicates } = params.onConflict;
-    const { data: upsertedData } = await ctx.dbClient
-      .from(ctx.tableName)
-      /* oxlint-disable-next-line typescript/no-explicit-any --
-         Postgrest cannot match a generic `DBInsert` to the insert type */
-      .upsert(params.data as any, {
-        onConflict: columnNames.join(","),
-        ignoreDuplicates,
-      })
-      .select()
-      .single<M["DBRead"]>()
-      .throwOnError();
-    return upsertedData;
-  }
   const { data: insertedData } = await ctx.dbClient
     .from(ctx.tableName)
     /* oxlint-disable-next-line typescript/no-explicit-any --

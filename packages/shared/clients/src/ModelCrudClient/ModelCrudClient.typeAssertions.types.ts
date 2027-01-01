@@ -18,9 +18,11 @@ type NoteSpec = {
 
 type FirstParam<
   Client extends ModelCrudClient<NoteSpec> | LocalModelCrudClient<NoteSpec>,
-  Method extends "update" | "delete" | "bulkDelete",
+  Method extends "insert" | "update" | "delete" | "bulkDelete",
 > = Parameters<Client[Method]>[0];
 
+type InsertParams = FirstParam<ModelCrudClient<NoteSpec>, "insert">;
+type LocalInsertParams = FirstParam<LocalModelCrudClient<NoteSpec>, "insert">;
 type UpdateParams = FirstParam<ModelCrudClient<NoteSpec>, "update">;
 type DeleteParams = FirstParam<ModelCrudClient<NoteSpec>, "delete">;
 type BulkParams = FirstParam<ModelCrudClient<NoteSpec>, "bulkDelete">;
@@ -39,6 +41,12 @@ type BulkDeleteFrom = Accepts<BulkParams, { from: Note[] }>;
 type LocalUpdate = Accepts<LocalUpdateParams, { id: string; data: NoteUpdate }>;
 /** An ID is enough for a delete that nobody else can interfere with. */
 type LocalDelete = Accepts<LocalDeleteParams, { id: string }>;
+
+/** An insert may replace a record that nobody else can change. */
+type LocalUpsert = Accepts<LocalInsertParams, { data: Note; upsert: true }>;
+/** Whether an insert of a shared record offers to replace one. */
+type OffersUpsert = "upsert" extends keyof InsertParams ? true : false;
+type NoUpsert = Accepts<false, OffersUpsert>;
 
 // @ts-expect-error An ID does not say what the person saw.
 type UpdateById = Accepts<UpdateParams, { id: string; data: NoteUpdate }>;
@@ -59,6 +67,8 @@ export type ModelCrudClientTypeAssertions =
   | BulkDeleteFrom
   | LocalUpdate
   | LocalDelete
+  | LocalUpsert
+  | NoUpsert
   | UpdateById
   | UpdateFromId
   | DeleteById

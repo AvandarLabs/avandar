@@ -165,6 +165,7 @@ async function _insert<M extends CrudModelSpec>({
 }): Promise<M["Read"]> {
   const logger = ctx.baseLogger.appendName("insert");
   logger.log("Calling `insert` with params", params);
+  // Only the client of a local data store offers the upsert options.
   const { data, ...insertOptions } = params;
   const dbDataToInsert = ctx.parsers.fromModelInsertToDBInsert(data);
   logger.log(`Sending ${ctx.modelName} DBInsert to database`, dbDataToInsert);

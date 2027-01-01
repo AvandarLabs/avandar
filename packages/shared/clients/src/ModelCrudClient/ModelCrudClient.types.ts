@@ -110,18 +110,13 @@ export type CrudModelSpec = {
 /** What `ModelCrudFunctions.insert` takes. */
 type ModelCrudInsertParams<M extends CrudModelSpec> = {
   data: M["DBInsert"];
-  upsert?: boolean;
-  onConflict?: {
-    columnNames: string[];
-    ignoreDuplicates: boolean;
-  };
   /** See `BaseModelCrudClient.insert`. */
   intention?: Intention;
   logger: ILogger;
 };
 
-/** The CRUD functions of every data store that do not change a stored row. */
-export type SharedModelCrudFunctions<M extends CrudModelSpec> = {
+/** The CRUD functions that every data store has in the same form. */
+type CommonModelCrudFunctions<M extends CrudModelSpec> = {
   // `Get` queries
   getById: (params: {
     id: M["modelPrimaryKeyType"] | null | undefined;
@@ -143,7 +138,6 @@ export type SharedModelCrudFunctions<M extends CrudModelSpec> = {
   }) => Promise<Array<M["DBRead"]>>;
 
   // Mutations
-  insert: (params: ModelCrudInsertParams<M>) => Promise<M["DBRead"]>;
   bulkInsert: (
     params: UpsertOptions & {
       data: ReadonlyArray<M["DBInsert"]>;
@@ -151,6 +145,12 @@ export type SharedModelCrudFunctions<M extends CrudModelSpec> = {
     },
   ) => Promise<Array<M["DBRead"]>>;
 };
+
+/** The CRUD functions of every data store that do not change a stored row. */
+export type SharedModelCrudFunctions<M extends CrudModelSpec> =
+  CommonModelCrudFunctions<M> & {
+    insert: (params: ModelCrudInsertParams<M>) => Promise<M["DBRead"]>;
+  };
 
 /**
  * The CRUD functions of a data store that other people can change too. An
@@ -181,7 +181,10 @@ export type ModelCrudFunctions<M extends CrudModelSpec> =
  * is enough to name a row there.
  */
 export type LocalModelCrudFunctions<M extends CrudModelSpec> =
-  SharedModelCrudFunctions<M> & {
+  CommonModelCrudFunctions<M> & {
+    insert: (
+      params: UpsertOptions & ModelCrudInsertParams<M>,
+    ) => Promise<M["DBRead"]>;
     update: (params: {
       id: M["modelPrimaryKeyType"];
       data: M["DBUpdate"];
@@ -294,36 +297,6 @@ type SharedModelCrudClient<
   }): Promise<M["Read"] | undefined>;
 
   /**
-   * Creates a new model instance in the data store.
-   * @param params - The parameters for the operation
-   * @param params.data - The data to insert for the new model instance
-   * @param params.upsert - Whether to upsert the model if it already exists
-   * @param params.onConflict - The options to use for conflict resolution
-   * in an upsert. This is only used if `upsert` is true.
-   * @param params.onConflict.columnNames - The column names to check that
-   * determine if a row is a duplicate. In Supabase and Postgres, these
-   * columns are required to have UNIQUE constraints.
-   * @param params.onConflict.ignoreDuplicates - What to do if a conflict is
-   * found on `conflictNames`. If true, the duplicate row is ignored. If
-   * false, duplicate rows are merged with existing rows (an Update operation).
-   * @param params.intention - The IDs of this save and of the new record, from
-   * `beginIntention`. Pass the same ones to repeat an insert whose answer was
-   * lost, and no second record is created. This depends on the client's
-   * `crudFunctions`: ones that do not support it ignore it.
-   *
-   * @returns A promise resolving to the created model instance
-   */
-  insert(params: {
-    data: M["Insert"];
-    upsert?: boolean;
-    onConflict?: {
-      columnNames: string[];
-      ignoreDuplicates: boolean;
-    };
-    intention?: Intention;
-  }): Promise<M["Read"]>;
-
-  /**
    * Inserts multiple new model instances in the data store.
    * @param params - The parameters for the operation
    * @param params.data - An array of data objects to insert.
@@ -336,6 +309,11 @@ type SharedModelCrudClient<
    * @param params.onConflict.ignoreDuplicates - What to do if a conflict is
    * found on `conflictNames`. If true, the duplicate row is ignored. If
    * false, duplicate rows are merged with existing rows (an Update operation).
+   *
+   * A data store that accepts only so many rows at once gets them in parts, in
+   * order. If one part fails, the call fails, the parts before it stay saved,
+   * and the ones after it are not sent.
+   *
    * @returns A promise resolving to an array of the created model instances
    */
   bulkInsert(
@@ -355,6 +333,22 @@ type SharedModelCrudClient<
  */
 export type BaseModelCrudClient<M extends CrudModelSpec> =
   SharedModelCrudClient<M, ModelCrudFunctions<M>> & {
+    /**
+     * Creates a new model instance in the data store.
+     * @param params - The parameters for the operation
+     * @param params.data - The data to insert for the new model instance
+     * @param params.intention - The IDs of this save and of the new record,
+     * from `beginIntention`. Pass the same ones to repeat an insert whose
+     * answer was lost, and no second record is created. This depends on the
+     * client's `crudFunctions`: ones that do not support it ignore it.
+     *
+     * @returns A promise resolving to the created model instance
+     */
+    insert(params: {
+      data: M["Insert"];
+      intention?: Intention;
+    }): Promise<M["Read"]>;
+
     /**
      * Updates an existing model instance with the provided data.
      *
@@ -398,7 +392,9 @@ export type BaseModelCrudClient<M extends CrudModelSpec> =
      *
      * @param params - The parameters for the operation
      * @param params.from - The records that the person saw when they chose to
-     * delete them
+     * delete them. A data store that accepts only so many at once gets them in
+     * parts, in order. If one part fails, the call fails, the records of the
+     * parts before it stay deleted, and the ones after it are not sent.
      * @returns A void promise.
      */
     bulkDelete(params: { from: ReadonlyArray<M["Read"]> }): Promise<void>;
@@ -410,6 +406,18 @@ export type BaseModelCrudClient<M extends CrudModelSpec> =
  */
 export type BaseLocalModelCrudClient<M extends CrudModelSpec> =
   SharedModelCrudClient<M, LocalModelCrudFunctions<M>> & {
+    /**
+     * Creates a new model instance in the data store.
+     * @param params - The parameters for the operation
+     * @param params.data - The data to insert for the new model instance
+     * @param params.upsert - Whether to upsert the model if it already exists
+     * @param params.onConflict - The options to use for conflict resolution
+     * in an upsert. This is only used if `upsert` is true.
+     *
+     * @returns A promise resolving to the created model instance
+     */
+    insert(params: UpsertOptions & { data: M["Insert"] }): Promise<M["Read"]>;
+
     /**
      * Updates an existing model instance with the provided data.
      * @param params - The parameters for the operation

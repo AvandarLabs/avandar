@@ -1,3 +1,4 @@
+import { isSyncBindError } from "@avandar/sync";
 import { promiseMapSequential } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
@@ -48,9 +49,8 @@ type DatasetResult =
  * Deletes the install and proves it is gone, or throws an
  * `UninstallPluginError`. An install that cannot be found first is already
  * gone. An error of that first read is thrown as it is, and then nothing was
- * touched. The CRUD client's delete does not report how many
- * rows it removed, so a delete that RLS refuses would otherwise look like a
- * success, and the install is read back. A read that throws is `not_confirmed`
+ * touched. A delete that the server refuses is `still_installed`. After any
+ * other delete the install is read back. A read that throws is `not_confirmed`
  * since the install may be gone. An install still there is `still_installed`.
  *
  * On the web the read-back runs against Supabase under the user's own access,
@@ -70,7 +70,17 @@ async function _deleteInstallationOrThrow(
   if (installation === undefined) {
     return;
   }
-  await PluginInstallationClient.delete({ from: installation });
+  try {
+    await PluginInstallationClient.delete({ from: installation });
+  } catch (cause) {
+    throw isSyncBindError(cause) && cause.code === "operation_refused"
+      ? new UninstallPluginError({
+          installationId,
+          reason: "still_installed",
+          cause,
+        })
+      : cause;
+  }
   let remaining: PluginInstallation.T | undefined;
   try {
     remaining = await PluginInstallationClient.getById({ id: installationId });

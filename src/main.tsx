@@ -21,11 +21,14 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { AvandarI18nProvider } from "@/i18n/AvandarI18nProvider";
 import { registerOfflineServiceWorker } from "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker";
+import { configureWebSaves } from "@/lib/webSaves/configureWebSaves";
 import type { AvaRouterRootContext } from "@/config/AvaRouter";
 
 AGGridModuleRegistry.registerModules([AllCommunityModule]);
 
 registerOfflineServiceWorker();
+
+configureWebSaves();
 
 AuthClient.registerSessionExpiredHandler();
 

@@ -1,3 +1,4 @@
+import { SyncBindError } from "@avandar/sync";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
@@ -23,6 +24,11 @@ import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/Sing
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+const NOT_POSTED_MESSAGE =
+  "Your update was not posted. It is still in the box, so you can try again.";
+const UNCONFIRMED_MESSAGE =
+  "We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.";
 
 const { isOnline, signedInUser } = vi.hoisted(() => {
   return {
@@ -210,6 +216,100 @@ describe("CaseActivityComposer when an update is posted again", () => {
       expect(readDraftText("u1")).toBeUndefined();
       expect(notifyError).not.toHaveBeenCalled();
       expect(logError).not.toHaveBeenCalled();
+    },
+  );
+
+  it("tells the member once when the new comment is refused too, and keeps the text", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logError = vi.spyOn(Logger, "error");
+    const insert = spyOnInsert().mockRejectedValue(REFUSAL);
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledExactlyOnceWith(NOT_POSTED_MESSAGE);
+    });
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      REFUSAL,
+      expect.anything(),
+    );
+    expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
+    expect(readDraftText("u1")).toBe("Called the clinic");
+  });
+
+  it("posts one comment when access comes back after both sends were refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refusedOperationIds = new Set<string>();
+    const postedOperationIds: string[] = [];
+    let hasAccess = false;
+    spyOnInsert().mockImplementation(async ({ intention }) => {
+      const { operationId } = intention!;
+      // The server repeats its refusal for an operation that it refused.
+      if (!hasAccess || refusedOperationIds.has(operationId)) {
+        refusedOperationIds.add(operationId);
+        throw REFUSAL;
+      }
+      postedOperationIds.push(operationId);
+      return {} as Comment.T;
+    });
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    });
+
+    hasAccess = true;
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(postedOperationIds).toHaveLength(1);
+    expect(notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      what: "the connection dropped",
+      error: new TypeError("Failed to fetch"),
+      message: UNCONFIRMED_MESSAGE,
+    },
+    {
+      what: "the answer did not hold the comment",
+      error: new SyncBindError({
+        code: "host_protocol_error",
+        message: "No record",
+      }),
+      message: UNCONFIRMED_MESSAGE,
+    },
+    {
+      what: "the database cancelled the save",
+      error: Object.assign(new Error("Cancelled"), { code: "40001" }),
+      message: NOT_POSTED_MESSAGE,
+    },
+    {
+      what: "the same IDs were used for another text",
+      error: new SyncBindError({ code: "invalid_input", message: "Reused" }),
+      message: NOT_POSTED_MESSAGE,
+    },
+  ])(
+    "says only what is known about the update when $what",
+    async ({ error, message }) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const insert = spyOnInsert().mockRejectedValue(error);
+      render(COMPOSER, { wrapper: wrapper });
+      typeInBox("Called the clinic");
+      await postAndSettle(insert);
+
+      await waitFor(() => {
+        expect(notifyError).toHaveBeenCalledExactlyOnceWith(message);
+      });
+      expect(screen.getByRole("textbox")).toHaveTextContent(
+        "Called the clinic",
+      );
     },
   );
 

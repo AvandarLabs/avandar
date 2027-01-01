@@ -33,15 +33,15 @@ import type { User } from "$/models/User/User.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
 
-const { restFrom } = vi.hoisted(() => {
-  return { restFrom: vi.fn() };
+const { restFrom, rpc } = vi.hoisted(() => {
+  return { restFrom: vi.fn(), rpc: vi.fn() };
 });
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
     AvaSupabase: {
       db: () => {
-        return { from: restFrom };
+        return { from: restFrom, rpc };
       },
     },
   };
@@ -134,6 +134,7 @@ function _bindCommentCrud(host: SyncHost) {
 afterEach(() => {
   _setGlobalTestHost(undefined);
   restFrom.mockReset();
+  rpc.mockReset();
   vi.unstubAllEnvs();
 });
 
@@ -269,49 +270,34 @@ describe("createRdbCrudClient sync integration", () => {
         });
     }
 
-    it("changes one field on the web by the key of the record", async () => {
-      const update = vi.fn();
-      const eq = vi.fn();
-      restFrom.mockReturnValue({
-        update: update.mockReturnValue({
-          eq: eq.mockReturnValue({
-            select: () => {
-              return {
-                single: () => {
-                  return {
-                    throwOnError: async () => {
-                      return { data: { ...seenRow, body_text: "new" } };
-                    },
-                  };
-                },
-              };
-            },
+    it.each([{ onlyIfUnchanged: false }, { onlyIfUnchanged: true }])(
+      "sends the same update from the web as to a sync host (%o)",
+      async ({ onlyIfUnchanged }) => {
+        const edit = { from: seen, data: { bodyText: "new" }, onlyIfUnchanged };
+        rpc.mockReturnValue({
+          throwOnError: async () => {
+            return {
+              data: {
+                status: "accepted",
+                rows: { comments: [{ ...seenRow, body_text: "new" }] },
+              },
+            };
+          },
+        });
+        const saved = await _createCommentClient().update(edit);
+        const { harness, client } = _openLocalClient();
+        await _seedSeenRow(harness.host);
+        await client.update(edit);
+
+        expect(saved.bodyText).toBe("new");
+        expect(rpc).toHaveBeenCalledExactlyOnceWith("sync_apply", {
+          p_request: expect.objectContaining({
+            workspaceId: seenRow.workspace_id,
+            changes: _getSentChanges(harness.requests),
           }),
-        }),
-      });
-
-      const saved = await _createCommentClient().update({
-        from: seen,
-        data: { bodyText: "new" },
-      });
-
-      expect(saved.bodyText).toBe("new");
-      expect(update).toHaveBeenCalledExactlyOnceWith({ body_text: "new" });
-      expect(eq).toHaveBeenCalledExactlyOnceWith("id", COMMENT_ID);
-    });
-
-    it("refuses an edit on the web that needs an unchanged record", async () => {
-      await expect(
-        _createCommentClient().update({
-          from: seen,
-          data: { bodyText: "new" },
-          onlyIfUnchanged: true,
-        }),
-      ).rejects.toThrow(
-        "This data store cannot check whether a record is unchanged.",
-      );
-      expect(restFrom).not.toHaveBeenCalled();
-    });
+        });
+      },
+    );
 
     it("sends the seen value of the one changed field to a sync host", async () => {
       const { harness, client } = _openLocalClient();

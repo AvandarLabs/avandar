@@ -77,8 +77,8 @@ async function _sqliteInsert<M extends AnySupabaseCrudModelSpec>({
     table: ctx.table,
     cols,
     pk: ctx.pk,
-    upsert: params.upsert ?? false,
-    onConflict: params.onConflict,
+    upsert: false,
+    onConflict: undefined,
   });
   const { rows } = await ctx.sqliteTransport.query({
     sql,

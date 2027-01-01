@@ -1,3 +1,4 @@
+import { SyncBindError } from "@avandar/sync";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uninstallPluginAndDeleteDatasets } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/uninstallPluginAndDeleteDatasets/uninstallPluginAndDeleteDatasets";
 import { UninstallPluginError } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/uninstallPluginAndDeleteDatasets/UninstallPluginError";
@@ -149,6 +150,20 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     mocks.deleteInstallation.mockRejectedValue(new Error("network down"));
 
     await expect(_run([PROVINCES_DATASET_ID])).rejects.toThrow("network down");
+    expect(mocks.fullDelete).not.toHaveBeenCalled();
+  });
+
+  it("says that the plugin is still installed when the server refuses the uninstall", async () => {
+    const refusal = new SyncBindError({
+      code: "operation_refused",
+      message: "No longer available",
+    });
+    mocks.deleteInstallation.mockRejectedValue(refusal);
+
+    const error = await _runAndCatch([PROVINCES_DATASET_ID]);
+
+    expect(error).toBeInstanceOf(UninstallPluginError);
+    expect(error).toMatchObject({ reason: "still_installed", cause: refusal });
     expect(mocks.fullDelete).not.toHaveBeenCalled();
   });
 
