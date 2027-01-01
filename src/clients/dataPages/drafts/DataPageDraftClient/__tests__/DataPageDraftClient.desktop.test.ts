@@ -45,7 +45,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     );
   });
 
-  it("saves and hands off edits that name the current SQLite account", async () => {
+  it("saves the page type on handoff for the current SQLite account", async () => {
     const { db, harness } = getDesktopDraftFixture();
     const save = {
       dataPageId: DATA_PAGE_ID,
@@ -58,11 +58,18 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       revision: 1,
     });
     expect(
-      harness.client.saveDraftWhileClosing({ ...save, expectedRevision: 1 }),
+      harness.client.saveDraftWhileClosing({
+        ...save,
+        expectedRevision: 1,
+        pageType: "wrapup",
+      }),
     ).toBe(true);
     expect(
       db.prepare("select revision, updated_by from data_pages__drafts").get(),
     ).toEqual({ revision: 2, updated_by: USER_ID });
+    expect(db.prepare("select page_type from data_pages").get()).toEqual({
+      page_type: "wrapup",
+    });
   });
 
   it("reads stored JSON without renaming keys or removing nulls", async () => {
@@ -94,6 +101,60 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     ).resolves.toBe(false);
   });
 
+  it("saves the page type with the new draft even when the page is public", async () => {
+    const { db, harness, transaction } = getDesktopDraftFixture();
+    db.prepare("update data_pages set visibility = 'public'").run();
+
+    await expect(
+      harness.client.saveDraft({
+        dataPageId: DATA_PAGE_ID,
+        document: DOCUMENT,
+        expectedRevision: 0,
+        pageType: "article",
+      }),
+    ).resolves.toEqual({ status: "saved", revision: 1 });
+
+    expect(db.prepare("select name, page_type from data_pages").get()).toEqual({
+      name: "Stored title",
+      page_type: "article",
+    });
+    expect(transaction).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the stored page type when saving without a type", async () => {
+    const { db, harness } = getDesktopDraftFixture();
+    db.prepare("update data_pages set page_type = 'article'").run();
+
+    await harness.client.saveDraft({
+      dataPageId: DATA_PAGE_ID,
+      document: DOCUMENT,
+      expectedRevision: 0,
+    });
+
+    expect(db.prepare("select name, page_type from data_pages").get()).toEqual({
+      name: "New title",
+      page_type: "article",
+    });
+  });
+
+  it("keeps the stored page type during a snapshot transition", async () => {
+    const { db, harness } = getDesktopDraftFixture();
+    db.prepare(
+      "update data_pages set snapshot_transition_kind = 'publishing'",
+    ).run();
+
+    await harness.client.saveDraft({
+      dataPageId: DATA_PAGE_ID,
+      document: DOCUMENT,
+      expectedRevision: 0,
+      pageType: "wrapup",
+    });
+
+    expect(db.prepare("select page_type from data_pages").get()).toEqual({
+      page_type: "dashboard",
+    });
+  });
+
   it.each([0, 1])(
     "leaves every field unchanged when stored revision is expected %i plus one",
     async (expectedRevision) => {
@@ -114,6 +175,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
           dataPageId: DATA_PAGE_ID,
           document: DOCUMENT,
           expectedRevision,
+          pageType: "donor_report",
         }),
       ).resolves.toEqual({ status: "stale" });
       expect(db.prepare("select * from data_pages").get()).toEqual(pageBefore);

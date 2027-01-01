@@ -48,8 +48,9 @@ it("copies the document's files after the page is stored and returns the number 
     .spyOn(DataPagePictureClient, "copyAll")
     .mockResolvedValue([LOGO_FILE_ID]);
 
-  const copy = copyDataPage(OPTIONS);
-  expect(createPage).toHaveBeenCalledExactlyOnceWith(OPTIONS);
+  const options = { ...OPTIONS, pageType: "article" } as const;
+  const copy = copyDataPage(options);
+  expect(createPage).toHaveBeenCalledExactlyOnceWith(options);
   expect(copyPictures).not.toHaveBeenCalled();
   created.resolve(COPY_ID);
 

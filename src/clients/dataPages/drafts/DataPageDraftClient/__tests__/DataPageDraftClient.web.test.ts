@@ -173,6 +173,18 @@ describe("DataPageDraftClient on the web", () => {
     });
   });
 
+  it("sends the page type when saving a draft with one", async () => {
+    const { client, response, rpc } = createTestClient();
+    response.data = 4;
+    await client.saveDraft({ ...SAVE, pageType: "article" });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("rpc_data_pages__save_draft", {
+      p_data_page_id: DATA_PAGE_ID,
+      p_expected_revision: 3,
+      p_document: DataPageDocument.toJson(DOCUMENT),
+      p_page_type: "article",
+    });
+  });
+
   it("says stale when the database refuses the revision", async () => {
     const { client, response } = createTestClient();
     response.error = {
@@ -212,6 +224,23 @@ describe("DataPageDraftClient on the web", () => {
     });
   });
 
+  it("sends the page type when creating a page with one", async () => {
+    const { client, response, rpc } = createTestClient();
+    response.data = DATA_PAGE_ID;
+    await client.createPage({
+      workspaceId: WORKSPACE_ID,
+      name: "New",
+      document: DOCUMENT,
+      pageType: "wrapup",
+    });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("rpc_data_pages__create", {
+      p_workspace_id: WORKSPACE_ID,
+      p_name: "New",
+      p_document: DataPageDocument.toJson(DOCUMENT),
+      p_page_type: "wrapup",
+    });
+  });
+
   it.each([DOCUMENT, undefined])(
     "copies a page atomically with document %j",
     async (document) => {
@@ -234,4 +263,21 @@ describe("DataPageDraftClient on the web", () => {
       );
     },
   );
+
+  it("sends the page type when copying a page with an override", async () => {
+    const { client, response, rpc } = createTestClient();
+    response.data = DATA_PAGE_ID;
+    await client.createPageCopy({
+      sourceDataPageId: DATA_PAGE_ID,
+      name: "Copy",
+      document: DOCUMENT,
+      pageType: "donor_report",
+    });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("rpc_data_pages__create_copy", {
+      p_source_data_page_id: DATA_PAGE_ID,
+      p_name: "Copy",
+      p_document: DataPageDocument.toJson(DOCUMENT),
+      p_page_type: "donor_report",
+    });
+  });
 });

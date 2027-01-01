@@ -54,6 +54,25 @@ describe("DataPageDraftClient on the web", () => {
     );
   });
 
+  it("includes the page type in a closing save with one", async () => {
+    const { client, fetch } = createTestClient();
+    await client.saveDraft(SAVE);
+    expect(
+      client.saveDraftWhileClosing({ ...SAVE, pageType: "article" }),
+    ).toBe(true);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      "https://example.test/rest/v1/rpc/rpc_data_pages__save_draft",
+      expect.objectContaining({
+        body: JSON.stringify({
+          p_data_page_id: DATA_PAGE_ID,
+          p_expected_revision: 3,
+          p_document: DataPageDocument.toJson(DOCUMENT),
+          p_page_type: "article",
+        }),
+      }),
+    );
+  });
+
   it("hands off the first edit after loading a draft without a normal save", async () => {
     const { client, response, fetch, rpc, requestHeaders } = createTestClient();
     response.data = {

@@ -1,5 +1,6 @@
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
@@ -38,6 +39,8 @@ export type SaveDraftOptions = {
   dataPageId: DataPage.Id;
   document: DataPageDocument.T;
   expectedRevision: number;
+  /** Updates the page type when supplied with the draft. */
+  pageType?: DataPageType;
   /** Refuses delayed saves from an editor opened by a different account. */
   expectedAccountId?: User.Id;
 };
@@ -70,6 +73,7 @@ export type DataPageDraftClientApi = {
       workspaceId: Workspace.Id;
       name: string;
       document: DataPageDocument.T;
+      pageType?: DataPageType;
     }>,
   ) => Promise<DataPage.Id>;
   /** Copies content and publish settings atomically. Available on the web. */
@@ -78,6 +82,7 @@ export type DataPageDraftClientApi = {
       sourceDataPageId: DataPage.Id;
       name: string;
       document: DataPageDocument.T | undefined;
+      pageType?: DataPageType;
       expectedAccountId?: User.Id;
     }>,
   ) => Promise<DataPage.Id>;

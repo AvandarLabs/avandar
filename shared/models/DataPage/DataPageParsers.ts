@@ -14,6 +14,7 @@ import {
   DATA_PAGE_SNAPSHOT_TRANSITION_KINDS,
   DATA_PAGE_VISIBILITIES,
 } from "$/models/DataPage/DataPage.constants.ts";
+import { DataPageTypes } from "$/models/DataPage/DataPageType/DataPageType.ts";
 import type {
   DataPageId,
   DataPageModel,
@@ -36,6 +37,7 @@ const DBReadSchema = z.object({
   name: z.string(),
   owner_id: z.uuid(),
   owner_profile_id: z.uuid(),
+  page_type: z.enum(DataPageTypes),
   slug: z.string().nullable(),
   snapshot_revision: z.uuid().nullable(),
   snapshot_transition_kind: z
@@ -53,6 +55,10 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+// The stored row schema matches the generated database type. Normalize
+// missing values before validating a row against that schema.
+const LegacyPageTypeSchema = DBReadSchema.shape.page_type.default("dashboard");
+
 function _parseJsonOrText(value: string): DataPageModel["DBRead"]["config"] {
   try {
     return JSON.parse(value) as DataPageModel["DBRead"]["config"];
@@ -61,8 +67,8 @@ function _parseJsonOrText(value: string): DataPageModel["DBRead"]["config"] {
   }
 }
 
-/** SQLite keeps true and false as 1 and 0, and JSON as text. */
-function _fromDesktopRow(
+/** Normalizes SQLite values and fills in a missing page type. */
+function _normalizeStoredRow(
   row: Readonly<DataPageModel["DBRead"]>,
 ): DataPageModel["DBRead"] {
   if (typeof row !== "object" || row === null || Array.isArray(row)) {
@@ -73,16 +79,23 @@ function _fromDesktopRow(
     is_restricted: isRestricted,
     config,
   } = row as Record<string, unknown>;
-  if (typeof isPublic !== "number" && typeof isRestricted !== "number") {
+  const isDesktopRow =
+    typeof isPublic === "number" || typeof isRestricted === "number";
+  if (!isDesktopRow && row.page_type !== undefined) {
     return row;
   }
   return {
     ...row,
+    ...(row.page_type === undefined
+      ? { page_type: LegacyPageTypeSchema.parse(undefined) }
+      : {}),
     ...(typeof isPublic === "number" ? { is_public: isPublic === 1 } : {}),
     ...(typeof isRestricted === "number"
       ? { is_restricted: isRestricted === 1 }
       : {}),
-    ...(typeof config === "string" ? { config: _parseJsonOrText(config) } : {}),
+    ...(isDesktopRow && typeof config === "string"
+      ? { config: _parseJsonOrText(config) }
+      : {}),
   };
 }
 
@@ -139,12 +152,15 @@ const baseParsers = makeParserRegistry<DataPageModel>().build({
  * page from Supabase or the desktop's SQLite copy. Rows with numeric booleans
  * have their SQLite booleans and JSON text decoded before validation. Web rows
  * keep their already-decoded JSON values, including strings, unchanged.
+ * A row without a page type reads as a dashboard.
  */
 export const DataPageParsers = {
   ...baseParsers,
   /** Reads a page from either a Supabase row or the desktop SQLite copy. */
   fromDBReadToModelRead: (databaseReadRow) => {
-    return baseParsers.fromDBReadToModelRead(_fromDesktopRow(databaseReadRow));
+    return baseParsers.fromDBReadToModelRead(
+      _normalizeStoredRow(databaseReadRow),
+    );
   },
 } satisfies ModelCrudParserRegistry<DataPageModel>;
 

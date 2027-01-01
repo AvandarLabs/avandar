@@ -26,6 +26,7 @@ function _createDataPage(
     visibility: params.visibility,
     isPublic: params.visibility === "public",
     isRestricted: false,
+    pageType: "dashboard",
     name: "Dashboard",
     ownerId: "44444444-4444-4444-8444-444444444444" as DataPage.T["ownerId"],
     ownerProfileId:

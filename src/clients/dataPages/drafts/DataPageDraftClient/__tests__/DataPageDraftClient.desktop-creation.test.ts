@@ -23,7 +23,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(
       db
         .prepare(
-          "select owner_id, owner_profile_id, name, config, is_public from data_pages where id = ?",
+          "select owner_id, owner_profile_id, name, config, is_public, page_type from data_pages where id = ?",
         )
         .get(id),
     ).toEqual({
@@ -32,6 +32,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       name: "New page",
       config: "{}",
       is_public: 0,
+      page_type: "blank",
     });
     expect(
       db
@@ -49,6 +50,21 @@ describe("DataPageDraftClient on desktop SQLite", () => {
         .prepare("select data_page_id, account_id from _data_pages_local")
         .all(),
     ).toEqual([{ data_page_id: id, account_id: USER_ID }]);
+  });
+
+  it("creates a page with the requested type", async () => {
+    const { db, harness, transaction } = getDesktopDraftFixture();
+    const id = await harness.client.createPage({
+      workspaceId: WORKSPACE_ID,
+      name: "New page",
+      document: DOCUMENT,
+      pageType: "article",
+    });
+
+    expect(
+      db.prepare("select page_type from data_pages where id = ?").get(id),
+    ).toEqual({ page_type: "article" });
+    expect(transaction).toHaveBeenCalledOnce();
   });
 
   it("does not mistake an owned mirrored page for one created locally", async () => {

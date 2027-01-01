@@ -1,5 +1,6 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
 import type { Json } from "$/types/database.types";
 import type {
@@ -15,11 +16,13 @@ function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
   p_expected_revision: number;
   p_document: Json;
+  p_page_type?: DataPageType;
 } {
   return {
     p_data_page_id: options.dataPageId,
     p_expected_revision: options.expectedRevision,
     p_document: DataPageDocument.toJson(options.document),
+    ...(options.pageType === undefined ? {} : { p_page_type: options.pageType }),
   };
 }
 
@@ -186,6 +189,9 @@ async function _createPage(
       p_workspace_id: options.workspaceId,
       p_name: options.name,
       p_document: DataPageDocument.toJson(options.document),
+      ...(options.pageType === undefined
+        ? {}
+        : { p_page_type: options.pageType }),
     })
     .setHeader("Authorization", `Bearer ${request.accessToken}`)
     .throwOnError();
@@ -217,6 +223,9 @@ async function _createPageCopy(
         options.document === undefined
           ? null
           : DataPageDocument.toJson(options.document),
+      ...(options.pageType === undefined
+        ? {}
+        : { p_page_type: options.pageType }),
     })
     .setHeader("Authorization", `Bearer ${request.accessToken}`)
     .throwOnError();

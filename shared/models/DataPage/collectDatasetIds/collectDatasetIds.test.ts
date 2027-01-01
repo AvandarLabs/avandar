@@ -13,6 +13,7 @@ function createDataPage(config: DataPage.T["config"]): DataPage.T {
     id: "11111111-1111-4111-8111-111111111111" as DataPage.Id,
     isPublic: false,
     isRestricted: false,
+    pageType: "dashboard",
     name: "Covid dashboard",
     ownerId: "22222222-2222-4222-8222-222222222222" as DataPage.T["ownerId"],
     ownerProfileId:

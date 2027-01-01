@@ -23,6 +23,7 @@ function _makeSaveTransaction(
   const now = new Date().toISOString();
   const json = JSON.stringify(DataPageDocument.toJson(options.document));
   const title = options.document.header.title.trim();
+  const pageType = options.pageType ?? null;
   return {
     statements: [
       _makeOwnerGuard(options.accountId),
@@ -47,10 +48,27 @@ function _makeSaveTransaction(
       {
         // IPC runs consecutive statements on the same SQLite connection.
         // A matching next revision alone cannot prove this save succeeded.
-        sql: `update "data_pages" set "name" = ?, "updated_at" = ?
-          where changes() = 1 and "id" = ? and "visibility" = 'draft'
-            and "snapshot_transition_kind" is null and "name" <> ? and ? <> ''`,
-        params: [title, now, options.dataPageId, title, title],
+        sql: `update "data_pages"
+          set "name" = case
+              when "visibility" = 'draft' then coalesce(nullif(?, ''), "name")
+              else "name"
+            end,
+            "page_type" = coalesce(?, "page_type"),
+            "updated_at" = ?
+          where changes() = 1 and "id" = ? and "snapshot_transition_kind" is null
+            and (
+              "page_type" <> ?
+              or ("visibility" = 'draft' and "name" <> ? and ? <> '')
+            )`,
+        params: [
+          title,
+          pageType,
+          now,
+          options.dataPageId,
+          pageType,
+          title,
+          title,
+        ],
       },
     ],
   };
@@ -72,14 +90,15 @@ function _makeCreateTransaction(
     statements: [
       _makeOwnerGuard(userId),
       {
-        sql: `insert into "data_pages" ("id", "workspace_id", "owner_id", "owner_profile_id", "name", "config", "created_at", "updated_at")
-        select ?, ?, ?, ?, ?, '{}', ?, ? where changes() = 1`,
+        sql: `insert into "data_pages" ("id", "workspace_id", "owner_id", "owner_profile_id", "name", "config", "page_type", "created_at", "updated_at")
+        select ?, ?, ?, ?, ?, '{}', ?, ?, ? where changes() = 1`,
         params: [
           dataPageId,
           options.workspaceId,
           userId,
           profileId,
           options.name.trim(),
+          options.pageType ?? "blank",
           now,
           now,
         ],

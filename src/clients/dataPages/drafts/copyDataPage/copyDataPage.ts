@@ -15,8 +15,9 @@ export type CopiedDataPage = {
 };
 
 /**
- * Saves a page copy with its publish settings and referenced pictures, for
- * example when an author keeps their own version after an editing conflict.
+ * Saves a page copy with the source page's type by default, its publish
+ * settings, and referenced pictures. An editor can pass its own page type
+ * when keeping a version after an editing conflict.
  * In the browser, the account that opened the page is required for stored
  * pictures.
  */

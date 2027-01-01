@@ -47,6 +47,7 @@ function _createDesktopDraftDatabase(): DatabaseSync {
       id text primary key, workspace_id text not null, owner_id text not null,
       owner_profile_id text not null, name text not null, config text not null default '{}',
       visibility text not null default 'draft', snapshot_transition_kind text,
+      page_type text not null default 'dashboard',
       created_at text not null default current_timestamp, updated_at text not null default current_timestamp,
       is_public integer generated always as (visibility = 'public') virtual
     );
