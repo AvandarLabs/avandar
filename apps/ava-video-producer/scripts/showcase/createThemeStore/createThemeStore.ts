@@ -65,6 +65,7 @@ async function _createStoredTheme({
         `A theme named "${document.id}" already exists`,
       );
     }
+    _assertWritable(document.id);
     _assertResolves({
       document,
       others: await _readAllThemes(directory),
@@ -82,6 +83,14 @@ function _hashText(text: string): string {
 }
 function _isBuiltIn(id: string): boolean {
   return (BUILT_IN_VIDEO_THEME_IDS as readonly string[]).includes(id);
+}
+function _assertWritable(id: string): void {
+  if (_isBuiltIn(id)) {
+    throw new ThemeStoreError(
+      403,
+      "Built-in themes are read-only. Save a copy as a new theme.",
+    );
+  }
 }
 // The draft rule renders a built-in theme's unsaved edits under this id, so a
 // file with it would collide with every such draft.
@@ -312,12 +321,7 @@ async function _saveTheme({
   ifMatch: string;
 }>): Promise<StoredTheme> {
   _assertNotReserved(id);
-  if (_isBuiltIn(id)) {
-    throw new ThemeStoreError(
-      403,
-      "Built-in themes are read-only. Save a copy as a new theme.",
-    );
-  }
+  _assertWritable(id);
   const document = _parse(value);
   if (document.id !== id) {
     throw new ThemeStoreError(

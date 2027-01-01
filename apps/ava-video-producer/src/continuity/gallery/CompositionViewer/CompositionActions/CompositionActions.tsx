@@ -44,7 +44,7 @@ export function CompositionActions({
     id,
     captions,
     options,
-    theme: isScene ? undefined : theme,
+    theme,
   });
   return (
     <div>
@@ -61,6 +61,7 @@ export function CompositionActions({
       </div>
       <ThemeExportNotice
         id={noticeId}
+        isScene={isScene}
         state={themeState}
         onRetry={onRetryTheme}
       />

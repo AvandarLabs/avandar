@@ -16,6 +16,7 @@ import type {
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
+import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 type RunLatLngLayerOptions = {
@@ -27,6 +28,7 @@ type RunLatLngLayerOptions = {
   stack: readonly MapLayer.T[];
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
+  assertQueryRelations?: QueryRelationAssertion;
 };
 
 /** The layer's filtered rows, or undefined when its columns are incomplete. */
@@ -103,6 +105,9 @@ export async function runLatLngLayer(
           rawSql,
           workspaceId: options.workspaceId,
           signal: options.signal,
+          ...(options.assertQueryRelations
+            ? { assertQueryRelations: options.assertQueryRelations }
+            : {}),
         });
       },
     });
@@ -116,6 +121,11 @@ export async function runLatLngLayer(
         ? pointSource.categoryColumn?.propertyName
         : pointSource.rowCategoryValueName,
     };
+  }
+  if (options.assertQueryRelations) {
+    throw new Error(
+      "Map queries with concept validation require compiled SQL.",
+    );
   }
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({
     auth: "workspace",

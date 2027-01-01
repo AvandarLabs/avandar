@@ -134,3 +134,6 @@ export const POPOVER_Z_INDEX = 500;
  * uses `pointer-events: none` so only toasts capture clicks.
  */
 export const NOTIFICATIONS_Z_INDEX = 10_000;
+
+/** Keeps AppUpdateScreen above notifications and other app layers. */
+export const APP_UPDATE_Z_INDEX = NOTIFICATIONS_Z_INDEX + 1;

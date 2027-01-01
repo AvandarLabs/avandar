@@ -68,7 +68,9 @@ validation is unchanged.
 | Control paths | Continuity beat fields such as `beats[].transition.kind` | Shot fields rooted at `props`, `transition`, `transitionInFrames` or `theme`, such as `props.windows[].swap` or `transition.outgoingDrift` |
 | Path check | `gallerySelectionReducer.test.ts`: every path is a beat schema field present in the study's first shot | `sceneStudies.test.ts`: every path is set on at least one shot of the plan, `frames` equals the plan duration, and the studies together cover every piece of shot vocabulary |
 | `sourceFilm` | A continuity film | The `shot-vocabulary` sample film, itself registered with `kind: scene` |
-| Atlas controls | Palette, camera preset, motion blur, annotations, roughness and captions | Playback only. Plain scenes keep their authored plan and per-shot `theme`, and the live player ignores appearance messages for them, so the viewer hides those controls and says so. Downloads send only the caption choice. Transcript and caption links are hidden because the plans carry no narration |
+| Atlas controls | Palette, camera preset, motion blur, annotations, roughness and captions | The player offers playback controls. The selected theme applies beneath plan and shot colors. Downloads include the theme and caption choice after the player confirms the theme, text fit and fonts. Scenes ignore continuity appearance messages and have no Design tokens tab. These plans have no narration, so the viewer omits transcript and caption-file links |
+
+Racing Pair’s light shot and shots 4 through 6 of Shot Vocabulary play and export with hard-to-read accents under Night (1.96:1), Charcoal (1.26:1), and Copper (1.48:1). Classic measures 2.91:1. The shots retain their authored color overrides.
 
 Scene studies sit in the `transitions` and `compositions` categories next to the
 continuity studies, plus an `entrances-and-reveals` category ("Entrances and

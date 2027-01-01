@@ -3,7 +3,7 @@ import { ActionIcon, Box, Group, SegmentedControl, Text } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { PublishSliceRowFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { ReactNode } from "react";
 
 type Props = {

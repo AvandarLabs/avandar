@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { useState } from "react";
+import { atlasThemeHref } from "../atlasThemeHref";
 import { HELPER_CATALOG } from "./HelperFilmIds";
 import { HelperSelection } from "./HelperSelection/HelperSelection";
 import type { HelperEntry } from "./helperCatalog.types";
@@ -21,7 +22,7 @@ function _replaceUrl(selection: HelperSelection): void {
   history.replaceState(
     null,
     "",
-    HelperSelection.makeSearchFromSelection(selection),
+    atlasThemeHref(HelperSelection.makeSearchFromSelection(selection)),
   );
 }
 /** Helper filters, the open preview and its neighbours, deep linked. */
