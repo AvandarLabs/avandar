@@ -7,12 +7,9 @@ import { MemberAccessLoadError } from "@/views/WorkspaceSettingsPage/WorkspaceUs
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
-import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 
 type Props = {
   member: WorkspaceMemberProfile;
-  roleGroups: readonly RoleGroupWithMatrix[];
-  roleGroupsFetching: boolean;
   onClose: () => void;
 };
 
@@ -78,8 +75,6 @@ function useMemberAccess(member: WorkspaceMemberProfile): MemberAccess {
  */
 export function WorkspaceMemberPermissions({
   member,
-  roleGroups,
-  roleGroupsFetching,
   onClose,
 }: Props): JSX.Element {
   const { workspaceId, displayName } = member;
@@ -101,8 +96,6 @@ export function WorkspaceMemberPermissions({
       // from a list that is about to change would drop groups the member
       // should keep.
       userGroupsFetching={userGroupsQuery.isFetching}
-      roleGroups={roleGroups}
-      roleGroupsFetching={roleGroupsFetching}
       workspaceId={workspaceId}
       onClose={onClose}
     />

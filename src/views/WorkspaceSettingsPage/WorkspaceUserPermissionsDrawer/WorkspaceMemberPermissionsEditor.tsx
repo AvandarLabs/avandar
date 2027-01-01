@@ -14,10 +14,7 @@ import type {
 } from "$/models/Permissions/Permissions.types";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
-import type {
-  RoleGroupWithMatrix,
-  UserGroupRow,
-} from "@/clients/permissions/PermissionsClient";
+import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 import type { Dispatch, SetStateAction } from "react";
 
 /** What Postgres answers when a person may not make a change. */
@@ -31,10 +28,6 @@ type Props = {
 
   /** True while the user-group list is loading *or* refetching. */
   userGroupsFetching: boolean;
-  roleGroups: readonly RoleGroupWithMatrix[];
-
-  /** True while the role-group list is loading or refetching. */
-  roleGroupsFetching: boolean;
   workspaceId: WorkspaceId;
   onClose: () => void;
 };
@@ -102,7 +95,7 @@ type SubmitMemberPermissionsOptions = {
 function _submitMemberPermissions(
   params: SubmitMemberPermissionsOptions,
 ): void {
-  if (params.props.roleGroupsFetching || params.isSaving) {
+  if (params.isSaving) {
     return;
   }
   params.saveMember({
@@ -111,7 +104,6 @@ function _submitMemberPermissions(
     userId: params.props.member.userId,
     targetMatrix: params.rolesMatrix,
     userGroupIds: params.tagIds,
-    knownRoleGroups: [...params.props.roleGroups],
   });
 }
 
@@ -162,7 +154,6 @@ function useMemberPermissionsEditorState(props: Props): EditorState {
 export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
   const { t } = useLingui();
   const state = useMemberPermissionsEditorState(props);
-  const isRoleEditingDisabled = state.isSaving || props.roleGroupsFetching;
 
   return (
     <Stack gap="lg">
@@ -177,7 +168,7 @@ export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
         onRolesMatrixChange={state.onRolesMatrixChange}
         builtinPresetTypes={state.builtinPresetType}
         onBuiltinPresetTypeChange={state.setBuiltinPresetType}
-        disabled={isRoleEditingDisabled}
+        disabled={state.isSaving}
       />
       <MultiSelect
         label={t`User groups`}
@@ -187,11 +178,11 @@ export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
         })}
         value={state.tagIds}
         onChange={state.setTagIds}
-        disabled={props.userGroupsFetching || isRoleEditingDisabled}
+        disabled={props.userGroupsFetching || state.isSaving}
       />
       <Button
         loading={state.isSaving}
-        disabled={isRoleEditingDisabled}
+        disabled={state.isSaving}
         onClick={state.onSave}
       >
         <Trans>Save changes</Trans>

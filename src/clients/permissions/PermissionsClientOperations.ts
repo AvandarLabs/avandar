@@ -138,7 +138,6 @@ type SaveMemberWorkspaceRolesParams = {
   userId: User.Id;
   targetMatrix: UserAppRolesMatrix;
   userGroupIds: readonly string[];
-  knownRoleGroups: readonly RoleGroupWithMatrix[];
 };
 
 /**
@@ -175,7 +174,10 @@ export async function saveMemberWorkspaceRoles(
         dbClient,
         workspaceId: params.workspaceId,
         targetMatrix: params.targetMatrix,
-        knownRoleGroups: params.knownRoleGroups,
+        roleGroups: await getRoleGroupsWithMatrices(
+          { dbClient, baseLogger },
+          { workspaceId: params.workspaceId },
+        ),
       });
   if (roleGroupId !== storedGroupId) {
     await dbClient

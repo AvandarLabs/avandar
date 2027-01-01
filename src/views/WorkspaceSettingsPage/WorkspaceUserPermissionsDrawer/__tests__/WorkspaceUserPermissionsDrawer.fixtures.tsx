@@ -164,8 +164,6 @@ function MemberList(): JSX.Element {
           setMember(null);
         }}
         member={member}
-        roleGroups={[]}
-        roleGroupsFetching={false}
       />
     </>
   );

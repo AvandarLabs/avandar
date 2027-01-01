@@ -54,22 +54,22 @@ async function _createRoleGroup({
 }
 
 /**
- * Resolves a matching role group, creating an ad-hoc group when needed. Its
- * inputs are the database client, workspace, target matrix, and known role
- * groups.
+ * Gets the ID of the role group that gives exactly these rights, creating an
+ * ad-hoc group when there is none. Pass the role groups as they are stored now:
+ * an old list can name a group that gives other rights today.
  */
 export async function getRoleGroupIdFromMatrix({
   dbClient,
   workspaceId,
   targetMatrix,
-  knownRoleGroups,
+  roleGroups,
 }: Readonly<{
   dbClient: AvaSupabaseDBClient;
   workspaceId: Workspace.Id;
   targetMatrix: UserAppRolesMatrix;
-  knownRoleGroups: readonly RoleGroupWithMatrix[];
+  roleGroups: readonly RoleGroupWithMatrix[];
 }>): Promise<string> {
-  const matchingGroup = knownRoleGroups.find((group) => {
+  const matchingGroup = roleGroups.find((group) => {
     return Permissions.RolesMatrix.areRoleMatricesEqual(
       group.roleMatrix,
       targetMatrix,

@@ -153,8 +153,6 @@ export function WorkspaceUsersTab(): JSX.Element | null {
         isOpen={drawer.drawerMember !== undefined}
         onClose={drawer.onCloseDrawer}
         member={drawer.drawerMember ?? null}
-        roleGroups={data.roleGroups}
-        roleGroupsFetching={data.isRoleGroupsFetching}
       />
       <LoadingOverlay visible={data.isBusy} zIndex={1000} />
       <Card withBorder p="lg" w="100%" maw="1000px">
