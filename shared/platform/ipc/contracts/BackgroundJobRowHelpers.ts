@@ -15,6 +15,9 @@ export const KNOWN_BACKGROUND_JOB_ERROR_CODES = [
   "gave_up",
   "invalid_payload",
   "unsupported_job_type",
+  "geocoding_reconciliation_required",
+  "geocoding_settings_changed",
+  "geocoding_store_unavailable",
 ] as const;
 
 /** Known allowlisted background job failure code union. */

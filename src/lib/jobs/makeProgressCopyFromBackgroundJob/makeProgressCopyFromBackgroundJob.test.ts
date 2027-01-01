@@ -199,6 +199,9 @@ describe("makeProgressCopyFromBackgroundJob", () => {
     "gave_up",
     "invalid_payload",
     "unsupported_job_type",
+    "geocoding_reconciliation_required",
+    "geocoding_settings_changed",
+    "geocoding_store_unavailable",
   ] as const)("preserves known failure error code %s", (errorCode) => {
     const job = _makeJob({ status: "failed", error_code: errorCode });
     expect(_phaseOf({ job })).toEqual({ kind: "failed", errorCode });
