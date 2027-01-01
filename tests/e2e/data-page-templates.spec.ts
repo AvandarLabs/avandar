@@ -163,6 +163,44 @@ test.describe("Data page templates and setup", () => {
     });
   }
 
+  for (const { viewport, width } of [{ viewport: 1440, width: "Standard" }, { viewport: 1920, width: "Full window" }]) {
+    test(`header text stays within 38em at ${viewport}px in ${width}`, async ({ page, e2eWorkerDb }) => {
+      const admin = createSupabaseAdminClient();
+      const ids: string[] = [];
+      try {
+        await page.setViewportSize({ width: viewport, height: 900 });
+        await page.addInitScript(() => localStorage.setItem("ava.chat.aside.isOpen", "false"));
+        await signInToDataPageWorkspace({ page, options: { ...e2eWorkerDb.primaryUser, workspaceSlug: e2eWorkerDb.workspaceSlug } });
+        await createPage(page, ids);
+        await page.getByRole("button", { name: "Page setup" }).click();
+        await page.getByRole("radio", { name: new RegExp(`^${width}`) }).click();
+        await page.getByRole("switch", { name: "Subtitle" }).check();
+        await page.getByRole("switch", { name: "Author and date" }).check();
+        await page.keyboard.press("Escape");
+
+        for (const label of ["Page title", "Subtitle", "Author", "Date"]) {
+          const field = page.getByRole("textbox", { name: label, exact: true });
+          const value = `${label} for the annual community program report `.repeat(12).trim();
+          await field.fill(value);
+          await expect(field).toHaveValue(value);
+        }
+
+        for (const label of ["Page title", "Subtitle", "Author", "Date"]) {
+          const field = page.getByRole("textbox", { name: label, exact: true });
+          const metrics = await field.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return { width: bounds.width, height: bounds.height, font: Number.parseFloat(style.fontSize), lineHeight: Number.parseFloat(style.lineHeight) };
+          });
+          expect.soft(metrics.width, `${label} line width`).toBeLessThanOrEqual(38 * metrics.font + 1);
+          expect.soft(metrics.height, `${label} wraps`).toBeGreaterThan(1.5 * metrics.lineHeight);
+        }
+      } finally {
+        await deleteDataPagesByIds({ admin, dataPageIds: ids });
+      }
+    });
+  }
+
   test("template and page width are selectable with the keyboard", async ({ page, e2eWorkerDb, browserName }) => {
     const admin = createSupabaseAdminClient(); const ids: string[] = [];
     try {

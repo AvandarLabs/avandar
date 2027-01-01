@@ -3,6 +3,8 @@
   font-size: 1.25em;
   line-height: 1.45;
   margin-block-start: 8px;
+  max-inline-size: 38em;
+  overflow-wrap: anywhere;
 }
 
 .details {
@@ -14,13 +16,18 @@
   margin-block-start: 16px;
 }
 
+.details > span {
+  max-inline-size: min(100%, 38em);
+  overflow-wrap: anywhere;
+}
+
 .field {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   flex: 1 1 14rem;
-  max-inline-size: 100%;
+  max-inline-size: min(100%, 38em);
   min-inline-size: 0;
 }
 
