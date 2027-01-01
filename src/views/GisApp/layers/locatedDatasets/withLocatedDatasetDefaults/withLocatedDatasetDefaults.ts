@@ -23,7 +23,8 @@ function _makeMatchQueryColumn(column: DatasetColumn.T): QueryColumn.T {
 /**
  * `layer` querying its dataset's `location_match` column and listing it in
  * a popup that lists its fields, so a reader sees how closely each point's
- * address matched. A popup showing every field keeps showing every field.
+ * address matched. A popup showing every field keeps showing every field, and
+ * one its author left without fields stays empty and queries nothing more.
  */
 function _withMatchColumn(
   options: Readonly<{
@@ -44,10 +45,11 @@ function _withMatchColumn(
     (datasetColumn ? _makeMatchQueryColumn(datasetColumn) : undefined);
   // A grouped row has no single match to show.
   const isGrouped = Object.keys(layer.source.aggregations).length > 0;
-  if (!queryColumn || isGrouped) {
+  const { columnIds } = layer.popup;
+  const showsNoFields = columnIds !== "all" && columnIds.length === 0;
+  if (!queryColumn || isGrouped || showsNoFields) {
     return layer;
   }
-  const { columnIds } = layer.popup;
   const hasPopupColumn =
     columnIds === "all" || columnIds.includes(queryColumn.id);
   if (queriedColumn && hasPopupColumn) {
@@ -97,9 +99,9 @@ function _withLocatedLayerDefaults(
 /**
  * The map config to load and draw. Each point layer of a dataset with
  * location settings fans out its stacked points unless its author chose
- * otherwise, and queries and shows `location_match`, so nobody reads a
- * district's center as an address. Other layers come back unchanged, and so
- * does the config when no layer changed.
+ * otherwise, and queries and shows `location_match` unless its popup shows no
+ * fields, so nobody reads a district's center as an address. Other layers come
+ * back unchanged, and so does the config when no layer changed.
  *
  * Use it wherever a map is drawn or published, for example before compiling
  * layer queries. The result is never saved.

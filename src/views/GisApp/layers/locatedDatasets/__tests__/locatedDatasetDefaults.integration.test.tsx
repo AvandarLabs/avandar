@@ -139,6 +139,20 @@ describe("drawing a map from location settings", () => {
     },
   );
 
+  it("keeps a popup that shows no fields empty once settings are verified", async () => {
+    const { result, verifyRead } = _drawMapWithSeededSettings({
+      ..._createListedPopupLayer(undefined),
+      popup: { columnIds: [], action: undefined },
+    });
+
+    verifyRead();
+
+    await waitFor(() => {
+      expect(result.current.layers[0]?.spreadsStackedPoints).toBe(true);
+    });
+    expect(result.current.layers[0]?.popup.columnIds).toEqual([]);
+  });
+
   it("draws the saved map again once access to the dataset is revoked", async () => {
     const { datasetId, mapConfig, result, verifyRead } =
       _drawMapWithSeededSettings(_createListedPopupLayer(undefined));

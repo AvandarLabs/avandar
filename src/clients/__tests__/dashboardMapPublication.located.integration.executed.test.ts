@@ -40,7 +40,11 @@ import {
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const PUBLICATIONS = POLICIES.flatMap((policy) => {
   return [
@@ -48,6 +52,19 @@ const PUBLICATIONS = POLICIES.flatMap((policy) => {
     { ...policy, kind: "a republished page", isRepublish: true },
   ];
 });
+
+const LOCATED_LAYER = LOCATED_MAP.config.layers[0]!;
+
+/** The located dataset's map with a popup that shows no fields. */
+const EMPTY_POPUP_MAP: AvaMap.T = {
+  ...LOCATED_MAP,
+  config: {
+    ...LOCATED_MAP.config,
+    layers: [
+      { ...LOCATED_LAYER, popup: { columnIds: [], action: undefined } },
+    ],
+  },
+};
 
 beforeAll(() => {
   i18n.load("en", {});
@@ -62,6 +79,18 @@ beforeEach(async () => {
 afterAll(async () => {
   await AvaDexie.DB.delete();
 });
+
+/** What a public viewer reads after clicking a published map's first point. */
+function _clickFirstPublishedPoint(snapshot: MapSnapshot) {
+  const [layer] = snapshot.layers;
+  return getMapViewerPopupFromClick({
+    config: snapshot.config,
+    feature: layer!.featureCollection.features[0]!,
+    renderedLayerId: MapLayerIds.toLayerId(layer!.layerId),
+    placesDatasetIds: new Set(),
+    categoryValueNames: new Map(),
+  });
+}
 
 /**
  * Reads every column of the virtual dataset as a live view does, which keeps
@@ -126,9 +155,38 @@ describe("publishing maps of a located dataset", () => {
             };
           }),
         );
+        expect(_clickFirstPublishedPoint(snapshot!)?.rows).toEqual([
+          { name: "street", value: "123 Main St" },
+          { name: "location_match", value: "address" },
+        ]);
         expect(mocks.uploadDataset).not.toHaveBeenCalled();
       });
       expect(LOCATED_MAP.config).toEqual(savedConfig);
+    },
+  );
+
+  it.each(PUBLICATIONS)(
+    "publishes a popup that shows no fields as empty on $kind under the $policy policy",
+    async ({ settings, isRepublish }) => {
+      mocks.map.mockResolvedValue(EMPTY_POPUP_MAP);
+      const savedConfig = structuredClone(EMPTY_POPUP_MAP.config);
+      await withLocatedDuckDb(async () => {
+        await publishPage({ settings, isRepublish, maps: [EMPTY_POPUP_MAP] });
+
+        const [snapshot] = await readUploadedMaps();
+        const [layer] = snapshot!.config.layers;
+        expect(layer!.popup.columnIds).toEqual([]);
+        expect(layer!.spreadsStackedPoints).toBe(true);
+        expect(
+          snapshot!.layers[0]!.featureCollection.features.map(
+            ({ properties }) => {
+              return properties;
+            },
+          ),
+        ).toEqual([{}, {}]);
+        expect(_clickFirstPublishedPoint(snapshot!)?.rows).toEqual([]);
+      });
+      expect(EMPTY_POPUP_MAP.config).toEqual(savedConfig);
     },
   );
 

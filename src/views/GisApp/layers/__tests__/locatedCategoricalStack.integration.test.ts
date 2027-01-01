@@ -38,7 +38,9 @@ const ROWS = ["Private A", "Private B"].map((riskGroup, index) => {
 });
 
 /** A located clinic map whose layer hides the column that colors it. */
-function _createLocatedClinicConfig(): AvaMapConfig.T {
+function _createLocatedClinicConfig(
+  popupColumnIds: MapLayer.T["popup"]["columnIds"] = [NAME_COLUMN.id],
+): AvaMapConfig.T {
   const base = createQueryableLayer();
   const layer: MapLayer.T = {
     ...base,
@@ -61,7 +63,7 @@ function _createLocatedClinicConfig(): AvaMapConfig.T {
         noData: { color: "#ced4da", label: "" },
       },
     },
-    popup: { columnIds: [NAME_COLUMN.id], action: undefined },
+    popup: { columnIds: popupColumnIds, action: undefined },
   };
   const matchColumn = createTextQueryColumn(
     "location_match",
@@ -118,8 +120,22 @@ describe("a live stack of clinics colored by a hidden category", () => {
     ).toEqual([0, 1]);
   });
 
-  it("lists only the popup fields and the match for a clicked clinic", () => {
-    const config = _createLocatedClinicConfig();
+  it.each([
+    {
+      shown: "the popup fields and the match",
+      popupColumnIds: [NAME_COLUMN.id],
+      rows: [
+        { name: "facility_name", value: "Clinic 1" },
+        { name: "location_match", value: "City center" },
+      ],
+    },
+    {
+      shown: "nothing when the popup shows no fields",
+      popupColumnIds: [],
+      rows: [],
+    },
+  ])("lists only $shown for a clicked clinic", ({ popupColumnIds, rows }) => {
+    const config = _createLocatedClinicConfig(popupColumnIds);
     const layer = config.layers[0]!;
     const { render, drawnFeatures } = _drawLiveLayer(layer);
 
@@ -131,9 +147,6 @@ describe("a live stack of clinics colored by a hidden category", () => {
       categoryValueNames: new Map([[layer.id, render.categoryValueName!]]),
     });
 
-    expect(popup?.rows).toEqual([
-      { name: "facility_name", value: "Clinic 1" },
-      { name: "location_match", value: "City center" },
-    ]);
+    expect(popup?.rows).toEqual(rows);
   });
 });

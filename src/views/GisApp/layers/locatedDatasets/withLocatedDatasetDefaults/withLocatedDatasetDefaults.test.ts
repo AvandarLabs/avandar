@@ -91,9 +91,13 @@ describe("withLocatedDatasetDefaults", () => {
   });
 
   it("leaves the saved layers untouched", () => {
+    const base = createQueryableLayer();
     const layer = {
-      ...createQueryableLayer(),
-      popup: { columnIds: [], action: undefined },
+      ...base,
+      popup: {
+        columnIds: [base.source.queryColumns[0]!.id],
+        action: undefined,
+      },
     };
     const savedLayer = structuredClone(layer);
 
@@ -121,6 +125,20 @@ describe("withLocatedDatasetDefaults", () => {
     ]);
   });
 
+  it("keeps a popup that shows no fields empty and queries nothing for it", () => {
+    const base = createQueryableLayer();
+    const config = _drawLocated({
+      ...base,
+      popup: { columnIds: [], action: undefined },
+    });
+
+    expect(config.layers[0]?.popup.columnIds).toEqual([]);
+    expect(config.layers[0]?.source.queryColumns).toEqual(
+      base.source.queryColumns,
+    );
+    expect(config.layers[0]?.spreadsStackedPoints).toBe(true);
+  });
+
   it("queries location_match for a popup that shows every field and keeps it showing every field", () => {
     const config = _drawLocated(createQueryableLayer());
 
@@ -128,36 +146,48 @@ describe("withLocatedDatasetDefaults", () => {
     expect(config.layers[0]?.popup.columnIds).toBe("all");
   });
 
-  it("reuses a location_match column the layer already queries", () => {
-    const base = createQueryableLayer();
-    const datasetId = getLayerSourceDatasetId(base)!;
-    const matchColumn = _createMatchColumn(datasetId);
-    const queriedMatchColumn = QueryColumn.makeFromDatasetColumn(matchColumn);
-    const latitudeColumnId = base.source.queryColumns[0]!.id;
-    const config = withLocatedDatasetDefaults({
-      mapConfig: {
-        ...AvaMapConfig.makeEmpty(),
-        layers: [
-          {
-            ...base,
-            source: {
-              ...base.source,
-              queryColumns: [...base.source.queryColumns, queriedMatchColumn],
+  it.each([
+    { popup: "leaves it out", isListed: false },
+    { popup: "already lists it", isListed: true },
+  ])(
+    "reuses a location_match column the layer already queries when its popup $popup",
+    ({ isListed }) => {
+      const base = createQueryableLayer();
+      const datasetId = getLayerSourceDatasetId(base)!;
+      const matchColumn = _createMatchColumn(datasetId);
+      const queriedMatchColumn = QueryColumn.makeFromDatasetColumn(matchColumn);
+      const latitudeColumnId = base.source.queryColumns[0]!.id;
+      const config = withLocatedDatasetDefaults({
+        mapConfig: {
+          ...AvaMapConfig.makeEmpty(),
+          layers: [
+            {
+              ...base,
+              source: {
+                ...base.source,
+                queryColumns: [...base.source.queryColumns, queriedMatchColumn],
+              },
+              popup: {
+                columnIds: [
+                  latitudeColumnId,
+                  ...(isListed ? [queriedMatchColumn.id] : []),
+                ],
+                action: undefined,
+              },
             },
-            popup: { columnIds: [latitudeColumnId], action: undefined },
-          },
-        ],
-      },
-      locatedDatasets: new Map([[datasetId, matchColumn.id]]),
-      datasetColumns: [matchColumn],
-    });
+          ],
+        },
+        locatedDatasets: new Map([[datasetId, matchColumn.id]]),
+        datasetColumns: [matchColumn],
+      });
 
-    expect(config.layers[0]?.source.queryColumns).toHaveLength(3);
-    expect(config.layers[0]?.popup.columnIds).toEqual([
-      latitudeColumnId,
-      queriedMatchColumn.id,
-    ]);
-  });
+      expect(config.layers[0]?.source.queryColumns).toHaveLength(3);
+      expect(config.layers[0]?.popup.columnIds).toEqual([
+        latitudeColumnId,
+        queriedMatchColumn.id,
+      ]);
+    },
+  );
 
   it("does not add location_match to a layer that groups its rows", () => {
     const base = createQueryableLayer();
