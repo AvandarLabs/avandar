@@ -3,8 +3,9 @@ import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
 /**
- * CRUD for comment reactions. Setting a reaction is an `insert` with
- * `upsert` on `(comment_id, user_id)`; clearing it is a `delete`.
+ * CRUD for comment reactions. A member has at most one reaction to a comment,
+ * so setting one starts with a read: `update` the reaction they already have,
+ * or `insert` their first one. Clearing it is a `delete`.
  */
 export const CommentReactionClient = createUsableServiceClient(
   createRdbCrudClient({

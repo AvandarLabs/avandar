@@ -12,7 +12,11 @@ type SyncApplyErrorOptions = Readonly<{
 
 /**
  * Says why a web save did not go through. Branch on `reason`, and on `hint`
- * for a database rule that has one. The `message` can be shown to a person.
+ * for a database rule that has one.
+ *
+ * The `message` is a translated sentence for the reason. For a save that a
+ * database rule refused, it is the text of that rule as the database wrote it:
+ * in English, and sometimes too technical to show to a person.
  *
  * The `code` is the one that a save through a sync host would have, so a caller
  * that handles a `SyncBindError` needs no extra case for the web.

@@ -259,7 +259,8 @@ function _createCollectionClient<
  * the call has `onlyIfUnchanged`.
  *
  * When the server refuses a save, the web throws a `SyncApplyError`. Its
- * `reason` and `hint` say why, and its message can be shown to a person.
+ * `reason` and `hint` say why. Its message is a translated sentence, except
+ * when a database rule refused the save: then it is the database's own text.
  * Deleting a record that is already deleted succeeds.
  *
  * An `insert` with an `intention` can be repeated with the same data after a
