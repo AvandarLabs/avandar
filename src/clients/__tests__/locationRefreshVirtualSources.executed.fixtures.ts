@@ -248,14 +248,18 @@ export async function reconnectCatalog(): Promise<void> {
   await _invalidateCatalogAnswers();
 }
 
-/** Forgets every loaded view, so only the storage tier can serve a query. */
+/**
+ * Forgets the loaded views of these datasets, or of all of them, so only the
+ * storage tier can serve a query that needs one.
+ */
 export async function dropQueryableTier(
   harness: NodeDuckDbHarness,
+  datasetIds: readonly Dataset.Id[] = ALL_IDS,
 ): Promise<void> {
   await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-    datasetIds: ALL_IDS,
+    datasetIds,
     operation: async (datasetDuckDbLease) => {
-      await promiseMapSequential(ALL_IDS, async (datasetId) => {
+      await promiseMapSequential(datasetIds, async (datasetId) => {
         await harness.dropTableViewAndFile({
           tableOrViewName: datasetId,
           datasetDuckDbLease,

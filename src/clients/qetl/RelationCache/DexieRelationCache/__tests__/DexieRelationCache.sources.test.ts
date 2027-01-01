@@ -2,11 +2,14 @@
 import "fake-indexeddb/auto";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import {
+  DATASET_A,
+  DATASET_B,
   makeWorkspaceCacheKey,
   makeWorkspaceCacheWrite,
 } from "@/clients/qetl/RelationCache/DexieRelationCache/__tests__/DexieRelationCache.fixtures";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualLocationSource } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 
 const SOURCES: readonly VirtualLocationSource[] = [
@@ -30,13 +33,15 @@ afterAll(async () => {
   await AvaDexie.DB.delete();
 });
 
-async function _probeEntry() {
-  const { hits } = await DexieRelationCache.probe([makeWorkspaceCacheKey()]);
+async function _probeEntry(datasetId: Dataset.Id = DATASET_A) {
+  const { hits } = await DexieRelationCache.probe([
+    makeWorkspaceCacheKey({ relation: { kind: "dataset", id: datasetId } }),
+  ]);
   return hits[0]?.entry;
 }
 
-async function _readRows(): Promise<string | undefined> {
-  const entry = await _probeEntry();
+async function _readRows(datasetId?: Dataset.Id): Promise<string | undefined> {
+  const entry = await _probeEntry(datasetId);
   return entry && (await (await DexieRelationCache.readPayload(entry))?.text());
 }
 
@@ -72,6 +77,37 @@ it.each([1, 2])(
     expect(assertCurrent).toHaveBeenCalledTimes(failingCheck);
     expect(await _readRows()).toBe("prior");
     expect((await _probeEntry())?.locationSources).toEqual(SOURCES);
+  },
+);
+
+function _makeWritesOfBoth(rows: string) {
+  return [DATASET_A, DATASET_B].map((id) => {
+    return makeWorkspaceCacheWrite({
+      payload: new Blob([rows]),
+      identity: { relation: { kind: "dataset", id } },
+    });
+  });
+}
+
+it.each([1, 2])(
+  "keeps the prior rows of both relations written together when check %i fails",
+  async (failingCheck) => {
+    await DexieRelationCache.write(..._makeWritesOfBoth("prior"));
+    expect(await _readRows(DATASET_B)).toBe("prior");
+    const assertCurrent = vi.fn((): void => {
+      if (assertCurrent.mock.calls.length === failingCheck) {
+        throw new Error("The source changed");
+      }
+    });
+    const [first, second] = _makeWritesOfBoth("obsolete");
+
+    await expect(
+      DexieRelationCache.write(first!, { ...second!, assertCurrent }),
+    ).rejects.toThrow("The source changed");
+
+    expect(assertCurrent).toHaveBeenCalledTimes(failingCheck);
+    expect(await _readRows(DATASET_A)).toBe("prior");
+    expect(await _readRows(DATASET_B)).toBe("prior");
   },
 );
 

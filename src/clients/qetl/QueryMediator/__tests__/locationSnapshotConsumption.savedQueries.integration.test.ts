@@ -4,49 +4,54 @@
  * changed after the nested SQL was accepted.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "fake-indexeddb/auto";
 import {
-  LOCATED_DATASET_ID,
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
   LOCATED_PRINCIPAL_KEY,
-  LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
-  makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
   createLocatedWorkspaceMediator,
-  csvSourceGetAllMock,
-  datasetGetAllMock,
   dropTableViewAndFileMock,
-  EXTRA_LEASE_DATASET_ID,
   foundLocationsGetAllByDatasetIdMock,
   getTableOrViewNamesMock,
   installTimedLocationQueryClient,
   loadParquetMock,
-  locationSettingsGetByDatasetIdMock,
   resetLocatedCoverageTestState,
   runRawQueryMock,
-  VIRTUAL_LOCATED_DATASET_ID,
-  virtualSourceGetAllMock,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
+import {
+  ALL_IDS,
+  INNER_ID,
+  mockSavedQueryCatalog,
+  OUTER_ID,
+  SAVED_QUERY_IDS,
+  SIBLING_ID,
+  SOURCE_ID,
+  SQL_BY_ID,
+} from "@/clients/qetl/QueryMediator/__tests__/locationSnapshotConsumption.savedQueries.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
+import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type {
+  RelationCachePort,
+  RelationCacheWrite,
+} from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { DuckDbLoadParquetOptions } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { RunQetlQueryOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { QueryClient } from "@tanstack/react-query";
 
-const SOURCE_ID = LOCATED_DATASET_ID;
-const SIBLING_ID = EXTRA_LEASE_DATASET_ID;
-const INNER_ID = VIRTUAL_LOCATED_DATASET_ID;
-const OUTER_ID = "22222222-2222-4222-8222-222222222266" as Dataset.Id;
-const ALL_IDS = [SOURCE_ID, SIBLING_ID, INNER_ID, OUTER_ID];
-const SAVED_QUERY_IDS: readonly string[] = [INNER_ID, OUTER_ID];
-const SQL_BY_ID = new Map<string, string>([
-  [INNER_ID, `SELECT "latitude" FROM "${SOURCE_ID}"`],
-  [OUTER_ID, `SELECT * FROM "${INNER_ID}"`],
-]);
 const FINAL_SQL = `SELECT * FROM "${OUTER_ID}", "${SIBLING_ID}"`;
 
 const GUARDS = [
@@ -69,7 +74,7 @@ const CASES = GUARDS.flatMap(([guardName, guard]) => {
 
 let loadedTables: Set<string>;
 let queryClient: QueryClient;
-let relationCache: InMemoryRelationCache;
+let relationCache: RelationCachePort;
 /** Counts source changes, so each payload names the rows it was read from. */
 let sourceVersion: number;
 /** Runs once the named step of the outer query is under way. */
@@ -94,43 +99,6 @@ async function _changeSource(): Promise<void> {
   await queryClient.invalidateQueries({
     queryKey: ["GeocodedAddressClient"],
   });
-}
-
-function _mockDatasetCatalog(): void {
-  const getIds = (filters: unknown): string[] => {
-    const text = JSON.stringify(filters ?? {});
-    return ALL_IDS.filter((id) => {
-      return text.includes(id);
-    });
-  };
-  datasetGetAllMock.mockImplementation(async (filters: unknown) => {
-    return getIds(filters).map((id) => {
-      return {
-        id,
-        name: "dataset",
-        sourceType: SAVED_QUERY_IDS.includes(id) ? "virtual" : "csv_file",
-        workspaceId: LOCATED_WORKSPACE_ID,
-      };
-    });
-  });
-  csvSourceGetAllMock.mockImplementation(async (filters: unknown) => {
-    return getIds(filters).map((datasetId) => {
-      return { datasetId };
-    });
-  });
-  virtualSourceGetAllMock.mockImplementation(async (filters: unknown) => {
-    return getIds(filters).flatMap((datasetId) => {
-      const rawSql = SQL_BY_ID.get(datasetId);
-      return rawSql === undefined ? [] : [{ datasetId, rawSql }];
-    });
-  });
-  locationSettingsGetByDatasetIdMock.mockImplementation(
-    async ({ datasetId }: Readonly<{ datasetId: string }>) => {
-      return datasetId === SOURCE_ID
-        ? makeLocationSettingsForTest()
-        : undefined;
-    },
-  );
 }
 
 function _mockDuckDb(): void {
@@ -198,9 +166,7 @@ async function _readStoredText(
 async function _getWrittenTexts(
   write: Readonly<{ mock: Readonly<{ calls: readonly unknown[][] }> }>,
 ): Promise<string[]> {
-  const writes = write.mock.calls.map(([options]) => {
-    return options as Parameters<InMemoryRelationCache["write"]>[0];
-  });
+  const writes = write.mock.calls.flat() as RelationCacheWrite[];
   return await Promise.all(
     writes
       .filter(({ identity }) => {
@@ -246,7 +212,7 @@ beforeEach(async () => {
   });
   sourceVersion = 1;
   onPause = undefined;
-  _mockDatasetCatalog();
+  mockSavedQueryCatalog();
   _mockDuckDb();
   await _seedPriorPayload(INNER_ID);
   await _seedPriorPayload(OUTER_ID);
@@ -359,18 +325,66 @@ describe("a nested source that changes after its rows were accepted", () => {
   });
 });
 
-it("keeps the prior rows when a source is revoked while they are replaced", async () => {
-  const write = relationCache.write.bind(relationCache);
-  vi.spyOn(relationCache, "write").mockImplementation(async (options) => {
-    if (options.identity.relation.id === OUTER_ID) {
-      LocationReadScope.revoke(SOURCE_ID);
-    }
-    await write(options);
+describe("saved rows being replaced in browser storage", () => {
+  beforeEach(async () => {
+    await AvaDexie.DB.RelationCacheEntry.clear();
+    await AvaDexie.DB.RelationCachePayload.clear();
+    relationCache = DexieRelationCache;
+    await _seedPriorPayload(INNER_ID);
+    await _seedPriorPayload(OUTER_ID);
   });
 
-  await expect(
-    _runQuery({ requireCompleteLocationSources: true }),
-  ).rejects.toMatchObject({ name: "LocationReadScopeError" });
+  afterAll(async () => {
+    await AvaDexie.DB.delete();
+  });
 
-  expect(await _readStoredText(OUTER_ID)).toBe("prior rows");
+  it.each<[string, object, (controller: AbortController) => void]>([
+    [
+      "access to their source ends",
+      { name: "LocationReadScopeError" },
+      () => {
+        LocationReadScope.revoke(SOURCE_ID);
+      },
+    ],
+    [
+      "the reader leaves",
+      { message: "The reader left" },
+      (controller) => {
+        controller.abort(new Error("The reader left"));
+      },
+    ],
+    [
+      "their source changes every time",
+      { name: "LocationSnapshotObsoleteError" },
+      () => {
+        void _changeSource();
+      },
+    ],
+  ])(
+    "keep the prior rows of both queries when %s",
+    async (_change, error, interrupt) => {
+      const controller = new AbortController();
+      const entries = AvaDexie.DB.RelationCacheEntry;
+      const put = entries.put.bind(entries);
+      const putSpy = vi.spyOn(entries, "put").mockImplementation((entry) => {
+        if (entry.tableName === OUTER_ID) {
+          interrupt(controller);
+        }
+        return put(entry);
+      });
+
+      await expect(
+        _runQuery({
+          requireCompleteLocationSources: true,
+          signal: controller.signal,
+        }),
+      ).rejects.toMatchObject(error);
+
+      expect(putSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ tableName: OUTER_ID }),
+      );
+      expect(await _readStoredText(INNER_ID)).toBe("prior rows");
+      expect(await _readStoredText(OUTER_ID)).toBe("prior rows");
+    },
+  );
 });

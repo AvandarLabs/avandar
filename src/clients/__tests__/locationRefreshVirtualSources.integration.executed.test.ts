@@ -217,6 +217,28 @@ describe.each(["queryable", "storage"] as const)(
       });
     });
 
+    it("fails with the upload's error while its copy cannot be checked and the file is gone", async () => {
+      await _withSavedQuery({
+        datasetId: OUTER_QUERY_ID,
+        tier,
+        run: async ({ harness, read, relationCache }) => {
+          const before = await read();
+          await relationCache.evict(
+            [{ kind: "dataset", id: UPLOAD_ID }],
+            LOCATED_PRINCIPAL_KEY,
+          );
+          await dropQueryableTier(harness, [UPLOAD_ID]);
+          acquireMock.mockRejectedValue(new Error("The file is unavailable"));
+          disconnectCatalog({ keepsCachedAnswers: false });
+
+          await expect(read()).rejects.toThrow("The file is unavailable");
+
+          await reconnectCatalog();
+          expect(await read()).toEqual(before);
+        },
+      });
+    });
+
     it("does not reuse one person's copy for another", async () => {
       await _withSavedQuery({
         datasetId: QUERY_ID,

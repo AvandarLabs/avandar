@@ -60,7 +60,7 @@ function _spyOnMiddleWrites() {
   const write = vi.spyOn(DexieRelationCache, "write");
   return {
     count: (): number => {
-      return write.mock.calls.filter(([{ identity }]) => {
+      return write.mock.calls.flat().filter(({ identity }) => {
         return identity.relation.id === MIDDLE_ID;
       }).length;
     },

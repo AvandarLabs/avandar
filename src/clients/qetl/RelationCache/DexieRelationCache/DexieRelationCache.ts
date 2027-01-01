@@ -1,3 +1,4 @@
+import { promiseMap, promiseMapSequential, prop } from "@avandar/utils";
 import {
   coversColumns,
   isFreshAt,
@@ -196,41 +197,14 @@ async function _getSupersededIdentityKeys(
     });
 }
 
-/**
- * Replaces this row and its superseded siblings in one transaction, which an
- * `assertCurrent` that throws rolls back whole.
- */
-async function _writeOnce({
-  assertCurrent,
-  entry,
-  payload,
-}: {
-  assertCurrent: RelationCacheWrite["assertCurrent"];
+type PreparedCacheWrite = {
   entry: RelationCacheEntry;
-  payload: Blob;
-}): Promise<void> {
-  await AvaDexie.DB.transaction(
-    "rw",
-    AvaDexie.DB.RelationCacheEntry,
-    AvaDexie.DB.RelationCachePayload,
-    async () => {
-      assertCurrent?.();
-      const supersededKeys = await _getSupersededIdentityKeys(entry);
-      await DexieRelationCacheEviction.bulkDeleteEntriesAndPayloads(
-        supersededKeys,
-      );
-      await AvaDexie.DB.RelationCacheEntry.put(entry);
-      await AvaDexie.DB.RelationCachePayload.put({
-        identityKey: entry.identityKey,
-        parquetBlob: payload,
-        payloadToken: entry.payloadToken,
-      });
-      assertCurrent?.();
-    },
-  );
-}
+  write: RelationCacheWrite;
+};
 
-async function _write(write: RelationCacheWrite): Promise<void> {
+async function _prepareWrite(
+  write: RelationCacheWrite,
+): Promise<PreparedCacheWrite> {
   const tokens = await makeIdentityTokensFromIdentity(write.identity);
   const now = Date.now();
   const entry: RelationCacheEntry = {
@@ -250,18 +224,69 @@ async function _write(write: RelationCacheWrite): Promise<void> {
     locationSources: write.locationSources,
     payloadToken: uuid(),
   };
-  const { assertCurrent, payload } = write;
+  return { entry, write };
+}
+
+/**
+ * Replaces one row and its superseded siblings. Must run inside a transaction
+ * over both cache tables.
+ */
+async function _replaceRows(prepared: PreparedCacheWrite): Promise<void> {
+  const { entry, write } = prepared;
+  const supersededKeys = await _getSupersededIdentityKeys(entry);
+  await DexieRelationCacheEviction.bulkDeleteEntriesAndPayloads(supersededKeys);
+  await AvaDexie.DB.RelationCacheEntry.put(entry);
+  await AvaDexie.DB.RelationCachePayload.put({
+    identityKey: entry.identityKey,
+    parquetBlob: write.payload,
+    payloadToken: entry.payloadToken,
+  });
+}
+
+function _assertWritesCurrent(writes: readonly RelationCacheWrite[]): void {
+  writes.forEach((write) => {
+    write.assertCurrent?.();
+  });
+}
+
+/**
+ * Replaces the rows of every write in one transaction, which an
+ * `assertCurrent` that throws rolls back whole.
+ */
+async function _writeOnce(
+  preparedWrites: readonly PreparedCacheWrite[],
+): Promise<void> {
+  const writes = preparedWrites.map(prop("write"));
+  await AvaDexie.DB.transaction(
+    "rw",
+    AvaDexie.DB.RelationCacheEntry,
+    AvaDexie.DB.RelationCachePayload,
+    async () => {
+      _assertWritesCurrent(writes);
+      await promiseMapSequential(preparedWrites, _replaceRows);
+      _assertWritesCurrent(writes);
+    },
+  );
+}
+
+async function _write(...writes: readonly RelationCacheWrite[]): Promise<void> {
+  // Hashing an identity leaves Dexie's zone, so it finishes before the
+  // transaction opens.
+  const preparedWrites = await promiseMap(writes, _prepareWrite);
 
   try {
-    await _writeOnce({ assertCurrent, entry, payload });
+    await _writeOnce(preparedWrites);
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
-    assertCurrent?.();
-    await DexieRelationCacheEviction.evictToMakeRoomFor(payload.size);
+    _assertWritesCurrent(writes);
+    const incomingBytes = writes.reduce((sum, { payload }) => {
+      return sum + payload.size;
+    }, 0);
+    await DexieRelationCacheEviction.evictToMakeRoomFor(incomingBytes);
     try {
-      await _writeOnce({ assertCurrent, entry, payload });
+      await _writeOnce(preparedWrites);
     } catch {
       throw new RelationCacheWriteFailedError(firstError);
     }
@@ -294,12 +319,12 @@ export const DexieRelationCache: RelationCachePort = {
   readPayload: _readPayload,
 
   /**
-   * Stores one relation. Idempotent on the identity's `identityKey`, and,
-   * in the same transaction, deletes every other entry sharing this row's
+   * Stores these relations in one transaction. Idempotent on each identity's
+   * `identityKey`, and deletes every other entry sharing a row's
    * `(principalKey, tableName)` so at most one live entry survives. On a
    * quota-exceeded failure, evicts to make room and retries once; if the
    * retry also fails, throws `RelationCacheWriteFailedError`. Rolls back when
-   * `assertCurrent` throws, keeping the prior entry and its bytes.
+   * any `assertCurrent` throws, keeping every prior entry and its bytes.
    */
   write: _write,
 

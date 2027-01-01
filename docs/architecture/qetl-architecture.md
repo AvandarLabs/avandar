@@ -292,13 +292,15 @@ different settings or matches make the attempt obsolete.
   stores nothing and reports nothing itself.
 - The outermost query commits after its final SQL
   ([settleQueryAttempt.ts](../../src/clients/qetl/QueryMediator/QueryAttempt/settleQueryAttempt.ts)).
-  It writes the pending bytes to the storage tier in acquisition order, checking
-  the whole attempt before, inside, and after each write, and then calls
-  `onLocationSourcesRead` once with a check covering every read. A failed check
-  rolls its write back, so the prior entry and bytes stay. Any other storage
-  failure is logged and ignored. Entries commit one at a time, so writes that
-  finished before a failed check stay: raw bytes do not depend on locations, and
-  virtual rows name the sources they need.
+  It writes the pending bytes to the storage tier, checking the whole attempt
+  before, inside, and after each write, and then calls `onLocationSourcesRead`
+  once with a check covering every read. Raw bytes do not depend on locations,
+  so each raw relation is stored by itself, first. The rows of every virtual
+  dataset then go in one transaction, checked at its start and end: a failed
+  check rolls all of them back, so every prior entry stays. Rows already
+  committed stay when only the check after the transaction fails, since they
+  were current when stored and name their sources. Any other storage failure is
+  logged and ignored.
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
   views under the held lease and discards its pending bytes. An obsolete attempt
   is retried once with a new one. Any other failure keeps the views, since their
@@ -802,7 +804,7 @@ Do not break these without changing the reason they exist.
 | Confirmed `unbound` datasets keep their exact no-settings path and plain base projection key | Datasets without location settings must pay zero found-location reads, zero `ava_geo_` overhead, and zero header-inspection churn | `loadDatasetLocations.ts`, `LocationProjectionKey.ts`, `relationLocationProjection.ts` |
 | Postgres `"source-schema"` CSV acquisition types columns from the returned CSV header, not browser `dataset_columns` | Cold caches and `unread-settings` outages must not fail on missing output columns or misalign CSV column counts | `getPostgresDatasetRelation.ts`, `readRelationCsv.ts`, `duckDbParquetLoad.ts` |
 | A virtual dataset's rows are reused only while every location source behind them is verified unchanged, and rows with an unverified source are never stored | Found locations change without any change to the SQL or to an uploaded file | `virtualLocationSources.ts`, `createCurrentLocationSourceReader.ts`, `probeRelationCache`, `probeStorageRelationCache` |
-| New bytes are stored only by an outermost query that succeeded and is still current | An obsolete, rejected, or aborted run must not replace good rows | `settleQueryAttempt.ts`, `DexieRelationCache.ts` (`assertCurrent` inside the transaction) |
+| New bytes are stored only by an outermost query that succeeded and is still current, and the rows of its virtual datasets are stored together or not at all | An obsolete, rejected, or aborted run must not replace good rows | `settleQueryAttempt.ts`, `writeStoredRelationBytes`, `DexieRelationCache.ts` (`assertCurrent` inside the transaction) |
 | One wrapper per relation kind; declared pushdown or acquirability must have a method | Resolution must not depend on registration order; wiring errors surface when the registry is built, which is once per `fetchRelationBytes` call rather than at startup | `createRelationRegistry` |
 | A spine's key column is `VARCHAR`, loaded through CSV, and empty ids are refused | Keys compare as text; user text must not enter SQL | `loadConceptSpine.ts` |
 
@@ -1075,7 +1077,7 @@ means traced through the source but not run.
 | Concept attributes mapped from two datasets read only the first mapping | by reading | `makeConceptAttributeColumnsFromMetadata.ts` |
 | On a bare `dropTableViewAndFile` without reload, `dropTrackedLocationLookup` drops `ava_rows_<id>` before `ava_geo_<id>` for joined datasets, while `ava_raw_<id>` (and `ava_rows_<id>` on unjoined datasets) outlives its dataset until reload | verified | `duckDbTableIntrospection.ts`, `locationLookupLifecycle.ts`, `duckDbParquetLoad.ts` |
 | Full distinct-set and found-location memory cost: `readDistinctAddresses`, `readAllFoundLocations`, and `LocationLookup.buildCsvText` hold every distinct non-blank address and found location in browser JS memory, and `collectAddressChains` applies `limit` only after computing full totals | verified | `readDistinctAddresses.ts`, `readAllFoundLocations.ts`, `LocationLookup.ts`, `buildCollectAddressChainsResult.ts` |
-| A virtual dataset's rows are reused only after every location source behind them is verified, and stored only by a query that is still current when it finishes (see "Attempts" in section 4). What remains: an edit made elsewhere is seen once the location answers go stale or are invalidated; those answers never persist, so after a cold start offline no virtual copy can be verified, and it is rebuilt from stored raw bytes without locations; a copy stored without sources is rebuilt the first time it is read | verified | `virtualLocationSources.ts`, `settleQueryAttempt.ts`, `locationRefreshVirtualSources.integration.executed.test.ts` |
+| A virtual dataset's rows are reused only after every location source behind them is verified, and stored only by a query that is still current when it finishes (see "Attempts" in section 4). What remains: an edit made elsewhere is seen once the location answers go stale or are invalidated; those answers never persist, so after a cold start offline no virtual copy can be verified. An ordinary read rebuilds an unverifiable copy, or one stored without sources, from raw bytes, and offline that rebuild has no locations. A saved query that names a concept cannot be rebuilt by an ordinary read until the concept lease limitation above is fixed, so it is refused. If the raw bytes are missing offline, the query fails | verified | `virtualLocationSources.ts`, `settleQueryAttempt.ts`, `locationRefreshVirtualSources.integration.executed.test.ts` |
 | Database-side dictionary apply RPCs (`rpc_dataset_columns__apply_dictionaries`, `rpc_dataset_columns__apply_dictionaries_as_linked_dataset`, `rpc_dataset_columns__reapply_dictionary`) do not reject bound location output columns in SQL; filtering is enforced at the app layer (`getDictionaryTargetColumns` / `getStoredDatasetColumns`) while `loadColumnReplacements` ignores bound outputs on load | by reading | `supabase/schemas/51.rpc_dataset_columns__apply_dictionaries.sql`, `getDictionaryTargetColumns.ts` |
 | Located Postgres datasets require compatible edge (`getPostgresDatasetRelation` omitting bound output IDs and dictionary copies) and web (`readPostgresCsvHeader` typing Postgres CSV from the returned header) versions; mixed deployments fail on remote column selection or CSV column-count mismatch | verified | `getPostgresDatasetRelation.ts`, `readRelationCsv.ts`, `postgresLocationFallback.integration.executed.test.ts` |
 | Web location catalog snapshots are memory-only (`meta: { persist: false }`), so reloading or revoking scope while offline clears them and degrades located datasets to unjoined stored columns until online again | verified | `AvandarQueryClientProvider.tsx`, `catalogReadsExecutors.ts` |

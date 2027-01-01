@@ -40,9 +40,9 @@ function _assertReadsCurrent(guard: QueryAttemptGuard): void {
 
 /**
  * Stores everything a successful query and its nested queries acquired, then
- * hands the caller its source check. Each write is checked against the same
- * reads inside its storage transaction, so a change or an abort while storing
- * keeps the prior entry and fails the attempt.
+ * hands the caller its source check. The saved queries' rows are stored in one
+ * transaction that checks the same reads, so a change or an abort while storing
+ * keeps every prior row and fails the attempt.
  */
 export async function commitQueryAttempt(
   options: Readonly<{

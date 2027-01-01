@@ -24,6 +24,7 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
+import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -241,7 +242,7 @@ export function makeLocatedColumnsWithNotes(
 
 /** Options accepted by `createLocatedWorkspaceMediator`. */
 export type CreateLocatedWorkspaceMediatorOptions = {
-  relationCache: InMemoryRelationCache;
+  relationCache: RelationCachePort;
   getQueryDependencies: QetlRunnerOptions["getQueryDependencies"];
   getDuckDbLeaseDatasetIds?: QetlRunnerOptions["getDuckDbLeaseDatasetIds"];
   assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];

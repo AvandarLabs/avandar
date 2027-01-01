@@ -712,18 +712,19 @@ guarantees and current limitations for location columns:
   it into `ava_geo_<datasetId>`. Because `collectAddressChains` computes
   full totals before applying `limit`, peak browser memory scales with
   the full distinct address and found-location counts.
-- **Virtual dataset TTL.** Virtual datasets cannot save location
+- **Virtual dataset freshness.** Virtual datasets cannot save location
   settings (`dataset_source_unsupported`) or run `collectAddressChains`,
   but a virtual dataset's SQL can select filled location columns from a
-  located base dataset. `VirtualDatasetWrapper` inherits TTL only from
+  located base dataset. Its rows are stored with the location settings
+  and matches they were read from, and reused only while those are
+  verified unchanged, so a change to either runs the SQL again even over
+  an uploaded file that never goes stale. An edit made in another session
+  is seen once this session's location answers go stale or are
+  invalidated. `VirtualDatasetWrapper` also inherits a TTL from
   underlying live sources (`QueryableRelationColumns.getEarliestStaleAt`
-  into `maxAgeMs`), so a virtual dataset over a live located source
-  (Google Sheets, Postgres) re-materializes when that source's TTL
-  expires. A virtual dataset over a non-live located source (such as an
-  uploaded file with `staleAt: undefined`) does not automatically
-  invalidate its cached Parquet materialization when underlying found
-  locations or location settings change until its cache entry is evicted
-  or its defining SQL changes.
+  into `maxAgeMs`), so a virtual dataset over Google Sheets or Postgres
+  re-materializes when that source's TTL expires. See "Location sources
+  of virtual rows" in [QETL architecture](./qetl-architecture.md).
 - **Owner-scoped offline limits.** On desktop, the SQLite mirror of
   `datasets__geocoding_bindings` and `datasets__geocoded_addresses` is
   scoped to one local owner marker (refreshed atomically on

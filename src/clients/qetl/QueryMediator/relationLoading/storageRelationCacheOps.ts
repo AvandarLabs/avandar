@@ -18,6 +18,7 @@ import type {
   RelationCachePort,
   RelationCacheProbeHit,
   RelationCacheProbeMiss,
+  RelationCacheWrite,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type {
   AcquiredRelationBytes,
@@ -223,42 +224,84 @@ export async function probeStorageRelationCache(
   };
 }
 
+type WriteStoredRelationBytesOptions = Readonly<{
+  assertCurrent?: () => void;
+  logger: ILogger;
+  principalKey: PrincipalKey;
+  relationCache: RelationCachePort;
+  relationsToStore: readonly AcquiredRelationBytes[];
+}>;
+
+function _toCacheWrite(
+  options: Readonly<{
+    relation: AcquiredRelationBytes;
+    writeOptions: WriteStoredRelationBytesOptions;
+  }>,
+): RelationCacheWrite {
+  const { relation, writeOptions } = options;
+  return {
+    identity: {
+      principal: writeOptions.principalKey,
+      relation: { kind: "dataset", id: relation.datasetId },
+      definition: relation.definition,
+      sourceVersion: undefined,
+    },
+    columns: relation.columns,
+    payload: relation.parquetBlob,
+    staleAt: relation.staleAt,
+    locationSources: relation.locationSources,
+    assertCurrent: writeOptions.assertCurrent,
+  };
+}
+
+function _isVirtual(relation: AcquiredRelationBytes): boolean {
+  return isVirtualDefinitionKind(relation.definition?.kind);
+}
+
+/** Stores these relations together, logging a failure of the storage itself. */
+async function _writeTogether(
+  options: WriteStoredRelationBytesOptions,
+): Promise<void> {
+  const { assertCurrent, logger, relationCache, relationsToStore } = options;
+  if (relationsToStore.length === 0) {
+    return;
+  }
+  try {
+    await relationCache.write(
+      ...relationsToStore.map((relation) => {
+        return _toCacheWrite({ relation, writeOptions: options });
+      }),
+    );
+  } catch (error) {
+    assertCurrent?.();
+    const datasetIds = relationsToStore.map(prop("datasetId")).join(", ");
+    logger.error(`Failed to cache ${datasetIds}; the query continues`, {
+      error,
+    });
+  }
+}
+
 /**
  * Best-effort writes of a successful query's newly acquired relations to the
- * storage cache, in the order they were acquired. A storage failure is logged
- * and does not fail the query. Throws what `assertCurrent` throws, keeping the
- * prior entry, once the relations may no longer be stored.
+ * storage cache. A storage failure is logged and does not fail the query.
+ * Throws what `assertCurrent` throws once the relations may no longer be
+ * stored, keeping the prior rows of every virtual dataset.
  */
 export async function writeStoredRelationBytes(
-  options: Readonly<{
-    assertCurrent?: () => void;
-    logger: ILogger;
-    principalKey: PrincipalKey;
-    relationCache: RelationCachePort;
-    relationsToStore: readonly AcquiredRelationBytes[];
-  }>,
+  options: WriteStoredRelationBytesOptions,
 ): Promise<void> {
-  await promiseMapSequential(options.relationsToStore, async (relation) => {
-    try {
-      await options.relationCache.write({
-        identity: {
-          principal: options.principalKey,
-          relation: { kind: "dataset", id: relation.datasetId },
-          definition: relation.definition,
-          sourceVersion: undefined,
-        },
-        columns: relation.columns,
-        payload: relation.parquetBlob,
-        staleAt: relation.staleAt,
-        locationSources: relation.locationSources,
-        assertCurrent: options.assertCurrent,
-      });
-    } catch (error) {
-      options.assertCurrent?.();
-      options.logger.error(
-        `Failed to cache relation ${relation.datasetId}; the query continues`,
-        { error },
-      );
-    }
+  // Raw bytes hold no locations, so each is worth keeping by itself. They are
+  // stored first, so a check that fails among them keeps every virtual entry.
+  await promiseMapSequential(
+    options.relationsToStore.filter((relation) => {
+      return !_isVirtual(relation);
+    }),
+    (relation) => {
+      return _writeTogether({ ...options, relationsToStore: [relation] });
+    },
+  );
+  await _writeTogether({
+    ...options,
+    relationsToStore: options.relationsToStore.filter(_isVirtual),
   });
 }

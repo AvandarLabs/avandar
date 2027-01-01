@@ -67,8 +67,8 @@ export type RelationCacheWrite = {
   locationSources?: readonly VirtualLocationSource[];
   /**
    * Throws once the rows may no longer be stored. Called before anything is
-   * replaced and, in a transactional store, again before the write commits, so
-   * a write that became obsolete leaves the prior entry as it was.
+   * replaced and again before the write commits, so a write that became
+   * obsolete leaves every prior entry it would have replaced as it was.
    */
   assertCurrent?: () => void;
 };
@@ -123,12 +123,14 @@ export type RelationCachePort = {
   readPayload: (entry: RelationCacheEntry) => Promise<Blob | undefined>;
 
   /**
-   * Stores one relation. Idempotent on the identity's `identityKey`, and
-   * supersedes any other live entry for the same principal and relation.
-   * A quota-exceeded failure evicts to make room and retries exactly once;
-   * if the retry also fails, throws `RelationCacheWriteFailedError`.
+   * Stores these relations together or not at all, for example one relation's
+   * downloaded bytes, or every saved query one run rebuilt. Idempotent on each
+   * identity's `identityKey`, and supersedes any other live entry for the same
+   * principal and relation. A quota-exceeded failure evicts to make room and
+   * retries exactly once; if the retry also fails, throws
+   * `RelationCacheWriteFailedError`.
    */
-  write: (write: RelationCacheWrite) => Promise<void>;
+  write: (...writes: readonly RelationCacheWrite[]) => Promise<void>;
 
   /** Stamps `lastQueriedAt` on a hit, without touching its payload. */
   touch: (identityKey: string) => Promise<void>;
