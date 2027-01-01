@@ -77,3 +77,60 @@
     flex: none;
   }
 }
+
+@container page (width < 600px) {
+  .rowBlock:has(> .rowBlockColumn[data-number-place]) {
+    --column-gap: var(--mantine-spacing-md);
+
+    display: grid;
+    gap: var(--column-gap);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .rowBlock:has(> .rowBlockColumn[data-number-place]) > .rowBlockColumn {
+    grid-column: 1 / -1;
+  }
+
+  .rowBlock:has(> .rowBlockColumn[data-number-place]) > .rowBlockColumn[data-number-place="start"],
+  .rowBlock:has(> .rowBlockColumn[data-number-place]) > .rowBlockColumn[data-number-place="end"] {
+    grid-column: auto / span 1;
+  }
+
+  /* The line that wide pages have between two numbers. */
+  .rowBlock > .rowBlockColumn[data-number-place="end"] {
+    --number-line: 1px;
+  }
+
+  .rowBlockStack:has(> [data-number-place]) {
+    display: grid;
+    gap: 0 var(--mantine-spacing-md);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .rowBlockStack:has(> [data-number-place]) > * {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+
+  .rowBlockStack > [data-number-place]:not([data-first-line]) {
+    margin-block-start: var(--mantine-spacing-md);
+  }
+
+  .rowBlockStack > [data-number-place][data-first-line] {
+    margin-block-start: 0;
+  }
+
+  .rowBlockStack:has(> [data-number-place]) > [data-number-place="start"],
+  .rowBlockStack:has(> [data-number-place]) > [data-number-place="end"] {
+    grid-column: auto / span 1;
+  }
+
+  .rowBlockStack > [data-number-place="end"]::before {
+    background: var(--ava-border-default);
+    content: "";
+    inline-size: 1px;
+    inset-block: 0;
+    inset-inline-start: calc(var(--mantine-spacing-md) / -2);
+    position: absolute;
+  }
+}
