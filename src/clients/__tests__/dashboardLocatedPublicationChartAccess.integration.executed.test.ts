@@ -1,12 +1,20 @@
 /**
  * Publishing a dashboard whose chart shows a saved query, when access to a
- * source that only the saved query reads ends after the chart's file started
- * uploading: nothing more is uploaded, and nothing is committed.
+ * source that only the saved query reads ends after the chart's rows were read:
+ * nothing more is uploaded, and nothing is committed.
  */
 
 import "fake-indexeddb/auto";
 import { i18n } from "@lingui/core";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   _changeBefore,
   _endAccess,
@@ -18,6 +26,8 @@ import {
   _readUploadedRows,
   _resetPublicationState,
   _withNativeDuckDb,
+  DEFAULT_SETTINGS,
+  harness,
   MIDDLE_ID,
   OUTER_ID,
   SIBLING_ID,
@@ -82,6 +92,23 @@ afterAll(async () => {
   await AvaDexie.DB.delete();
 });
 
+/** Runs `change` once, after the SQL that reads a chart's rows has run. */
+function _changeAfterChartSql(change: () => Promise<void>) {
+  const changeOnce = vi.fn(change);
+  const { runRawQuery } = harness;
+  mocks.harness.current = {
+    ...harness,
+    runRawQuery: async (sql, options) => {
+      const result = await runRawQuery(sql, options);
+      if (sql.includes("_ava_slice") && changeOnce.mock.calls.length === 0) {
+        await changeOnce();
+      }
+      return result;
+    },
+  };
+  return changeOnce;
+}
+
 /** Moves one found location by hand, which ends no access. */
 async function _editFoundLocation(): Promise<void> {
   mocks.foundLocations.mockResolvedValue([
@@ -100,6 +127,32 @@ async function _editFoundLocation(): Promise<void> {
     queryKey: ["GeocodedAddressClient"],
   });
 }
+
+describe("access that ends after a chart's SQL ran", () => {
+  it.each(
+    SOURCES.flatMap((sourceCase) => {
+      return STATUSES.map((status) => {
+        return { ...sourceCase, status };
+      });
+    }),
+  )(
+    "uploads and commits nothing without limits when a read of $source is answered $status",
+    async ({ chartedId, sourceId, status }) => {
+      await _withNativeDuckDb(async () => {
+        const change = _changeAfterChartSql(() => {
+          return _endAccess({ datasetId: sourceId, status });
+        });
+
+        await _expectStopped(
+          _publish({ settings: DEFAULT_SETTINGS, datasetIds: [chartedId] }),
+        );
+
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(mocks.uploadDataset).not.toHaveBeenCalled();
+      });
+    },
+  );
+});
 
 describe("access that ends after a chart's file started uploading", () => {
   it.each(REFUSED_SOURCES)(
