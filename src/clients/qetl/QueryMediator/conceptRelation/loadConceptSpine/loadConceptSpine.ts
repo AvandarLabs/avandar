@@ -160,6 +160,7 @@ export async function loadConceptSpine(
   }
 
   await DuckDbClient.loadCsv({
+    ...(options.signal ? { signal: options.signal } : {}),
     tableName: spineTableName,
     fileText: toCsvRows({
       columnNames: [SPINE_KEY_COLUMN, SPINE_STATUS_COLUMN],

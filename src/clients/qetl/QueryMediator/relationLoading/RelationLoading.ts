@@ -1,5 +1,6 @@
 import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -219,7 +220,11 @@ async function _loadRelationBytes(
     const replacements =
       options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
       [];
+    if (options.signal) {
+      QueryableRelationColumns.forget(relation.datasetId);
+    }
     await DuckDbClient.loadParquet({
+      ...(options.signal ? { signal: options.signal } : {}),
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
@@ -236,6 +241,11 @@ async function _loadRelationBytes(
         { key: "originalName" },
       ),
     });
+    // Cancellation can race a successful load's return to this caller.
+    if (options.signal?.aborted) {
+      DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(relation.datasetId);
+      options.signal.throwIfAborted();
+    }
     QueryableRelationColumns.remember({
       datasetId: relation.datasetId,
       columns: relation.columns,

@@ -8,6 +8,7 @@ import {
   getParquetBlobFromStagingFiles,
   registerCsvFile,
 } from "@/clients/DuckDbClient/duckDbFileRegistry";
+import { getDuckDbLoadOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { getLoadedDuckDbTableShape } from "@/clients/DuckDbClient/duckDbTableIntrospection";
 import { Logger } from "@/utils/Logger";
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
@@ -21,6 +22,7 @@ import type { DuckDbLoadCsvResult } from "@/clients/DuckDbClient/DuckDbClient.ty
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
 type BaseDuckDbLoadCsvOptions = CsvDialectHints & {
+  signal?: AbortSignal;
   tableName: string;
   datasetDuckDbLease?: DatasetDuckDbLease;
   columns?: Array<readonly [columnName: string, columnType: DuckDbDataType]>;
@@ -32,6 +34,7 @@ export type DuckDbLoadCsvOptions =
   | (BaseDuckDbLoadCsvOptions & { fileText: string });
 
 type CsvLoadResultOptions = CsvParseAttemptState & {
+  signal?: AbortSignal;
   client: DuckDbClientOperations;
   datasetDuckDbLease: DatasetDuckDbLease;
   parquetData: Blob;
@@ -48,7 +51,9 @@ async function _getCsvLoadResult(
   options: Readonly<CsvLoadResultOptions>,
 ): Promise<DuckDbLoadCsvResult> {
   const { client } = options;
+  options.signal?.throwIfAborted();
   await client.loadParquet({
+    ...(options.signal ? { signal: options.signal } : {}),
     tableName: options.tableName,
     blob: options.parquetData,
     datasetDuckDbLease: options.datasetDuckDbLease,
@@ -96,36 +101,57 @@ type LoadCsvIntoDuckDbOptions = DuckDbLoadCsvOptions & {
 export async function loadCsvIntoDuckDb(
   options: Readonly<LoadCsvIntoDuckDbOptions>,
 ): Promise<DuckDbLoadCsvResult> {
-  const { client } = options;
+  const { signal } = options;
+  signal?.throwIfAborted();
+  const client = getDuckDbLoadOperations(options);
   const csvStagingFile = `${options.tableName}__loadCsv_src`;
   const parquetStagingFile = `${options.tableName}__loadCsv_pq`;
   const conn = await client.connect();
   try {
+    signal?.throwIfAborted();
     await client.dropTableViewAndFile({
       tableOrViewName: options.tableName,
       datasetDuckDbLease: options.datasetDuckDbLease,
     });
     const db = await client.getDb();
-    await registerCsvFile(
-      "file" in options
-        ? { db, tableName: csvStagingFile, file: options.file }
-        : { db, tableName: csvStagingFile, fileText: options.fileText },
-    );
-    const parseState = await runCsvParseAttempts({
-      client,
-      conn,
-      csvStagingFile,
-      parquetStagingFile,
-      userHints: _getCsvParseUserHintsFromLoadOptions(options),
-      file: "file" in options ? options.file : undefined,
-    });
-    const parquetData = await getParquetBlobFromStagingFiles({
-      db,
-      sourceStagingFile: csvStagingFile,
-      parquetStagingFile,
-    });
+    signal?.throwIfAborted();
+    let parseState: CsvParseAttemptState;
+    let parquetData: Blob;
+    try {
+      await registerCsvFile(
+        "file" in options
+          ? { db, tableName: csvStagingFile, file: options.file }
+          : { db, tableName: csvStagingFile, fileText: options.fileText },
+      );
+      signal?.throwIfAborted();
+      parseState = await runCsvParseAttempts({
+        client,
+        conn,
+        csvStagingFile,
+        parquetStagingFile,
+        userHints: _getCsvParseUserHintsFromLoadOptions(options),
+        file: "file" in options ? options.file : undefined,
+      });
+      signal?.throwIfAborted();
+      parquetData = await getParquetBlobFromStagingFiles({
+        db,
+        sourceStagingFile: csvStagingFile,
+        parquetStagingFile,
+      });
+    } catch (error) {
+      if (signal?.aborted) {
+        // A cancelled parse can leave either staging file behind.
+        await Promise.allSettled([
+          db.dropFile(csvStagingFile),
+          db.dropFile(parquetStagingFile),
+        ]);
+        signal.throwIfAborted();
+      }
+      throw error;
+    }
     return await _getCsvLoadResult({
       ...parseState,
+      signal,
       client,
       datasetDuckDbLease: options.datasetDuckDbLease,
       parquetData,

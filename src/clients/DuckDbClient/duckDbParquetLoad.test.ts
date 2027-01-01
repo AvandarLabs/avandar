@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
@@ -173,6 +175,71 @@ describe("loadParquetIntoDuckDb", () => {
       outputDataType: "varchar",
       inputDataType: undefined,
     };
+
+    it.for(["registration", "interrupted registration", "header", "view setup", "count", "control"] as const)(
+      "guards every statement of a reader load after %s",
+      async (pause, { onTestFinished }) => {
+        const { client, runRawQuery, statements } = _createFakeClient();
+        const controller = new AbortController();
+        const release = Promise.withResolvers<void>();
+        onTestFinished(() => {
+          release.resolve();
+          DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+        });
+        const reached = vi.fn(() => release.promise);
+        if (pause === "registration" || pause === "interrupted registration") {
+          vi.mocked(registerParquetFile).mockImplementationOnce(async () => {
+            await reached();
+            if (pause === "interrupted registration") {
+              throw new Error("File registration interrupted");
+            }
+          });
+        }
+        const run = runRawQuery.getMockImplementation()!;
+        runRawQuery.mockImplementation(async (sql: string, options) => {
+          if (
+            (pause === "header" && sql.startsWith("DESCRIBE SELECT")) ||
+            (pause === "view setup" && sql.startsWith("CREATE VIEW") &&
+              options.params.viewName === `ava_raw_${DATASET_ID}`) ||
+            (pause === "count" && sql.includes("count(*)"))
+          ) {
+            await reached();
+          }
+          return run(sql, options);
+        });
+        const loading = loadParquetIntoDuckDb({
+          client,
+          datasetDuckDbLease: {} as DatasetDuckDbLease,
+          tableName: DATASET_ID,
+          blob: new Blob(),
+          filtersColumnReplacementsToFile: true,
+          columnReplacements: {
+            SES: { alias: "ses_level", valueMapping: SES_CONVERSION },
+          },
+          signal: controller.signal,
+        });
+        if (pause === "control") {
+          expect((await loading).numRows).toBe(3);
+          expect(statements.some((sql) => sql.startsWith("SELECT DISTINCT kept_value"))).toBe(true);
+          expect(runRawQuery.mock.calls.every((call) => call[1].signal === controller.signal)).toBe(true);
+          return;
+        }
+        await vi.waitFor(() => {
+          expect(reached).toHaveBeenCalled();
+        });
+        const calls = runRawQuery.mock.calls.length;
+        controller.abort();
+        release.resolve();
+        const [result] = await Promise.allSettled([loading]);
+        expect(runRawQuery).toHaveBeenCalledTimes(calls);
+        expect(result).toMatchObject({ status: "rejected", reason: { name: "AbortError" } });
+        expect(() => DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([DATASET_ID])).toThrow("invalid table");
+        expect(client.closeConnection).toHaveBeenCalledTimes(vi.mocked(client.connect).mock.calls.length);
+        if (pause !== "registration" && pause !== "interrupted registration") {
+          expect(statements).toContain("SET enable_external_file_cache = true");
+        }
+      },
+    );
 
     it("disables the external file cache ahead of kept enum value reads", async () => {
       const { client, statements } = _createFakeClient();

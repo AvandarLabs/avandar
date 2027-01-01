@@ -6,6 +6,7 @@
 import { MIMEType, prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -81,6 +82,41 @@ describe("RelationLoading.loadRelationBytes", () => {
     vi.clearAllMocks();
     QueryableRelationColumns.clear();
     loadParquetMock.mockResolvedValue({});
+  });
+
+  it("never records a cancelled relation as queryable", async ({ onTestFinished }) => {
+    const controller = new AbortController();
+    onTestFinished(() => {
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+    });
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: ["old"],
+      staleAt: undefined,
+    });
+    loadParquetMock.mockImplementationOnce(async () => {
+      controller.abort();
+    });
+    const loading = RelationLoading.loadRelationBytes({
+      signal: controller.signal,
+      columnReplacements: undefined,
+      datasetDuckDbLease: {} as DatasetDuckDbLease,
+      principalKey: PRINCIPAL_KEY,
+      relationCache: createInMemoryRelationCache(),
+      relations: [
+        {
+          datasetId: DATASET_ID,
+          parquetBlob: new Blob(["parquet"]),
+          columns: "all",
+          staleAt: undefined,
+        },
+      ],
+      relationsToStore: [],
+    });
+    await expect(loading).rejects.toMatchObject({ name: "AbortError" });
+    expect(loadParquetMock).toHaveBeenCalledWith(expect.objectContaining({ signal: controller.signal }));
+    expect(QueryableRelationColumns.getColumns(DATASET_ID)).toBeUndefined();
+    expect(() => DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([DATASET_ID])).toThrow("invalid table");
   });
 
   it("loads a relation with only the replacements its columns hold, and records its key", async () => {

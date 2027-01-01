@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
+import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
+import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
@@ -58,6 +61,83 @@ describe("getConceptSpineTableNameFromRef", () => {
 });
 
 describe("loadConceptSpine", () => {
+  it.each(["registration", "interrupted registration", "sniff", "copy", "reload", "control"] as const)(
+    "guards nonempty reader spine reads after %s",
+    async (pause) => {
+      const { loadConceptSpine } =
+        await import("@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine");
+      const controller = new AbortController();
+      const release = Promise.withResolvers<void>();
+      const reached = vi.fn(() => release.promise);
+      const db = {
+        registerFileText: vi.fn(async () => {
+          if (pause === "registration" || pause === "interrupted registration") {
+            await reached();
+            if (pause === "interrupted registration") {
+              throw new Error("File registration interrupted");
+            }
+          }
+        }),
+        dropFile: vi.fn(),
+        copyFileToBuffer: vi.fn().mockResolvedValue(new Uint8Array()),
+      };
+      const runRawQuery = vi.fn(async (sql: string, _options: { signal?: AbortSignal }) => {
+        if (
+          (pause === "sniff" && sql.includes("sniff_csv")) ||
+          (pause === "copy" && sql.startsWith("COPY"))
+        ) {
+          await reached();
+        }
+        return { data: sql.includes("count(*)") ? [{ c: 1n, count: 1n }] : [] };
+      });
+      const client = createPartialDoubleForTest<DuckDbClientOperations>({
+        connect: async () => ({}),
+        closeConnection: vi.fn(),
+        dropTableViewAndFile: vi.fn(),
+        getDb: async () => db,
+        logger: { log: vi.fn() },
+        runRawQuery,
+        loadParquet: vi.fn(async () => {
+          if (pause === "reload") {
+            await reached();
+          }
+        }),
+      });
+      loadCsvMock.mockImplementationOnce((options: DuckDbLoadCsvOptions) => {
+        return loadCsvIntoDuckDb({ ...options, client, datasetDuckDbLease: LEASE });
+      });
+      const loading = loadConceptSpine({
+        ref: CONCEPT_REF,
+        spineRows: [{ externalId: "p1", statusName: "Active" }],
+        datasetDuckDbLease: LEASE,
+        signal: controller.signal,
+      });
+      if (pause === "control") {
+        await expect(loading).resolves.toBe(SPINE_TABLE);
+        expect(runRawQuery.mock.calls.some(([sql]) => sql.startsWith("COPY"))).toBe(true);
+        expect(runRawQuery.mock.calls.every(([, options]) => options.signal === controller.signal)).toBe(true);
+        expect(client.loadParquet).toHaveBeenCalledWith(expect.objectContaining({ signal: controller.signal }));
+        return;
+      }
+
+      await vi.waitFor(() => {
+        expect(reached).toHaveBeenCalled();
+      });
+      const calls = runRawQuery.mock.calls.length;
+      controller.abort();
+      release.resolve();
+      const [result] = await Promise.allSettled([loading]);
+      expect(runRawQuery).toHaveBeenCalledTimes(calls);
+      expect(result).toMatchObject({ status: "rejected", reason: { name: "AbortError" } });
+      expect(db.dropFile).toHaveBeenCalledWith(`${SPINE_TABLE}__loadCsv_src`);
+      expect(client.closeConnection).toHaveBeenCalledOnce();
+      if (pause !== "reload") {
+        expect(db.copyFileToBuffer).not.toHaveBeenCalled();
+        expect(client.loadParquet).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("loads each record's id and status as CSV text, both pinned to VARCHAR", async () => {
     const { loadConceptSpine } =
       await import("@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine");
