@@ -42,6 +42,5 @@ export type ChartFilters = {
   fixed: LegacyFilter[];
   canFilterSourceRows: boolean;
   resultNames: ReturnType<typeof getChartFilterEffects>["resultNames"];
-  projectedResultNames: readonly string[] | undefined;
   unverifiedPageFilters: Set<LegacyFilter>;
 };

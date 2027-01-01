@@ -104,7 +104,7 @@ describe("filter conversion on seeded rows", () => {
     ]);
   });
 
-  it("reports and clears bindings when a fixed wrapper has an unpredictable result shape", async ({
+  it("keeps current bindings when a fixed wrapper has an unaliased result expression", async ({
     connection,
   }) => {
     await seed(connection);
@@ -162,22 +162,12 @@ describe("filter conversion on seeded rows", () => {
     });
     const settings = chartChanges.get(block.id)
       ?.settings as ChartGadgetSettings;
-    expect(changes).toContainEqual({
-      blockId: "chart",
-      kind: "chart_bindings_cleared",
-      detail: expect.any(String),
-    });
-    expect(
-      JSON.stringify(
-        changes.filter(({ kind }) => {
-          return kind === "chart_bindings_cleared";
-        }),
-      ),
-    ).not.toContain("adjusted");
+    expect(changes).not.toContainEqual(
+      expect.objectContaining({ kind: "chart_bindings_cleared" }),
+    );
     expect(settings.columns).toMatchObject({
-      registry: { sqlKey: "", columns: [] },
+      registry: { sqlKey: settings.query.sql, columns: registry.columns },
     });
-    expect(JSON.stringify(settings.columns)).not.toContain(sql);
     const rebound = bindChartColumns({
       blockId: block.id,
       columns: await discoverResultColumns({
@@ -190,7 +180,7 @@ describe("filter conversion on seeded rows", () => {
       rebound.columns.map(({ id }) => {
         return id;
       }),
-    ).not.toEqual(
+    ).toEqual(
       registry.columns.map(({ id }) => {
         return id;
       }),

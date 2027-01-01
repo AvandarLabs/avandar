@@ -6,6 +6,7 @@ import {
 } from "./convertLayoutBlock";
 import { convertTextBlock } from "./convertTextBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
 
@@ -33,6 +34,7 @@ function _collectSavedIds({
 type ConvertBlocksOptions = {
   content: readonly GenericBlock[];
   context: BlockContext;
+  fields?: SourceFields;
   onFilterFound?: (block: GenericBlock) => void;
   onChartConverted?: (
     source: GenericBlock,
@@ -134,17 +136,17 @@ function _convertLeafGadget({
   block,
   getId,
   changes,
-  onChartConverted,
+  options,
 }: Readonly<{
   block: GenericBlock;
   getId: () => string;
   changes: ConversionChange[];
-  onChartConverted: ConvertBlocksOptions["onChartConverted"];
+  options: Readonly<ConvertBlocksOptions>;
 }>): DataPageDocument.Block[] {
-  const converted = convertGadgetBlock({ block, getId });
+  const converted = convertGadgetBlock({ block, getId, fields: options.fields });
   changes.push(...converted.changes);
   if (converted.block?.kind === "chart") {
-    onChartConverted?.(block, converted.block);
+    options.onChartConverted?.(block, converted.block);
   }
   return converted.block === undefined ? [] : [converted.block];
 }
@@ -160,7 +162,7 @@ function _convertLeaf({
   changes: ConversionChange[];
   options: Readonly<ConvertBlocksOptions>;
 }>): DataPageDocument.Block[] {
-  const { onFilterFound, onChartConverted } = options;
+  const { onFilterFound } = options;
   switch (block.type) {
     case "HeadingBlock":
     case "ParagraphBlock":
@@ -176,7 +178,7 @@ function _convertLeaf({
     case "Map":
     case "EmbedBlock":
     case "TableBlock": {
-      return _convertLeafGadget({ block, getId, changes, onChartConverted });
+      return _convertLeafGadget({ block, getId, changes, options });
     }
     case "Filter":
       onFilterFound?.(block);

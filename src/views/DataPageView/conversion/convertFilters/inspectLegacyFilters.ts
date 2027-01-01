@@ -358,7 +358,6 @@ export function inspectChart({
     keptOwnFilters: new Set(),
     canFilterSourceRows: effects.canFilterSourceRows,
     resultNames: effects.resultNames,
-    projectedResultNames: effects.projectedResultNames,
     unverifiedPageFilters,
   };
 }

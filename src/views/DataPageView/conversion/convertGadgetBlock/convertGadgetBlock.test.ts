@@ -214,7 +214,7 @@ describe("convertGadgetBlock", () => {
     expect(changes).toEqual([]);
   });
 
-  it("preserves the registry when its key matches the normalized current SQL", () => {
+  it("moves a current legacy registry to the chart reader’s key", () => {
     const rawSql = `  ${SQL}; -- Chart annotation\n`;
     const registry = { ...BINDINGS, metadata: { label: "saved chart" } };
     const { block, changes } = _convert(
@@ -223,7 +223,11 @@ describe("convertGadgetBlock", () => {
 
     expect(block?.settings).toMatchObject({
       query: { sql: rawSql },
-      columns: { keyedBy: "columnId", vizConfig: AVA_BAR, registry },
+      columns: {
+        keyedBy: "columnId",
+        vizConfig: AVA_BAR,
+        registry: { ...registry, sqlKey: rawSql.trim() },
+      },
     });
     expect(changes).toEqual([]);
   });

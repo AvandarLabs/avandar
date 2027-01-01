@@ -13,9 +13,16 @@ import {
   getIframeHeightFromValue,
   getTableRowsFromText,
 } from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
+import {
+  getChartBindingLoss,
+  getChartReaderSqlKey,
+  readMatchedChartColumns,
+} from "../chartBindingConversion";
 import { readNonBlankBlockText } from "../convertBlocks/convertTextBlock";
 import { readSavedChartVizConfig } from "./readSavedChartVizConfig";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
+import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { Json } from "$/types/database.types";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
@@ -28,12 +35,24 @@ type GadgetConversion = {
 };
 
 type ChartQuery = { sql: string; question?: string };
+type IdColumns = Extract<
+  ChartGadgetSettings["columns"],
+  { keyedBy: "columnId" }
+>;
 
 function _readChartColumns({
   props,
   sql,
   query,
-}: Readonly<{ props: BlockProps; sql: string; query: ChartQuery }>) {
+  id,
+  fields,
+}: Readonly<{
+  props: BlockProps;
+  sql: string;
+  query: ChartQuery;
+  id: string;
+  fields: SourceFields | undefined;
+}>) {
   const isIdKeyed = props.columnBindingVersion === 1;
   const vizConfig = readSavedChartVizConfig({
     value: props.vizConfig,
@@ -47,12 +66,14 @@ function _readChartColumns({
       table,
       query,
       sql,
+      id,
+      fields,
     });
   }
   return {
     columns: { keyedBy: "columnName", vizConfig: vizConfig ?? table },
     isUnreadable: vizConfig === undefined,
-    bindingsCleared: false,
+    bindingChanges: [],
   };
 }
 
@@ -62,18 +83,9 @@ type ReadIdKeyedChartColumnsOptions = {
   table: { vizType: string };
   query: ChartQuery;
   sql: string;
+  id: string;
+  fields: SourceFields | undefined;
 };
-
-function _clearSavedRegistry(
-  registry: Readonly<Record<string, Json | undefined>>,
-) {
-  return {
-    version: registry.version,
-    scopeKey: registry.scopeKey,
-    sqlKey: "",
-    columns: [],
-  };
-}
 
 function _readIdKeyedChartColumns({
   columnBindings,
@@ -81,6 +93,8 @@ function _readIdKeyedChartColumns({
   table,
   query,
   sql,
+  id,
+  fields,
 }: Readonly<ReadIdKeyedChartColumnsOptions>) {
   const savedRegistry =
     isPlainObject(columnBindings) && DataPageJson.isJsonValue(columnBindings)
@@ -95,25 +109,35 @@ function _readIdKeyedChartColumns({
     savedRegistry &&
     ChartGadgetDescriptor.open({ query, columns: idColumns })
   ) {
-    const currentSqlKey = normalizeSqlForSubquery(sql);
-    const shouldClear =
-      currentSqlKey === "" || savedRegistry.sqlKey !== currentSqlKey;
-    const bindingsCleared =
-      shouldClear &&
-      Array.isArray(savedRegistry.columns) &&
-      savedRegistry.columns.length > 0;
-    const columns = shouldClear
-      ? {
-          ...idColumns,
-          registry: _clearSavedRegistry(savedRegistry),
-        }
-      : idColumns;
-    return { columns, isUnreadable: vizConfig === undefined, bindingsCleared };
+    const before = idColumns as IdColumns;
+    const legacySqlKey = normalizeSqlForSubquery(sql);
+    const sqlKey = getChartReaderSqlKey(sql);
+    const current =
+      legacySqlKey !== "" &&
+      (savedRegistry.sqlKey === legacySqlKey || savedRegistry.sqlKey === sqlKey);
+    const matched = current
+      ? before.registry.columns
+      : readMatchedChartColumns({ registry: before.registry, sql, fields });
+    const registry = current
+      ? { ...savedRegistry, sqlKey }
+      : {
+          version: before.registry.version,
+          scopeKey: before.registry.scopeKey,
+          sqlKey: matched.length ? sqlKey : "",
+          columns: matched,
+        };
+    return {
+      columns: { ...idColumns, registry },
+      isUnreadable: vizConfig === undefined,
+      bindingChanges: current
+        ? []
+        : getChartBindingLoss({ blockId: id, before, after: matched }),
+    };
   }
   return {
     columns: { keyedBy: "columnName", vizConfig: table },
     isUnreadable: true,
-    bindingsCleared: false,
+    bindingChanges: [],
   };
 }
 
@@ -122,7 +146,7 @@ type GetChartChangesOptions = {
   prompt: unknown;
   sql: string;
   isUnreadable: boolean;
-  bindingsCleared: boolean;
+  bindingChanges: ConversionChange[];
 };
 
 function _getChartChanges({
@@ -130,7 +154,7 @@ function _getChartChanges({
   prompt,
   sql,
   isUnreadable,
-  bindingsCleared,
+  bindingChanges,
 }: Readonly<GetChartChangesOptions>): ConversionChange[] {
   const changes: ConversionChange[] = isUnreadable
     ? [
@@ -142,14 +166,7 @@ function _getChartChanges({
         },
       ]
     : [];
-  if (bindingsCleared) {
-    changes.push({
-      blockId: id,
-      kind: "chart_bindings_cleared",
-      detail:
-        "Saved chart column bindings were cleared because they could not be verified against the current query. Chart settings may need to be reconnected to columns.",
-    });
-  }
+  changes.push(...bindingChanges);
   // The legacy reader hid a chart with an empty question even when it had SQL.
   if (prompt === "" && sql.trim() !== "") {
     changes.push({
@@ -166,8 +183,9 @@ function _getChartChanges({
 function _convertChart(options: {
   props: BlockProps;
   id: string;
+  fields: SourceFields | undefined;
 }): GadgetConversion {
-  const { props, id } = options;
+  const { props, id, fields } = options;
   const { nlQuery } = props;
   const sql =
     isPlainObject(nlQuery) && typeof nlQuery.rawSql === "string"
@@ -177,17 +195,19 @@ function _convertChart(options: {
   const question = readNonBlankBlockText(prompt);
   const query = { sql, ...(question === undefined ? {} : { question }) };
 
-  const { columns, isUnreadable, bindingsCleared } = _readChartColumns({
+  const { columns, isUnreadable, bindingChanges } = _readChartColumns({
     props,
     sql,
     query,
+    id,
+    fields,
   });
   const changes = _getChartChanges({
     id,
     prompt,
     sql,
     isUnreadable,
-    bindingsCleared,
+    bindingChanges,
   });
   return {
     block: {
@@ -301,13 +321,17 @@ function _convertTable(options: {
  * Returns any changes for the dry run. A table without rows has no block.
  */
 export function convertGadgetBlock(
-  options: Readonly<{ block: GenericBlock; getId: () => string }>,
+  options: Readonly<{
+    block: GenericBlock;
+    getId: () => string;
+    fields?: SourceFields;
+  }>,
 ): GadgetConversion {
-  const { block, getId } = options;
+  const { block, getId, fields } = options;
   const { props } = block;
   switch (block.type) {
     case "DataViz":
-      return _convertChart({ props, id: getId() });
+      return _convertChart({ props, id: getId(), fields });
     case "Map":
       return _convertMap({ props, id: getId() });
     case "EmbedBlock":

@@ -15,6 +15,7 @@ import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DATASET_ID,
+  makeChart,
   makeConfig,
   makeParagraph,
 } from "@/views/DataPageView/conversion/fixtures/makeAvaPageConfigs";
@@ -81,6 +82,26 @@ describe("data page conversion dry run", () => {
       basename(exportFile),
     ]);
     expect(await readFile(exportFile)).toEqual(before);
+  });
+
+  it("rates a page with a cleared drawing binding as something lost", async () => {
+    const chart = makeChart({
+      columnBindings: {
+        version: 1,
+        scopeKey: "chart",
+        sqlKey: "SELECT 'private' AS other",
+        columns: [{ id: "month-id", name: "other", dataType: "varchar" }],
+      },
+    });
+    await writeFile(exportFile, JSON.stringify(_makeExport(makeConfig({
+      version: 5, content: [chart],
+    }))));
+    const { summary } = await runDryRun({ fromFile: exportFile });
+    const report = await readFile(join(tempFolder, REPORT_NAME), "utf8");
+
+    expect(summary.mismatches).toBe(0);
+    expect(report).toContain("### Page 0 (page-0)\n- Outcome: something_lost");
+    expect(report).not.toContain("private");
   });
 
   it("reports pages after a failed conversion and exits with one", async () => {

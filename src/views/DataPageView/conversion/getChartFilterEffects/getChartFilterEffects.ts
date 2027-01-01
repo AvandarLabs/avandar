@@ -120,7 +120,6 @@ function _restoreVerifiedListColumns({
 type GetChartFilterEffectsResult = {
   canFilterSourceRows: boolean;
   resultNames: { names: readonly string[]; complete: boolean };
-  projectedResultNames: readonly string[] | undefined;
   isListResult: (reference: ColumnReference) => boolean;
   isResultNameUncertain: (reference: ColumnReference) => boolean;
   getPageFilterReference: (
@@ -183,7 +182,6 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
     canFilterSourceRows,
     ast,
     projectedColumns,
-    completeProjection,
     resultColumns: verified?.length ? verified : projectedColumns,
     complete,
     reconciled,
@@ -354,8 +352,6 @@ export function getChartFilterEffects({
     canFilterSourceRows,
     filterableResultColumns,
     complete,
-    completeProjection,
-    projectedColumns,
   } = evidence;
   const { getResultColumn, getResultName } = _makeResultReaders(evidence);
   return {
@@ -364,9 +360,6 @@ export function getChartFilterEffects({
       names: filterableResultColumns.map(prop("name")),
       complete,
     },
-    projectedResultNames: completeProjection
-      ? projectedColumns.map(prop("name"))
-      : undefined,
     isListResult: (reference) => {
       return _isListResult(getResultColumn(reference));
     },

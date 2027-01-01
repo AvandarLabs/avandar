@@ -91,12 +91,16 @@ type ConversionResult =
       detail: string;
     };
 
-function _collectConvertedBlocks(content: readonly GenericBlock[]) {
+function _collectConvertedBlocks({
+  content,
+  fields,
+}: Readonly<{ content: readonly GenericBlock[]; fields: SourceFields }>) {
   const filterBlocks: GenericBlock[] = [];
   const charts: LegacyChartInput[] = [];
   const filterProblems: string[] = [];
   const { blocks, changes: blockChanges } = convertBlocks({
     content,
+    fields,
     context: { isInsideColumn: false, ids: new Set() },
     onFilterFound: (block) => {
       filterProblems.push(
@@ -277,7 +281,7 @@ export function convertAvaPageConfig(
     style,
     changes: headerChanges,
   } = _convertHeader({ page, name });
-  const converted = _collectConvertedBlocks(page.content);
+  const converted = _collectConvertedBlocks({ content: page.content, fields });
   const { blockChanges, filterProblems } = converted;
   if (filterProblems.length > 0) {
     return {

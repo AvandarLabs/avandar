@@ -48,7 +48,6 @@ function _prepareChart({
   const fixed = getFixedQuery({
     block,
     fixed: chart.fixed,
-    projectedNames: chart.projectedResultNames,
     changes,
   });
   const changed = { ...block, ...fixed };
