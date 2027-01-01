@@ -2,6 +2,7 @@
 import { makeArrayWithLength, prop } from "@avandar/utils";
 import { assert, describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import {
   ALL_BLOCKS,
   makeCallout,
@@ -9,15 +10,18 @@ import {
   makeChart,
   makeCode,
   makeColumns,
+  makeEmbed,
   makeFigure,
   makeFilter,
   makeGrid,
   makeHeading,
   makeList,
+  makeMap,
   makeParagraph,
   makeQuote,
   makeSection,
   makeSidebarLayout,
+  makeTable,
 } from "../fixtures/makeAvaPageConfigs";
 import { convertBlocks } from "./convertBlocks";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
@@ -690,4 +694,43 @@ describe("convertBlocks", () => {
       ).toEqual([]);
     },
   );
+
+  it("stores every visible gadget under its assigned id", () => {
+    const { blocks, changes } = _convert([
+      _paragraph("duplicate"),
+      makeColumns({
+        col1: [
+          makeChart({ id: "duplicate" }),
+          makeMap({ id: "duplicate" }),
+          makeEmbed({ id: "duplicate", url: "file:///saved/report" }),
+          makeTable({ id: "duplicate" }),
+        ],
+        col2: [_paragraph("duplicate--2")],
+      }),
+    ]);
+    const document = { ...DataPageDocument.makeEmpty(), blocks };
+    const stored: unknown = JSON.parse(
+      JSON.stringify(DataPageDocument.toJson(document)),
+    );
+    const reopened = DataPageDocument.fromJson(stored, {
+      isGadgetReadable: (block) => {
+        return GadgetDescriptors.openBlock(block) !== undefined;
+      },
+    });
+
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
+    assert(reopened.status === "ready");
+    const gadgets = DataPageDocument.getGadgetBlocks(reopened.document);
+    expect(gadgets.map(({ kind, id }) => [kind, id])).toEqual([
+      ["chart", "duplicate--3"],
+      ["map", "duplicate--4"],
+      ["embed", "duplicate--5"],
+      ["static_table", "duplicate--6"],
+    ]);
+    expect(changes).toContainEqual({
+      blockId: "duplicate--5",
+      kind: "web_address",
+      detail: expect.stringContaining("file:///saved/report"),
+    });
+  });
 });

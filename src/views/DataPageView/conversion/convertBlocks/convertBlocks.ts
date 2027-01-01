@@ -1,3 +1,4 @@
+import { convertGadgetBlock } from "../convertGadgetBlock/convertGadgetBlock";
 import {
   convertLayoutBlock,
   getBlockLayout,
@@ -5,7 +6,6 @@ import {
 } from "./convertLayoutBlock";
 import { convertTextBlock } from "./convertTextBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { Json } from "$/types/database.types";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
 
@@ -102,17 +102,11 @@ export function convertBlocks(
         case "DataViz":
         case "Map":
         case "EmbedBlock":
-        case "TableBlock":
-          return [
-            {
-              type: "unknown",
-              raw: {
-                ...block,
-                id: getId(),
-                props: block.props as Record<string, Json | undefined>,
-              },
-            },
-          ];
+        case "TableBlock": {
+          const converted = convertGadgetBlock({ block, getId });
+          changes.push(...converted.changes);
+          return converted.block === undefined ? [] : [converted.block];
+        }
         case "Filter":
           return [];
         default:
