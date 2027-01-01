@@ -183,3 +183,11 @@ it.each([
       null,
   ).toBe(isShown);
 });
+
+it.each([
+  ["embed", { url: "https://example.org" }],
+  ["static_table", { rows: [["Kern"]], hasHeaderRow: false }],
+])("hides filter settings for %s", (kind, settings) => {
+  _renderSettings({ block: { ...CHART, kind, settings } });
+  expect(screen.queryByText("Filters")).toBeNull();
+});

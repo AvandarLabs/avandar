@@ -55,7 +55,7 @@ const cli = Acclimate.createCli("ava")
 // know, so commands with a help spec are handled first: help prints and exits
 // before any check or side effect, and an unknown flag is refused rather than
 // silently ignored. The root's own global options are part of every spec.
-const helpOutcome = CommandHelp.processArgv({
+const commandHelpOptions = {
   argv: process.argv.slice(2),
   specs: [
     ...DATA_PAGES_COMMAND_HELP_SPECS,
@@ -63,7 +63,8 @@ const helpOutcome = CommandHelp.processArgv({
     ...USER_COMMAND_HELP_SPECS,
   ],
   rootCli: cli,
-});
+};
+const helpOutcome = CommandHelp.processArgv(commandHelpOptions);
 if (helpOutcome !== "continue") {
   process.exit(helpOutcome === "printedHelp" ? 0 : 1);
 }
@@ -75,11 +76,14 @@ if (!assertCliIsUpToDate()) {
   process.exit(1);
 }
 
-// Exactly one env file is loaded, before any command action runs. A bad
-// `--env` is reported here rather than thrown from module scope, so it reads
-// as a CLI error instead of a Node stack trace.
+// File conversion runs offline. Other commands load exactly one env file
+// before their action runs.
 try {
-  AvaEnv.load({ envName: AvaEnv.getEnvNameFromArgv(process.argv.slice(2)) });
+  const envName = AvaEnv.getEnvNameFromArgv(commandHelpOptions.argv);
+  const command = CommandHelp.findSpecFromArgv(commandHelpOptions)?.cli;
+  if (command !== DataPagesCli.getCommandCli("convert")) {
+    AvaEnv.load({ envName });
+  }
 } catch (error: unknown) {
   printError(error instanceof Error ? error.message : String(error));
   process.exit(1);

@@ -36,20 +36,59 @@ export type CommandHelpSpec = {
 export type CommandHelpOutcome = "printedHelp" | "refusedFlag" | "continue";
 
 const HELP_FLAGS = ["--help", "-h"] as const;
+const NO_PROMPT_FLAG = "--no-prompt";
+
+function _getLeadingWords({
+  argv,
+  rootCli,
+}: Readonly<{
+  argv: readonly string[];
+  rootCli: AnyCli;
+}>): string[] {
+  const globalOptions = objectValues(rootCli.state.globalOptionArgs);
+  const leadingWords: string[] = [];
+  // Acclimate lets global options precede any command word. Stop where a
+  // help flag, local option or the end of option parsing fixes the target.
+  let shouldSkipValue = false;
+  argv.some((token, index) => {
+    if (shouldSkipValue) {
+      shouldSkipValue = false;
+      return false;
+    }
+    if (!token.startsWith("-")) {
+      leadingWords.push(token);
+      return false;
+    }
+    const flag = token.split("=")[0];
+    if (flag === NO_PROMPT_FLAG) {
+      return false;
+    }
+    const option = globalOptions.find(({ name, aliases }) => {
+      return flag === name || aliases?.includes(flag);
+    });
+    if (option === undefined) {
+      return true;
+    }
+    if (option.type !== "boolean" && !token.includes("=")) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith("-")) {
+        return true;
+      }
+      shouldSkipValue = true;
+    }
+    return false;
+  });
+  return leadingWords;
+}
 
 function _findSpecFromArgv(
   options: Readonly<{
     argv: readonly string[];
     specs: readonly CommandHelpSpec[];
+    rootCli: AnyCli;
   }>,
 ): CommandHelpSpec | undefined {
-  const firstFlagIndex = options.argv.findIndex((token) => {
-    return token.startsWith("-");
-  });
-  const leadingWords =
-    firstFlagIndex === -1
-      ? [...options.argv]
-      : options.argv.slice(0, firstFlagIndex);
+  const leadingWords = _getLeadingWords(options);
   return options.specs
     .filter(({ commandPath }) => {
       return commandPath.every((word, index) => {
@@ -82,6 +121,7 @@ function _findUnknownFlags(
       objectValues(options.rootCli.state.globalOptionArgs),
     ),
     ...HELP_FLAGS,
+    NO_PROMPT_FLAG,
   ]);
   return options.argv.filter((token) => {
     return token.startsWith("-") && !knownFlags.has(token.split("=")[0] ?? "");
@@ -253,7 +293,7 @@ function _processArgv(
  * refuse an unknown flag and show the usage instead.
  */
 export const CommandHelp = {
-  /** The spec of the deepest command the leading argv words name. */
+  /** The deepest explicitly named command with a help spec. */
   findSpecFromArgv: _findSpecFromArgv,
 
   /** Whether argv asks for help, which wins over every other argument. */

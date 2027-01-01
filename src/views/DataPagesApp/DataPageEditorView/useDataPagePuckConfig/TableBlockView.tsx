@@ -1,5 +1,5 @@
 import { Table as MantineTable, Text } from "@mantine/core";
-import { getTableRowsFromText } from "./DataPageConfigHelpers";
+import { getTableRowsFromText } from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
 import type { TableBlockProps } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
 import type { ReactNode } from "react";
 

@@ -4,7 +4,7 @@ import { Text } from "@mantine/core";
 import {
   getEmbedUrlFromValue,
   getIframeHeightFromValue,
-} from "./DataPageConfigHelpers";
+} from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
 import type {
   AvaPageConfig,
   EmbedBlockProps,

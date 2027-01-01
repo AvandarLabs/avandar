@@ -7,7 +7,12 @@ import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 const A = "dataset-a";
 const B = "dataset-b";
 
-function multi(defaults: string[]): DataPageDocument.Filter {
+function multi(
+  defaults: string[],
+): Extract<
+  DataPageDocument.Filter,
+  { mode: "select_single" | "select_multi" }
+> {
   return {
     id: "f",
     label: "County",
@@ -139,9 +144,18 @@ describe("DataPageFilters", () => {
       targets: [{ datasetId: A, columnName: "county" }],
       keepOutOfLinks: true,
       mode: "select_single",
-      options: [],
+      options: ["Kern", "Alpine"],
       defaults: ["Kern"],
     });
+  });
+
+  it("keeps the options and first choice when one value becomes several", () => {
+    expect(
+      DataPageFilters.withMode(
+        { ...multi(["Kern"]), mode: "select_single" },
+        "select_multi",
+      ),
+    ).toEqual(multi(["Kern"]));
   });
 
   it("starts with nothing chosen when values become text", () => {

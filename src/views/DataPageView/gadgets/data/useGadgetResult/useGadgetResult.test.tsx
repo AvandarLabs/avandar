@@ -246,3 +246,31 @@ describe("useGadgetResult", () => {
     expect(data.load).not.toHaveBeenCalled();
   });
 });
+
+it.each([
+  { ...block, kind: "embed", settings: { url: "https://example.org" } },
+  {
+    ...block,
+    kind: "static_table",
+    settings: { rows: [["Kern"]], hasHeaderRow: false },
+  },
+])("is ready immediately without loading $kind", (current) => {
+  const data = _source({ key: "workspace", load: vi.fn() });
+  const { result } = renderHook(
+    () => {
+      return useGadgetResult({
+        block: current,
+        data,
+        filters: [],
+        isReady: true,
+      });
+    },
+    { wrapper: _wrapper },
+  );
+  expect(result.current).toMatchObject({
+    load: { status: "ready", result: { type: "none" } },
+    isLoading: false,
+    isPlaceholderData: false,
+  });
+  expect(data.load).not.toHaveBeenCalled();
+});

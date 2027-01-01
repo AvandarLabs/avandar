@@ -55,7 +55,8 @@ export function BlockFilterSettings({
       ? opened.loadRequest.sql
       : undefined;
   const hasData = !!opened && opened.sources.datasetIds.length > 0;
-  if (filters.length === 0 && !hasData) {
+  const showFilters = filters.length > 0 || hasData;
+  if (!showFilters || opened?.loadRequest.type === "none") {
     return null;
   }
   return (
