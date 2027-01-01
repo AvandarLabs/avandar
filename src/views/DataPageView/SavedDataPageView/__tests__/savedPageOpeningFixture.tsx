@@ -211,7 +211,7 @@ export type DraftFixtureState = {
   /** Cached draft responses keyed by authorization and URL. */
   cache: Map<string, string>;
   /** HTTP requests captured in call order. */
-  requests: Array<{ url: URL; method: string; account: string }>;
+  requests: Array<{ url: URL; method: string; account: string; keepalive: boolean | undefined }>;
   /** Emits the active account as a new authenticated session. */
   announceAccount: () => void;
   /** Whether the RPC accepts the current revision. */
@@ -348,6 +348,10 @@ beforeEach(() => {
     getDbClient: () => {
       return db;
     },
+    getApiUrl: () => {
+      return "https://drafts.example.test";
+    },
+    fetch: fetchDraft,
   });
   vi.spyOn(DataPageDraftClient, "isCreatedLocally").mockImplementation(
     transport.client.isCreatedLocally,
@@ -362,6 +366,9 @@ beforeEach(() => {
     transport.client.saveDraft,
   );
   vi.spyOn(DataPageDraftClient, "saveDraftWhileClosing").mockReturnValue(false);
+  vi.spyOn(DataPageDraftClient, "refreshDraftWhileClosing").mockImplementation(
+    transport.client.refreshDraftWhileClosing,
+  );
   vi.spyOn(DataPagePictureClient, "deleteUnused").mockResolvedValue(undefined);
   vi.spyOn(DataPageDraftClient, "createPageCopy").mockImplementation(
     transport.client.createPageCopy,

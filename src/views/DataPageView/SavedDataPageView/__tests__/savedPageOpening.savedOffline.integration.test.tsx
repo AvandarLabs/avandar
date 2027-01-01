@@ -80,6 +80,23 @@ it("reopens the last confirmed title offline from the exact preferred editor URL
   expect(_preferredReads()).toEqual([preferredUrl, preferredUrl, preferredUrl]);
 });
 
+it("dispatches the exact preferred URL before pagehide returns", async () => {
+  const { router } = await _openAndSave();
+  const [preferredUrl] = _preferredReads();
+  act(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    expect(_preferredReads()).toEqual([preferredUrl, preferredUrl]);
+  });
+  expect(draftFixtureState.requests.at(-1)).toMatchObject({
+    url: new URL(preferredUrl!),
+    method: "GET",
+    account: `Bearer token-${USER_ID}`,
+    keepalive: true,
+  });
+  await _goToList(router);
+  expect(_preferredReads()).toHaveLength(2);
+});
+
 it.each(["cached response", "cache miss"])(
   "keeps a confirmed save when the close-time network fails with a %s",
   async (failure) => {

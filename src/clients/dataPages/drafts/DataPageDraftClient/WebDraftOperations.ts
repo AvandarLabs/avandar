@@ -21,6 +21,17 @@ const DRAFT_COLUMNS =
 const DRAFT_COLUMNS_WITH_PAGE_TYPE =
   `${DRAFT_COLUMNS}, data_pages(page_type)` as const;
 
+function _getPreferredDraftUrl(apiUrl: string, dataPageId: DataPage.Id): string {
+  const base = apiUrl.endsWith("/") ? apiUrl : `${apiUrl}/`;
+  const url = new URL("rest/v1/data_pages__drafts", base);
+  url.searchParams.set(
+    "select",
+    DRAFT_COLUMNS_WITH_PAGE_TYPE.replace(/\s/g, ""),
+  );
+  url.searchParams.set("data_page_id", `eq.${dataPageId}`);
+  return url.href;
+}
+
 function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
   p_expected_revision: number;
@@ -350,6 +361,8 @@ async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> 
 
 /** Gives createWebDrafts the reads and writes for its pinned web account. */
 export const WebDraftOperations = {
+  /** Gives the closing GET the same address as getDraft with the page type. */
+  getPreferredDraftUrl: _getPreferredDraftUrl,
   /** Builds the named save RPC arguments for normal and closing writes. */
   getSaveArguments: _getSaveArguments,
   /** Reads a stored draft without altering its JSON. */

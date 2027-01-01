@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { useDataPageRows } from "./useDataPageRows";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
@@ -49,4 +50,37 @@ it("discards cached draft metadata when its refetch fails", () => {
   const { result } = renderHook(() => useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]), { wrapper });
   expect(result.current.rows[0]).toMatchObject({ title: "Reader title", lastEditedAt: "2026-01-01" });
   mock.error = false;
+});
+
+it("refreshes the offline badge when another tab changes the account's cached draft", async () => {
+  mock.user = { id: "me" };
+  mock.drafts = [{ dataPageId: "page", title: "Draft title", updatedAt: "2026-02-01" }];
+  mock.local.mockClear().mockResolvedValue(new Map());
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const page = { id: "page", name: "Page name", ownerId: "me", updatedAt: "2026-01-01", config: {} } as DataPage.T;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { result } = renderHook(() => useDataPageRows([page], "workspace" as DataPage.T["workspaceId"]), { wrapper });
+  const badge = () => result.current.getOfflineStatus(result.current.rows[0]);
+  await waitFor(() => expect(mock.local).toHaveBeenCalledOnce());
+  expect(badge()).toBe("none");
+  mock.local.mockResolvedValue(new Map([["page", DataPageDocument.toJson(DataPageDocument.makeEmpty())]]));
+  const otherTab = new BroadcastChannel("avandar:data-page-offline-copy");
+  try {
+    otherTab.postMessage({ accountId: "someone-else", dataPageId: "page" });
+    otherTab.postMessage({ accountId: "me", dataPageId: "elsewhere" });
+    otherTab.postMessage({ accountId: "me", dataPageId: "page" });
+    await waitFor(() => expect(badge()).toBe("full"));
+    expect(mock.local).toHaveBeenCalledTimes(2);
+
+    const newScan = Promise.withResolvers<Map<string, unknown>>();
+    mock.local.mockReturnValueOnce(newScan.promise);
+    otherTab.postMessage({ accountId: "me", dataPageId: "page" });
+    await waitFor(() => expect(badge()).toBe("none"));
+    await act(async () => {
+      newScan.resolve(new Map());
+      await newScan.promise;
+    });
+  } finally {
+    otherTab.close();
+  }
 });

@@ -72,13 +72,15 @@ const draftCachePlugin = {
     const columns = params.get("select")?.split(",").map((column) => {
       return column.trim();
     });
+    const pageFilter = params.get("data_page_id");
     if (
-      !params.get("data_page_id")?.startsWith("eq.") ||
+      !pageFilter?.startsWith("eq.") ||
       !columns?.includes("document") ||
       !columns.includes("revision")
     ) {
       return response;
     }
+    state.draftCachePageId = pageFilter.slice(3);
 
     // Workbox awaits this test before putting the response. Each full draft
     // waits for the preceding write to finish, including writes from other tabs.
@@ -131,7 +133,24 @@ const draftCachePlugin = {
       ? null
       : response;
   },
-  handlerDidComplete: ({ state }: { state?: Record<string, unknown> }) => {
+  cacheDidUpdate: async ({ state }: { state?: Record<string, unknown> }) => {
+    const accountId = state?.draftAccountId;
+    const dataPageId = state?.draftCachePageId;
+    if (typeof accountId !== "string" || typeof dataPageId !== "string") {
+      return;
+    }
+    try {
+      const channel = new BroadcastChannel("avandar:data-page-offline-copy");
+      try {
+        channel.postMessage({ accountId, dataPageId });
+      } finally {
+        channel.close();
+      }
+    } catch {
+      // CacheStorage is available for a later scan even without notification.
+    }
+  },
+  handlerDidComplete: async ({ state }: { state?: Record<string, unknown> }) => {
     const release = state?.releaseDraftCacheWrite;
     if (typeof release === "function") {
       release();

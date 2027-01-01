@@ -5,6 +5,7 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { LocalDraftCache } from "@/clients/dataPages/drafts/LocalDraftCache";
 import { OfflineDraftRevisions } from "@/clients/dataPages/drafts/OfflineDraftRevisions/OfflineDraftRevisions";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { Logger } from "@/utils/Logger";
@@ -275,9 +276,17 @@ function _handoffDraft(
 }
 
 function _trackOfflineCopy(
-  resources: Readonly<DraftStoreResources>,
-): Pick<DataPageStore, "save" | "refreshOfflineCopy"> {
-  const { account, accountId, dataPageId } = resources;
+  options: Readonly<{
+    resources: Readonly<DraftStoreResources>;
+    queryClient: QueryClient;
+    workspaceId: Workspace.Id;
+  }>,
+): Pick<
+  DataPageStore,
+  "save" | "refreshOfflineCopy" | "refreshOfflineCopyWhileClosing"
+> {
+  const { resources, queryClient, workspaceId } = options;
+  const { account, accountId, client, dataPageId } = resources;
   const save = createSaveDraft(resources);
   let savedRevision = 0;
   let requestedRevision = 0;
@@ -286,23 +295,33 @@ function _trackOfflineCopy(
       const result = await save(document, revision, pageType);
       if (result.status === "saved") {
         savedRevision = Math.max(savedRevision, result.revision);
-        void OfflineDraftRevisions.record({
+        const recorded = OfflineDraftRevisions.record({
           accountId,
           dataPageId,
           revision: result.revision,
         });
+        LocalDraftCache.invalidate(
+          queryClient,
+          LocalDraftCache.queryKey(workspaceId, accountId),
+        );
+        await recorded;
+        LocalDraftCache.announceSave({ accountId, dataPageId });
       }
       return result;
     },
     refreshOfflineCopy: async () => {
+      if (
+        savedRevision <= requestedRevision ||
+        (await account.getAccountFailure())
+      ) {
+        return;
+      }
+      // Pagehide can send this read while the in-app account check is pending.
       const revision = savedRevision;
       if (revision <= requestedRevision) {
         return;
       }
       requestedRevision = revision;
-      if (await account.getAccountFailure()) {
-        return;
-      }
       try {
         const draft = await _getPreferredDraft(resources);
         if (draft === undefined || draft.revision < revision) {
@@ -317,6 +336,19 @@ function _trackOfflineCopy(
           dataPageId,
           error,
         });
+      }
+    },
+    refreshOfflineCopyWhileClosing: () => {
+      const revision = savedRevision;
+      if (
+        revision > requestedRevision &&
+        account.canHandOff() &&
+        client.refreshDraftWhileClosing?.({
+          dataPageId,
+          expectedAccountId: accountId,
+        })
+      ) {
+        requestedRevision = revision;
       }
     },
   };
@@ -364,7 +396,7 @@ export function createWorkspaceDataPageStore(
     },
     ...(desktop
       ? { save: createSaveDraft(resources) }
-      : _trackOfflineCopy(resources)),
+      : _trackOfflineCopy({ resources, queryClient, workspaceId })),
     saveWhileClosing: (document, revision, pageType) => {
       return _handoffDraft({ resources, document, revision, pageType });
     },

@@ -67,6 +67,61 @@ describe("local drafts", () => {
       new Map([[dataPageId, { revision: 3 }]]),
     );
   });
+
+  it("rejects a stale cached draft in a fresh context when the IndexedDB write fails", async () => {
+    const dataPageId = "34000000-0000-4000-8000-000000000013" as DataPage.Id;
+    const saved = { dataPageId, accountId: USER_ID };
+    const cacheEntries = new Map<string, Map<string, Response>>();
+    const draftKey = new URL("https://example.test/rest/v1/data_pages__drafts");
+    draftKey.searchParams.set("data_page_id", `eq.${dataPageId}`);
+    draftKey.searchParams.set("__avandar_draft_account", USER_ID);
+    draftKey.searchParams.set("select", ENRICHED);
+    const draft = (revision: number) => {
+      return new Response(JSON.stringify({ document: { revision }, revision }));
+    };
+    const draftEntries = new Map([[draftKey.href, draft(1)]]);
+    cacheEntries.set("supabase-drafts", draftEntries);
+    vi.stubGlobal("caches", {
+      has: async (name: string) => cacheEntries.has(name),
+      open: async (name: string) => {
+        const entries = cacheEntries.get(name) ?? new Map<string, Response>();
+        cacheEntries.set(name, entries);
+        return {
+          put: async (url: string | URL, response: Response) => {
+            entries.set(String(url), response);
+          },
+          keys: async (url?: string | URL) => {
+            return Array.from(entries.keys(), (key) => new Request(key)).filter(
+              (key) => url === undefined || key.url.split("?")[0] === String(url),
+            );
+          },
+          match: async (request: Request) => entries.get(request.url)?.clone(),
+          delete: async (request: Request) => entries.delete(request.url),
+        };
+      },
+    });
+    const write = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(
+      () => {
+        throw new DOMException("IndexedDB write blocked", "QuotaExceededError");
+      },
+    );
+    try {
+      await OfflineDraftRevisions.record({ ...saved, revision: 3 });
+      await OfflineDraftRevisions.record({ ...saved, revision: 2 });
+    } finally {
+      write.mockRestore();
+    }
+    vi.resetModules();
+    const fresh = await import("./DataPageDraftClientTestFixtures");
+    const { client } = fresh.createTestClient();
+    expect(await client.getLocalDrafts()).toEqual(new Map());
+    draftEntries.set(draftKey.href, draft(2));
+    expect(await client.getLocalDrafts()).toEqual(new Map());
+    draftEntries.set(draftKey.href, draft(3));
+    expect(await client.getLocalDrafts()).toEqual(
+      new Map([[dataPageId, { revision: 3 }]]),
+    );
+  });
 });
 
 it("reads desktop documents only for the local mirror owner", async () => {

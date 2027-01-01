@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { OfflineDraftRevisions } from "@/clients/dataPages/drafts/OfflineDraftRevisions/OfflineDraftRevisions";
 import {
   ACCOUNT_ID,
   DATA_PAGE_ID,
   DRAFT,
   PAGE,
   setUpWorkspaceStore,
+  WORKSPACE_ID,
 } from "./createWorkspaceDataPageStore.fixtures";
 import type { User } from "$/models/User/User";
 
@@ -21,6 +23,47 @@ function _setUpClosingSave(): ReturnType<typeof setUpWorkspaceStore> & {
 }
 
 describe("createWorkspaceDataPageStore", () => {
+  it("waits for the revision record before reporting a confirmed save", async () => {
+    const { store } = setUpWorkspaceStore();
+    const recording = Promise.withResolvers<void>();
+    const commit = Promise.withResolvers<void>();
+    const record = OfflineDraftRevisions.record;
+    const delayedRecord = vi
+      .spyOn(OfflineDraftRevisions, "record")
+      .mockImplementationOnce(async (options) => {
+        recording.resolve();
+        await commit.promise;
+        await record(options);
+      });
+    const saved = vi.fn();
+    const save = store.save(PAGE, 4, "blank").then(saved);
+    try {
+      await recording.promise;
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      expect(saved).not.toHaveBeenCalled();
+    } finally {
+      commit.resolve();
+      await save;
+      delayedRecord.mockRestore();
+    }
+    expect(saved).toHaveBeenCalledExactlyOnceWith({ status: "saved", revision: 5 });
+  });
+
+  it("invalidates a previously visited list's local draft scan for the saving account", async () => {
+    const { store, queryClient } = setUpWorkspaceStore();
+    const key = ["local-drafts", WORKSPACE_ID, ACCOUNT_ID];
+    const other = ["local-drafts", WORKSPACE_ID, "account-b"];
+    queryClient.setQueryData(key, new Map([[DATA_PAGE_ID, DRAFT.document]]));
+    queryClient.setQueryData(other, new Map([[DATA_PAGE_ID, DRAFT.document]]));
+
+    await store.save(PAGE, 4, "blank");
+
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(other)?.isInvalidated).toBe(false);
+  });
+
   it("only rereads the preferred draft on close after a confirmed save", async () => {
     const { store, client } = setUpWorkspaceStore();
     await store.load();

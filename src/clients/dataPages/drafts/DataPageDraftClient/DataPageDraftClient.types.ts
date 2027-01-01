@@ -58,6 +58,11 @@ export type ClosingDraftOptions = SaveDraftOptions & {
   onHandoff?: (reply: Promise<number | undefined>) => void;
 };
 
+/** Queues the web editor's preferred draft GET while its document closes. */
+export type RefreshDraftWhileClosing = (
+  options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>,
+) => boolean;
+
 /** Draft storage used by page editors on the web and desktop. */
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */

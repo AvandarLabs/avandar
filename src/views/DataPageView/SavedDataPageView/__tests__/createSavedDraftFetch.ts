@@ -113,7 +113,7 @@ export function createSavedDraftFetch(
       const url = new URL(String(input));
       const method = init?.method ?? "GET";
       const account = new Headers(init?.headers).get("authorization") ?? "";
-      state.requests.push({ url, method, account });
+      state.requests.push({ url, method, account, keepalive: init?.keepalive });
       if (method !== "GET") {
         if (!url.pathname.endsWith("rpc_data_pages__create_copy")) {
           revision += 1;

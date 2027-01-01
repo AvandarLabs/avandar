@@ -113,11 +113,14 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       const source = await readFile(join(directory, "sw.js"), "utf8");
       const listeners = new Map<string, (event: unknown) => void>();
       const entries = new Map<string, Response>();
+      const cacheChanges: unknown[] = [];
+      let beforePut: (() => Promise<void>) | undefined;
       const cache = {
         match: async (request: Request | string) => {
           return entries.get(typeof request === "string" ? request : request.url)?.clone();
         },
         put: async (request: Request, response: Response) => {
+          await beforePut?.();
           entries.set(request.url, response.clone());
         },
         delete: async (request: Request) => {
@@ -161,6 +164,13 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
         atob,
         FetchEvent: Event,
         ExtendableEvent: Event,
+        BroadcastChannel: class {
+          postMessage(message: unknown) {
+            cacheChanges.push(message);
+          }
+
+          close() {}
+        },
         setTimeout,
         clearTimeout,
         console,
@@ -212,6 +222,24 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       await expect(read(_request({ account: undefined }))).rejects.toThrow();
 
       online = true;
+      cacheChanges.length = 0;
+      const putStarted = Promise.withResolvers<void>();
+      const putCanFinish = Promise.withResolvers<void>();
+      beforePut = () => {
+        putStarted.resolve();
+        return putCanFinish.promise;
+      };
+      const refresh = read(_request({ account: "account-a" }));
+      await putStarted.promise;
+      try {
+        expect(cacheChanges).toEqual([]);
+      } finally {
+        putCanFinish.resolve();
+        await refresh;
+        beforePut = undefined;
+      }
+      expect(cacheChanges).toEqual([{ accountId: "account-a", dataPageId: "page" }]);
+
       const olderRequestStarted = Promise.withResolvers<void>();
       const olderReply = Promise.withResolvers<Response>();
       nextFetch = () => {

@@ -5,6 +5,7 @@ import type {
   ClosingDraftOptions,
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
+  RefreshDraftWhileClosing,
 } from "./DataPageDraftClient.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
@@ -270,6 +271,47 @@ function _handoffDraft(
   }
 }
 
+function _refreshDraftWhileClosing(
+  params: Readonly<{
+    state: WebDraftState;
+    dependencies: Readonly<DataPageDraftClientDependencies>;
+    options: Parameters<RefreshDraftWhileClosing>[0];
+  }>,
+): boolean {
+  const { state, dependencies, options } = params;
+  const { dataPageId, expectedAccountId } = options;
+  const { lastAccessToken, currentAccountId, pageAccounts } = state;
+  if (
+    lastAccessToken === undefined ||
+    currentAccountId !== expectedAccountId ||
+    pageAccounts.get(dataPageId) !== expectedAccountId
+  ) {
+    return false;
+  }
+  try {
+    const url = WebDraftOperations.getPreferredDraftUrl(
+      dependencies.getApiUrl(),
+      dataPageId,
+    );
+    void dependencies
+      .fetch(url, {
+        method: "GET",
+        keepalive: true,
+        headers: {
+          apikey: dependencies.getApiKey(),
+          authorization: `Bearer ${lastAccessToken}`,
+          "accept-profile": "public",
+        },
+      })
+      .catch(() => {
+        // The confirmed revision still protects against an older offline copy.
+      });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function _createRequestContext(
   options: Readonly<{
     state: WebDraftState;
@@ -336,6 +378,7 @@ export function createWebDrafts(
 ): {
   createRequest: () => DataPageDraftClientApi;
   saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
+  refreshDraftWhileClosing: RefreshDraftWhileClosing;
 } {
   const state: WebDraftState = {
     lastAccessToken: undefined,
@@ -355,5 +398,8 @@ export function createWebDrafts(
       return _createRequestApi({ state, dependencies, saveDraftWhileClosing });
     },
     saveDraftWhileClosing,
+    refreshDraftWhileClosing: (options) => {
+      return _refreshDraftWhileClosing({ state, dependencies, options });
+    },
   };
 }

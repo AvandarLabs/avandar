@@ -18,6 +18,7 @@ import { createWebDrafts } from "./webDrafts";
 import type {
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
+  RefreshDraftWhileClosing,
 } from "./DataPageDraftClient.types";
 
 export type {
@@ -60,7 +61,9 @@ async function _getReadyTransport(
 /** Builds a draft client with platform boundaries injectable for tests. */
 export function createDataPageDraftClient(
   dependencies: Readonly<DataPageDraftClientDependencies>,
-): DataPageDraftClientApi {
+): DataPageDraftClientApi & {
+  refreshDraftWhileClosing: RefreshDraftWhileClosing;
+} {
   const transports = {
     web: createWebDrafts(dependencies),
     desktop: createDesktopDrafts(dependencies),
@@ -97,6 +100,13 @@ export function createDataPageDraftClient(
       return (
         dependencies.isDesktop() ? transports.desktop : transports.web
       ).saveDraftWhileClosing(options);
+    },
+    refreshDraftWhileClosing: (options) => {
+      return (
+        !dependencies.isDesktop() &&
+        !dependencies.isElectrobunPage() &&
+        transports.web.refreshDraftWhileClosing(options)
+      );
     },
   };
 }
