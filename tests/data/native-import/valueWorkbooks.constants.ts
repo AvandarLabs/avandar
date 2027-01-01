@@ -7,12 +7,12 @@ import {
   makeHeaderRow,
   makeNumberCell,
   makeTextCell,
-} from "./workbookCells.ts";
-import type { Workbook } from "./workbookCells.ts";
+} from "./workbookCellUtils.ts";
+import type { Workbook } from "./workbookCellUtils.ts";
 
 const ISO_DATE = "yyyy\\-mm\\-dd";
 const ISO_MOMENT = "yyyy\\-mm\\-dd\\ hh:mm:ss";
-/** 21 June 2026 and 5 January 2026 as days of the 1900 system. */
+/** 5 January 2026 as a day of the 1900 system. */
 const JANUARY_5 = 46_027;
 
 /** The workbooks about the types and values of cells, by name. */
@@ -25,8 +25,8 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         rows: [
           makeHeaderRow("code"),
           [makeTextCell("0012")],
-          [makeNumberCell("2.50", 1)],
-          [makeNumberCell(JANUARY_5, 2)],
+          [makeNumberCell({ value: "2.50", style: 1 })],
+          [makeNumberCell({ value: JANUARY_5, style: 2 })],
         ],
       },
     ],
@@ -50,26 +50,26 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
             makeBooleanCell(true),
             makeBooleanCell(true),
             makeBooleanCell(false),
-            makeNumberCell(JANUARY_5, 1),
-            makeNumberCell(JANUARY_5 + 0.25, 2),
-            makeNumberCell(1),
+            makeNumberCell({ value: JANUARY_5, style: 1 }),
+            makeNumberCell({ value: JANUARY_5 + 0.25, style: 2 }),
+            makeNumberCell({ value: 1 }),
           ],
           [
-            makeNumberCell(1),
+            makeNumberCell({ value: 1 }),
             undefined,
             makeTextCell("yes"),
-            makeNumberCell(JANUARY_5 + 0.25, 2),
+            makeNumberCell({ value: JANUARY_5 + 0.25, style: 2 }),
             makeTextCell("unknown"),
-            makeNumberCell(2.5),
+            makeNumberCell({ value: 2.5 }),
             makeBlankCell(1),
           ],
           [
             makeBooleanCell(false),
             makeBooleanCell(false),
             undefined,
-            makeNumberCell(JANUARY_5 + 0.5, 1),
-            makeNumberCell(JANUARY_5, 1),
-            makeNumberCell(3),
+            makeNumberCell({ value: JANUARY_5 + 0.5, style: 1 }),
+            makeNumberCell({ value: JANUARY_5, style: 1 }),
+            makeNumberCell({ value: 3 }),
           ],
         ],
       },
@@ -97,9 +97,9 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
               result: "a&amp;b",
               type: "str",
             }),
-            makeNumberCell(7),
+            makeNumberCell({ value: 7 }),
             makeFormulaCell({ formula: "1>2", result: 0, type: "b" }),
-            makeNumberCell(4),
+            makeNumberCell({ value: 4 }),
             makeFormulaCell({
               formula: "A10",
               result: JANUARY_5 + 1,
@@ -116,7 +116,7 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Errors",
         rows: [
           makeHeaderRow("rate"),
-          [makeNumberCell(1.5)],
+          [makeNumberCell({ value: 1.5 })],
           ...[
             "#DIV/0!",
             "#N/A",
@@ -139,22 +139,22 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         rows: [
           makeHeaderRow("safe", "too_long", "negative", "beside_text"),
           [
-            makeNumberCell("9007199254740991"),
-            makeNumberCell("123456789012345678"),
-            makeNumberCell("-9007199254740992"),
+            makeNumberCell({ value: "9007199254740991" }),
+            makeNumberCell({ value: "123456789012345678" }),
+            makeNumberCell({ value: "-9007199254740992" }),
             makeTextCell("0012"),
           ],
           [
-            makeNumberCell("-9007199254740991"),
-            makeNumberCell(5),
-            makeNumberCell(-1),
-            makeNumberCell("123456789012345678"),
+            makeNumberCell({ value: "-9007199254740991" }),
+            makeNumberCell({ value: 5 }),
+            makeNumberCell({ value: -1 }),
+            makeNumberCell({ value: "123456789012345678" }),
           ],
           [
-            makeNumberCell(0),
-            makeNumberCell("1E+20"),
-            makeNumberCell(0),
-            makeNumberCell("1E+20"),
+            makeNumberCell({ value: 0 }),
+            makeNumberCell({ value: "1E+20" }),
+            makeNumberCell({ value: 0 }),
+            makeNumberCell({ value: "1E+20" }),
           ],
         ],
       },
@@ -166,7 +166,8 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Forms",
         rows: [
           makeHeaderRow("whole", "decimal", "beside_text"),
-          ...[
+          ...(
+            [
             ["250.0", "0.1"],
             ["1E3", "1E-7"],
             ["-4", "-33.93911"],
@@ -174,14 +175,15 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
             ["2E+15", "67.709953000000004"],
             ["7", "0.30000000000000004"],
             ["100000", "1234567890123456.7"],
-          ].map(([whole, decimal]) => {
+            ] as const
+          ).map(([whole, decimal]) => {
             return [
-              makeNumberCell(whole!),
-              makeNumberCell(decimal!),
-              makeNumberCell(decimal!),
+              makeNumberCell({ value: whole }),
+              makeNumberCell({ value: decimal }),
+              makeNumberCell({ value: decimal }),
             ];
           }),
-          [makeNumberCell(1), makeNumberCell(1), makeTextCell("text")],
+          [makeNumberCell({ value: 1 }), makeNumberCell({ value: 1 }), makeTextCell("text")],
         ],
       },
     ],
@@ -194,21 +196,21 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         rows: [
           makeHeaderRow("code", "zip", "amount"),
           [
-            makeNumberCell(12),
-            makeNumberCell(501, 2),
-            makeNumberCell("12.50", 1),
+            makeNumberCell({ value: 12 }),
+            makeNumberCell({ value: 501, style: 2 }),
+            makeNumberCell({ value: "12.50", style: 1 }),
           ],
           [
             makeTextCell("0012"),
-            makeNumberCell(10_001, 2),
-            makeNumberCell(3, 1),
+            makeNumberCell({ value: 10_001, style: 2 }),
+            makeNumberCell({ value: 3, style: 1 }),
           ],
           [
-            makeNumberCell("12.50", 1),
-            makeNumberCell(2134, 2),
-            makeNumberCell(4),
+            makeNumberCell({ value: "12.50", style: 1 }),
+            makeNumberCell({ value: 2134, style: 2 }),
+            makeNumberCell({ value: 4 }),
           ],
-          [makeTextCell("12.50"), makeNumberCell(94_110, 2), makeNumberCell(5)],
+          [makeTextCell("12.50"), makeNumberCell({ value: 94_110, style: 2 }), makeNumberCell({ value: 5 })],
         ],
       },
     ],
@@ -220,16 +222,16 @@ export const VALUE_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         rows: [
           makeHeaderRow("spill", "loading", "not_a_number", "endless"),
           [
-            makeNumberCell(1),
-            makeNumberCell(1),
-            makeNumberCell(1),
-            makeNumberCell(1),
+            makeNumberCell({ value: 1 }),
+            makeNumberCell({ value: 1 }),
+            makeNumberCell({ value: 1 }),
+            makeNumberCell({ value: 1 }),
           ],
           [
             makeErrorCell("#SPILL!"),
             makeErrorCell("#GETTING_DATA"),
-            makeNumberCell("NaN"),
-            makeNumberCell("1e999"),
+            makeNumberCell({ value: "NaN" }),
+            makeNumberCell({ value: "1e999" }),
           ],
         ],
       },

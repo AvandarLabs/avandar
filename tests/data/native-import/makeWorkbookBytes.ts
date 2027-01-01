@@ -1,7 +1,7 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
 import { strToU8, zipSync } from "fflate";
-import { escapeXml } from "./workbookCells.ts";
-import type { Sheet, Workbook } from "./workbookCells.ts";
+import { escapeXml } from "./workbookCellUtils.ts";
+import type { Sheet, Workbook } from "./workbookCellUtils.ts";
 import type { Zippable } from "fflate";
 
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -23,10 +23,10 @@ const FIRST_OWN_FORMAT = 164;
 function _getColumnLetters(column: number): string {
   const last = String.fromCharCode(65 + ((column - 1) % 26));
   const rest = Math.floor((column - 1) / 26);
-  return rest > 0 ? _getColumnLetters(rest) + last : last;
+  return rest > 0 ? `${_getColumnLetters(rest)}${last}` : last;
 }
 
-function _makeSheetXml(options: {
+function _makeSheetXmlAndAddSharedTexts(options: {
   sheet: Sheet;
   /** The shared texts so far. New ones are added. */
   sharedTexts: string[];
@@ -131,12 +131,14 @@ function _makeManifestXml(sheetPaths: readonly string[]): {
  * Builds a workbook from the XML of its cells, so a sample has exactly what it
  * is about. SheetJS leaves out number formats and the date system.
  */
-export function makeWorkbookBytes(workbook: Workbook): Uint8Array {
+export function makeWorkbookBytes(
+  workbook: Readonly<Workbook>,
+): Uint8Array {
   const sharedTexts: string[] = [];
   const sheets = workbook.sheets.map((sheet, index) => {
     return {
       path: `worksheets/sheet${index + 1}.xml`,
-      xml: _makeSheetXml({ sheet, sharedTexts }),
+      xml: _makeSheetXmlAndAddSharedTexts({ sheet, sharedTexts }),
     };
   });
   const { relationships, contentTypes } = _makeManifestXml(

@@ -4,7 +4,7 @@ import path from "node:path";
 /** How many rows the CSV readers look at before they decide on types. */
 const NUM_SNIFFED_ROWS = 20_480;
 
-const UTF8_BYTE_ORDER_MARK = [0xef, 0xbb, 0xbf];
+const UTF8_BYTE_ORDER_MARK = [0xef, 0xbb, 0xbf] as const;
 
 const ACCENTS_CSV = [
   "ciudad,país,niños",

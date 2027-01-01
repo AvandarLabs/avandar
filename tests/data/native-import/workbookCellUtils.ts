@@ -39,7 +39,10 @@ export function escapeXml(text: string): string {
 }
 
 /** A cell that holds a number. */
-export function makeNumberCell(value: number | string, style?: number): Cell {
+export function makeNumberCell({
+  value,
+  style,
+}: Readonly<{ value: number | string; style?: number }>): Cell {
   return { style, content: `<v>${value}</v>` };
 }
 
@@ -64,18 +67,23 @@ export function makeErrorCell(code: string): Cell {
 }
 
 /** A cell that holds a date written as ISO 8601. */
-export function makeIsoDateCell(value: string, style?: number): Cell {
+export function makeIsoDateCell({
+  value,
+  style,
+}: Readonly<{ value: string; style?: number }>): Cell {
   return { type: "d", style, content: `<v>${value}</v>` };
 }
 
 /** A formula cell with its stored result. */
-export function makeFormulaCell(options: {
-  formula: string;
-  /** What Excel stored as the result. */
-  result: string | number;
-  type?: "b" | "e" | "str";
-  style?: number;
-}): Cell {
+export function makeFormulaCell(
+  options: Readonly<{
+    formula: string;
+    /** What Excel stored as the result. */
+    result: string | number;
+    type?: "b" | "e" | "str";
+    style?: number;
+  }>,
+): Cell {
   return {
     type: options.type,
     style: options.style,

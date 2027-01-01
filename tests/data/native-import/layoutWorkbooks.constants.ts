@@ -7,12 +7,12 @@ import {
   makeInlineCell,
   makeNumberCell,
   makeTextCell,
-} from "./workbookCells.ts";
-import type { Workbook } from "./workbookCells.ts";
+} from "./workbookCellUtils.ts";
+import type { Workbook } from "./workbookCellUtils.ts";
 
 const ISO_DATE = "yyyy\\-mm\\-dd";
 const ISO_MOMENT = "yyyy\\-mm\\-dd\\ hh:mm:ss";
-/** 21 June 2026 and 5 January 2026 as days of the 1900 system. */
+/** 5 January 2026 as a day of the 1900 system. */
 const JANUARY_5 = 46_027;
 
 /** The workbooks about headers, sheets, rows and texts, by name. */
@@ -31,10 +31,10 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
             makeTextCell("column_2"),
             makeTextCell("Niños"),
             makeTextCell("NIÑOS"),
-            makeNumberCell(2026),
-            makeNumberCell("2.50", 3),
-            makeNumberCell(JANUARY_5, 1),
-            makeNumberCell(JANUARY_5 + 0.25, 2),
+            makeNumberCell({ value: 2026 }),
+            makeNumberCell({ value: "2.50", style: 3 }),
+            makeNumberCell({ value: JANUARY_5, style: 1 }),
+            makeNumberCell({ value: JANUARY_5 + 0.25, style: 2 }),
             makeBooleanCell(true),
             makeErrorCell("#N/A"),
             makeTextCell(' say "hi" '),
@@ -42,10 +42,10 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           ],
           [
             ...Array.from({ length: 15 }, (_, index) => {
-              return makeNumberCell(index + 1);
+              return makeNumberCell({ value: index + 1 });
             }),
             undefined,
-            makeNumberCell(17),
+            makeNumberCell({ value: 17 }),
           ],
         ],
       },
@@ -58,7 +58,7 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Two tables",
         rows: [
           makeHeaderRow("id", "name"),
-          [makeNumberCell(1), makeTextCell("Ana")],
+          [makeNumberCell({ value: 1 }), makeTextCell("Ana")],
           [undefined, makeTextCell("Luz")],
           [makeBlankCell(1), makeBlankCell(1)],
           [makeTextCell("a note below"), makeTextCell("the table")],
@@ -68,7 +68,7 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Missing row",
         rows: [
           makeHeaderRow("id"),
-          [makeNumberCell(1)],
+          [makeNumberCell({ value: 1 })],
           [],
           [makeTextCell("a note")],
         ],
@@ -85,8 +85,8 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           [makeBlankCell(1), makeBlankCell(1)],
           [],
           [undefined, undefined, ...makeHeaderRow("cases", "rate")],
-          [undefined, undefined, makeNumberCell(1), makeNumberCell(2.5)],
-          [makeBlankCell(1), undefined, makeNumberCell(2)],
+          [undefined, undefined, makeNumberCell({ value: 1 }), makeNumberCell({ value: 2.5 })],
+          [makeBlankCell(1), undefined, makeNumberCell({ value: 2 })],
         ],
       },
     ],
@@ -97,8 +97,8 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Rows",
         start: { row: 1, column: 26 },
         rows: [
-          [makeNumberCell(1), undefined, makeTextCell("a")],
-          [makeNumberCell(2), undefined, makeTextCell("b")],
+          [makeNumberCell({ value: 1 }), undefined, makeTextCell("a")],
+          [makeNumberCell({ value: 2 }), undefined, makeTextCell("b")],
         ],
       },
     ],
@@ -114,7 +114,7 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
       {
         name: "Oculta",
         isHidden: true,
-        rows: [makeHeaderRow("id"), [makeNumberCell(1)]],
+        rows: [makeHeaderRow("id"), [makeNumberCell({ value: 1 })]],
       },
       {
         name: "Año 2026",
@@ -124,7 +124,7 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           [makeTextCell("القاهرة 🦠")],
         ],
       },
-      { name: "R&D <1>", rows: [makeHeaderRow("id"), [makeNumberCell(3)]] },
+      { name: "R&D <1>", rows: [makeHeaderRow("id"), [makeNumberCell({ value: 3 })]] },
     ],
   },
   "text-forms": {
@@ -152,9 +152,9 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Texts",
         rows: [
           makeHeaderRow("text"),
-          [makeNumberCell(1)],
+          [makeNumberCell({ value: 1 })],
           [makeTextCell("")],
-          [makeNumberCell(3)],
+          [makeNumberCell({ value: 3 })],
         ],
       },
     ],
@@ -168,7 +168,7 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
           [
             makeTextCell("_x0041_ and _x005F_x0041_"),
             makeInlineCell("<t> padded </t>"),
-            makeNumberCell(1),
+            makeNumberCell({ value: 1 }),
           ],
           [
             makeTextCell("plain"),
@@ -185,9 +185,9 @@ export const LAYOUT_WORKBOOKS: Readonly<Record<string, Workbook>> = {
         name: "Texts",
         rows: [
           makeHeaderRow("id", "name"),
-          [makeNumberCell(1), makeInlineCell("<t>Ana</t>")],
+          [makeNumberCell({ value: 1 }), makeInlineCell("<t>Ana</t>")],
           [makeInlineCell("<t></t>"), makeInlineCell("<t></t>")],
-          [makeNumberCell(3), makeInlineCell("<t>Luz</t>")],
+          [makeNumberCell({ value: 3 }), makeInlineCell("<t>Luz</t>")],
         ],
       },
     ],
