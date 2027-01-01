@@ -9,7 +9,7 @@ import {
   getSaveButton,
   openAndCloseDrawer,
   openDrawer,
-  readStoredMembers,
+  readStoredGroupIds,
   renderMemberList,
   setBrowserOnline,
 } from "./WorkspaceUserPermissionsDrawer.fixtures";
@@ -45,7 +45,7 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
     await openAndCloseDrawer();
     setOnline(false);
     drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
-    drawerMocks.readMembers.mockRejectedValue(new TypeError("Failed to fetch"));
+    drawerMocks.readGroupIds.mockRejectedValue(new TypeError("Failed to fetch"));
     await openDrawer();
 
     expect(
@@ -57,7 +57,7 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
     await openAndCloseDrawer();
     setBrowserOnline(false);
     drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
-    drawerMocks.readMembers.mockRejectedValue(new TypeError("Failed to fetch"));
+    drawerMocks.readGroupIds.mockRejectedValue(new TypeError("Failed to fetch"));
     await openDrawer();
     await getSaveButton();
 
@@ -66,7 +66,7 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
 
     const reading = Promise.withResolvers<UserAppRolesMatrix>();
     drawerMocks.readRole.mockReturnValue(reading.promise);
-    drawerMocks.readMembers.mockImplementation(readStoredMembers);
+    drawerMocks.readGroupIds.mockImplementation(readStoredGroupIds);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -80,7 +80,7 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
 
   it.each([
     ["role", drawerMocks.readRole],
-    ["groups", drawerMocks.readMembers],
+    ["groups", drawerMocks.readGroupIds],
   ])(
     "shows an error instead of the form when the %s cannot be read",
     async (_part, readMock) => {

@@ -88,6 +88,10 @@ function useSaveMemberPermissionsMutation({
       WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
       PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
       PermissionsClient.QueryKeys.getMemberAppRoles({ workspaceId, userId }),
+      PermissionsClient.QueryKeys.getMemberUserGroupIds({
+        workspaceId,
+        userId,
+      }),
     ],
   });
 }

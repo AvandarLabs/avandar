@@ -1,6 +1,5 @@
 import { Center, Loader } from "@mantine/core";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
-import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { MemberAccessLoadError } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError";
@@ -35,38 +34,33 @@ function useMemberAccess(member: WorkspaceMemberProfile): MemberAccess {
     userId,
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
   });
-  const [members, , membersQuery] = WorkspaceClient.useGetUsersForWorkspace({
-    workspaceId,
-    useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-  });
+  // The member's `tags` come from one list for the whole workspace, which the
+  // API cuts off at its row limit. Saving would remove a group missing there.
+  const [userGroupIds, , groupsQuery] =
+    PermissionsClient.useGetMemberUserGroupIds({
+      workspaceId,
+      userId,
+      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
+    });
 
-  if (roleQuery.isFetching || membersQuery.isFetching) {
+  if (roleQuery.isFetching || groupsQuery.isFetching) {
     return { status: "loading" };
   }
-  const error = roleQuery.error ?? membersQuery.error;
-  if (error && (isOnline || !roleMatrix || !members)) {
+  const error = roleQuery.error ?? groupsQuery.error;
+  if (error && (isOnline || !roleMatrix || !userGroupIds)) {
     return {
       status: "failed",
       error,
       onRetry: () => {
         void roleQuery.refetch();
-        void membersQuery.refetch();
+        void groupsQuery.refetch();
       },
     };
   }
-  if (!roleMatrix || !members) {
+  if (!roleMatrix || !userGroupIds) {
     return { status: "loading" };
   }
-  const currentMember = members.find((listed) => {
-    return listed.userId === userId;
-  });
-  return {
-    status: "ready",
-    roleMatrix,
-    userGroupIds: (currentMember ?? member).tags.map((tag) => {
-      return tag.id;
-    }),
-  };
+  return { status: "ready", roleMatrix, userGroupIds };
 }
 
 /**

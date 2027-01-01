@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => {
   return {
     readMembers: vi.fn<() => Promise<WorkspaceMemberProfile[]>>(),
     readRole: vi.fn<() => Promise<UserAppRolesMatrix>>(),
+    readGroupIds: vi.fn<() => Promise<readonly string[]>>(),
     save: vi.fn<(params: SaveParams) => Promise<void>>(),
     getCurrentUser: vi.fn<() => { id: string }>(),
     notifyError:
@@ -73,6 +74,7 @@ vi.mock(
       ...(await importOriginal<
         typeof import("@/clients/permissions/PermissionMembershipHelpers")
       >()),
+      getMemberUserGroupIds: mocks.readGroupIds,
       getUserGroupsFromWorkspace: () => {
         return Promise.resolve([
           { id: "north", workspaceId: "workspace", name: "North", color: "" },
@@ -201,12 +203,9 @@ export function setBrowserOnline(isOnline: boolean): void {
   });
 }
 
-/** Reads the members as the database holds them now. */
-export async function readStoredMembers(): Promise<WorkspaceMemberProfile[]> {
-  const tags = storedAccess.userGroupIds.map((id) => {
-    return { id, name: id, color: "" };
-  });
-  return [{ ...AMARA, tags }];
+/** Reads Amara's groups as the database holds them now. */
+export async function readStoredGroupIds(): Promise<readonly string[]> {
+  return storedAccess.userGroupIds;
 }
 
 /** Waits for the button that the form, once shown, saves with. */
@@ -284,7 +283,9 @@ beforeEach(() => {
   storedAccess.roleMatrix = Permissions.RolesMatrix.Builtins.GlobalViewer;
   storedAccess.userGroupIds = ["north"];
   mocks.getCurrentUser.mockReturnValue({ id: AMARA.userId });
-  mocks.readMembers.mockImplementation(readStoredMembers);
+  // The list of all members can leave out some of their groups.
+  mocks.readMembers.mockResolvedValue([AMARA]);
+  mocks.readGroupIds.mockImplementation(readStoredGroupIds);
   mocks.readRole.mockImplementation(async () => {
     return storedAccess.roleMatrix;
   });

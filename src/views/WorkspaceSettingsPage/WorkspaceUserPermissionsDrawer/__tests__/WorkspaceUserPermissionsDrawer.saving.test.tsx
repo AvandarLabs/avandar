@@ -10,7 +10,7 @@ import {
   getSaveButton,
   openDrawer,
   pickGlobalEditor,
-  readStoredMembers,
+  readStoredGroupIds,
   renderMemberList,
   renderMemberListToAmara,
   saveAndClose,
@@ -41,11 +41,11 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
     renderMemberList();
     await openDrawer();
     await addGroupWest();
-    drawerMocks.readMembers.mockImplementation(async () => {
+    drawerMocks.readGroupIds.mockImplementation(async () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 200);
       });
-      return readStoredMembers();
+      return readStoredGroupIds();
     });
     await saveAndClose();
 
@@ -57,6 +57,13 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
       roleMatrix: GlobalEditor,
       userGroupIds: ["north", "west"],
     });
+  });
+
+  it("keeps a group that the list of all members leaves out", async () => {
+    renderMemberList();
+    await openDrawer();
+    await saveAndClose();
+    expect(storedAccess.userGroupIds).toEqual(["north"]);
   });
 
   it("applies a new role at once when people edit their own access", async () => {
