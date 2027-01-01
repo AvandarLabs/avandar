@@ -25,6 +25,7 @@ import {
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -34,6 +35,7 @@ import type {
   PublishDashboardParams,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { PublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
@@ -137,6 +139,39 @@ async function _getPublishSettings({
   }
   return settings;
 }
+/**
+ * Reads what a limited publish is planned from. Its lists cover the whole
+ * workspace, so a 403 ends access to every dataset in it.
+ */
+async function _loadLimitedPublishInputs(
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    visibility: PublishDashboardParams["visibility"];
+  }>,
+): Promise<PublishDatasetInputs> {
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: LocationReadScope.getWorkspaceDatasetIds(
+      options.dashboard.workspaceId,
+    ),
+    read: () => {
+      return loadPublishDatasetInputs(options);
+    },
+  });
+}
+/**
+ * Compiles the dashboard's maps. Each layer's query ends access to its own
+ * datasets, so a refusal judged here can only end the session.
+ */
+async function _prepareMapSnapshots(
+  options: Parameters<typeof prepareMapSnapshots>[0],
+): Promise<MapSnapshot[]> {
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: [],
+    read: () => {
+      return prepareMapSnapshots(options);
+    },
+  });
+}
 async function _prepareDashboardSnapshots(
   options: Readonly<{
     dashboard: Dashboard.T;
@@ -150,7 +185,7 @@ async function _prepareDashboardSnapshots(
 }> {
   const { dashboard, settings, visibility } = options;
   const mapInputs = PublishSettings.hasLimits(settings)
-    ? await loadPublishDatasetInputs({ dashboard, visibility })
+    ? await _loadLimitedPublishInputs({ dashboard, visibility })
     : undefined;
   const prepared = await preparePublishSnapshot({
     dashboard,
@@ -171,7 +206,7 @@ async function _prepareDashboardSnapshots(
   }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
-  const mapSnapshots = await prepareMapSnapshots({
+  const mapSnapshots = await _prepareMapSnapshots({
     dashboard,
     visibility,
     ...(mapInputs

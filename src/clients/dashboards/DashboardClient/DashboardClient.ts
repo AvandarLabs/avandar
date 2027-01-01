@@ -8,6 +8,7 @@ import {
   unpublishDashboard,
 } from "@/clients/dashboards/DashboardClient/unpublishDashboard";
 import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -46,14 +47,25 @@ function _createDashboardMutationContext(
   config: Readonly<DashboardMutationConfig>,
 ): DashboardMutationContext {
   // The reads are resolved lazily through the exported client so the mutation
-  // units never have to import the client they are wired into.
+  // units never have to import the client they are wired into. Neither row is
+  // about a dataset, so a refusal can end the session but no dataset's access.
   return {
     ...config,
     getDashboardById: async (dashboardId) => {
-      return await DashboardClient.getById({ id: dashboardId });
+      return await LocationReadScope.runRefusableRead({
+        datasetIds: [],
+        read: () => {
+          return DashboardClient.getById({ id: dashboardId });
+        },
+      });
     },
     getPublishSettings: async (dashboardId) => {
-      return await PublishSettingsClient.getPublishSettings({ dashboardId });
+      return await LocationReadScope.runRefusableRead({
+        datasetIds: [],
+        read: () => {
+          return PublishSettingsClient.getPublishSettings({ dashboardId });
+        },
+      });
     },
     savePublishSettings: async (options) => {
       return await PublishSettingsClient.savePublishSettings(options);

@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
@@ -36,10 +37,17 @@ export function usePublishChartInputs({
   const [chartInputs, , chartInputsQuery] = useQuery({
     queryKey: ["publish-chart-inputs", dashboard, metadataVersion, metadata],
     queryFn: async () => {
-      return loadPublishDatasetInputs({
-        dashboard,
-        visibility: "workspace",
-        metadata,
+      return LocationReadScope.runRefusableRead({
+        datasetIds: LocationReadScope.getWorkspaceDatasetIds(
+          dashboard.workspaceId,
+        ),
+        read: () => {
+          return loadPublishDatasetInputs({
+            dashboard,
+            visibility: "workspace",
+            metadata,
+          });
+        },
       });
     },
     enabled: needsChartInputs && metadata !== undefined,

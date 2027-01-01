@@ -16,6 +16,7 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
@@ -70,21 +71,36 @@ async function _downloadOpenDataSnapshot(
   if (localDataset?.parseStatus === "ready" && localDataset.parquetData) {
     return localDataset.parquetData;
   }
-  const openDataDataset = await OpenDataDatasetClient.getOne(
-    where("dataset_id", "eq", dataset.id),
-  );
+  const openDataDataset = await LocationReadScope.runRefusableRead({
+    datasetIds: [dataset.id],
+    read: () => {
+      return OpenDataDatasetClient.getOne(
+        where("dataset_id", "eq", dataset.id),
+      );
+    },
+  });
   assertIsDefined(openDataDataset, { name: "openDataDataset" });
-  return await OpenDatasetParquetStorageClient.download({
-    catalogListingId: openDataDataset.catalogListingId,
+  return await LocationReadScope.runRefusableRead({
+    datasetIds: [dataset.id],
+    read: () => {
+      return OpenDatasetParquetStorageClient.download({
+        catalogListingId: openDataDataset.catalogListingId,
+      });
+    },
   });
 }
 
 async function _getVirtualDatasetSnapshotBlob(
   options: Readonly<SnapshotDatasetOptions>,
 ): Promise<Blob> {
-  const virtualDataset = await VirtualDatasetClient.getOne(
-    where("dataset_id", "eq", options.dataset.id),
-  );
+  const virtualDataset = await LocationReadScope.runRefusableRead({
+    datasetIds: [options.dataset.id],
+    read: () => {
+      return VirtualDatasetClient.getOne(
+        where("dataset_id", "eq", options.dataset.id),
+      );
+    },
+  });
   assertIsDefined(virtualDataset, { name: "virtualDataset" });
   return await _runWorkspaceSnapshotQuery({
     ...options,
@@ -146,10 +162,15 @@ async function _getSnapshotDatasetBlob(
       // A whole-dataset slice with no replaced, converted, or filled columns
       // is copied from the stored upload parquet; anything else is queried.
       return canCopyStoredParquet
-        ? DatasetParquetStorageClient.downloadDataset({
-            workspaceId: options.workspaceId,
-            datasetId: dataset.id,
-            throwIfNotFound: true,
+        ? LocationReadScope.runRefusableRead({
+            datasetIds: [dataset.id],
+            read: () => {
+              return DatasetParquetStorageClient.downloadDataset({
+                workspaceId: options.workspaceId,
+                datasetId: dataset.id,
+                throwIfNotFound: true,
+              });
+            },
           })
         : _queryDatasetSnapshotBlob(options);
     })
@@ -169,16 +190,21 @@ async function _getPublishDatasets(
   const datasets =
     candidateIds.length === 0
       ? []
-      : await DatasetClient.getAll({
-          where: {
-            id: { in: candidateIds as Dataset.Id[] },
-            workspace_id: { eq: dashboard.workspaceId },
+      : await LocationReadScope.runRefusableRead({
+          datasetIds: candidateIds,
+          read: () => {
+            return DatasetClient.getAll({
+              where: {
+                id: { in: candidateIds },
+                workspace_id: { eq: dashboard.workspaceId },
+              },
+            });
           },
         });
   const datasetIds = datasets.map(prop("id"));
   const resolvedIds = new Set(datasetIds);
   const missingIds = candidateIds.filter((datasetId) => {
-    return !resolvedIds.has(datasetId as Dataset.Id);
+    return !resolvedIds.has(datasetId);
   });
   if (missingIds.length > 0) {
     throw new Error(
@@ -198,10 +224,15 @@ async function _getPublishDatasetColumns({
   if (datasetIds.length === 0) {
     return [];
   }
-  return await DatasetColumnClient.getAll({
-    where: {
-      dataset_id: { in: [...datasetIds] },
-      workspace_id: { eq: workspaceId },
+  return await LocationReadScope.runRefusableRead({
+    datasetIds,
+    read: () => {
+      return DatasetColumnClient.getAll({
+        where: {
+          dataset_id: { in: [...datasetIds] },
+          workspace_id: { eq: workspaceId },
+        },
+      });
     },
   });
 }

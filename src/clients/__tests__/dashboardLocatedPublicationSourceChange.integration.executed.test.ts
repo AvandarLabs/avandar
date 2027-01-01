@@ -25,12 +25,15 @@ import {
 import {
   FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,
+  LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getScopeDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -181,6 +184,39 @@ async function _refuseColumnsInTurn(
     }),
   );
 }
+
+/** Other work that reads the nested source while a publish waits. */
+const OTHER_SOURCE_READS = [
+  {
+    reader: "another query",
+    read: (): Promise<unknown> => {
+      return WorkspaceQuerySession.runQuery({
+        workspaceId: LOCATED_WORKSPACE_ID,
+        rawSql: `SELECT * FROM "${LOCATED_DATASET_ID}"`,
+      });
+    },
+  },
+  {
+    reader: "address collection",
+    read: (): Promise<unknown> => {
+      return WorkspaceQuerySession.collectAddressChains({
+        workspaceId: LOCATED_WORKSPACE_ID,
+        datasetId: LOCATED_DATASET_ID,
+        addressColumnOriginalNames: ["address"],
+        countryName: undefined,
+        onlyMissing: false,
+      });
+    },
+  },
+] as const;
+
+const REFUSED_LIST_CASES = OTHER_SOURCE_READS.flatMap((readCase) => {
+  return (["workspaces", "datasets"] as const).flatMap((list) => {
+    return ([401, 403] as const).map((status) => {
+      return { ...readCase, list, status };
+    });
+  });
+});
 
 /** The bytes the storage tier holds for the middle query. */
 async function _readMiddlePayload(): Promise<Uint8Array | undefined> {
@@ -349,6 +385,62 @@ it.each([
       expect(change).toHaveBeenCalledTimes(1);
       expect(mocks.uploadDataset).not.toHaveBeenCalled();
       expect(mocks.uploadMap).not.toHaveBeenCalled();
+      expect(mocks.commit).not.toHaveBeenCalled();
+    });
+  },
+);
+
+it.each(REFUSED_LIST_CASES)(
+  "uploads nothing when $reader is answered $status for the list of $list after every located row was read",
+  async ({ read, list, status }) => {
+    await _withNativeDuckDb(async () => {
+      const change = vi.fn(async () => {
+        mocks[list].mockRejectedValueOnce(
+          Object.assign(new Error("refused"), { status }),
+        );
+        await expect(read()).rejects.toMatchObject({ status });
+      });
+      _changeAfterLocatedRows(change);
+
+      await expect(
+        _publish({
+          settings: {
+            version: 1,
+            slices: { [SIBLING_ID]: { mode: "all_columns" } },
+          },
+        }),
+      ).rejects.toMatchObject({ name: "LocationReadScopeError" });
+
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(mocks.uploadDataset).not.toHaveBeenCalled();
+      expect(mocks.uploadMap).not.toHaveBeenCalled();
+      expect(mocks.commit).not.toHaveBeenCalled();
+    });
+  },
+);
+
+it.each([
+  { copy: "stored copy", mock: "downloadDataset", datasetId: SIBLING_ID },
+  { copy: "query definition", mock: "virtualDataset", datasetId: OUTER_ID },
+] as const)(
+  "ends access to a dataset whose $copy the server refuses to a publish",
+  async ({ mock, datasetId }) => {
+    await _withNativeDuckDb(async () => {
+      const epoch = LocationReadScope.getDatasetEpoch(datasetId);
+      mocks[mock].mockRejectedValue(
+        Object.assign(new Error("refused"), { status: 403 }),
+      );
+
+      await expect(
+        _publish({
+          settings: {
+            version: 1,
+            slices: { [SIBLING_ID]: { mode: "all_columns" } },
+          },
+        }),
+      ).rejects.toThrow();
+
+      expect(LocationReadScope.getDatasetEpoch(datasetId)).toBe(epoch + 1);
       expect(mocks.commit).not.toHaveBeenCalled();
     });
   },
