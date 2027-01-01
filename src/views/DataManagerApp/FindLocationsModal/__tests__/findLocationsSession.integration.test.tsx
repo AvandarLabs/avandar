@@ -21,6 +21,7 @@ import {
   signInAgain,
   signInTestPerson,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.window.fixtures";
+import { getJobTicket } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { switchTestWorkspace } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.workspace.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
@@ -205,6 +206,28 @@ describe("the session a window opens in", () => {
 
     expect(
       await screen.findByRole("button", { name: "Next" }),
+    ).toBeInTheDocument();
+  });
+
+  it("waits for a lost connection and then opens by itself", async () => {
+    _provideServices(createFakeServices());
+    act(() => {
+      JobSession.suspend(getJobTicket());
+    });
+    openTestWindow({ initialStep: "setup" });
+    expect(
+      screen.getByRole("heading", { name: "Waiting for a connection" }),
+    ).toBeInTheDocument();
+    expect(createServices).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await JobSession.recheck();
+    });
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Which columns hold the address?",
+      }),
     ).toBeInTheDocument();
   });
 

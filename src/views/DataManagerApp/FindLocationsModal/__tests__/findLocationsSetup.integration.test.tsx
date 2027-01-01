@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { fireEvent, screen, waitFor } from "@/test-utils";
 import {
@@ -138,6 +139,45 @@ describe("what the pages start from", () => {
     renderFlow({ services: _createServerServices(server) });
     await screen.findByRole("heading", UNREADABLE);
     server.isDown = false;
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("heading", ADDRESS_PAGE),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("when the window is opened again", () => {
+  it("shows no page over old columns while the column read fails", async () => {
+    let isColumnReadDown = true;
+    const services = _createServerServices(
+      { saved: null, columns: TEST_COLUMNS, isDown: false },
+      {
+        getDatasetColumns: async () => {
+          if (isColumnReadDown) {
+            throw new Error("Made-up outage");
+          }
+          return TEST_COLUMNS;
+        },
+      },
+    );
+    TEST_QUERY_CLIENT.setQueryData(
+      [
+        ...DatasetColumnClient.QueryKeys.getAll(),
+        { datasetId: TEST_DATASET_ID, view: "findLocations" },
+      ],
+      [...TEST_COLUMNS, makeAddressColumn({ name: "postcode", columnIdx: 4 })],
+    );
+    renderFlow({ services });
+    await screen.findByRole("heading", UNREADABLE);
+    // The settings read succeeds after the column read already failed.
+    await waitFor(() => {
+      expect(TEST_QUERY_CLIENT.isFetching()).toBe(0);
+    });
+    // A mounted page hides behind the same callout, under the stepper.
+    expect(screen.queryByText("Check and agree")).not.toBeInTheDocument();
+    isColumnReadDown = false;
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 

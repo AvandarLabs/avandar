@@ -24,11 +24,16 @@ export type FlowSetup = Readonly<{
   readAgain: () => void;
 }>;
 
-/** What a query read since the flow opened, and no cached answer before. */
+/**
+ * What a query read since the flow opened, and no cached answer before. A
+ * failed read also counts as fetched, and keeps the older answer.
+ */
 function _getDataReadHere<Data>(
   result: UseQueryResult<Data>,
 ): Data | undefined {
-  return result.isFetchedAfterMount ? result.data : undefined;
+  return result.isFetchedAfterMount && !result.isError
+    ? result.data
+    : undefined;
 }
 
 /** Whether a query stopped without an answer, such as while offline. */

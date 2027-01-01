@@ -22,7 +22,7 @@ export function useOpenFindLocations(): (
       Logger.error("Could not open Find locations", { error });
       notifyError({
         title: t`Find locations could not open`,
-        message: t`Check your internet connection, then select it in the menu again.`,
+        message: t`Check your internet connection, then select it in the menu again. If it keeps failing, reload the page.`,
       });
     }
   };
