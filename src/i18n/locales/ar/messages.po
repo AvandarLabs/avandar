@@ -13444,6 +13444,11 @@ msgstr "مجمّع"
 msgid "Also matches {names}."
 msgstr "يطابق أيضًا {names}."
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
 msgstr "يحتاج كل عمود في مجموعة البيانات المدمجة إلى اسم."

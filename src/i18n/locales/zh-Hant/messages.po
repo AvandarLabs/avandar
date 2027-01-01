@@ -13041,6 +13041,11 @@ msgstr "分組"
 msgid "Also matches {names}."
 msgstr "也符合 {names}。"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
 msgstr "合併資料集中的每個欄位都需要名稱。"

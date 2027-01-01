@@ -123,6 +123,15 @@ async function _getUserGroupIdsOfMember(
   });
 }
 
+/** Whether the database refused a row because an equal one is stored. */
+function _isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === UNIQUE_VIOLATION_CODE
+  );
+}
+
 /**
  * Gives a member exactly these user groups within one workspace. A group they
  * already have keeps its stored entry, because the time of that entry says
@@ -161,16 +170,17 @@ export async function saveUserGroupMemberships({
   }
   // One request per group, so that a group the member already got from someone
   // else does not stop the others from being added.
-  const results = await Promise.all(
-    addedGroupIds.map((userGroupId) => {
-      return dbClient
+  const results = await Promise.allSettled(
+    addedGroupIds.map(async (userGroupId) => {
+      await dbClient
         .from("user_group_memberships")
-        .insert({ user_group_id: userGroupId, user_id: userId });
+        .insert({ user_group_id: userGroupId, user_id: userId })
+        .throwOnError();
     }),
   );
-  results.forEach(({ error }) => {
-    if (error && error.code !== UNIQUE_VIOLATION_CODE) {
-      throw error;
+  results.forEach((result) => {
+    if (result.status === "rejected" && !_isUniqueViolation(result.reason)) {
+      throw result.reason;
     }
   });
 }

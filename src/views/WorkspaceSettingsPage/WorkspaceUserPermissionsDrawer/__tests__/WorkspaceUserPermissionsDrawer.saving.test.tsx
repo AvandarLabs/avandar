@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
 import { fireEvent, waitFor } from "@/test-utils";
+import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import {
   addGroupWest,
   drawerMocks,
@@ -80,6 +81,28 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
         title: "Permissions not saved",
         message:
           "Amara is no longer a member of this workspace. To give them access, invite them again.",
+      });
+    });
+  });
+
+  it("names who can help when the person saving lacks permission", async () => {
+    drawerMocks.save.mockRejectedValue(
+      SupabaseFixtures.createPostgrestError({
+        code: "42501",
+        message: "violates row-level security",
+        details: "",
+        hint: "",
+      }),
+    );
+    renderMemberList();
+    await openDrawer();
+    fireEvent.click(await getSaveButton());
+
+    await waitFor(() => {
+      expect(drawerMocks.notifyError).toHaveBeenCalledWith({
+        title: "Permissions not saved",
+        message:
+          "You do not have permission to change access for Amara. Ask a workspace settings administrator to make this change.",
       });
     });
   });

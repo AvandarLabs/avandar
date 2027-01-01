@@ -2,12 +2,14 @@ import { onlineManager } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
-import { fireEvent, screen } from "@/test-utils";
+import { fireEvent, screen, waitFor } from "@/test-utils";
 import {
   drawerMocks,
   findDrawerAlert,
+  getSaveButton,
   openAndCloseDrawer,
   openDrawer,
+  readStoredMembers,
   renderMemberList,
   setBrowserOnline,
 } from "./WorkspaceUserPermissionsDrawer.fixtures";
@@ -49,6 +51,31 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
     expect(
       await screen.findByRole("radio", { name: "Global Viewer" }),
     ).toBeChecked();
+  });
+
+  it("stops offering to save once the connection returns, until access is read again", async () => {
+    await openAndCloseDrawer();
+    setBrowserOnline(false);
+    drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
+    drawerMocks.readMembers.mockRejectedValue(new TypeError("Failed to fetch"));
+    await openDrawer();
+    await getSaveButton();
+
+    setBrowserOnline(true);
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+
+    const reading = Promise.withResolvers<UserAppRolesMatrix>();
+    drawerMocks.readRole.mockReturnValue(reading.promise);
+    drawerMocks.readMembers.mockImplementation(readStoredMembers);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    });
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+
+    reading.resolve(GlobalEditor);
+    expect(await getSaveButton()).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "Global Editor" })).toBeChecked();
   });
 
   it.each([

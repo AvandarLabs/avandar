@@ -20,6 +20,9 @@ import type {
 } from "@/clients/permissions/PermissionsClient";
 import type { Dispatch, SetStateAction } from "react";
 
+/** What Postgres answers when a person may not make a change. */
+const PERMISSION_DENIED_CODE = "42501";
+
 type Props = {
   member: WorkspaceMemberProfile;
   initialMatrix: UserAppRolesMatrix;
@@ -65,6 +68,13 @@ function useSaveMemberPermissionsMutation({
         notifyError({
           title: t`Permissions not saved`,
           message: t`${displayName} is no longer a member of this workspace. To give them access, invite them again.`,
+        });
+        return;
+      }
+      if ("code" in error && error.code === PERMISSION_DENIED_CODE) {
+        notifyError({
+          title: t`Permissions not saved`,
+          message: t`You do not have permission to change access for ${displayName}. Ask a workspace settings administrator to make this change.`,
         });
         return;
       }

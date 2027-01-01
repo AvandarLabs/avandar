@@ -13628,6 +13628,11 @@ msgstr "Zilizowekwa katika makundi"
 msgid "Also matches {names}."
 msgstr "Pia inalingana na {names}."
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
 msgstr "Kila safu ya seti ya data iliyounganishwa inahitaji jina."

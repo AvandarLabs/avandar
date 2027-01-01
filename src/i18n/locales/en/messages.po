@@ -13463,6 +13463,12 @@ msgstr "Grouped"
 msgid "Also matches {names}."
 msgstr "Also matches {names}."
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+msgstr "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
 msgstr "Every column of the combined dataset needs a name."

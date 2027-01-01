@@ -1,4 +1,5 @@
 import { createWebLogger } from "@avandar/logger";
+import { PostgrestError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { saveMemberWorkspaceRoles } from "@/clients/permissions/PermissionsClientOperations";
@@ -312,6 +313,18 @@ describe("saving a member's role and groups", () => {
     expect(_getGroupEntry("south")).toEqual(keptEntry);
     expect(_getGroupEntry("north")).toBeUndefined();
     expect(_getGroupEntry("west")).toBeDefined();
+  });
+
+  it("fails with the database client's own error when a group is refused", async () => {
+    beforeNextGroupInsert = () => {
+      return Response.json(
+        { code: "42501", message: "permission denied" },
+        { status: 403 },
+      );
+    };
+    const saving = _save({ userGroupIds: ["north", "south", "west"] });
+    await expect(saving).rejects.toBeInstanceOf(PostgrestError);
+    await expect(saving).rejects.toMatchObject({ code: "42501" });
   });
 
   it("writes nothing for a person who is no longer a member", async () => {
