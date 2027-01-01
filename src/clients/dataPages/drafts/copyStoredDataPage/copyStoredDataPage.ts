@@ -2,6 +2,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
 import { copyDataPage } from "../copyDataPage/copyDataPage";
 import { DataPageDraftClient } from "../DataPageDraftClient/DataPageDraftClient";
+import { DraftAppearedError } from "../DataPageDraftClient/DraftAppearedError";
 import { makeCopyNameAndTitleFromTitle } from "../makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -24,9 +25,8 @@ export type CopyStoredDataPageResult =
     }
   | { status: "unreadable" };
 
-async function _copyStoredDataPage(
+async function _copyStoredDataPageOnce(
   options: Readonly<Options>,
-  canRetry: boolean,
 ): Promise<CopyStoredDataPageResult> {
   const { dataPage, translate, expectedAccountId } = options;
   const draft = await DataPageDraftClient.getDraft({
@@ -40,27 +40,13 @@ async function _copyStoredDataPage(
       translate,
       title: dataPage.name,
     });
-    try {
-      const copy = await copyDataPage({
-        sourceDataPageId: dataPage.id,
-        name,
-        document: undefined,
-        expectedAccountId,
-      });
-      return { status: "copied", name, ...copy };
-    } catch (error) {
-      // A draft can appear between reading the page and asking for its copy.
-      if (
-        canRetry &&
-        typeof error === "object" &&
-        error !== null &&
-        "hint" in error &&
-        error.hint === "data_page_has_draft"
-      ) {
-        return _copyStoredDataPage(options, false);
-      }
-      throw error;
-    }
+    const copy = await copyDataPage({
+      sourceDataPageId: dataPage.id,
+      name,
+      document: undefined,
+      expectedAccountId,
+    });
+    return { status: "copied", name, ...copy };
   }
 
   const result = DataPageDocument.fromJson(draft.document, { isGadgetReadable });
@@ -85,8 +71,22 @@ async function _copyStoredDataPage(
 }
 
 /** Makes a copy from the saved page, in either format, for a web list action. */
-export function copyStoredDataPage(
+export async function copyStoredDataPage(
   options: Readonly<Options>,
 ): Promise<CopyStoredDataPageResult> {
-  return _copyStoredDataPage(options, true);
+  try {
+    return await _copyStoredDataPageOnce(options);
+  } catch (error) {
+    // The live read and the copy RPC share one retry for an appearing draft.
+    if (
+      error instanceof DraftAppearedError ||
+      (typeof error === "object" &&
+        error !== null &&
+        "hint" in error &&
+        error.hint === "data_page_has_draft")
+    ) {
+      return _copyStoredDataPageOnce(options);
+    }
+    throw error;
+  }
 }

@@ -1,6 +1,7 @@
 import { DRAFT_CACHE_MAX_AGE_SECONDS } from "$/dataPages/draftCache";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
+import { DraftAppearedError } from "./DraftAppearedError";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
@@ -103,6 +104,9 @@ async function _getDraft(
       .retry(false)
       .throwOnError();
     assertRequestAccount(request);
+    if (data === null && count === 1) {
+      throw new DraftAppearedError();
+    }
     if (count !== (data === null ? 0 : 1)) {
       throw new Error("Draft changed before it could be copied");
     }

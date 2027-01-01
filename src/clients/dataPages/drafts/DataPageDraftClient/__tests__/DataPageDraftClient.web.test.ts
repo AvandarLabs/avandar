@@ -258,7 +258,7 @@ describe("DataPageDraftClient on the web", () => {
     if (expected === "legacy") {
       await expect(read).resolves.toBeUndefined();
     } else {
-      await expect(read).rejects.toThrow("Draft changed");
+      await expect(read).rejects.toMatchObject({ name: "DraftAppearedError" });
     }
     expect(queryOps.slice(-4)).toEqual([
       ["from", "data_pages__drafts"],

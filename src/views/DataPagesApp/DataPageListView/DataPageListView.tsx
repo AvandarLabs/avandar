@@ -314,7 +314,7 @@ function NewDataPageList({
       </Stack>
     );
   }
-  if (error) {
+  if (error && dataPages.length === 0) {
     return (
       <div>
         <p><Trans>We couldn't load your pages.</Trans></p>

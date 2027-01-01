@@ -1,8 +1,9 @@
 import { useMutation } from "@avandar/query-hooks";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import * as pageTypeClient from "@/clients/dataPages/changeDataPageType/changeDataPageType";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { fireEvent, waitFor, render, screen } from "@/test-utils";
 import { DataPageListView } from "@/views/DataPagesApp/DataPageListView/DataPageListView";
@@ -31,6 +32,9 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("./useDataPageRows", () => ({
   useDataPageRows: (pages: DataPage.T[]) => ({ rows: pages.map((dataPage) => ({ dataPage, title: dataPage.name, lastEditedAt: dataPage.updatedAt, isMine: true })), getOfflineStatus: () => "none" }),
+}));
+vi.mock("./DataPageRowMenu/useCanEditDataPage", () => ({
+  useCanEditDataPage: () => ({ canEdit: true, canCopy: true, isChecking: false, isUnavailable: false }),
 }));
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const original = await importOriginal<typeof import("@tanstack/react-router")>();
@@ -289,4 +293,36 @@ it("offers a retry when the page list fails", () => {
   expect(screen.getByText("We couldn't load your pages.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledOnce();
+});
+
+it("keeps the confirmed type and focused row when a cached page query fails to refresh", async () => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  const pages = [_makeDataPage("me"), { ..._makeDataPage("them"), pageType: "dashboard" as const }];
+  const queryKey = ["data_pages", "refresh-failure"];
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(queryKey, pages);
+  const load = vi.fn<() => Promise<DataPage.T[]>>().mockRejectedValue(new Error("List refresh failed"));
+  vi.spyOn(pageTypeClient, "changeDataPageType").mockResolvedValue({ status: "changed", updatedAt: "2026-08-02T00:00:00Z" });
+  const QueryBackedList = (): ReactNode => {
+    const query = useQuery({ queryKey, queryFn: load });
+    return <DataPageListView dataPages={query.data ?? []} workspaceSlug="acme" isLoading={query.isLoading} error={query.error} onRetry={() => { void query.refetch(); }} />;
+  };
+  render(<QueryClientProvider client={client}><QueryBackedList /></QueryClientProvider>);
+  const table = screen.getByRole("table");
+  const trigger = screen.getByRole("button", { name: "More for Dashboard of me" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Change type" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Article or blog post" }));
+
+  await waitFor(() => expect(client.getQueryState(queryKey)?.status).toBe("error"));
+  expect(load).toHaveBeenCalledOnce();
+  expect(client.getQueryData(queryKey)).toEqual(pages);
+  expect(screen.getByRole("table")).toBe(table);
+  expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(screen.queryByText("We couldn't load your pages.")).not.toBeInTheDocument();
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Change type" }));
+  expect(await screen.findByRole("menuitemradio", { name: "Article or blog post" })).toHaveAttribute("aria-checked", "true");
 });
