@@ -1,29 +1,50 @@
 // @vitest-environment happy-dom
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import {
   CITY_COLUMN,
+  createFakeServices,
+  createTestContextValue,
   DISTRICT_COLUMN,
   makeAgreedRunSummary,
   STREET_COLUMN,
   TEST_DRAFT,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { FindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import type { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import type {
   AddressSettingsDraft,
   AgreedRunSummary,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type { ReactNode } from "react";
 
-/** Opens the flow with the test draft. `run` makes one move at a time. */
+/**
+ * Opens the flow with the test draft. `run` makes one move at a time, and
+ * `startNewSession` shows the same window with new services.
+ */
 function _openSteps(
   initialStep: "chooseAddress" | "checkAndAgree" = "chooseAddress",
 ) {
-  const { result } = renderHook(() => {
-    return useFindLocationsSteps({ initialDraft: TEST_DRAFT, initialStep });
-  });
+  let services = createFakeServices();
+  const { rerender, result } = renderHook(
+    () => {
+      return useFindLocationsSteps({ initialDraft: TEST_DRAFT, initialStep });
+    },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => {
+        const value = createTestContextValue({ services });
+        return createElement(FindLocationsContext.Provider, { value }, children);
+      },
+    },
+  );
   return {
     result,
+    startNewSession: () => {
+      services = createFakeServices();
+      rerender();
+    },
     run: <Result>(move: (steps: FindLocationsSteps) => Result): Result => {
       // For a plain callback `act` returns a thenable, not the result.
       const results: Result[] = [];
@@ -193,6 +214,60 @@ describe("useFindLocationsSteps", () => {
         steps.completeAgreement(older);
       });
       expect(result.current.page).toEqual({ step: "preview", summary: newest });
+    });
+  });
+
+  describe("when the session changes", () => {
+    it.each(["preview", "run"] as const)(
+      "drops what was agreed to on the %s page and cannot go on to the run",
+      (step) => {
+        const { result, run, startNewSession } = _openSteps("checkAndAgree");
+        run(_agree);
+        if (step === "run") {
+          run((steps) => {
+            steps.goToRun();
+          });
+        }
+
+        startNewSession();
+        run((steps) => {
+          steps.goToRun();
+        });
+
+        expect(result.current.page).toEqual({
+          step: "preview",
+          summary: undefined,
+        });
+      },
+    );
+
+    it("stays on the agreement when the earlier session's save finishes", () => {
+      const { result, run, startNewSession } = _openSteps("checkAndAgree");
+      const summary = run(_beginAgreement);
+
+      startNewSession();
+      run((steps) => {
+        steps.completeAgreement(summary);
+      });
+
+      expect(result.current.page).toEqual({ step: "checkAndAgree" });
+    });
+
+    it("keeps the draft and takes a new agreement", () => {
+      const { result, run, startNewSession } = _openSteps("checkAndAgree");
+      run(_agree);
+      startNewSession();
+
+      run((steps) => {
+        steps.goBackToChooseAddress();
+      });
+      run((steps) => {
+        steps.goToCheckAndAgree();
+      });
+      const summary = run(_agree);
+
+      expect(result.current.draft).toEqual(TEST_DRAFT);
+      expect(result.current.page).toEqual({ step: "preview", summary });
     });
   });
 

@@ -42,6 +42,13 @@ export type AgreedRunSummary = RunSummary & {
   /** From `beginAgreement` of `useFindLocationsSteps`, new on each press. */
   agreementId: string;
   expectedBinding: ExpectedGeocodeBinding;
+
+  /**
+   * The services of the session the person agreed in. Act on the agreement
+   * only through these. Once the window holds others, the agreement has
+   * ended, even for the same person.
+   */
+  services: FindLocationsServices;
 };
 
 /** A workspace's lookups this calendar month. */

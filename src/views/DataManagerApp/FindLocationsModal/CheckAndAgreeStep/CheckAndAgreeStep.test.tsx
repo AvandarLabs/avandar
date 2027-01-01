@@ -333,6 +333,7 @@ describe("agreeing", () => {
       ...makeRunSummary(),
       agreementId: "agreement 1",
       expectedBinding: createExpectedGeocodeBinding(saved),
+      services,
     });
     expect(services.refreshLocatedDataset).toHaveBeenCalledTimes(1);
     _expectNoAddressSent(services);
@@ -550,5 +551,67 @@ describe("when the save worked but the dataset did not reload", () => {
     );
     expect(onAgreed).not.toHaveBeenCalled();
     _expectNoAddressSent(services);
+  });
+});
+
+describe("when the session ends after the person agreed", () => {
+  it("clears what they agreed to and offers no retry", async () => {
+    const services = createFakeServices();
+    vi.mocked(services.refreshLocatedDataset).mockRejectedValueOnce(
+      new Error("The refresh failed"),
+    );
+    const { changeContext, onAgreed } = _renderStep({ services });
+    await _agree();
+    await screen.findByRole("button", { name: "Try again" });
+
+    changeContext({
+      userId: "another person",
+      services: createFakeServices({
+        collectAddressChains: vi.fn(() => {
+          return new Promise<never>(() => {});
+        }),
+      }),
+    });
+
+    expect(screen.queryByText(/Calle Falsa 123/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The earlier agreement has ended",
+    );
+    expect(_getAgreeButton()).toBeDisabled();
+    expect(onAgreed).not.toHaveBeenCalled();
+  });
+
+  it("lets the next person agree while the earlier save is still open", async () => {
+    const earlierSave = Promise.withResolvers<SavedAddressSettings>();
+    const { changeContext, onAgreed } = _renderStep({
+      services: createFakeServices({
+        saveSettings: vi.fn(() => {
+          return earlierSave.promise;
+        }),
+      }),
+    });
+    await _agree();
+    const nextServices = createFakeServices({
+      refreshLocatedDataset: vi.fn(async () => {
+        throw new Error("The refresh failed");
+      }),
+    });
+
+    changeContext({ userId: "another person", services: nextServices });
+    await _agree();
+    await screen.findByRole("button", { name: "Try again" });
+    // The earlier save's late answer must not replace the newer one.
+    await act(async () => {
+      earlierSave.reject(new Error("The session ended"));
+    });
+
+    expect(nextServices.saveSettings).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Your address settings were saved, but the dataset could not be reloaded",
+    );
+    expect(onAgreed).not.toHaveBeenCalled();
   });
 });

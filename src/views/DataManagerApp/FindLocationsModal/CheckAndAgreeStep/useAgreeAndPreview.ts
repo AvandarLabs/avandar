@@ -22,12 +22,15 @@ import type {
  *   again. Only the reload may be repeated, never the save.
  * - `columnRemoved`: the settings are saved, but the reloaded dataset no
  *   longer has one of the address columns.
+ * - `sessionEnded`: another session replaced the one the person agreed in, so
+ *   nothing about that agreement may be shown or repeated.
  */
 export type AgreementFailure =
   | { kind: "refused"; hint: DatasetGeocodingBinding.SaveErrorHint }
   | { kind: "unconfirmed" }
   | { kind: "notReloaded"; agreed: AgreedRunSummary }
-  | { kind: "columnRemoved" };
+  | { kind: "columnRemoved" }
+  | { kind: "sessionEnded" };
 
 /** The agreement action and how far the last press got. */
 export type AgreeAndPreview = {
@@ -46,6 +49,8 @@ export type AgreeAndPreview = {
 };
 
 type Progress = {
+  /** The services of the session the last press was made in. */
+  services: FindLocationsServices;
   isWorking: boolean;
   agreedSummary?: RunSummary;
   failure?: AgreementFailure;
@@ -55,13 +60,9 @@ type Outcome =
   | { kind: "agreed"; summary: AgreedRunSummary }
   | { kind: "failed"; failure: AgreementFailure };
 
-/** The dataset the settings are saved for, and the calls that reach it. */
-type SaveTarget = {
+type AgreementOptions = {
   services: FindLocationsServices;
   datasetId: Dataset.Id;
-};
-
-type AgreementOptions = SaveTarget & {
   draft: AddressSettingsDraft;
   summary: RunSummary;
   agreementId: string;
@@ -72,9 +73,10 @@ type AgreementOptions = SaveTarget & {
  * can still read it and that it still has every address column.
  */
 async function _reloadDataset(
-  options: Readonly<SaveTarget & { agreed: AgreedRunSummary }>,
+  options: Readonly<{ datasetId: Dataset.Id; agreed: AgreedRunSummary }>,
 ): Promise<Outcome> {
-  const { agreed, datasetId, services } = options;
+  const { agreed, datasetId } = options;
+  const { services } = agreed;
   try {
     await services.refreshLocatedDataset();
     const columns = await services.getDatasetColumns({ datasetId });
@@ -112,7 +114,7 @@ async function _saveSettings(
     const expectedBinding = createExpectedGeocodeBinding(saved);
     return {
       kind: "agreed",
-      summary: { ...summary, agreementId, expectedBinding },
+      summary: { ...summary, agreementId, expectedBinding, services },
     };
   } catch (error) {
     const hint = getSaveErrorHintFromError(error);
@@ -134,51 +136,102 @@ async function _saveSettings(
 async function _saveAndReload(
   options: Readonly<AgreementOptions>,
 ): Promise<Outcome> {
-  const { datasetId, services } = options;
   const outcome = await _saveSettings(options);
   return outcome.kind === "agreed"
-    ? _reloadDataset({ services, datasetId, agreed: outcome.summary })
+    ? _reloadDataset({
+        datasetId: options.datasetId,
+        agreed: outcome.summary,
+      })
     : outcome;
 }
 
 /**
+ * Forgets the last press for a new session. Says so when that press still
+ * counted as an agreement.
+ */
+function _startSession(
+  options: Readonly<{ ended: Progress; services: FindLocationsServices }>,
+): Progress {
+  const { ended, services } = options;
+  return {
+    services,
+    isWorking: false,
+    failure:
+      ended.agreedSummary === undefined ? undefined : { kind: "sessionEnded" },
+  };
+}
+
+/** What is left to show of a press once its step is over. */
+function _finishStep(
+  options: Readonly<{
+    services: FindLocationsServices;
+    agreedSummary: RunSummary;
+    outcome: Outcome;
+  }>,
+): Progress {
+  const { agreedSummary, outcome, services } = options;
+  const failure = outcome.kind === "failed" ? outcome.failure : undefined;
+  return {
+    services,
+    isWorking: false,
+    failure,
+    agreedSummary: failure?.kind === "notReloaded" ? agreedSummary : undefined,
+  };
+}
+
+/** One press, and the session it was made in. */
+type AgreementStep = {
+  services: FindLocationsServices;
+  agreedSummary: RunSummary;
+  work: () => Promise<Outcome>;
+};
+
+/**
  * Runs one step of the agreement at a time and keeps how it went. A press
- * while a step is running does nothing.
+ * while a step is running does nothing. A new session forgets the steps of
+ * the one before it, including one still running.
  */
 function useAgreementProgress(
   onAgreed: (summary: AgreedRunSummary) => void,
 ): {
   progress: Progress;
-  runStep: (step: {
-    agreedSummary: RunSummary;
-    work: () => Promise<Outcome>;
-  }) => Promise<void>;
+  runStep: (step: AgreementStep) => Promise<void>;
 } {
-  const [progress, setProgress] = useState<Progress>({ isWorking: false });
-  // A second press can arrive before the button is drawn as loading.
-  const isWorkingRef = useRef(false);
+  const { services: currentServices } = useFindLocationsContext();
+  const [progress, setProgress] = useState<Progress>({
+    services: currentServices,
+    isWorking: false,
+  });
+  // Changed during render, not in an effect, so the agreed addresses are never
+  // drawn for the next person.
+  if (progress.services !== currentServices) {
+    setProgress(_startSession({ ended: progress, services: currentServices }));
+  }
+  // A second press can arrive before the button is drawn as loading. Holds
+  // the session of the running step, so it does not block the next session.
+  const workingServicesRef = useRef<FindLocationsServices | undefined>(
+    undefined,
+  );
   return {
     progress,
-    runStep: async ({ agreedSummary, work }) => {
-      if (isWorkingRef.current) {
+    runStep: async ({ agreedSummary, services, work }) => {
+      if (workingServicesRef.current === services) {
         return;
       }
-      isWorkingRef.current = true;
-      setProgress({ isWorking: true, agreedSummary });
+      workingServicesRef.current = services;
+      setProgress({ services, isWorking: true, agreedSummary });
       const outcome = await work();
-      isWorkingRef.current = false;
-      if (outcome.kind === "agreed") {
-        setProgress({ isWorking: false });
-        onAgreed(outcome.summary);
-        return;
+      if (workingServicesRef.current === services) {
+        workingServicesRef.current = undefined;
       }
-      const { failure } = outcome;
-      setProgress({
-        isWorking: false,
-        failure,
-        agreedSummary:
-          failure.kind === "notReloaded" ? agreedSummary : undefined,
+      setProgress((current) => {
+        return current.services === services
+          ? _finishStep({ services, agreedSummary, outcome })
+          : current;
       });
+      if (outcome.kind === "agreed") {
+        onAgreed(outcome.summary);
+      }
     },
   };
 }
@@ -191,12 +244,14 @@ function useAgreementProgress(
  *
  * It uses component state instead of a mutation, because the mutation cache
  * would keep the addresses after the window closes.
+ *
+ * @param options.beginAgreement `beginAgreement` of `useFindLocationsSteps`.
+ * @param options.onAgreed `completeAgreement` of `useFindLocationsSteps`. A
+ *   late save still calls it after its agreement ended, which it ignores.
  */
 export function useAgreeAndPreview(
   options: Readonly<{
     draft: AddressSettingsDraft;
-
-    /** `beginAgreement` of `useFindLocationsSteps`. */
     beginAgreement: () => string;
     onAgreed: (summary: AgreedRunSummary) => void;
   }>,
@@ -208,6 +263,7 @@ export function useAgreeAndPreview(
   return {
     agree: (summary) => {
       void runStep({
+        services,
         agreedSummary: summary,
         work: () => {
           const agreementId = beginAgreement();
@@ -225,9 +281,10 @@ export function useAgreeAndPreview(
       if (failure?.kind === "notReloaded") {
         const { agreed } = failure;
         void runStep({
+          services,
           agreedSummary: agreed,
           work: () => {
-            return _reloadDataset({ services, datasetId, agreed });
+            return _reloadDataset({ datasetId, agreed });
           },
         });
       }

@@ -16,6 +16,7 @@ import {
   TEST_DRAFT,
   TEST_QUERY_CLIENT,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { useFindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFindLocationsSteps/useFindLocationsSteps";
 import { PreviewStep } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewStep";
 import { usePreviewLookups } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/usePreviewLookups";
@@ -43,6 +44,7 @@ vi.mock(
 function PreviewWindow(props: {
   agreed: Partial<AgreedRunSummary>;
 }): JSX.Element {
+  const { services } = useFindLocationsContext();
   const steps = useFindLocationsSteps({
     initialDraft: TEST_DRAFT,
     initialStep: "checkAndAgree",
@@ -68,7 +70,7 @@ function PreviewWindow(props: {
         steps.goToCheckAndAgree();
         const agreementId = steps.beginAgreement();
         steps.completeAgreement(
-          makeAgreedRunSummary({ ...props.agreed, agreementId }),
+          makeAgreedRunSummary({ ...props.agreed, agreementId, services }),
         );
       }}
     >
@@ -275,21 +277,6 @@ describe("how often the preview sends", () => {
     expect(services.searchAddress).toHaveBeenCalledTimes(6);
   });
 
-  it("clears the matches and sends nothing in a new session", async () => {
-    const { changeContext, services } = _openPreview();
-    await screen.findAllByText("Exact address");
-    const nextServices = createFakeServices();
-
-    changeContext({ services: nextServices });
-
-    expect(screen.queryByText("Exact address")).not.toBeInTheDocument();
-    expect(
-      await screen.findByText("The preview could not be loaded"),
-    ).toBeInTheDocument();
-    expect(services.searchAddress).toHaveBeenCalledTimes(3);
-    expect(nextServices.searchAddress).not.toHaveBeenCalled();
-  });
-
   it("keeps no address in the query or mutation cache", async () => {
     _openPreview();
     await screen.findAllByText("Exact address");
@@ -357,6 +344,24 @@ describe("when the agreement ends during the lookups", () => {
     expect(searchAddress).toHaveBeenCalledTimes(3);
   });
 
+  it("needs a new agreement even if the newer settings are removed again", async () => {
+    const { changeContext, services } = _openPreview();
+    await screen.findAllByText("Exact address");
+    changeContext({
+      saved: makeSavedSettings({
+        updatedAt: "2026-12-20T11:00:00.000001+00:00",
+      }),
+    });
+
+    changeContext({ saved: null });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The address settings changed",
+    );
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(services.searchAddress).toHaveBeenCalledTimes(3);
+  });
+
   it("goes on while the settings read before the save are still shown", async () => {
     const { changeContext } = _openPreview();
 
@@ -367,6 +372,66 @@ describe("when the agreement ends during the lookups", () => {
     });
 
     expect(await screen.findAllByText("Exact address")).toHaveLength(2);
+  });
+});
+
+describe("when the session ends after the person agreed", () => {
+  function _expectEndedPreview(): void {
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The earlier agreement has ended",
+    );
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByText("Exact address")).not.toBeInTheDocument();
+  }
+
+  it("clears the matches, sends nothing, and asks for a new agreement", async () => {
+    const { changeContext, services } = _openPreview();
+    await screen.findAllByText("Exact address");
+    const nextServices = createFakeServices();
+
+    changeContext({ userId: "another person", services: nextServices });
+
+    _expectEndedPreview();
+    expect(services.searchAddress).toHaveBeenCalledTimes(3);
+    expect(nextServices.searchAddress).not.toHaveBeenCalled();
+  });
+
+  it("stops the searches still open", () => {
+    const { getSignals, searchAddress } = _makeHeldSearches();
+    const { changeContext } = _openPreview({ services: { searchAddress } });
+
+    changeContext({ services: createFakeServices() });
+
+    _expectEndedPreview();
+    expect(
+      getSignals().every((signal) => {
+        return signal?.aborted;
+      }),
+    ).toBe(true);
+  });
+
+  it("leaves the run page", async () => {
+    const { changeContext } = _openPreview();
+    await screen.findAllByText("Exact address");
+    _press("Next");
+
+    changeContext({ services: createFakeServices() });
+
+    _expectEndedPreview();
+  });
+
+  it("looks up with the new session's calls after a new agreement", async () => {
+    const { changeContext, services } = _openPreview();
+    await screen.findAllByText("Exact address");
+    const nextServices = createFakeServices();
+    changeContext({ services: nextServices });
+
+    _press("Back");
+    _press("Agree");
+
+    expect(await screen.findAllByText("Exact address")).toHaveLength(2);
+    expect(nextServices.searchAddress).toHaveBeenCalledTimes(3);
+    expect(services.searchAddress).toHaveBeenCalledTimes(3);
   });
 });
 

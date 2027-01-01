@@ -1,20 +1,23 @@
 import { useState } from "react";
 import { uuid } from "$/lib/uuid";
 import { isChangingAddressSettings } from "@/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/isChangingAddressSettings/isChangingAddressSettings";
+import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type {
   AddressSettingsDraft,
   AgreedRunSummary,
+  FindLocationsServices,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { Dispatch, SetStateAction } from "react";
 
 /**
- * The page on screen. The last two exist only under an agreement and carry
- * the summary the person agreed to.
+ * The page on screen. The last two open only under an agreement and carry
+ * the summary the person agreed to. When their session ends, the preview
+ * stays without one, to ask for a new agreement.
  */
 export type FindLocationsPage =
   | { step: "chooseAddress" }
   | { step: "checkAndAgree" }
-  | { step: "preview"; summary: AgreedRunSummary }
+  | { step: "preview"; summary: AgreedRunSummary | undefined }
   | { step: "run"; summary: AgreedRunSummary };
 
 /** The flow's current page and draft, and the moves between pages. */
@@ -35,7 +38,8 @@ export type FindLocationsSteps = {
   /**
    * Shows the preview of what was agreed to, once the settings are saved.
    * Does nothing unless that is still the newest agreement: leaving the
-   * agreement page, changing the draft or agreeing again ends it.
+   * agreement page, changing the draft, agreeing again or a new session ends
+   * it.
    */
   completeAgreement: (summary: AgreedRunSummary) => void;
   goToRun: () => void;
@@ -46,6 +50,8 @@ export type FindLocationsSteps = {
 };
 
 type StepsState = {
+  /** The services of the session any agreement here was made in. */
+  services: FindLocationsServices;
   page: FindLocationsPage;
   draft: AddressSettingsDraft;
 
@@ -73,8 +79,25 @@ function _changeDraft(
 ): StepsState {
   const { current, draft } = options;
   return {
+    ...current,
     page: "summary" in current.page ? { step: "chooseAddress" } : current.page,
     draft,
+    pendingAgreementId: undefined,
+  };
+}
+
+/** Ends any agreement, and forgets its addresses, for a new session. */
+function _startSession(
+  options: Readonly<{ current: StepsState; services: FindLocationsServices }>,
+): StepsState {
+  const { current, services } = options;
+  return {
+    ...current,
+    services,
+    page:
+      "summary" in current.page
+        ? { step: "preview", summary: undefined }
+        : current.page,
     pendingAgreementId: undefined,
   };
 }
@@ -108,7 +131,7 @@ function _moveWithinAgreement(
   options: Readonly<{ current: StepsState; step: "preview" | "run" }>,
 ): StepsState {
   const { current, step } = options;
-  return "summary" in current.page
+  return "summary" in current.page && current.page.summary !== undefined
     ? { ...current, page: { step, summary: current.page.summary } }
     : current;
 }
@@ -164,7 +187,8 @@ function _createMoves(
  * Holds which page of Find locations is showing and the address settings
  * being chosen, for the window that renders the four pages. The preview and
  * run pages share one agreed summary, so going back from the run returns to
- * the same preview without reading the data again.
+ * the same preview without reading the data again. A new session ends the
+ * agreement. Call it inside `FindLocationsContext`.
  */
 export function useFindLocationsSteps(
   options: Readonly<{
@@ -172,10 +196,17 @@ export function useFindLocationsSteps(
     initialStep: "chooseAddress" | "checkAndAgree";
   }>,
 ): FindLocationsSteps {
+  const { services } = useFindLocationsContext();
   const [state, setState] = useState<StepsState>({
+    services,
     page: { step: options.initialStep },
     draft: options.initialDraft,
     pendingAgreementId: undefined,
   });
+  // Changed during render, not in an effect, so no page ever shows or acts on
+  // an agreement of an ended session.
+  if (state.services !== services) {
+    setState(_startSession({ current: state, services }));
+  }
   return { page: state.page, draft: state.draft, ..._createMoves(setState) };
 }

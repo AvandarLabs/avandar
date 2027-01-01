@@ -15,6 +15,14 @@ export function PreviewMatches({ lookups }: Props): JSX.Element {
     .with({ status: "lookingUp" }, () => {
       return <Loader size="sm" aria-label={t`Looking up the examples`} />;
     })
+    .with({ status: "notAgreed" }, () => {
+      return (
+        <FindLocationsCallout
+          title={t`The earlier agreement has ended`}
+          message={t`The sign-in or the access to this dataset changed. Go back, check your choices, and agree again.`}
+        />
+      );
+    })
     .with({ status: "settingsChanged" }, () => {
       return (
         <FindLocationsCallout

@@ -268,7 +268,8 @@ export function makeRunSummary(overrides: Partial<RunSummary> = {}): RunSummary 
 
 /**
  * A summary as it stands once the person agreed and the save succeeded. Each
- * call is a new agreement with its own save time.
+ * call is a new agreement with its own save time. Pass the window's own
+ * `services`, or the agreement counts as one of another session.
  */
 export function makeAgreedRunSummary(
   overrides: Partial<AgreedRunSummary> = {},
@@ -279,6 +280,7 @@ export function makeAgreedRunSummary(
     expectedBinding: createExpectedGeocodeBinding(
       makeSavedSettings({ updatedAt: _makeNextSaveTime() }),
     ),
+    services: createFakeServices(),
     ...overrides,
   };
 }

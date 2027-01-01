@@ -28,8 +28,9 @@ function useRefusalMessages(): Record<
 
 /**
  * Why agreeing did not open the preview and what to do about it. It tells a
- * save that was refused from one with no answer, and from one that worked
- * while the dataset could not be reloaded.
+ * save that was refused from one with no answer, from one that worked while
+ * the dataset could not be reloaded, and from an agreement whose session
+ * ended.
  */
 export function AgreementFailureCallout(props: Props): JSX.Element {
   const { t } = useLingui();
@@ -56,6 +57,14 @@ export function AgreementFailureCallout(props: Props): JSX.Element {
         <FindLocationsCallout
           title={t`The dataset changed`}
           message={refusalMessages.column_not_in_dataset}
+        />
+      );
+    })
+    .with({ kind: "sessionEnded" }, () => {
+      return (
+        <FindLocationsCallout
+          title={t`The earlier agreement has ended`}
+          message={t`No address was sent. The sign-in or the access to this dataset changed, so check what will be sent, then select Agree and preview again.`}
         />
       );
     })
