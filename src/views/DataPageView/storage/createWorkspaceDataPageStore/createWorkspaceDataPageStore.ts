@@ -42,7 +42,6 @@ type PendingSave = {
   editorRevision: number;
   expectedRevision: number;
   unconfirmed: Map<string, DraftTypeEvidence[]>;
-  observedBaseRevision?: number;
   acknowledged?: AcknowledgedDraftSave;
 };
 
@@ -262,16 +261,15 @@ function _createSaveDraft(
     if (
       requestedType === undefined &&
       base?.revision === expectedRevision &&
-      base.pageType === undefined &&
-      attempt.observedBaseRevision !== expectedRevision
+      base.pageType === undefined
     ) {
       // An omitted type preserves the stored value at the revision it writes.
+      // A retry can still verify that value after an offline cache miss.
       const observed = await _readDraftForSave(resources);
       const afterRead = await getAccountFailure();
       if (afterRead) {
         return afterRead;
       }
-      attempt.observedBaseRevision = expectedRevision;
       if (observed?.revision === expectedRevision && observed.updatedBy === resources.accountId) {
         base.pageType = observed.pageType;
       }

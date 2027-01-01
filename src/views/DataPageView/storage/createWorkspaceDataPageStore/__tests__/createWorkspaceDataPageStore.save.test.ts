@@ -50,6 +50,47 @@ describe("createWorkspaceDataPageStore", () => {
     },
   );
 
+  it.each([
+    { cache: "empty", offlineDraft: undefined },
+    { cache: "outdated", offlineDraft: DRAFT },
+  ])(
+    "recovers a lost reply after retrying a content edit from an $cache offline cache",
+    async ({ offlineDraft }) => {
+      const { store, client } = setUpWorkspaceStore();
+      await store.load();
+      await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
+        status: "saved",
+        revision: 5,
+      });
+
+      const changed = { ...PAGE, header: { title: "More cases" } };
+      client.getDraft.mockResolvedValue(offlineDraft);
+      client.saveDraft.mockRejectedValue(new TypeError("Failed to fetch"));
+      await expect(store.save(changed, 5, "article")).resolves.toEqual({
+        status: "failed",
+      });
+
+      // The retry can read the original revision and commits without a reply.
+      const base = { ...DRAFT, revision: 5, pageType: "article" } as const;
+      client.getDraft.mockResolvedValue(base);
+      await expect(store.save(changed, 5, "article")).resolves.toEqual({
+        status: "failed",
+      });
+      expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty("pageType");
+
+      client.getDraft.mockResolvedValue({
+        ...base,
+        document: DataPageDocument.toJson(changed),
+        revision: 6,
+      });
+      client.saveDraft.mockResolvedValue({ status: "stale" });
+      await expect(store.save(changed, 5, "article")).resolves.toEqual({
+        status: "saved",
+        revision: 6,
+      });
+    },
+  );
+
   it.each(["article", "blank"] as const)(
     "keeps a competing same-account type after an unanswered type-omitting save and a %s retry",
     async (retryType) => {
@@ -81,7 +122,7 @@ describe("createWorkspaceDataPageStore", () => {
     await store.save(PAGE, 4, "article");
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: baseRevision, pageType: "blank" });
     await expect(store.save(PAGE, 5, "article")).resolves.toEqual({ status: "failed" });
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 6, pageType: "article" });
+    client.getDraft.mockResolvedValue({ ...DRAFT, revision: 6, pageType: "article" });
     await expect(store.save(PAGE, 5, "article")).resolves.toEqual({
       status: "stale",
       updatedBy: ACCOUNT_ID,
