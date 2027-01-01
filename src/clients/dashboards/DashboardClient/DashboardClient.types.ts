@@ -9,6 +9,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
@@ -69,16 +70,28 @@ export type PublishDashboardParams = {
   };
 };
 
-/** The datasets a dashboard's published snapshot depends on. */
-export type PublishDatasets = {
-  datasets: Dataset.T[];
-  datasetIds: Dataset.Id[];
+/**
+ * The access one publish depends on. It starts with the datasets known before
+ * any row is read, and grows as the snapshot queries report their sources.
+ */
+export type PublishAccess = {
   /**
-   * Whether access to every one of these datasets, and to every dataset the
-   * published maps read, is still the access the publish began under. Nothing
-   * may be uploaded or committed once it is not.
+   * Whether access to every charted dataset, every dataset the published maps
+   * read, and every source a snapshot query has read is still the access it
+   * was read under. Nothing may be uploaded or committed once it is not.
    */
   isAccessCurrent: () => boolean;
+  /**
+   * Adds what a snapshot query read, such as the sources of a charted saved
+   * query and of the saved queries nested under it.
+   */
+  recordSourcesRead: LocationSourcesReadListener;
+};
+
+/** The datasets a dashboard's published snapshot depends on. */
+export type PublishDatasets = PublishAccess & {
+  datasets: Dataset.T[];
+  datasetIds: Dataset.Id[];
 };
 
 /** Everything a publish needs before it starts writing snapshot objects. */

@@ -4,6 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import { capturePublishAccess } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
@@ -39,6 +40,7 @@ import type {
 } from "./dashboardPublishSnapshots.types";
 import type {
   PreparedPublishSnapshot,
+  PublishAccess,
   PublishDatasets,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
@@ -200,7 +202,7 @@ async function _getPublishDatasets({
     ...maps.flatMap(prop("reads")),
     ...derivedDatasets.flatMap(prop("sourceReads")),
   ];
-  const isAccessCurrent = LocationReadScope.captureCurrentCheck([
+  const access = capturePublishAccess([
     ...candidateIds,
     ...sourceReads.map(prop("datasetId")),
   ]);
@@ -228,7 +230,7 @@ async function _getPublishDatasets({
       `Cannot publish: configured datasets are unavailable or outside this workspace (${missingIds.join(", ")}).`,
     );
   }
-  return { datasets, datasetIds, isAccessCurrent };
+  return { ...access, datasets, datasetIds };
 }
 
 async function _getPublishDatasetColumns({
@@ -259,8 +261,8 @@ export async function preparePublishSnapshot(
   options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
-  const { datasets, datasetIds, isAccessCurrent } =
-    await _getPublishDatasets(options);
+  const publishDatasets = await _getPublishDatasets(options);
+  const { datasets, datasetIds } = publishDatasets;
   const columns = await _getPublishDatasetColumns({
     datasetIds,
     workspaceId: dashboard.workspaceId,
@@ -283,12 +285,10 @@ export async function preparePublishSnapshot(
     workspaceId: dashboard.workspaceId,
   });
   return {
+    ...publishDatasets,
     plan,
     datasetIdsWithColumnReplacements,
     requiredLocationOutputsByDatasetId,
-    datasets,
-    datasetIds,
-    isAccessCurrent,
     slices: settings.slices,
     plansByDataset: makeIdLookupMap(plan.datasets, { key: "datasetId" }),
     derivedSnapshotAssertionContext: PublishSettings.hasLimits(settings)
@@ -379,14 +379,14 @@ async function _settleSnapshotSteps<Result>(
 }
 
 /**
- * Throws when access to a charted dataset, or to one the maps read, is no
- * longer the access the publish was prepared under. `uploadPreparedSnapshots`
- * calls it before the first dataset upload, and `publishDashboard` before the
- * map uploads and before the commit.
+ * Throws when access to a charted dataset, to one the maps read, or to a
+ * source a snapshot query has read is no longer the access it was read under.
+ * `uploadPreparedSnapshots` calls it before the first dataset upload, and
+ * `publishDashboard` before the map uploads and before the commit.
  */
 export function assertPublishAccessCurrent({
   isAccessCurrent,
-}: Readonly<Pick<PublishDatasets, "isAccessCurrent">>): void {
+}: Readonly<Pick<PublishAccess, "isAccessCurrent">>): void {
   if (!isAccessCurrent()) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
   }
@@ -395,7 +395,8 @@ export function assertPublishAccessCurrent({
 /**
  * Reads every snapshot before writing any of them, so a dataset that cannot
  * be published leaves storage untouched. A snapshot query's own check covers
- * only what its SQL reads, so the publish's own access is checked too.
+ * only what its SQL reads, so the publish's own access is checked too. Each
+ * query's check is recorded, since access can still end while files upload.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
@@ -408,6 +409,7 @@ async function _uploadDashboardSnapshots(
         dataset,
         onLocationSourcesRead: (assertSourcesCurrent) => {
           sourceAssertions.push(assertSourcesCurrent);
+          options.recordSourcesRead(assertSourcesCurrent);
         },
       });
     }),
@@ -452,6 +454,7 @@ export async function uploadPreparedSnapshots(
       options.prepared.datasetIdsWithColumnReplacements,
     datasets: options.prepared.datasets,
     isAccessCurrent: options.prepared.isAccessCurrent,
+    recordSourcesRead: options.prepared.recordSourcesRead,
     logger: options.logger,
     slices: options.prepared.slices,
     plansByDataset: options.prepared.plansByDataset,

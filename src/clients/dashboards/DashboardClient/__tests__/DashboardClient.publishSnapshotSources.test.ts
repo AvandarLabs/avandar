@@ -150,6 +150,7 @@ async function _publishWholeDataset({
       isAccessCurrent: () => {
         return true;
       },
+      recordSourcesRead: () => {},
       slices: { [DATASET_ID]: { mode: "all_columns" } },
       plansByDataset: new Map(hasPlan ? [[DATASET_ID, datasetPlan]] : []),
       requiredLocationOutputsByDatasetId,

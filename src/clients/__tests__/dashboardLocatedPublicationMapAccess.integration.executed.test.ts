@@ -6,20 +6,17 @@
 
 import "fake-indexeddb/auto";
 import { i18n } from "@lingui/core";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+  _changeBefore,
+  _endAccess,
+  _expectStopped,
+  LIMITS,
+  STATUSES,
+} from "@/clients/__tests__/dashboardLocatedPublication.access.fixtures";
 import {
   _resetPublicationState,
   _withNativeDuckDb,
-  DEFAULT_SETTINGS,
-  LIMITED_SETTINGS,
   MIDDLE_ID,
   OUTER_ID,
   SIBLING_ID,
@@ -33,26 +30,16 @@ import { _publish } from "@/clients/__tests__/dashboardLocatedPublication.publis
 import {
   LOCATED_DATASET_ID,
   LOCATED_USER_ID,
-  LOCATED_WORKSPACE_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-
-const LIMITS = [
-  { limits: "without limits", settings: DEFAULT_SETTINGS },
-  { limits: "with limits", settings: LIMITED_SETTINGS },
-] as const;
 
 /** The map reads the located dataset, and the chart only the sibling. */
 const DASHBOARDS = [
   { dashboard: "a map-only dashboard", datasetIds: [] },
   { dashboard: "a map-and-chart dashboard", datasetIds: [SIBLING_ID] },
 ] as const;
-
-const STATUSES = [401, 403] as const;
 
 const PUBLICATIONS = DASHBOARDS.flatMap((dashboardCase) => {
   return LIMITS.map((limitsCase) => {
@@ -80,49 +67,6 @@ afterAll(async () => {
   AvaQueryClient.clear();
   await AvaDexie.DB.delete();
 });
-
-/** Has the server refuse another query that names only `datasetId`. */
-async function _endAccess(
-  options: Readonly<{ datasetId: Dataset.Id; status: 401 | 403 }>,
-): Promise<void> {
-  const { datasetId, status } = options;
-  const isAccessCurrent = LocationReadScope.captureCurrentCheck([datasetId]);
-  mocks.datasets.mockRejectedValueOnce(
-    Object.assign(new Error("refused"), { status }),
-  );
-  await expect(
-    WorkspaceQuerySession.runQuery({
-      workspaceId: LOCATED_WORKSPACE_ID,
-      rawSql: `SELECT * FROM "${datasetId}"`,
-    }),
-  ).rejects.toThrow();
-  expect(isAccessCurrent()).toBe(false);
-}
-
-/** Runs `change` once, before `step` of the publish does its own work. */
-function _changeBefore(
-  step: "mapSalt" | "claim" | "uploadDataset" | "uploadMap",
-  change: () => Promise<void>,
-) {
-  const changeOnce = vi.fn(change);
-  const run = mocks[step].getMockImplementation();
-  mocks[step].mockImplementation(async (options) => {
-    if (changeOnce.mock.calls.length === 0) {
-      await changeOnce();
-    }
-    return await run?.(options);
-  });
-  return changeOnce;
-}
-
-/** Expects the publish to stop for lost access and to be rolled back. */
-async function _expectStopped(publication: Promise<unknown>): Promise<void> {
-  await expect(publication).rejects.toMatchObject({
-    name: "LocationReadScopeError",
-  });
-  expect(mocks.commit).not.toHaveBeenCalled();
-  expect(mocks.abort).toHaveBeenCalledTimes(1);
-}
 
 describe("access that ends while a map is published", () => {
   it.each(

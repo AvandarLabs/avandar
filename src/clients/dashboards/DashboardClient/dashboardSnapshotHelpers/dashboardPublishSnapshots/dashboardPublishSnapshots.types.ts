@@ -8,7 +8,10 @@ import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettin
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { PreparedPublishSnapshot } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type {
+  PreparedPublishSnapshot,
+  PublishAccess,
+} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -50,12 +53,11 @@ export type WorkspaceSnapshotQueryOptions = Omit<
 };
 
 /** Options for uploading all prepared dashboard dataset snapshots. */
-export type UploadDashboardSnapshotsOptions = {
+export type UploadDashboardSnapshotsOptions = PublishAccess & {
   bucket: SnapshotBucketName;
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   dashboard: Dashboard.T;
   datasets: readonly Dataset.T[];
-  isAccessCurrent: PreparedPublishSnapshot["isAccessCurrent"];
   logger: ILogger;
   slices: PublishSettings.T["slices"];
   plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;

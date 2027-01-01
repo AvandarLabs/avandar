@@ -314,10 +314,15 @@ settings or matches make the attempt obsolete.
 - That check does not cover a published saved query itself, because the publish
   runs its SQL directly. So `uploadPreparedSnapshots` also checks, right before
   the first upload, that access to each published dataset has held since the
-  publish first read them (`PublishDatasets.isAccessCurrent`). The check also
+  publish first read them (`PublishAccess.isAccessCurrent`). The check also
   covers every dataset the published maps read, noted before the maps are
-  compiled. `publishDashboard` repeats it right before the map uploads, also
-  for a dashboard with no charts, and right before the commit.
+  compiled, and every source a snapshot query read, such as the ones behind a
+  charted saved query and the saved queries nested under it
+  (`PublishAccess.recordSourcesRead`). `publishDashboard` repeats it right
+  before the map uploads, also for a dashboard with no charts, and right before
+  the commit. It applies with and without publish limits. The repeated check is
+  about access only: a location edited after the first upload stops nothing,
+  since the uploaded rows were current when they were checked.
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
   views under the held lease and discards its pending rows. An obsolete attempt
   is retried once with a new one. Any other failure keeps the views, since their
@@ -544,16 +549,18 @@ never in the persisted IndexedDB query cache:
     of the file.
   - **Concepts.** Every list and record a concept plan reads.
   - **Publishing and importing.** The dashboard, its publish settings, the
-    lists a limited publish and its preview are planned from, the rows,
-    columns, settings, and files that are copied, and the dataset, columns, and
-    settings that `runBackgroundParquetTranscoding` reads.
+    lists that a public publish with maps, a limited publish, and its preview
+    are planned from, the rows, columns, settings, and files that are copied,
+    and the dataset, columns, and settings that
+    `runBackgroundParquetTranscoding` reads.
 
   Three kinds of answer end nothing: Google refusing its own grant
   (`GoogleDriveError`, also when the sheet is read by a layer of a map being
   published), a public file URL, and a dashboard or publish settings row
-  answered with 403, which is about no dataset. Maps load their inputs in
-  `MapQueryInputsLoader`, so when a dashboard is published without limits, a 403
-  for those inputs stops the publish but ends no access. A query that reads
+  answered with 403, which is about no dataset. A publish reads the inputs of
+  its maps for the whole workspace (`MapQueryInputsLoader`), so a 403 for them
+  stops the publish and ends access to every dataset of the workspace that
+  access was granted to, with and without publish limits. A query that reads
   settings or found locations fails with the sanitized refusal, also when it
   waited on another reader's request, and a mounted query that was refused ends
   in an error.
@@ -561,8 +568,8 @@ never in the persisted IndexedDB query cache:
   read for: the ones the statement names, or the one whose addresses are
   collected. A statement that names a concept can reach any dataset, so a 403
   ends access to every dataset of the workspace that access was granted to
-  (`getRefusableDatasetIdsFromSql`), and so does a 403 for the lists a limited
-  publish is planned from.
+  (`getRefusableDatasetIdsFromSql`), and so does a 403 for the lists that a
+  public publish with maps, or a limited publish, is planned from.
 - **Keeping the status.** A refusal is recognized by its HTTP status, so a read
   built by hand goes through `awaitSupabaseReadResponse`, as the CRUD clients
   do. `.throwOnError()` drops the status: a refusal without a code would end
@@ -1127,7 +1134,7 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/clients/__tests__ 
 | Location catalog snapshots, scope revocation, physical cleanup, auth transitions, and fallback | `CatalogReads/__tests__/CatalogReads.test.ts`, `CatalogReads.readDatasetColumns.test.ts`, `CatalogReads/LocationSnapshots/LocationSnapshots.test.ts`, `CatalogReads/LocationReadScope/__tests__/LocationReadScope.authAndScope.test.ts`, `LocationReadScope.physicalInvalidation.test.ts`, `LocationReadScope.cleanupEdgeCases.test.ts`, `CatalogReads/__tests__/locationScope.integration.test.ts`, `locationScope.revocationIsolation.integration.test.ts`, `src/clients/__tests__/locationCatalog*.integration.test.ts`, `src/hooks/auth/useAuth.test.tsx` |
 | Located views on load, physical coverage, projection reload, late account revocation, and unbound fallback | `datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns.test.ts`, `datasetLocations/LocationLookup/LocationLookup.test.ts`, `datasetLocations/LocationProjectionKey/LocationProjectionKey.test.ts`, `datasetLocations/loadDatasetLocations/__tests__/*.test.ts`, `QueryMediator/__tests__/locationColumnsOnLoad.*.test.ts`, `locationProjectionReload.integration.test.ts`, `locationUnboundColumnsFallback.integration.test.ts`, `locationLateAccountChange.*.test.ts`, `QueryMediator/__tests__/probeRelationCache.test.ts`, `src/lib/dataDictionaries/loadColumnReplacements/__tests__/loadColumnReplacements.locations.test.ts` |
 | Saved query reuse, obsolete attempts, and commit order | `relationLoading/virtualLocationSources.test.ts`, `QueryAttempt/QueryAttempt.test.ts`, `QueryMediator/__tests__/probeRelationCache.virtualSources.test.ts`, `QueryMediator.virtualConceptCache.sources.test.ts`, `locationSnapshotConsumption.savedQueries.integration.test.ts`, `DexieRelationCache.sources.test.ts`, `src/clients/__tests__/locationRefreshVirtualSources.integration.executed.test.ts`, `locationRefreshRawRows.integration.executed.test.ts`, `dashboardLocatedPublicationSourceChange.integration.executed.test.ts` |
-| A publish that stops when access to a dataset its maps read ends | `src/clients/__tests__/dashboardLocatedPublicationMapAccess.integration.executed.test.ts` |
+| A publish that stops when access to a dataset its maps read, or to a source of a charted saved query, ends | `src/clients/__tests__/dashboardLocatedPublicationMapAccess.integration.executed.test.ts`, `dashboardLocatedPublicationChartAccess.integration.executed.test.ts` |
 | A Refresh that starts while a query reads the dataset | `src/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows.test.ts`, `__tests__/clearCachedDatasetRows.integration.executed.test.ts` |
 | Authorized address-chain collection, leasing, totals, selection, and TOCTOU guards | `datasetLocations/collectAddressChains/__tests__/collectAddressChains.leasing.test.ts`, `collectAddressChains.lifecycle.test.ts`, `collectAddressChains.policy.test.ts`, `collectAddressChains.selection.test.ts`, `collectAddressChains.toctouAndErrors.test.ts`, `collectAddressChains.totals.test.ts`, `QueryMediator/__tests__/QueryMediator.collectAddressChains.test.ts` |
 | Cold Postgres CSV header typing and edge physical column projection | `QueryMediator/relationLoading/readRelationCsv/readRelationCsv.test.ts`, `supabase/functions/connectors/postgres/createPostgresConnector/__tests__/datasetRelation.test.ts`, `datasetRelationErrors.test.ts`, `supabase/functions/connectors/ConnectorRoutes/ConnectorRoutes.test.ts` |
