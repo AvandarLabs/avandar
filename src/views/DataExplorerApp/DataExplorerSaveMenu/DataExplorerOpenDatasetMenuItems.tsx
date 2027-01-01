@@ -1,53 +1,81 @@
 import { useMutation } from "@avandar/query-hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
+import { useIsMutating } from "@tanstack/react-query";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
+import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
 import type { ReactNode } from "react";
 
 /** The SQL to save over the query of a virtual dataset. */
 type SaveOverOptions = Readonly<{
   virtualDatasetId: VirtualDataset.Id;
+  seenVirtualDataset: VirtualDataset.T | undefined;
   rawSql: string;
 }>;
+
+type DeleteOptions = Pick<OpenDatasetInfo, "datasetId" | "seenDataset">;
 
 type OpenDatasetMenuActions = {
   saveOverDataset: (options: SaveOverOptions) => void;
   isSavingOver: boolean;
-  deleteDataset: ReturnType<typeof DatasetClient.useFullDelete>[0];
+  deleteDataset: (options: DeleteOptions) => void;
   isDeletingDataset: boolean;
 };
 
+const SAVE_OVER_MUTATION_KEY = ["DataExplorer", "saveOverDataset"];
+
 /**
- * Saves over the query of a virtual dataset. The open dataset is known only by
- * its ID, so the stored record is read just before. Resolves undefined, and
- * saves nothing, when it no longer exists.
+ * Saves over the query of a virtual dataset. Resolves undefined, and saves
+ * nothing, when it no longer exists. The save names the record that the person
+ * saw, and the stored one only after a reload, which leaves nothing but the ID.
  */
 async function _saveOverVirtualDataset({
   virtualDatasetId,
+  seenVirtualDataset,
   rawSql,
 }: SaveOverOptions): Promise<VirtualDataset.T | undefined> {
-  const virtualDataset = await VirtualDatasetClient.getById({
+  const storedVirtualDataset = await VirtualDatasetClient.getById({
     id: virtualDatasetId,
   });
-  if (!virtualDataset) {
+  if (!storedVirtualDataset) {
     return undefined;
   }
   return await VirtualDatasetClient.update({
-    from: virtualDataset,
+    from: seenVirtualDataset ?? storedVirtualDataset,
     data: { rawSql },
   });
+}
+
+/**
+ * Deletes the open dataset as the person saw it. After a reload only its ID is
+ * known, so the stored record is read just before. If that no longer exists,
+ * only the copy on this computer is removed.
+ */
+async function _deleteOpenDataset({
+  datasetId,
+  seenDataset,
+}: DeleteOptions): Promise<void> {
+  const dataset =
+    seenDataset ?? (await DatasetClient.getById({ id: datasetId }));
+  if (!dataset) {
+    await LocalDatasetClient.dropLocalDataset({ datasetId });
+    return;
+  }
+  await DatasetClient.fullDelete({ from: dataset });
 }
 
 function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   const { t } = useLingui();
   const dispatch = DataExplorerStateManager.useDispatch();
-  const [saveOverDataset, isSavingOver] = useMutation({
+  const [saveOverDataset] = useMutation({
+    mutationKey: SAVE_OVER_MUTATION_KEY,
     mutationFn: _saveOverVirtualDataset,
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onSuccess: (savedDataset) => {
@@ -58,18 +86,24 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
         });
         return;
       }
+      dispatch.setSeenVirtualDataset(savedDataset);
       notifySuccess(t`Dataset saved.`);
     },
     onError: (error) => {
       notifyError(t`Failed to save dataset: ${error.message}`);
     },
   });
+  // Counted across the app, because the menu forgets its own save when it
+  // closes. A second save must wait to name what the first one stored.
+  const isSavingOver =
+    useIsMutating({ mutationKey: SAVE_OVER_MUTATION_KEY }) > 0;
   const notifyDeleteError = useNotifyDatasetDeleteError({
     onOtherError: (error) => {
       notifyError(t`Failed to delete dataset: ${error.message}`);
     },
   });
-  const [deleteDataset, isDeletingDataset] = DatasetClient.useFullDelete({
+  const [deleteDataset, isDeletingDataset] = useMutation({
+    mutationFn: _deleteOpenDataset,
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onSuccess: () => {
       dispatch.setQueryTrigger("structured_change");
@@ -102,6 +136,7 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
             }
             saveOverDataset({
               virtualDatasetId: openDataset.virtualDatasetId,
+              seenVirtualDataset: openDataset.seenVirtualDataset,
               rawSql,
             });
           }}
@@ -111,9 +146,7 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
       ) : null}
       <DataExplorerDeleteDatasetMenuItem
         isDeletingDataset={isDeletingDataset}
-        onDelete={(datasetId) => {
-          deleteDataset({ id: datasetId });
-        }}
+        onDelete={deleteDataset}
         openDatasetName={openDataset.name}
       />
       <Menu.Divider />

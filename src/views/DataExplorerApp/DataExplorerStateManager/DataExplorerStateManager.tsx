@@ -9,6 +9,7 @@ import { applyQueryChange } from "@/views/DataExplorerApp/DataExplorerStateManag
 import { DataExplorerSourceActions } from "./DataExplorerSourceActions";
 import { DataExplorerVizActions } from "./DataExplorerVizActions";
 import type { UserQueryAnalyticsTrigger } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { QueryAggregationType } from "$/models/queries/QueryAggregationType/QueryAggregationType";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
@@ -265,6 +266,21 @@ export const DataExplorerStateManager = createAppStateManager({
       openDataset: OpenDatasetInfo | undefined,
     ): DataExplorerAppState => {
       return { ...state, openDataset };
+    },
+
+    /**
+     * Record the stored query of the open dataset as a save returned it. The
+     * next save is then compared with it. Does nothing if another dataset was
+     * opened while the save was running.
+     */
+    setSeenVirtualDataset: (
+      state: DataExplorerAppState,
+      seenVirtualDataset: VirtualDataset.T,
+    ): DataExplorerAppState => {
+      const { openDataset } = state;
+      return openDataset?.virtualDatasetId === seenVirtualDataset.id
+        ? { ...state, openDataset: { ...openDataset, seenVirtualDataset } }
+        : state;
     },
 
     /**

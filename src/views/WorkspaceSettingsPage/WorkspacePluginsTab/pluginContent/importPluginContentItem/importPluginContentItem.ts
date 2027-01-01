@@ -53,12 +53,23 @@ function _makeParseOptionsFromSniff(
 }
 
 /**
+ * Deletes a dataset if it was saved. An import that failed knows only the ID,
+ * and not whether the dataset exists, so the stored record is read just before.
+ */
+async function _deleteDatasetIfSaved(datasetId: Dataset.Id): Promise<void> {
+  const dataset = await DatasetClient.getById({ id: datasetId });
+  if (dataset) {
+    await DatasetClient.fullDelete({ from: dataset });
+  }
+}
+
+/**
  * Removes a half-imported dataset everywhere it may be, ignoring failures,
  * so the import's own error is the one the caller sees.
  */
 async function _deleteDatasetBestEffort(datasetId: Dataset.Id): Promise<void> {
   await Promise.allSettled([
-    DatasetClient.fullDelete({ id: datasetId }),
+    _deleteDatasetIfSaved(datasetId),
     LocalDatasetClient.dropLocalDataset({ datasetId }),
   ]);
 }

@@ -1,3 +1,4 @@
+import { modals } from "@mantine/modals";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -9,6 +10,9 @@ import {
 import { DatasetActionsMenu } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu";
 import type { RoleLevel } from "$/models/Permissions/Permissions";
 
+const deleteDatasetMock = vi.hoisted(() => {
+  return vi.fn();
+});
 const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
   return {
     navigateMock: vi.fn(),
@@ -144,7 +148,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
     DatasetClient: {
       useFullDelete: (options: { onError?: (error: Error) => void }) => {
         permissionState.deleteOptions = options;
-        return [vi.fn(), false];
+        return [deleteDatasetMock, false];
       },
       QueryKeys: {
         getAll: () => {
@@ -193,6 +197,25 @@ describe("DatasetActionsMenu delete and crosswalk guards", () => {
     expect(
       await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
     ).toBeDisabled();
+  });
+
+  it("deletes the dataset as the page shows it", async () => {
+    vi.spyOn(modals, "openConfirmModal").mockImplementationOnce((options) => {
+      options.onConfirm?.();
+      return "modal-id";
+    });
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
+    );
+
+    expect(deleteDatasetMock).toHaveBeenCalledWith(
+      { from: ACTIONS_MENU_TEST_DATASET },
+      expect.anything(),
+    );
   });
 
   it("does not offer Apply on a dataset a crosswalk combined", async () => {

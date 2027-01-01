@@ -54,7 +54,7 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
       confirmProps: { color: "danger", loading: isDeletePending },
       onConfirm: () => {
         deleteDataset(
-          { id: dataset.id },
+          { from: dataset },
           {
             onSuccess: () => {
               navigate(AppLinks.dataManagerHome(workspace.slug));

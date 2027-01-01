@@ -155,6 +155,12 @@ describe("insertGoogleSheetsDataset", () => {
 describe("fullDelete", () => {
   const datasetId = BASE_PARAMS.datasetId;
   const workspaceId = BASE_PARAMS.workspaceId;
+  const seenDataset = createPartialDoubleForTest<Dataset.T>({
+    id: datasetId,
+    workspaceId,
+    name: "Cases by week",
+    sourceType: "csv_file",
+  });
   let callOrder: string[];
   let getByIdMock: ReturnType<typeof vi.fn>;
   let deleteRowMock: ReturnType<typeof vi.fn>;
@@ -164,7 +170,7 @@ describe("fullDelete", () => {
       ...CONFIG,
       client: { getById: getByIdMock, delete: deleteRowMock, getAll: vi.fn() },
     } as DatasetMutationConfig;
-    return createDatasetMutations(config).fullDelete({ id: datasetId });
+    return createDatasetMutations(config).fullDelete({ from: seenDataset });
   };
 
   const _recordCall = ({
@@ -248,12 +254,15 @@ describe("fullDelete", () => {
     ]);
   });
 
-  it("deletes the row as it was read", async () => {
+  it("names the dataset that the person saw when a colleague renamed it since", async () => {
+    getByIdMock.mockReset();
+    getByIdMock
+      .mockResolvedValueOnce({ ...seenDataset, name: "Renamed" })
+      .mockResolvedValueOnce(undefined);
+
     await _fullDelete();
 
-    expect(deleteRowMock).toHaveBeenCalledWith({
-      from: { id: datasetId, workspaceId, sourceType: "csv_file" },
-    });
+    expect(deleteRowMock).toHaveBeenCalledWith({ from: seenDataset });
   });
 
   it("asks for admin access to the dataset through the user client", async () => {

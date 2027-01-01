@@ -144,7 +144,12 @@ export type DatasetMutationRecord = {
   insertPostgresTableDataset: (
     params: Readonly<PostgresTableDatasetInsertParams>,
   ) => Promise<Dataset.T>;
-  fullDelete: (params: Readonly<{ id: Dataset.Id }>) => Promise<void>;
+  /**
+   * Deletes a dataset with its files and its local copy. `from` is the dataset
+   * as the person saw it, so that a change that somebody else made since is
+   * noticed. Read the dataset first where only its ID is known.
+   */
+  fullDelete: (params: Readonly<{ from: Dataset.T }>) => Promise<void>;
 };
 
 /** The wiring the extra dataset mutations are built from. */

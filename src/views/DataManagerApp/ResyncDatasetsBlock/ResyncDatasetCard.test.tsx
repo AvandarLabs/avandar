@@ -113,25 +113,33 @@ vi.mock("@/utils/notifications/notify", () => {
 
 const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 
+const DATASET = {
+  id: DATASET_ID,
+  name: "Districts",
+  sourceType: "csv_file",
+  workspaceId: "workspace-id",
+} as Dataset.T;
+
 function _renderCard(): void {
-  render(
-    <ResyncDatasetCard
-      dataset={
-        {
-          id: DATASET_ID,
-          name: "Districts",
-          sourceType: "csv_file",
-          workspaceId: "workspace-id",
-        } as Dataset.T
-      }
-    />,
-  );
+  render(<ResyncDatasetCard dataset={DATASET} />);
 }
 
 describe("ResyncDatasetCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.deleteImplementation.mockResolvedValue(undefined);
+  });
+
+  it("deletes the dataset as the card shows it", async () => {
+    _renderCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete dataset" }));
+
+    await waitFor(() => {
+      expect(mocks.deleteImplementation).toHaveBeenCalledWith({
+        from: DATASET,
+      });
+    });
   });
 
   it("says the dataset was deleted when the delete went through", async () => {

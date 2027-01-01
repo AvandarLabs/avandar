@@ -1,7 +1,11 @@
 import { Menu } from "@mantine/core";
+import { modals } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataExplorerOpenDatasetMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems";
@@ -9,6 +13,8 @@ import { INITIAL_DATA_EXPLORER_STATE } from "@/views/DataExplorerApp/DataExplore
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
+import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
+import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
   return { notifyError: vi.fn(), notifySuccess: vi.fn() };
@@ -18,67 +24,160 @@ vi.mock("@/utils/notifications/notify", () => {
   return mocks;
 });
 
+const DATASET = createPartialDoubleForTest<Dataset.T>({
+  id: "dataset-1" as Dataset.Id,
+  name: "Cases by week",
+});
 const VIRTUAL_DATASET = createPartialDoubleForTest<VirtualDataset.T>({
   id: "virtual-1" as VirtualDataset.Id,
-  datasetId: "dataset-1" as Dataset.Id,
+  datasetId: DATASET.id,
   rawSql: "SELECT 1",
 });
+const SAVED_VIRTUAL_DATASET = { ...VIRTUAL_DATASET, rawSql: "SELECT 2" };
+
+/** The records after a colleague changed them. */
+const RENAMED_DATASET = { ...DATASET, name: "Cases by month" };
+const COLLEAGUES_VIRTUAL_DATASET = { ...VIRTUAL_DATASET, rawSql: "SELECT 9" };
+
+/** An open dataset that a reload restored from the URL. */
+const RESTORED: OpenDatasetInfo = {
+  datasetId: DATASET.id,
+  virtualDatasetId: VIRTUAL_DATASET.id,
+  name: DATASET.name,
+};
+const OPENED: OpenDatasetInfo = {
+  ...RESTORED,
+  seenDataset: DATASET,
+  seenVirtualDataset: VIRTUAL_DATASET,
+};
+
+/** Closing the menu unmounts its items, and opening it mounts new ones. */
+function ReopenableMenuItems(): ReactNode {
+  const [openCount, setOpenCount] = useState(0);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpenCount(openCount + 1);
+        }}
+      >
+        Reopen
+      </button>
+      <Menu opened>
+        <Menu.Dropdown>
+          <DataExplorerOpenDatasetMenuItems key={openCount} />
+        </Menu.Dropdown>
+      </Menu>
+    </>
+  );
+}
 
 /** Shows the items while a saved dataset is open and its SQL was changed. */
-function _renderMenuItems(): void {
+function _renderMenuItems(openDataset: OpenDatasetInfo): void {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <DataExplorerStateManager.Provider
         initialStateOverrides={{
           ...INITIAL_DATA_EXPLORER_STATE,
           rawSql: "SELECT 2",
-          openDataset: {
-            datasetId: VIRTUAL_DATASET.datasetId,
-            virtualDatasetId: VIRTUAL_DATASET.id,
-            name: "Cases by week",
-          },
+          openDataset,
         }}
       >
-        <Menu opened>
-          <Menu.Dropdown>
-            <DataExplorerOpenDatasetMenuItems />
-          </Menu.Dropdown>
-        </Menu>
+        <ReopenableMenuItems />
       </DataExplorerStateManager.Provider>
     </QueryClientProvider>,
   );
 }
 
+function _getSaveItem(): HTMLElement {
+  return screen.getByRole("menuitem", { name: "Save: Cases by week" });
+}
+
+async function _save(): Promise<void> {
+  mocks.notifySuccess.mockClear();
+  fireEvent.click(_getSaveItem());
+  await waitFor(() => {
+    expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset saved.");
+  });
+  await waitFor(() => {
+    expect(_getSaveItem()).toBeEnabled();
+  });
+}
+
+async function _delete(): Promise<void> {
+  vi.spyOn(modals, "openConfirmModal").mockImplementationOnce((options) => {
+    options.onConfirm?.();
+    return "modal-id";
+  });
+  fireEvent.click(screen.getByText("Delete: Cases by week"));
+  await waitFor(() => {
+    expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset deleted.");
+  });
+}
+
 describe("DataExplorerOpenDatasetMenuItems", () => {
   const updateSpy = vi.spyOn(VirtualDatasetClient, "update");
-  const getByIdSpy = vi.spyOn(VirtualDatasetClient, "getById");
+  const getVirtualByIdSpy = vi.spyOn(VirtualDatasetClient, "getById");
+  const fullDeleteSpy = vi.spyOn(DatasetClient, "fullDelete");
+  const getDatasetByIdSpy = vi.spyOn(DatasetClient, "getById");
+  const dropLocalSpy = vi.spyOn(LocalDatasetClient, "dropLocalDataset");
 
   beforeEach(() => {
-    updateSpy.mockResolvedValue(VIRTUAL_DATASET);
-    getByIdSpy.mockResolvedValue(VIRTUAL_DATASET);
+    updateSpy.mockResolvedValue(SAVED_VIRTUAL_DATASET);
+    getVirtualByIdSpy.mockResolvedValue(COLLEAGUES_VIRTUAL_DATASET);
+    fullDeleteSpy.mockResolvedValue(undefined);
+    getDatasetByIdSpy.mockResolvedValue(RENAMED_DATASET);
+    dropLocalSpy.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it("saves over the dataset as it is stored just before", async () => {
-    _renderMenuItems();
-    fireEvent.click(screen.getByText("Save: Cases by week"));
-    await waitFor(() => {
-      expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset saved.");
-    });
-    expect(getByIdSpy).toHaveBeenCalledWith({ id: VIRTUAL_DATASET.id });
+  it("names the query that the person opened when a colleague saved one since", async () => {
+    _renderMenuItems(OPENED);
+    await _save();
     expect(updateSpy).toHaveBeenCalledWith({
       from: VIRTUAL_DATASET,
       data: { rawSql: "SELECT 2" },
     });
   });
 
+  it("names the result of the first save in the second save", async () => {
+    _renderMenuItems(OPENED);
+    await _save();
+    await _save();
+    expect(updateSpy).toHaveBeenLastCalledWith({
+      from: SAVED_VIRTUAL_DATASET,
+      data: { rawSql: "SELECT 2" },
+    });
+  });
+
+  it("offers no second save until the first one is done", async () => {
+    updateSpy.mockReturnValue(new Promise(() => {}));
+    _renderMenuItems(OPENED);
+    fireEvent.click(_getSaveItem());
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(screen.getByText("Reopen"));
+    expect(_getSaveItem()).toBeDisabled();
+  });
+
+  it("names the stored query when a reload left only the ID", async () => {
+    _renderMenuItems(RESTORED);
+    await _save();
+    expect(updateSpy).toHaveBeenCalledWith({
+      from: COLLEAGUES_VIRTUAL_DATASET,
+      data: { rawSql: "SELECT 2" },
+    });
+  });
+
   it("says so, and saves nothing, when the dataset was deleted", async () => {
-    getByIdSpy.mockResolvedValue(undefined);
-    _renderMenuItems();
-    fireEvent.click(screen.getByText("Save: Cases by week"));
+    getVirtualByIdSpy.mockResolvedValue(undefined);
+    _renderMenuItems(OPENED);
+    fireEvent.click(_getSaveItem());
     await waitFor(() => {
       expect(mocks.notifyError).toHaveBeenCalledWith({
         title: "This dataset was deleted",
@@ -87,5 +186,25 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     });
     expect(updateSpy).not.toHaveBeenCalled();
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it("deletes the dataset that the person opened when a colleague renamed it since", async () => {
+    _renderMenuItems(OPENED);
+    await _delete();
+    expect(fullDeleteSpy).toHaveBeenCalledWith({ from: DATASET });
+  });
+
+  it("deletes the stored dataset when a reload left only the ID", async () => {
+    _renderMenuItems(RESTORED);
+    await _delete();
+    expect(fullDeleteSpy).toHaveBeenCalledWith({ from: RENAMED_DATASET });
+  });
+
+  it("removes only the local copy when the dataset no longer exists", async () => {
+    getDatasetByIdSpy.mockResolvedValue(undefined);
+    _renderMenuItems(RESTORED);
+    await _delete();
+    expect(fullDeleteSpy).not.toHaveBeenCalled();
+    expect(dropLocalSpy).toHaveBeenCalledWith({ datasetId: DATASET.id });
   });
 });

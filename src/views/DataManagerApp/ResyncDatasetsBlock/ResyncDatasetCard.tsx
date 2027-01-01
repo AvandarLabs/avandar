@@ -245,7 +245,7 @@ function useDeleteConfirmModalProps(dataset: Dataset.T): {
       cancelLabel: t`Keep Dataset`,
       onConfirm: async () => {
         try {
-          await deleteDataset.async({ id: dataset.id });
+          await deleteDataset.async({ from: dataset });
           notifySuccess(t`Dataset deleted successfully`);
         } catch {
           // The mutation's `onError` already told the user.

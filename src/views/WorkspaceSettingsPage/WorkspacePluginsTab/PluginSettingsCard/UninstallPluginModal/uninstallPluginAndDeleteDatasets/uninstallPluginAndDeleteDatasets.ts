@@ -133,11 +133,9 @@ async function _settleAfterFailedDelete(
  * touched.
  */
 async function _deleteDataset(datasetId: Dataset.Id): Promise<DatasetResult> {
+  let dataset: Dataset.T | undefined;
   try {
-    const existing = await DatasetClient.getById({ id: datasetId });
-    if (existing === undefined) {
-      return "already_gone";
-    }
+    dataset = await DatasetClient.getById({ id: datasetId });
   } catch (error) {
     Logger.error("Could not read a dataset while uninstalling a plugin", {
       datasetId,
@@ -145,8 +143,11 @@ async function _deleteDataset(datasetId: Dataset.Id): Promise<DatasetResult> {
     });
     return "unread";
   }
+  if (dataset === undefined) {
+    return "already_gone";
+  }
   try {
-    await DatasetClient.fullDelete({ id: datasetId });
+    await DatasetClient.fullDelete({ from: dataset });
     return "deleted";
   } catch (error) {
     return await _settleAfterFailedDelete({ datasetId, error });

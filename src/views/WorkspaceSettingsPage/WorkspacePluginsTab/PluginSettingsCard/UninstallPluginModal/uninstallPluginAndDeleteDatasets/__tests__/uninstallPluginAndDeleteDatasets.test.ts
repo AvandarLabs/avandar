@@ -39,6 +39,8 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.loggerError } };
 });
 
+type DeleteParams = { from: { id: string } };
+
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
 const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
@@ -73,7 +75,8 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
     });
   });
@@ -100,6 +103,15 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     expect(mocks.deleteInstallation).toHaveBeenCalledWith({
       from: INSTALLATION,
     });
+  });
+
+  it("deletes a dataset as it was read", async () => {
+    const dataset = { id: PROVINCES_DATASET_ID, name: "Provinces" };
+    mocks.getDatasetById.mockResolvedValueOnce(dataset);
+
+    await _run([PROVINCES_DATASET_ID]);
+
+    expect(mocks.fullDelete).toHaveBeenCalledWith({ from: dataset });
   });
 
   it("goes on to the datasets when the install is already gone", async () => {
@@ -168,7 +180,8 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("does not start the next delete until the one before it settles", async () => {
     let finishFirstDelete: () => void = () => {};
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
       if (id === PROVINCES_DATASET_ID) {
         await new Promise<void>((resolve) => {

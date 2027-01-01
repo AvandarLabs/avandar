@@ -39,6 +39,8 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.loggerError } };
 });
 
+type DeleteParams = { from: { id: string } };
+
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
 const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
@@ -68,14 +70,16 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
     });
   });
 
   describe("when one delete throws", () => {
     beforeEach(() => {
-      mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+      mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+        const { id } = from;
         if (id === PROVINCES_DATASET_ID) {
           throw new Error("storage down");
         }
@@ -112,7 +116,8 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
 
   describe("a dataset the user may not delete", () => {
     beforeEach(() => {
-      mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+      mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+        const { id } = from;
         if (id === PROVINCES_DATASET_ID) {
           throw _notAllowed(PROVINCES_DATASET_ID);
         }

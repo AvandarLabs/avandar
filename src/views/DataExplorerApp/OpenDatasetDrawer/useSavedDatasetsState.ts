@@ -60,6 +60,8 @@ function useOpenVirtualDatasetMutation(
           name: dataset.name,
           sourceType: "virtual",
           virtualDatasetId: virtualDataset.id,
+          seenDataset: dataset,
+          seenVirtualDataset: virtualDataset,
         },
         virtualDataset.rawSql,
       );
@@ -122,6 +124,7 @@ function useOpenSelectedDataset({
               datasetId: selectedDataset.id,
               name: selectedDataset.name,
               sourceType: selectedDataset.sourceType,
+              seenDataset: selectedDataset,
             },
             buildSelectAllPreviewSql(selectedDataset.id),
           );
@@ -183,7 +186,7 @@ export function useSavedDatasetsState(
     isBusy: isLoadingVirtualDataset || isDeletingDataset,
     onOpenSelected,
     onConfirmDelete: (dataset) => {
-      deleteDataset({ id: dataset.id });
+      deleteDataset({ from: dataset });
       if (selectedDatasetId === dataset.id) {
         setSelectedDatasetId(undefined);
       }

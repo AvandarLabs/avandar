@@ -305,27 +305,27 @@ async function _deleteDatasetFiles(
 function _makeFullDelete(
   options: Readonly<DatasetMutationConfig>,
 ): DatasetMutationRecord["fullDelete"] {
-  return async (params) => {
+  return async ({ from }) => {
     const logger = options.logger.appendName("fullDelete");
-    logger.log("Deleting dataset", params);
+    const { id } = from;
+    logger.log("Deleting dataset", { id });
     // A row the user cannot read comes back undefined. The data store would
     // not delete that row for them either, so only local copies are removed.
-    const dataset = await options.client.getById(params);
+    const dataset = await options.client.getById({ id });
     if (dataset) {
       // Check access before touching Storage: the files go first, so a row
       // that row level security would refuse to delete must be caught here.
-      await _assertCanDeleteDataset(params.id);
+      await _assertCanDeleteDataset(id);
       await _deleteDatasetFiles({ dataset, logger });
-      await options.client.delete({ from: dataset });
+      // Names what the person saw, not the row that was just read: that one
+      // would hide a change that somebody else made in between.
+      await options.client.delete({ from });
       // If this read-back throws (for example a network blip after the row
       // was deleted), the local cleanup below is skipped and the stale local
       // copy is left for a later cleanup.
-      await _assertDatasetRowGone({
-        client: options.client,
-        datasetId: params.id,
-      });
+      await _assertDatasetRowGone({ client: options.client, datasetId: id });
     }
-    const localDataset = await LocalDatasetClient.getById(params);
+    const localDataset = await LocalDatasetClient.getById({ id });
     if (!localDataset) {
       return;
     }

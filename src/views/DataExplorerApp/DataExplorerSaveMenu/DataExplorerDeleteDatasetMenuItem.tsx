@@ -2,12 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
 import type { ReactNode } from "react";
 
 type Props = {
   isDeletingDataset: boolean;
-  onDelete: (datasetId: Dataset.Id) => void;
+  onDelete: (openDataset: OpenDatasetInfo) => void;
   openDatasetName: string;
 };
 
@@ -39,7 +39,7 @@ export function DataExplorerDeleteDatasetMenuItem({
           labels: { confirm: t`Delete`, cancel: t`Cancel` },
           confirmProps: { color: "red" },
           onConfirm: () => {
-            onDelete(openDataset.datasetId);
+            onDelete(openDataset);
           },
         });
       }}

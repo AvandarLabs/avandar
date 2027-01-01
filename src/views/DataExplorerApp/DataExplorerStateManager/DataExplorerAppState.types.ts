@@ -1,7 +1,9 @@
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { UserQueryAnalyticsTrigger } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { VirtualDatasetId } from "$/models/datasets/VirtualDataset/VirtualDataset.types";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
@@ -28,6 +30,17 @@ export type OpenDatasetInfo = {
    */
   sourceType?: DatasetSource.SourceType;
   virtualDatasetId?: VirtualDatasetId;
+  /**
+   * The dataset as the person saw it when they opened it. A delete is compared
+   * with it, so that a change that somebody else made since is noticed. Missing
+   * after a reload, because the URL does not carry it.
+   */
+  seenDataset?: Dataset.T;
+  /**
+   * The same for the stored query of a virtual dataset, which "Save Over" is
+   * compared with. After a save it is the record that the save returned.
+   */
+  seenVirtualDataset?: VirtualDataset.T;
 };
 
 /**
