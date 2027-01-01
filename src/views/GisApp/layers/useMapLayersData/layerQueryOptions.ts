@@ -201,6 +201,7 @@ export function createLayerQuery({
             error instanceof WorkspaceRelationsDeniedError ||
             error instanceof ConceptRelationDeniedError)
         ) {
+          context.virtualDatasetSnapshot.revocation.abort(error);
           context.onGrantDenied?.(context.virtualDatasetSnapshot.grantId);
         }
         throw error;

@@ -141,6 +141,7 @@ describe("useMapLayersData while a layer's next query loads", () => {
     const layer = createSpatialLayer();
     const snapshot = {
       grantId: uuid(),
+      revocation: new AbortController(),
       workspaceId,
       userId: uuid<User.Id>(),
       datasetsById: new Map(),

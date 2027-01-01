@@ -132,5 +132,12 @@ export async function loadReaderMapVirtualSnapshot({
   if (!(await visit(rootIds))) {
     return false;
   }
-  return { grantId: uuid(), userId, workspaceId, datasetsById, definitionsById };
+  return {
+    grantId: uuid(),
+    revocation: new AbortController(),
+    userId,
+    workspaceId,
+    datasetsById,
+    definitionsById,
+  };
 }

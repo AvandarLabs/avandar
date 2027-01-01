@@ -32,6 +32,7 @@ import type { RelationRegistry } from "@/clients/qetl/RelationRegistry/RelationR
 import type { ILogger } from "@avandar/logger";
 
 type FetchRelationSourceOptions = {
+  signal?: AbortSignal;
   relationSource: RelationSource;
   datasetDuckDbLease: DatasetDuckDbLease;
   runQuery: QetlRunQuery;
@@ -42,6 +43,7 @@ type FetchRelationSourceOptions = {
 
 /** Input to {@link RelationLoading.fetchRelationBytes}. */
 type FetchRelationBytesOptions = {
+  signal?: AbortSignal;
   datasetDuckDbLease: DatasetDuckDbLease;
   growFromColumnsByDatasetId: NeededColumnsByDatasetId;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -53,6 +55,7 @@ type FetchRelationBytesOptions = {
 
 /** Input to {@link RelationLoading.loadRelationBytes}. */
 type LoadRelationBytesOptions = {
+  signal?: AbortSignal;
   /**
    * The catalog's replacements and projection keys for the query's datasets,
    * or undefined for a `stored` session, whose relations load as their
@@ -133,6 +136,7 @@ async function _fetchRelationSource(
     { ref, columns: acquireSet },
     { workspaceId: dataset.workspaceId, logger: _relationLogger },
   );
+  options.signal?.throwIfAborted();
   return {
     columns: acquireSet,
     datasetId: dataset.id,
@@ -164,6 +168,7 @@ async function _fetchRelationBytes(
       // Chaining on the prior promise keeps fetches sequential.
       // react-doctor-disable-next-line
       const priorBytes = await priorBytesPromise;
+      options.signal?.throwIfAborted();
       // react-doctor-disable-next-line
       const relationBytes = await _fetchRelationSource({
         ...options,
@@ -210,6 +215,7 @@ async function _loadRelationBytes(
 ): Promise<void> {
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
   await promiseMap(options.relations, async (relation) => {
+    options.signal?.throwIfAborted();
     const replacements =
       options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
       [];

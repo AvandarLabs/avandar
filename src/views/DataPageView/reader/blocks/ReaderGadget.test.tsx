@@ -16,6 +16,7 @@ import {
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -968,6 +969,107 @@ it("withholds every layer until a virtual dataset's source becomes readable", as
   expect(mock.getDefinitions).toHaveBeenCalledTimes(2);
 });
 
+it.for(["lease", "relation", "nested query", "parent cancellation"] as const)(
+  "stops reader work at the %s boundary when access or the request ends",
+  async (pause, { onTestFinished }) => {
+    await _useRealMapRendering();
+    const { WorkspaceQuerySession } = await vi.importActual<
+      typeof import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession")
+    >("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
+    const client = _makeQueryClient();
+    const release = Promise.withResolvers<void>();
+    const blocker = pause === "lease"
+      ? DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+          datasetIds: [VIRTUAL.id],
+          operation: () => release.promise,
+        })
+      : undefined;
+    const leases = vi.spyOn(DatasetDuckDbCoordinator, "runCoordinatedDatasetDuckDbOperation");
+    onTestFinished(async () => {
+      release.resolve();
+      await blocker;
+      leases.mockRestore();
+      client.clear();
+      AvaQueryClient.clear();
+      QueryableRelationColumns.clear();
+    });
+
+    mock.user = { id: uuid<User.Id>() };
+    mock.getMember.mockResolvedValue(mock.user.id);
+    const other = { ...DATASETS[1]!, workspaceId: WORKSPACE_ID };
+    mock.getDatasets.mockResolvedValue([VIRTUAL, other]);
+    _serveDefinitions([_makeDefinition({ rawSql: "SELECT 1 AS lat, 2 AS lon" })]);
+    mockPointLayerQueries({ runSpatialQueryMock: mock.runQuery, mappableRowCount: 1 });
+    _renderWithQueries(_makeReader({ mode: "read" })(), client);
+    await screen.findByRole("region", { name: AUTHOR_TITLE });
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(0);
+    });
+    const virtualDatasetSnapshot = mock.runQuery.mock.calls[0]![0].virtualDatasetSnapshot;
+    const grant = { workspaceId: WORKSPACE_ID, virtualDatasetSnapshot };
+    mock.getColumns.mockClear();
+    mock.getTableNames.mockResolvedValue([]);
+    if (pause === "relation") {
+      mock.getColumns.mockImplementationOnce(async () => {
+        await release.promise;
+        return [];
+      });
+    }
+    mock.runRawQuery.mockImplementation(async () => {
+      await release.promise;
+      return new Blob();
+    });
+    // The two requests have independent lifetimes and share only the grant.
+    const parent = new AbortController();
+    const queued = WorkspaceQuerySession.runQuery({
+      ...grant,
+      signal: parent.signal,
+      rawSql: `SELECT * FROM "${VIRTUAL.id}"`,
+    });
+    await waitFor(() => {
+      if (pause === "lease") {
+        expect(leases).toHaveBeenCalledOnce();
+      } else if (pause === "relation") {
+        expect(mock.getColumns).toHaveBeenCalled();
+      } else {
+        expect(mock.runRawQuery).toHaveBeenCalledOnce();
+      }
+    });
+    if (pause === "parent cancellation") {
+      parent.abort();
+    } else {
+      mock.getDatasets.mockResolvedValue([VIRTUAL]);
+      await expect(WorkspaceQuerySession.runQuery({
+        ...grant,
+        rawSql: `SELECT * FROM "${other.id}"`,
+      })).rejects.toThrow(WorkspaceRelationsDeniedError);
+    }
+
+    release.resolve();
+    const [result] = await Promise.allSettled([queued]);
+    if (pause === "lease") {
+      expect(mock.getColumns).not.toHaveBeenCalled();
+    }
+    if (pause === "nested query" || pause === "parent cancellation") {
+      expect(mock.runRawQuery).toHaveBeenCalledOnce();
+      expect(mock.runRawQuery.mock.calls[0]![1].signal?.aborted).toBe(true);
+    } else {
+      expect(mock.runRawQuery).not.toHaveBeenCalled();
+    }
+    if (pause === "parent cancellation") {
+      expect(result).toMatchObject({ status: "rejected", reason: { name: "AbortError" } });
+      // Cancelling a view request must leave its siblings authorized.
+      await expect(WorkspaceQuerySession.runQuery({
+        ...grant,
+        rawSql: `SELECT * FROM "${VIRTUAL.id}"`,
+        returnType: "parquet",
+      })).resolves.toBeInstanceOf(Blob);
+    } else {
+      expect(result).toMatchObject({ status: "rejected", reason: expect.any(WorkspaceRelationsDeniedError) });
+    }
+  },
+);
+
 it.for(["revoked", "of a different source type"] as const)(
   "withdraws the whole drawing before a new zoom can query either layer when a dataset is %s",
   async (change, { onTestFinished }) => {
@@ -1087,6 +1189,8 @@ it.each(["obsolete denial", "ordinary layer error"] as const)(
     await waitFor(() => {
       expect(client.isFetching()).toBe(0);
     });
+    const activeSnapshot = mock.runQuery.mock.lastCall![0].virtualDatasetSnapshot;
+    expect(activeSnapshot.revocation.signal.aborted).toBe(false);
     expect(screen.getByRole("region", { name: AUTHOR_TITLE })).toBeVisible();
     expect(screen.getByRole("region", DRAWING)).toBeVisible();
     expect(screen.getByText("Clinic A")).toBeVisible();

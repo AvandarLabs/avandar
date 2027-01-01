@@ -217,6 +217,8 @@ export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
  */
 export type VirtualDatasetSnapshot = Readonly<{
   grantId: string;
+  /** A denial cancels all outstanding queries for this grant alone. */
+  revocation: AbortController;
   userId: User.Id;
   workspaceId: Workspace.Id;
   datasetsById: ReadonlyMap<Dataset.Id, Dataset.T>;

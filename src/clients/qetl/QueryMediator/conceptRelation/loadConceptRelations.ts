@@ -28,14 +28,18 @@ async function _loadConceptRelation(
   options: Readonly<{
     plan: ConceptRelationPlan;
     datasetDuckDbLease: DatasetDuckDbLease;
+    signal?: AbortSignal;
   }>,
 ): Promise<void> {
+  options.signal?.throwIfAborted();
   const spineTableName = await loadConceptSpine({
+    ...(options.signal ? { signal: options.signal } : {}),
     ref: options.plan.ref,
     spineRows: options.plan.spineRows,
     datasetDuckDbLease: options.datasetDuckDbLease,
   });
 
+  options.signal?.throwIfAborted();
   await DuckDbClient.runRawQuery(
     buildConceptViewSql({
       viewName: RelationRef.toTableName(options.plan.ref),
@@ -45,6 +49,7 @@ async function _loadConceptRelation(
     {
       datasetDuckDbLease: options.datasetDuckDbLease,
       [TRUSTED_INTERNAL_SQL]: true,
+      ...(options.signal ? { signal: options.signal } : {}),
     },
   );
 }
@@ -67,6 +72,7 @@ export async function loadConceptRelations(
   options: Readonly<{
     conceptRelations: readonly ConceptRelationPlan[];
     datasetDuckDbLease: DatasetDuckDbLease;
+    signal?: AbortSignal;
   }>,
 ): Promise<void> {
   await options.conceptRelations.reduce<Promise<void>>(
@@ -76,6 +82,7 @@ export async function loadConceptRelations(
       // react-doctor-disable-next-line
       await _loadConceptRelation({
         plan,
+        signal: options.signal,
         datasetDuckDbLease: options.datasetDuckDbLease,
       });
     },

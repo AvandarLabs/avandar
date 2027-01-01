@@ -162,7 +162,14 @@ function _createRebuildingCatalogReaders({
             (id) => !readableIds.has(id),
           );
           if (deniedDatasetIds.length > 0) {
-            throw new WorkspaceRelationsDeniedError({ workspaceId, deniedDatasetIds });
+            const denial = new WorkspaceRelationsDeniedError({
+              workspaceId,
+              deniedDatasetIds,
+            });
+            // A sibling may already have passed its own catalog check
+            // and be waiting for a DuckDB lease.
+            snapshot.revocation.abort(denial);
+            throw denial;
           }
           return readable;
         }
