@@ -68,8 +68,8 @@ describe("local drafts", () => {
     );
   });
 
-  it("rejects a stale cached draft in a fresh context when the IndexedDB write fails", async () => {
-    const dataPageId = "34000000-0000-4000-8000-000000000013" as DataPage.Id;
+  it.each(["write", "read"] as const)("rejects a stale cached draft in a fresh context when the IndexedDB %s fails", async (failure) => {
+    const dataPageId = crypto.randomUUID() as DataPage.Id;
     const saved = { dataPageId, accountId: USER_ID };
     const cacheEntries = new Map<string, Map<string, Response>>();
     const draftKey = new URL("https://example.test/rest/v1/data_pages__drafts");
@@ -100,27 +100,45 @@ describe("local drafts", () => {
         };
       },
     });
-    const write = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(
-      () => {
-        throw new DOMException("IndexedDB write blocked", "QuotaExceededError");
-      },
-    );
+    const write = failure === "write"
+      ? vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+          throw new DOMException("IndexedDB write blocked", "QuotaExceededError");
+        })
+      : undefined;
     try {
       await OfflineDraftRevisions.record({ ...saved, revision: 3 });
       await OfflineDraftRevisions.record({ ...saved, revision: 2 });
     } finally {
-      write.mockRestore();
+      write?.mockRestore();
+    }
+    if (failure === "read") {
+      expect(await get(`avandar:data-page-saved-revision:${USER_ID}:${dataPageId}`)).toBe(3);
     }
     vi.resetModules();
     const fresh = await import("./DataPageDraftClientTestFixtures");
     const { client } = fresh.createTestClient();
-    expect(await client.getLocalDrafts()).toEqual(new Map());
-    draftEntries.set(draftKey.href, draft(2));
-    expect(await client.getLocalDrafts()).toEqual(new Map());
-    draftEntries.set(draftKey.href, draft(3));
-    expect(await client.getLocalDrafts()).toEqual(
-      new Map([[dataPageId, { revision: 3 }]]),
-    );
+    const readFromStore = IDBObjectStore.prototype.get;
+    const read = failure === "read"
+      ? vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(
+          function (this: IDBObjectStore, key) {
+            const request = readFromStore.call(this, key);
+            this.transaction.abort();
+            return request;
+          },
+        )
+      : undefined;
+    try {
+      expect(draftEntries.has(draftKey.href)).toBe(true);
+      expect(await client.getLocalDrafts()).toEqual(new Map());
+      draftEntries.set(draftKey.href, draft(2));
+      expect(await client.getLocalDrafts()).toEqual(new Map());
+      draftEntries.set(draftKey.href, draft(3));
+      expect(await client.getLocalDrafts()).toEqual(
+        new Map([[dataPageId, { revision: 3 }]]),
+      );
+    } finally {
+      read?.mockRestore();
+    }
   });
 });
 

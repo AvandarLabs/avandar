@@ -21,6 +21,16 @@ function _markerRevision(marker: Request): number {
   return Number.isSafeInteger(revision) && revision > 0 ? revision : 0;
 }
 
+async function _recordIndexedRevision(
+  key: string,
+  revision: number,
+): Promise<void> {
+  // The IndexedDB transaction compares and writes under one store lock.
+  await update<number>(key, (stored) => {
+    return Math.max(stored ?? 0, revision);
+  });
+}
+
 async function _recordCacheRevision(
   key: string,
   revision: number,
@@ -70,27 +80,18 @@ export const OfflineDraftRevisions = {
     const key = _key(options);
     const { revision } = options;
     savedRevisions.set(key, Math.max(revision, savedRevisions.get(key) ?? 0));
-    try {
-      if (typeof indexedDB !== "undefined") {
-        // The IndexedDB transaction compares and writes under one store lock.
-        await update<number>(key, (stored) => {
-          return Math.max(stored ?? 0, revision);
-        });
-        return;
-      }
-    } catch (error) {
-      if (typeof caches === "undefined") {
-        Logger.warn("The saved data page revision could not be recorded", {
-          error,
-        });
-        return;
-      }
+    const writes: Array<Promise<void>> = [];
+    if (typeof indexedDB !== "undefined") {
+      writes.push(_recordIndexedRevision(key, revision));
     }
-    try {
-      await _recordCacheRevision(key, revision);
-    } catch (error) {
+    if (typeof caches !== "undefined") {
+      // A later session can have a working draft cache and an unreadable IDB.
+      writes.push(_recordCacheRevision(key, revision));
+    }
+    const results = await Promise.allSettled(writes);
+    if (results.every((result) => result.status === "rejected")) {
       Logger.warn("The saved data page revision could not be recorded", {
-        error,
+        errors: results.map((result) => result.reason),
       });
     }
   },
