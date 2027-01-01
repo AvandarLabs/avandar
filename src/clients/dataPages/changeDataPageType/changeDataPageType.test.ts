@@ -7,22 +7,36 @@ import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClien
 import { changeDataPageType } from "./changeDataPageType";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
-vi.mock("$/db/supabase/AvaSupabase", () => ({
-  AvaSupabase: { db: vi.fn() },
-}));
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  return {
+    AvaSupabase: { db: vi.fn() },
+  };
+});
 
 const PAGE = "page" as DataPage.Id;
 const OPTIONS = { dataPageId: PAGE, pageType: "article" } as const;
 const UPDATED_AT = "2026-03-02T12:00:00.001Z";
 
-function mockUpdate(rows: { id: DataPage.Id; updated_at: string }[]) {
-  const select = vi.fn(() => ({
-    throwOnError: async () => ({ data: rows }),
-  }));
-  const is = vi.fn(() => ({ select }));
-  const eq = vi.fn(() => ({ is }));
-  const update = vi.fn(() => ({ eq }));
-  const from = vi.fn(() => ({ update }));
+function mockUpdate(rows: Array<{ id: DataPage.Id; updated_at: string }>) {
+  const select = vi.fn(() => {
+    return {
+      throwOnError: async () => {
+        return { data: rows };
+      },
+    };
+  });
+  const is = vi.fn(() => {
+    return { select };
+  });
+  const eq = vi.fn(() => {
+    return { is };
+  });
+  const update = vi.fn(() => {
+    return { eq };
+  });
+  const from = vi.fn(() => {
+    return { update };
+  });
   vi.mocked(AvaSupabase.db).mockReturnValue(
     createPartialDoubleForTest<ReturnType<typeof AvaSupabase.db>>({ from }),
   );
@@ -39,10 +53,15 @@ afterEach(() => {
 });
 
 it("changes only the type when the row has no active snapshot transition", async () => {
-  const { from, update, eq, is, select } = mockUpdate([{ id: PAGE, updated_at: UPDATED_AT }]);
+  const { from, update, eq, is, select } = mockUpdate([
+    { id: PAGE, updated_at: UPDATED_AT },
+  ]);
   const read = vi.spyOn(DataPageClient, "getById");
 
-  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed", updatedAt: UPDATED_AT });
+  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({
+    status: "changed",
+    updatedAt: UPDATED_AT,
+  });
   expect(from).toHaveBeenCalledExactlyOnceWith("data_pages");
   expect(update).toHaveBeenCalledExactlyOnceWith({ page_type: "article" });
   expect(eq).toHaveBeenCalledExactlyOnceWith("id", PAGE);
@@ -54,10 +73,14 @@ it("changes only the type when the row has no active snapshot transition", async
 it("reports publishing when the guarded update finds a transitioning row", async () => {
   mockUpdate([]);
   const read = vi.spyOn(DataPageClient, "getById").mockResolvedValue(
-    createPartialDoubleForTest<DataPage.T>({ snapshotTransitionKind: "publish" }),
+    createPartialDoubleForTest<DataPage.T>({
+      snapshotTransitionKind: "publish",
+    }),
   );
 
-  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "publishing" });
+  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({
+    status: "publishing",
+  });
   expect(read).toHaveBeenCalledExactlyOnceWith({ id: PAGE });
 });
 
@@ -84,10 +107,17 @@ it("propagates a failed read when it cannot tell why the update did not run", as
 it("updates the local row on desktop without a web write", async () => {
   vi.mocked(platform.waitForPlatform).mockResolvedValue("desktop");
   const update = vi.spyOn(DataPageClient, "update").mockResolvedValue(
-    createPartialDoubleForTest<DataPage.T>({ id: PAGE, pageType: "article", updatedAt: UPDATED_AT }),
+    createPartialDoubleForTest<DataPage.T>({
+      id: PAGE,
+      pageType: "article",
+      updatedAt: UPDATED_AT,
+    }),
   );
 
-  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({ status: "changed", updatedAt: UPDATED_AT });
+  await expect(changeDataPageType(OPTIONS)).resolves.toEqual({
+    status: "changed",
+    updatedAt: UPDATED_AT,
+  });
   expect(update).toHaveBeenCalledExactlyOnceWith({
     id: PAGE,
     data: { pageType: "article" },

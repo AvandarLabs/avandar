@@ -77,7 +77,7 @@ async function _readOffline<Row, Id>(
       return undefined;
     }
     const rows: Row[] = [];
-    for (const id of options.ids) {
+    const hasAllRows = options.ids.every((id) => {
       const state = AvaQueryClient.getQueryState<ScopedRows<Row>>(
         _getScopedKey({ readOptions: options, id }),
       );
@@ -86,11 +86,43 @@ async function _readOffline<Row, Id>(
         state.isInvalidated ||
         state.data?.rows === undefined
       ) {
-        return undefined;
+        return false;
       }
       rows.push(...state.data.rows);
+      return true;
+    });
+    return hasAllRows ? rows : undefined;
+  });
+}
+
+function _rememberRows<Row, Id extends string>({
+  readOptions,
+  rows,
+  startedAt,
+}: Readonly<{
+  readOptions: ScopedRead<Row, Id>;
+  rows: readonly Row[];
+  startedAt: number;
+}>): void {
+  const rowsById = makeBucketRecord<Row, undefined, undefined>(rows, {
+    keyFn: readOptions.getId,
+  });
+  readOptions.ids.forEach((id) => {
+    const scopedKey = _getScopedKey({ readOptions, id });
+    const previous = AvaQueryClient.getQueryState(scopedKey);
+    if (previous && previous.dataUpdatedAt > startedAt) {
+      return;
     }
-    return rows;
+    const matches = rowsById[id];
+    // An omitted code list supersedes an older value without making
+    // this scope complete. A binding read can prove the dataset has none.
+    AvaQueryClient.setQueryData<ScopedRows<Row>>(
+      scopedKey,
+      {
+        rows: matches ?? (readOptions.emptySubsetIsComplete ? [] : undefined),
+      },
+      { updatedAt: startedAt },
+    );
   });
 }
 
@@ -132,25 +164,7 @@ async function _readAndRemember<
         ) {
           return;
         }
-        const rowsById = makeBucketRecord(rows, { keyFn: readOptions.getId });
-        for (const id of readOptions.ids) {
-          const scopedKey = _getScopedKey({ readOptions, id });
-          const previous = AvaQueryClient.getQueryState(scopedKey);
-          if (previous && previous.dataUpdatedAt > startedAt) {
-            continue;
-          }
-          const matches = rowsById[id];
-          // An omitted code list supersedes an older value without making
-          // this scope complete. A binding read can prove the dataset has none.
-          AvaQueryClient.setQueryData<ScopedRows<Row>>(
-            scopedKey,
-            {
-              rows:
-                matches ?? (readOptions.emptySubsetIsComplete ? [] : undefined),
-            },
-            { updatedAt: startedAt },
-          );
-        }
+        _rememberRows({ readOptions, rows, startedAt });
       },
     );
   } catch {
@@ -162,7 +176,23 @@ async function _readAndRemember<
   return await (request ?? readOptions.read());
 }
 
-/** Reads a workspace query's dictionary rows, such as convert bindings for its datasets. */
+function _makeDictionaryQueryFn<
+  Row extends { workspaceId: Workspace.Id },
+  Id extends string,
+>(
+  readOptions: Readonly<ScopedRead<Row, Id>>,
+): (context: Readonly<{ queryKey: QueryKey }>) => Promise<Row[]> {
+  return ({ queryKey }) => {
+    return getIsOnline() === false
+      ? readOptions.read()
+      : _readAndRemember({ readOptions, queryKey });
+  };
+}
+
+/**
+ * Reads a workspace query's dictionary rows, such as convert bindings for its
+ * datasets.
+ */
 export async function readWorkspaceDictionaryRows<
   Row extends { workspaceId: Workspace.Id },
   Id extends string,
@@ -178,11 +208,7 @@ export async function readWorkspaceDictionaryRows<
       // freshness. Only the query function can confirm an online response.
       return AvaQueryClient.fetchQuery({
         queryKey,
-        queryFn: () => {
-          return getIsOnline() === false
-            ? options.read()
-            : _readAndRemember({ readOptions: options, queryKey });
-        },
+        queryFn: _makeDictionaryQueryFn(options),
       });
     },
   });

@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { DraftFixtureState } from "./savedPageOpeningFixture";
+import type { DraftFixtureState } from "./savedDraftFixtureState";
 
 type DraftFetchOptions = {
   state: DraftFixtureState;
@@ -13,13 +13,12 @@ type ReadDraftOptions = DraftFetchOptions & {
   getRevision: () => number;
 };
 
-async function _readDraft(
-  options: Readonly<ReadDraftOptions>,
-): Promise<Response> {
-  const { url, account, state, copyId, authorId, getRevision } = options;
-  const key = `${account}:${url.href}`;
-  const readCachedDraft = () => {
-    const stored = state.cache.get(key);
+function _makeCachedDraftReader({
+  cache,
+  key,
+}: Readonly<{ cache: Map<string, string>; key: string }>): () => Response {
+  return () => {
+    const stored = cache.get(key);
     if (stored === undefined) {
       throw new TypeError("Offline without a cached draft");
     }
@@ -27,19 +26,21 @@ async function _readDraft(
       headers: { "content-type": "application/json" },
     });
   };
-  if (state.offline) {
-    return readCachedDraft();
-  }
-  const dataPageId = url.searchParams
-    .get("data_page_id")
-    ?.replace(/^eq\./u, "");
-  const select = url.searchParams.get("select");
-  const existenceOnly = select === "data_page_id";
-  const includesPageType = select?.includes("data_pages(page_type)");
-  if (dataPageId === copyId && !existenceOnly) {
-    await state.copyDraftRead;
-  }
-  const body = JSON.stringify(
+}
+
+function _buildDraftResponse({
+  options,
+  dataPageId,
+  existenceOnly,
+  includesPageType,
+}: Readonly<{
+  options: Readonly<ReadDraftOptions>;
+  dataPageId: string | undefined;
+  existenceOnly: boolean;
+  includesPageType: boolean | undefined;
+}>): string {
+  const { state, authorId, getRevision } = options;
+  return JSON.stringify(
     state.hasDraft
       ? existenceOnly
         ? { data_page_id: dataPageId }
@@ -56,6 +57,32 @@ async function _readDraft(
           }
       : null,
   );
+}
+
+async function _readDraft(
+  options: Readonly<ReadDraftOptions>,
+): Promise<Response> {
+  const { url, account, state, copyId } = options;
+  const key = `${account}:${url.href}`;
+  const readCachedDraft = _makeCachedDraftReader({ cache: state.cache, key });
+  if (state.offline) {
+    return readCachedDraft();
+  }
+  const dataPageId = url.searchParams
+    .get("data_page_id")
+    ?.replace(/^eq\./u, "");
+  const select = url.searchParams.get("select");
+  const existenceOnly = select === "data_page_id";
+  const includesPageType = select?.includes("data_pages(page_type)");
+  if (dataPageId === copyId && !existenceOnly) {
+    await state.copyDraftRead;
+  }
+  const body = _buildDraftResponse({
+    options,
+    dataPageId,
+    existenceOnly,
+    includesPageType,
+  });
   if (includesPageType) {
     try {
       await state.beforePreferredRead?.();

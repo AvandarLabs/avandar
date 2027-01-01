@@ -27,7 +27,10 @@ function _invalidate(
 function _announceSave(
   change: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>,
 ): void {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+  if (
+    typeof window === "undefined" ||
+    typeof BroadcastChannel === "undefined"
+  ) {
     return;
   }
   try {
@@ -70,11 +73,17 @@ function _observe(
   }
 }
 
-/** Connects workspace draft saves and service worker writes to the page list. */
+/**
+ * Connects workspace draft saves and service worker writes to the page list.
+ */
 export const LocalDraftCache = {
-  /** Identifies the local draft scan for one workspace and signed-in account. */
+  /**
+   * Identifies the local draft scan for one workspace and signed-in account.
+   */
   queryKey: _queryKey,
-  /** Rescans the cache and prevents a superseded in-flight scan from winning. */
+  /**
+   * Rescans the cache and prevents a superseded in-flight scan from winning.
+   */
   invalidate: _invalidate,
   /** Announces a confirmed revision to open page lists. */
   announceSave: _announceSave,

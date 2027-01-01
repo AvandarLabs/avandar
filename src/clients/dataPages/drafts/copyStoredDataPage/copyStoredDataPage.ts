@@ -26,6 +26,28 @@ export type CopyStoredDataPageResult =
     }
   | { status: "unreadable" };
 
+async function _copyLegacyPage(
+  options: Readonly<Options>,
+): Promise<CopyStoredDataPageResult> {
+  const { dataPage, translate, expectedAccountId } = options;
+  const { name } = makeCopyNameAndTitleFromTitle({
+    translate,
+    title: dataPage.name,
+  });
+  const copy = await copyDataPage({
+    sourceDataPageId: dataPage.id,
+    name,
+    document: undefined,
+    expectedAccountId,
+  });
+  return {
+    status: "copied",
+    name,
+    ...copy,
+    ...(dataPage.name.trim() === "" ? { selectTitle: true as const } : {}),
+  };
+}
+
 async function _copyStoredDataPageOnce(
   options: Readonly<Options>,
 ): Promise<CopyStoredDataPageResult> {
@@ -37,25 +59,12 @@ async function _copyStoredDataPageOnce(
     verifyCurrent: true,
   });
   if (draft === undefined) {
-    const { name } = makeCopyNameAndTitleFromTitle({
-      translate,
-      title: dataPage.name,
-    });
-    const copy = await copyDataPage({
-      sourceDataPageId: dataPage.id,
-      name,
-      document: undefined,
-      expectedAccountId,
-    });
-    return {
-      status: "copied",
-      name,
-      ...copy,
-      ...(dataPage.name.trim() === "" ? { selectTitle: true as const } : {}),
-    };
+    return await _copyLegacyPage(options);
   }
 
-  const result = DataPageDocument.fromJson(draft.document, { isGadgetReadable });
+  const result = DataPageDocument.fromJson(draft.document, {
+    isGadgetReadable,
+  });
   if (result.status !== "ready") {
     return { status: "unreadable" };
   }
@@ -77,11 +86,15 @@ async function _copyStoredDataPageOnce(
     status: "copied",
     name,
     ...copy,
-    ...(document.header.title.trim() === "" ? { selectTitle: true as const } : {}),
+    ...(document.header.title.trim() === ""
+      ? { selectTitle: true as const }
+      : {}),
   };
 }
 
-/** Makes a copy from the saved page, in either format, for a web list action. */
+/**
+ * Makes a copy from the saved page, in either format, for a web list action.
+ */
 export async function copyStoredDataPage(
   options: Readonly<Options>,
 ): Promise<CopyStoredDataPageResult> {

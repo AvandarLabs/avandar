@@ -17,14 +17,16 @@ export type DataPageLoading =
   | { status: "unavailable-offline" }
   | { status: "loaded"; result: LoadedDataPage };
 
+type GetEditorQueryKeyOptions = {
+  dataPageId: DataPage.Id | undefined;
+  accountId: string | undefined;
+  mountId: string;
+  attempt: number;
+  enabled: boolean;
+};
+
 function _getEditorQueryKey(
-  options: Readonly<{
-    dataPageId: DataPage.Id | undefined;
-    accountId: string | undefined;
-    mountId: string;
-    attempt: number;
-    enabled: boolean;
-  }>,
+  options: Readonly<GetEditorQueryKeyOptions>,
 ): readonly unknown[] {
   const { dataPageId, accountId, mountId, attempt, enabled } = options;
   return dataPageId === undefined
@@ -58,6 +60,13 @@ function _getLoadingState(
       : { status: "loaded", result: query.data };
 }
 
+const EDITOR_LOAD_QUERY_DEFAULTS = {
+  staleTime: Infinity,
+  gcTime: 0,
+  retry: false,
+  meta: { persist: false },
+} as const;
+
 /** Loads a fresh editor without sharing documents across signed-in accounts. */
 export function useLoadedDataPage(
   options: Readonly<{
@@ -75,7 +84,13 @@ export function useLoadedDataPage(
     dataPageId === undefined ||
     (accountId !== undefined && accountId === user?.id);
   const [, , query] = useQuery({
-    queryKey: _getEditorQueryKey({ dataPageId, accountId, mountId, attempt, enabled }),
+    queryKey: _getEditorQueryKey({
+      dataPageId,
+      accountId,
+      mountId,
+      attempt,
+      enabled,
+    }),
     queryFn: async ({ signal }) => {
       try {
         const result = await store.load();
@@ -89,10 +104,7 @@ export function useLoadedDataPage(
       }
     },
     enabled,
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-    meta: { persist: false },
+    ...EDITOR_LOAD_QUERY_DEFAULTS,
   });
   const onLoadAgain = useCallback(() => {
     setAttempt((current) => {

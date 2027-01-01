@@ -150,7 +150,11 @@ async function _getDraftSummaries(
   });
 }
 
-async function _getLocalDrafts({ request }: { request: Readonly<DesktopDraftRequest> }): ReturnType<DataPageDraftClientApi["getLocalDrafts"]> {
+async function _getLocalDrafts({
+  request,
+}: {
+  request: Readonly<DesktopDraftRequest>;
+}): ReturnType<DataPageDraftClientApi["getLocalDrafts"]> {
   const { getUserId, scope, readOwnedRows, assertRequestAccount } = request;
   const accountId = await getUserId(scope);
   const rows = await readOwnedRows({
@@ -163,8 +167,20 @@ async function _getLocalDrafts({ request }: { request: Readonly<DesktopDraftRequ
   assertRequestAccount(scope);
   const result = new Map<DataPage.Id, unknown>();
   rows.forEach((row) => {
-    if (typeof row.data_page_id !== "string" || typeof row.document !== "string") { return; }
-    try { result.set(row.data_page_id as DataPage.Id, JSON.parse(row.document) as unknown); } catch { /* Skip a broken local document. */ }
+    if (
+      typeof row.data_page_id !== "string" ||
+      typeof row.document !== "string"
+    ) {
+      return;
+    }
+    try {
+      result.set(
+        row.data_page_id as DataPage.Id,
+        JSON.parse(row.document) as unknown,
+      );
+    } catch {
+      // Skip a broken local document.
+    }
   });
   return result;
 }

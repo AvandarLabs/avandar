@@ -16,7 +16,7 @@ function DataPagesPage(): JSX.Element {
   const { workspaceSlug } = Route.useParams();
   const workspace = useCurrentWorkspace();
   const search = Route.useSearch();
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: Route.fullPath });
 
   // No `owner_id` filter: RLS decides what this user may see, which is what
   // makes a data page shared with you appear in your list at all.
@@ -34,10 +34,18 @@ function DataPagesPage(): JSX.Element {
       dataPages={dataPages ?? []}
       workspaceSlug={workspaceSlug}
       search={search}
-      onSearch={(change) => { void navigate({ search: (previous) => ({ ...previous, ...change }) }); }}
+      onSearch={(change) => {
+        void navigate({
+          search: (previous) => {
+            return { ...previous, ...change };
+          },
+        });
+      }}
       isLoading={isLoading}
       error={query?.error}
-      onRetry={() => { void query?.refetch(); }}
+      onRetry={() => {
+        void query?.refetch();
+      }}
     />
   );
 }

@@ -123,57 +123,56 @@ it.each([
   ["one lookup in the same session", false, false],
   ["two lookups in the same session", true, false],
   ["two lookups before a new session", true, true],
-] as const)("uses the later saved page result: %s", async (
-  _case,
-  secondLookupUnavailable,
-  signInAgain,
-) => {
-  document.documentElement.dataset.avaPlatform = "desktop";
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  try {
-    const laterCheck = Promise.withResolvers<boolean>();
-    vi.mocked(DataPageDraftClient.isCreatedLocally).mockResolvedValue(false);
-    vi.mocked(DataPageDraftClient.hasDraft).mockResolvedValue(true);
-    serverDraftAccess.rpc
-      .mockRejectedValueOnce(new Error("Connection unavailable"))
-      .mockReturnValueOnce(laterCheck.promise);
-    const opening = openSavedPage();
-    await vi.advanceTimersByTimeAsync(0);
-    await vi.advanceTimersByTimeAsync(4_000);
-    await opening;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100);
-    });
-    vi.useRealTimers();
-    await screen.findByDisplayValue("Meals");
-
-    mocks.getCurrentSession.mockResolvedValueOnce(undefined);
-    if (secondLookupUnavailable) {
-      mocks.getCurrentSession.mockResolvedValueOnce(undefined);
-    }
-    await act(async () => {
-      laterCheck.resolve(false);
-    });
-
-    cleanup();
-    if (signInAgain) {
-      emitSavedPageAuth({ event: "SIGNED_OUT", accountId: undefined });
-      emitSavedPageAuth({ event: "SIGNED_IN", accountId: USER_ID });
-    }
-    draftFixtureState.offline = true;
-    serverDraftAccess.rpc.mockRejectedValue(
-      new Error("Connection unavailable"),
-    );
-    await openSavedPage();
-    if (signInAgain) {
+] as const)(
+  "uses the later saved page result: %s",
+  async (_case, secondLookupUnavailable, signInAgain) => {
+    document.documentElement.dataset.avaPlatform = "desktop";
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const laterCheck = Promise.withResolvers<boolean>();
+      vi.mocked(DataPageDraftClient.isCreatedLocally).mockResolvedValue(false);
+      vi.mocked(DataPageDraftClient.hasDraft).mockResolvedValue(true);
+      serverDraftAccess.rpc
+        .mockRejectedValueOnce(new Error("Connection unavailable"))
+        .mockReturnValueOnce(laterCheck.promise);
+      const opening = openSavedPage();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(4_000);
+      await opening;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      vi.useRealTimers();
       await screen.findByDisplayValue("Meals");
-    } else {
-      await screen.findByText("You need access");
-      expect(screen.queryByDisplayValue("Meals")).toBeNull();
+
+      mocks.getCurrentSession.mockResolvedValueOnce(undefined);
+      if (secondLookupUnavailable) {
+        mocks.getCurrentSession.mockResolvedValueOnce(undefined);
+      }
+      await act(async () => {
+        laterCheck.resolve(false);
+      });
+
+      cleanup();
+      if (signInAgain) {
+        emitSavedPageAuth({ event: "SIGNED_OUT", accountId: undefined });
+        emitSavedPageAuth({ event: "SIGNED_IN", accountId: USER_ID });
+      }
+      draftFixtureState.offline = true;
+      serverDraftAccess.rpc.mockRejectedValue(
+        new Error("Connection unavailable"),
+      );
+      await openSavedPage();
+      if (signInAgain) {
+        await screen.findByDisplayValue("Meals");
+      } else {
+        await screen.findByText("You need access");
+        expect(screen.queryByDisplayValue("Meals")).toBeNull();
+      }
+    } finally {
+      vi.useRealTimers();
+      cleanup();
+      delete document.documentElement.dataset.avaPlatform;
     }
-  } finally {
-    vi.useRealTimers();
-    cleanup();
-    delete document.documentElement.dataset.avaPlatform;
-  }
-});
+  },
+);

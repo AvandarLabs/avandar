@@ -149,7 +149,11 @@ it("offers another load after a rejected read", async () => {
 it("checks the confirmed revision on an immediate remount", async () => {
   session.id = ACCOUNT_ID;
   const { store, queryClient } = setUpWorkspaceStore();
-  const first = _setUp({ store, dataPageId: DATA_PAGE_ID, client: queryClient });
+  const first = _setUp({
+    store,
+    dataPageId: DATA_PAGE_ID,
+    client: queryClient,
+  });
   await waitFor(() => {
     expect(first.result.current.loading).toMatchObject({
       status: "loaded",

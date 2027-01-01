@@ -20,17 +20,27 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("$/platform/isDesktop", () => {
-  return { isDesktop: () => true };
+  return {
+    isDesktop: () => {
+      return true;
+    },
+  };
 });
 
 vi.mock("$/ServerApiClient/createServerApiClient", () => {
-  return { createServerApiClient: () => ({ rpc: mocks.rpc }) };
+  return {
+    createServerApiClient: () => {
+      return { rpc: mocks.rpc };
+    },
+  };
 });
 
 vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {
-      getCurrentSession: async () => _session(),
+      getCurrentSession: async () => {
+        return _session();
+      },
       onAuthStateChange: (listener: AuthListener) => {
         mocks.authListeners.add(listener);
         return {
@@ -44,14 +54,24 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
 });
 
 vi.mock("@/clients/UserClient", () => {
-  return { UserClient: { canAccessResource: async () => true } };
+  return {
+    UserClient: {
+      canAccessResource: async () => {
+        return true;
+      },
+    },
+  };
 });
 
 vi.mock("./DataPageDraftClient/DataPageDraftClient", () => {
   return {
     DataPageDraftClient: {
-      hasDraft: async () => true,
-      isCreatedLocally: async () => false,
+      hasDraft: async () => {
+        return true;
+      },
+      isCreatedLocally: async () => {
+        return false;
+      },
     },
   };
 });

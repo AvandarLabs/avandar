@@ -21,7 +21,7 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
 const workspaceId = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
 const userId = "22222222-2222-4222-8222-222222222222" as UserId;
 const row = { id: "A", workspaceId, label: "Current" };
-const read = vi.fn<() => Promise<(typeof row)[]>>();
+const read = vi.fn<() => Promise<Array<typeof row>>>();
 const queryPrefix = ["dictionary", "getAll"];
 
 const options = {
@@ -130,7 +130,7 @@ it("keeps a freshly confirmed subset available during an invalidated overlapping
   await readWorkspaceDictionaryRows({ ...options, ids: ["A", "C"] });
 
   const started = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<(typeof row)[]>();
+  const response = Promise.withResolvers<Array<typeof row>>();
   read.mockImplementationOnce(() => {
     started.resolve();
     return response.promise;
@@ -152,7 +152,7 @@ it("keeps a freshly confirmed subset available during an invalidated overlapping
 
 it("does not publish a subset invalidated during its read", async () => {
   const started = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<(typeof row)[]>();
+  const response = Promise.withResolvers<Array<typeof row>>();
   read.mockImplementationOnce(() => {
     started.resolve();
     return response.promise;
@@ -177,7 +177,7 @@ it.each([true, false])(
     AvaQueryClient.setQueryData(options.getQueryKey(options.ids), [row]);
     await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });
     const started = Promise.withResolvers<void>();
-    const response = Promise.withResolvers<(typeof row)[]>();
+    const response = Promise.withResolvers<Array<typeof row>>();
     read.mockImplementationOnce(() => {
       started.resolve();
       return response.promise;
@@ -235,7 +235,7 @@ it.each(["account", "workspace"] as const)(
 
 it("does not publish a subset after the account changes during its read", async () => {
   const started = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<(typeof row)[]>();
+  const response = Promise.withResolvers<Array<typeof row>>();
   read.mockImplementationOnce(() => {
     started.resolve();
     return response.promise;

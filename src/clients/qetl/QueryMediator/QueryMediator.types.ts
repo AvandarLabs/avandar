@@ -25,8 +25,8 @@ import type {
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { WorkspaceDictionaryScope } from "@/lib/dataDictionaries/loadColumnReplacements/catalogRowReadHelpers";
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { UnknownObject } from "@avandar/utils";
 
 /** A column whose stored name, type, or values differ from the source data. */
@@ -126,7 +126,10 @@ export type NeededColumnsByDatasetId = Readonly<
 /** The per-workspace or per-snapshot policy a query runner is built from. */
 export type QetlRunnerOptions = {
   getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
-  /** Allows authorized workspace queries to reuse local dictionary catalog records. */
+  /**
+   * Allows authorized workspace queries to reuse local dictionary catalog
+   * records.
+   */
   workspaceDictionaryScope?: WorkspaceDictionaryScope;
   /**
    * Plans the concept relations one statement names, and refuses the statement

@@ -5,13 +5,13 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { i18n } from "@/i18n/i18n";
 import { copyStoredDataPage } from "../copyStoredDataPage/copyStoredDataPage";
-import { DataPageDraftClient } from "../DataPageDraftClient/DataPageDraftClient";
 import {
   createTestClient,
   DATA_PAGE_ID,
   makeSession,
   USER_ID,
 } from "../DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
+import { DataPageDraftClient } from "../DataPageDraftClient/DataPageDraftClient";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 
@@ -36,7 +36,9 @@ const STORED_DRAFT = {
 };
 
 beforeEach(() => {
-  vi.spyOn(DataPageDraftClient, "createPageCopy").mockResolvedValue("copy" as DataPage.Id);
+  vi.spyOn(DataPageDraftClient, "createPageCopy").mockResolvedValue(
+    "copy" as DataPage.Id,
+  );
   vi.spyOn(DataPagePictureClient, "copyAll").mockResolvedValue([]);
 });
 
@@ -58,53 +60,79 @@ it("copies the verified draft when it appears between a draft miss and its live 
     name: "Meals (copy)",
   });
   expect(DataPageDraftClient.getDraft).toHaveBeenCalledTimes(2);
-  expect(DataPageDraftClient.getDraft).toHaveBeenLastCalledWith(expect.objectContaining({
-    expectedAccountId: USER_ID,
-    verifyCurrent: true,
-  }));
-  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    expectedAccountId: USER_ID,
-    document: expect.objectContaining({ header: { title: "Meals (copy)" } }),
-  }));
-  expect(requestHeaders).toEqual(Array.from({ length: 4 }, () => ["Authorization", "Bearer test-token"]));
+  expect(DataPageDraftClient.getDraft).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      expectedAccountId: USER_ID,
+      verifyCurrent: true,
+    }),
+  );
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      expectedAccountId: USER_ID,
+      document: expect.objectContaining({ header: { title: "Meals (copy)" } }),
+    }),
+  );
+  expect(requestHeaders).toEqual(
+    Array.from({ length: 4 }, () => {
+      return ["Authorization", "Bearer test-token"];
+    }),
+  );
 });
 
 it.each([
   { first: "verification", second: "rpc", rpcCalls: 1 },
   { first: "rpc", second: "verification", rpcCalls: 1 },
   { first: "verification", second: "verification", rpcCalls: 0 },
-])("shares one retry for $first followed by $second", async ({ first, second, rpcCalls }) => {
-  const { client, completeRequest } = createTestClient();
-  const refusal = { code: "23514", hint: "data_page_has_draft" };
-  completeRequest
-    .mockResolvedValueOnce({ data: null, error: null })
-    .mockResolvedValueOnce({ data: null, error: null, count: first === "verification" ? 1 : 0 })
-    .mockResolvedValueOnce({ data: null, error: null })
-    .mockResolvedValueOnce({ data: null, error: null, count: second === "verification" ? 1 : 0 });
-  vi.spyOn(DataPageDraftClient, "getDraft").mockImplementation(client.getDraft);
-  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValue(refusal);
+])(
+  "shares one retry for $first followed by $second",
+  async ({ first, second, rpcCalls }) => {
+    const { client, completeRequest } = createTestClient();
+    const refusal = { code: "23514", hint: "data_page_has_draft" };
+    completeRequest
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: null,
+        count: first === "verification" ? 1 : 0,
+      })
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: null,
+        count: second === "verification" ? 1 : 0,
+      });
+    vi.spyOn(DataPageDraftClient, "getDraft").mockImplementation(
+      client.getDraft,
+    );
+    vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValue(refusal);
 
-  await expect(copyStoredDataPage(OPTIONS)).rejects.toMatchObject(
-    second === "rpc" ? refusal : { name: "DraftAppearedError" },
-  );
-  expect(DataPageDraftClient.getDraft).toHaveBeenCalledTimes(2);
-  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(rpcCalls);
-});
+    await expect(copyStoredDataPage(OPTIONS)).rejects.toMatchObject(
+      second === "rpc" ? refusal : { name: "DraftAppearedError" },
+    );
+    expect(DataPageDraftClient.getDraft).toHaveBeenCalledTimes(2);
+    expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(rpcCalls);
+  },
+);
 
 it.each([
   new TypeError("Network unavailable"),
   Object.assign(new Error("Authorization refused"), { code: "42501" }),
-])("stops without retrying when live verification fails with %s", async (failure) => {
-  const { client, completeRequest } = createTestClient();
-  completeRequest
-    .mockResolvedValueOnce({ data: null, error: null })
-    .mockRejectedValueOnce(failure);
-  vi.spyOn(DataPageDraftClient, "getDraft").mockImplementation(client.getDraft);
+])(
+  "stops without retrying when live verification fails with %s",
+  async (failure) => {
+    const { client, completeRequest } = createTestClient();
+    completeRequest
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockRejectedValueOnce(failure);
+    vi.spyOn(DataPageDraftClient, "getDraft").mockImplementation(
+      client.getDraft,
+    );
 
-  await expect(copyStoredDataPage(OPTIONS)).rejects.toBe(failure);
-  expect(DataPageDraftClient.getDraft).toHaveBeenCalledOnce();
-  expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
-});
+    await expect(copyStoredDataPage(OPTIONS)).rejects.toBe(failure);
+    expect(DataPageDraftClient.getDraft).toHaveBeenCalledOnce();
+    expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+  },
+);
 
 it("refuses a cached draft whose revision cannot be verified after the retry", async () => {
   const { client, completeRequest } = createTestClient();
@@ -141,7 +169,12 @@ it("retains the requesting account when another account signs in before the retr
     .mockResolvedValueOnce({ data: null, error: null })
     .mockImplementationOnce(async () => {
       getSession.mockResolvedValue({
-        data: { session: { ...makeSession("other-token"), user: { ...makeSession().user, id: "other-account" } } },
+        data: {
+          session: {
+            ...makeSession("other-token"),
+            user: { ...makeSession().user, id: "other-account" },
+          },
+        },
         error: null,
       });
       return { data: null, error: null, count: 1 };
@@ -150,8 +183,10 @@ it("retains the requesting account when another account signs in before the retr
 
   await expect(copyStoredDataPage(OPTIONS)).rejects.toThrow("account");
   expect(DataPageDraftClient.getDraft).toHaveBeenCalledTimes(2);
-  expect(DataPageDraftClient.getDraft).toHaveBeenLastCalledWith(expect.objectContaining({
-    expectedAccountId: USER_ID,
-  }));
+  expect(DataPageDraftClient.getDraft).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      expectedAccountId: USER_ID,
+    }),
+  );
   expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
 });

@@ -1,12 +1,16 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, VisuallyHidden } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
+import { VisuallyHidden } from "@mantine/core";
 import { useState } from "react";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
 import { useChangeDataPageTypeAction } from "../DataPageRowMenu/useChangeDataPageTypeAction";
-import { getDataPageTypeCounts, sortDataPageRows } from "../sortDataPageRows/sortDataPageRows";
-import { DataPageTableControls } from "./DataPageTableControls";
-import { DataPageTableRow } from "./DataPageTableRow";
+import {
+  getDataPageTypeCounts,
+  sortDataPageRows,
+} from "../sortDataPageRows/sortDataPageRows";
 import css from "./DataPageTable.module.css";
+import { DataPageTableControls } from "./DataPageTableControls";
+import { DataPageTableEmpty } from "./DataPageTableEmpty";
+import { DataPageTableRows } from "./DataPageTableRows";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPageListSearch } from "../DataPageListSearch";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
@@ -20,24 +24,77 @@ type Props = {
   getOfflineStatus: (row: DataPageRow) => "none" | "partial" | "full";
 };
 
-/** Workspace pages and address-backed ordering and filtering controls. */
-export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflineStatus }: Readonly<Props>): ReactNode {
-  const { i18n, t } = useLingui();
+type GetFilterCountsOptions = {
+  search: DataPageListSearch;
+  rows: readonly DataPageRow[];
+  visible: readonly DataPageRow[];
+  displayedTypes: ReturnType<
+    typeof useChangeDataPageTypeAction
+  >["displayedTypes"];
+  counts: ReturnType<typeof getDataPageTypeCounts>;
+};
+
+function _getFilterCounts({
+  search,
+  rows,
+  visible,
+  displayedTypes,
+  counts,
+}: Readonly<GetFilterCountsOptions>): ReturnType<typeof getDataPageTypeCounts> {
+  const activeType = search.type;
+  // A merge can leave one type before the last refreshed row stops matching
+  // the filter.
+  return activeType !== undefined &&
+    !counts.some(({ type }) => {
+      return type === activeType;
+    }) &&
+    visible.some(({ dataPage }) => {
+      return (
+        dataPage.pageType === activeType && displayedTypes.has(dataPage.id)
+      );
+    }) &&
+    (counts.length > 1 ||
+      rows.some(({ dataPage }) => {
+        return dataPage.pageType !== activeType;
+      }))
+    ? [...counts, { type: activeType, count: 0 }]
+    : counts;
+}
+
+function useTypeChangeAnnouncement() {
+  const { i18n } = useLingui();
   const [typeChange, setTypeChange] = useState<{
     pageType: DataPageType;
     count: number;
   }>();
-  const typeLabel = typeChange && i18n._(getLabelFromDataPageType(typeChange.pageType));
+  const typeLabel =
+    typeChange && i18n._(getLabelFromDataPageType(typeChange.pageType));
   const announceTypeChange = (pageType: DataPageType): void => {
-    setTypeChange((previous) => ({
-      pageType,
-      count: (previous?.count ?? 0) + 1,
-    }));
+    setTypeChange((previous) => {
+      return {
+        pageType,
+        count: (previous?.count ?? 0) + 1,
+      };
+    });
   };
-  const { displayedTypes, pendingTypes, changeType } = useChangeDataPageTypeAction({
-    rows,
-    onTypeChanged: announceTypeChange,
-  });
+  return { typeChange, typeLabel, announceTypeChange };
+}
+
+function useDataPageTableState({
+  rows,
+  search,
+}: Readonly<{
+  rows: readonly DataPageRow[];
+  search: DataPageListSearch;
+}>) {
+  const { i18n } = useLingui();
+  const { typeChange, typeLabel, announceTypeChange } =
+    useTypeChangeAnnouncement();
+  const { displayedTypes, pendingTypes, changeType } =
+    useChangeDataPageTypeAction({
+      rows,
+      onTypeChanged: announceTypeChange,
+    });
   const counts = getDataPageTypeCounts(rows, displayedTypes);
   const visible = sortDataPageRows({
     rows,
@@ -47,27 +104,39 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
   });
   const showType =
     counts.length > 1 ||
-    visible.some(({ dataPage }) => displayedTypes.has(dataPage.id));
-  const activeType = search.type;
-  // A merge can leave one type before the last refreshed row stops matching the filter.
-  const filterCounts =
-    activeType !== undefined &&
-    !counts.some(({ type }) => type === activeType) &&
     visible.some(({ dataPage }) => {
-      return dataPage.pageType === activeType && displayedTypes.has(dataPage.id);
-    }) &&
-    (counts.length > 1 || rows.some(({ dataPage }) => dataPage.pageType !== activeType))
-      ? [...counts, { type: activeType, count: 0 }]
-      : counts;
-  const sortOrder = (key: "title" | "edited"): "asc" | "desc" => search.order ?? (key === "title" ? "asc" : "desc");
-  const sort = (key: "title" | "edited"): void => {
-    const order = search.sort === key ? (sortOrder(key) === "asc" ? "desc" : "asc") : (key === "title" ? "asc" : "desc");
-    onSearch({ sort: key, order });
+      return displayedTypes.has(dataPage.id);
+    });
+  const filterCounts = _getFilterCounts({
+    search,
+    rows,
+    visible,
+    displayedTypes,
+    counts,
+  });
+  return {
+    typeChange,
+    typeLabel,
+    displayedTypes,
+    pendingTypes,
+    changeType,
+    visible,
+    showType,
+    filterCounts,
   };
-  const sortState = (key: "title" | "edited"): "ascending" | "descending" | undefined => {
-    if (search.sort !== key) return undefined;
-    return sortOrder(key) === "asc" ? "ascending" : "descending";
-  };
+}
+
+/** Workspace pages and address-backed ordering and filtering controls. */
+export function DataPageTable({
+  rows,
+  workspaceSlug,
+  search,
+  onSearch,
+  getOfflineStatus,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const state = useDataPageTableState({ rows, search });
+  const { typeChange, typeLabel, filterCounts, visible } = state;
   return (
     <div className={css.root}>
       <VisuallyHidden role="status">
@@ -75,35 +144,18 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
           <span key={typeChange.count}>{t`Type changed to ${typeLabel}`}</span>
         ) : null}
       </VisuallyHidden>
-      <DataPageTableControls counts={filterCounts} search={search} onSearch={onSearch} />
+      <DataPageTableControls
+        counts={filterCounts}
+        search={search}
+        onSearch={onSearch}
+      />
       {visible.length === 0 ? (
-        <div><p><Trans>No pages of this type</Trans></p><Button variant="subtle" onClick={() => onSearch({ type: undefined })}><Trans>Show all pages</Trans></Button></div>
+        <DataPageTableEmpty onSearch={onSearch} />
       ) : (
-        <table role="table" className={css.table} data-types={showType}>
-          <thead role="rowgroup"><tr role="row" className={css.head}>
-            <th role="columnheader" aria-label={t`Title`} aria-sort={sortState("title")}><button onClick={() => sort("title")}><Trans>Title</Trans>{search.sort === "title" ? (sortOrder("title") === "desc" ? " ↓" : " ↑") : null}</button></th>
-            {showType ? <th role="columnheader"><Trans>Type</Trans></th> : null}
-            <th role="columnheader"><Trans>Who can see it</Trans></th>
-            <th role="columnheader" aria-label={t`Last edited`} aria-sort={sortState("edited")}><button onClick={() => sort("edited")}><Trans>Last edited</Trans>{search.sort === "edited" ? (sortOrder("edited") === "asc" ? " ↑" : " ↓") : null}</button></th>
-            <th role="columnheader">
-              <VisuallyHidden><Trans>Actions</Trans></VisuallyHidden>
-            </th>
-          </tr></thead>
-          <tbody role="rowgroup">
-            {visible.map((row) => (
-              <DataPageTableRow
-                key={row.dataPage.id}
-                row={row}
-                workspaceSlug={workspaceSlug}
-                showType={showType}
-                offlineStatus={getOfflineStatus(row)}
-                pageType={displayedTypes.get(row.dataPage.id) ?? row.dataPage.pageType}
-                isChangingType={pendingTypes.has(row.dataPage.id)}
-                onChangeType={(pageType) => changeType(row.dataPage, pageType)}
-              />
-            ))}
-          </tbody>
-        </table>
+        <DataPageTableRows
+          {...state}
+          {...{ workspaceSlug, search, onSearch, getOfflineStatus }}
+        />
       )}
     </div>
   );

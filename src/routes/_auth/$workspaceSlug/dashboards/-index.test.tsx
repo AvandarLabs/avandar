@@ -28,7 +28,14 @@ vi.mock("@/views/DataPagesApp/DataPageListView/DataPageListView", () => {
   };
 });
 
-vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<typeof import("@tanstack/react-router")>()), useNavigate: () => vi.fn() }));
+vi.mock("@tanstack/react-router", async (original) => {
+  return {
+    ...(await original<typeof import("@tanstack/react-router")>()),
+    useNavigate: () => {
+      return vi.fn();
+    },
+  };
+});
 
 const { Route } = await import("./index");
 

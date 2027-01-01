@@ -1,0 +1,309 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { makeGadgetDataRequestFromBlock } from "../makeGadgetDataRequestFromBlock";
+import {
+  mocks,
+  A,
+  B,
+  workspaceId,
+  source,
+  _load,
+  _chart,
+  _map,
+  KERN,
+  COUNTY_COLUMN,
+} from "./liveGadgetData.fixtures";
+
+describe("live gadget data", () => {
+  it.each([
+    { kind: "unknown", settings: {} },
+    {
+      kind: "number",
+      settings: { query: { sql: "SELECT 1" }, unitPosition: "sideways" },
+    },
+    { kind: "number", settings: { query: { sql: "" } } },
+  ])(
+    "rejects invalid or unready $kind settings before reading sources",
+    async (block) => {
+      expect(await _load(block)).toEqual({
+        status: "unavailable",
+        reason: "failed",
+      });
+      expect(mocks.datasets).not.toHaveBeenCalled();
+      expect(mocks.map).not.toHaveBeenCalled();
+      expect(mocks.reasons).not.toHaveBeenCalled();
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns a failed load when opening the descriptor throws", async () => {
+    const opening = vi
+      .spyOn(GadgetDescriptors, "openBlock")
+      .mockImplementationOnce(() => {
+        throw new Error("descriptor could not open");
+      });
+    try {
+      expect(await _load(_chart("SELECT 1"))).toEqual({
+        status: "unavailable",
+        reason: "failed",
+      });
+      expect(mocks.datasets).not.toHaveBeenCalled();
+      expect(mocks.query).not.toHaveBeenCalled();
+    } finally {
+      opening.mockRestore();
+    }
+  });
+
+  it("checks source access before rejecting a ready unsupported request", async () => {
+    const chart = GadgetDescriptors.get("chart");
+    if (!chart) {
+      throw new Error("Chart descriptor missing");
+    }
+    const unsupported = {
+      ...chart,
+      kind: "unsupported",
+      open: (settings: Parameters<typeof chart.open>[0]) => {
+        const opened = chart.open(settings);
+        return opened
+          ? {
+              ...opened,
+              kind: "unsupported",
+              loadRequest: { type: "unsupported" as const },
+            }
+          : undefined;
+      },
+    };
+    const descriptors = GadgetDescriptors.all as Array<typeof chart>;
+    descriptors.push(unsupported);
+    mocks.reasons.mockResolvedValueOnce(new Map([[A, "deleted"]]));
+    try {
+      expect(
+        await _load({
+          ..._chart(`SELECT * FROM "${A}"`),
+          kind: "unsupported",
+        }),
+      ).toEqual({ status: "unavailable", reason: "deleted" });
+      expect(mocks.datasets).toHaveBeenCalledOnce();
+      expect(mocks.query).not.toHaveBeenCalled();
+    } finally {
+      descriptors.pop();
+    }
+  });
+
+  it("classifies deleted and restricted datasets before querying", async () => {
+    mocks.reasons.mockResolvedValueOnce(new Map([[A, "deleted"]]));
+    expect(await _load(_chart(`SELECT * FROM "${A}"`))).toEqual({
+      status: "unavailable",
+      reason: "deleted",
+    });
+    mocks.datasets.mockResolvedValue([{ id: A }]);
+    mocks.reasons.mockResolvedValueOnce(new Map([[B, "restricted"]]));
+    expect(
+      await _load(_chart(`SELECT * FROM "${A}" a JOIN "${B}" b ON true`)),
+    ).toEqual({ status: "unavailable", reason: "restricted" });
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+  it("returns empty and retries failed queries on another load", async () => {
+    mocks.datasets.mockResolvedValue([{ id: A }]);
+    mocks.query
+      .mockResolvedValueOnce({
+        result: { id: "result", columns: [], data: [], numRows: 0 },
+        didAutoLimit: false,
+        executedSql: undefined,
+      })
+      .mockRejectedValueOnce(new Error("failed"))
+      .mockResolvedValueOnce({
+        result: {
+          id: "result",
+          columns: [{ name: "x", dataType: "integer" }],
+          data: [{ x: 1 }],
+          numRows: 1,
+        },
+        didAutoLimit: false,
+        executedSql: undefined,
+      });
+    const block = _chart(`SELECT * FROM "${A}"`);
+    expect(await _load(block)).toEqual({ status: "empty" });
+    expect(await _load(block)).toEqual({
+      status: "unavailable",
+      reason: "failed",
+    });
+    expect((await _load(block)).status).toBe("ready");
+  });
+  it("returns a live map for a readable map", async () => {
+    mocks.map.mockResolvedValue({ id: A, workspaceId });
+    expect(await _load(_map())).toEqual({
+      status: "ready",
+      result: { type: "map" },
+    });
+  });
+  it("classifies a missing map and one belonging to another workspace", async () => {
+    mocks.map
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ id: A, workspaceId: B });
+    mocks.reasons
+      .mockResolvedValueOnce(new Map([[A, "deleted"]]))
+      .mockResolvedValueOnce(new Map([[A, "restricted"]]));
+    expect(await _load(_map())).toEqual({
+      status: "unavailable",
+      reason: "deleted",
+    });
+    expect(await _load(_map())).toEqual({
+      status: "unavailable",
+      reason: "restricted",
+    });
+    expect(mocks.reasons).toHaveBeenCalledWith({
+      workspaceId,
+      datasetIds: [],
+      mapIds: [A],
+    });
+  });
+  it("excludes list columns and unreadable datasets from fields", async () => {
+    mocks.datasets.mockResolvedValue([{ id: A }]);
+    mocks.columns.mockResolvedValue([
+      { datasetId: A, name: "county", detectedDataType: "VARCHAR" },
+      { datasetId: A, name: "tags", detectedDataType: "LIST" },
+      { datasetId: B, name: "secret", detectedDataType: "VARCHAR" },
+    ]);
+    expect(
+      await source.getFields({
+        datasetIds: [A, B],
+        mapIds: [],
+        caseTypeIds: [],
+      }),
+    ).toEqual({ datasets: { [A]: ["county"] }, caseTypes: {} });
+  });
+});
+
+describe("live gadget data with filters", () => {
+  beforeEach(() => {
+    mocks.datasets.mockResolvedValue([{ id: A }, { id: B }]);
+    mocks.query.mockResolvedValue({
+      result: { id: "result", columns: [], data: [{ n: 1 }], numRows: 1 },
+    });
+  });
+
+  it("runs the filtered text", async () => {
+    mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+    const sql = `SELECT count(*) AS n FROM "${A}"`;
+    const loaded = await source.load(
+      makeGadgetDataRequestFromBlock(_chart(sql)),
+      [KERN],
+    );
+    expect(loaded.status).toBe("ready");
+    const { rawSql } = mocks.query.mock.calls[0]![0];
+    expect(rawSql).toContain(`WITH "${A}" AS (SELECT * FROM "${A}" WHERE`);
+    expect(rawSql).toContain("'Kern'");
+    expect(rawSql.endsWith(sql)).toBe(true);
+  });
+
+  it("filters the result of a query whose rows cannot be filtered", async () => {
+    mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+    const sql = `SELECT "county", count(*) AS n FROM "${A}" GROUP BY ALL`;
+    await source.load(makeGadgetDataRequestFromBlock(_chart(sql)), [KERN]);
+    expect(mocks.query.mock.calls[0]![0].rawSql).toContain(
+      `SELECT * FROM (${sql}) AS "_page_result" WHERE`,
+    );
+  });
+
+  it("fails and logs when a filter cannot be followed", async () => {
+    mocks.columns.mockResolvedValue([]);
+    const loaded = await source.load(
+      makeGadgetDataRequestFromBlock(_chart(`SELECT count(*) FROM "${A}"`)),
+      [KERN],
+    );
+    expect(loaded).toEqual({ status: "unavailable", reason: "failed" });
+    expect(mocks.logError).toHaveBeenCalledOnce();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  const countyColumns = [COUNTY_COLUMN, { ...COUNTY_COLUMN, datasetId: B }];
+  const countyTargets = [A, B].map((datasetId) => {
+    return { datasetId, columnName: "county" };
+  });
+  it("lists the values of every target once, most common first", async () => {
+    mocks.columns.mockResolvedValue(countyColumns);
+    mocks.distinct
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Kern", count: 2 },
+          { value: "", count: 1 },
+        ],
+        hasMore: false,
+      })
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Kern", count: 1 },
+          { value: "Alpine", count: 50 },
+        ],
+        hasMore: true,
+      });
+    const listed = await source.getFieldValues({
+      targets: countyTargets,
+      search: "e",
+      limit: 100,
+    });
+    expect(listed).toEqual({ values: ["Alpine", "Kern"], hasMore: true });
+    expect(mocks.distinct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataSource: { id: B },
+        search: "e",
+        limit: 100,
+        column: expect.objectContaining({
+          baseColumn: expect.objectContaining({ datasetId: B }),
+        }),
+      }),
+    );
+  });
+
+  it("sums counts and breaks ties by name before cutting the list", async () => {
+    mocks.columns.mockResolvedValue(countyColumns);
+    mocks.distinct
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Yolo", count: 3 },
+          { value: "Kern", count: 2 },
+        ],
+        hasMore: false,
+      })
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Kern", count: 2 },
+          { value: "Butte", count: 3 },
+        ],
+        hasMore: false,
+      });
+    const request = { targets: countyTargets, limit: 2 };
+    const listed = await source.getFieldValues(request);
+    expect(listed).toEqual({ values: ["Kern", "Butte"], hasMore: true });
+  });
+
+  it("says there are more when the joined values pass the limit", async () => {
+    mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+    mocks.distinct.mockResolvedValue({
+      values: [
+        { value: "Kern", count: 2 },
+        { value: "Alpine", count: 1 },
+      ],
+      hasMore: false,
+    });
+    expect(
+      await source.getFieldValues({
+        targets: [{ datasetId: A, columnName: "county" }],
+        limit: 1,
+      }),
+    ).toEqual({ values: ["Kern"], hasMore: true });
+  });
+
+  it("lists nothing for a field that cannot be read", async () => {
+    mocks.datasets.mockResolvedValue([]);
+    mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+    expect(
+      await source.getFieldValues({
+        targets: [{ datasetId: A, columnName: "county" }],
+        limit: 10,
+      }),
+    ).toEqual({ values: [], hasMore: false });
+    expect(mocks.distinct).not.toHaveBeenCalled();
+  });
+});

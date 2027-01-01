@@ -48,7 +48,10 @@ describe("createWorkspaceDataPageStore", () => {
       await save;
       delayedRecord.mockRestore();
     }
-    expect(saved).toHaveBeenCalledExactlyOnceWith({ status: "saved", revision: 5 });
+    expect(saved).toHaveBeenCalledExactlyOnceWith({
+      status: "saved",
+      revision: 5,
+    });
   });
 
   it("invalidates a previously visited list's local draft scan for the saving account", async () => {
@@ -70,12 +73,17 @@ describe("createWorkspaceDataPageStore", () => {
     await store.refreshOfflineCopy?.();
     expect(client.getDraft).toHaveBeenCalledOnce();
 
-    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "saved", revision: 5 });
+    await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
+      status: "saved",
+      revision: 5,
+    });
     expect(client.getDraft).toHaveBeenCalledOnce();
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
     await store.refreshOfflineCopy?.();
     expect(client.getDraft).toHaveBeenCalledTimes(2);
-    expect(client.getDraft.mock.calls[1]).toEqual(client.getDraft.mock.calls[0]);
+    expect(client.getDraft.mock.calls[1]).toEqual(
+      client.getDraft.mock.calls[0],
+    );
   });
 
   it("recognizes a closing handoff when the restored tab checks its revision", async () => {

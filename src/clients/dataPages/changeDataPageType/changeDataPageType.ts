@@ -8,15 +8,21 @@ import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 /** Changes a page's list type when its saved snapshot is not in transition. */
 export async function changeDataPageType(
   options: Readonly<{ dataPageId: DataPage.Id; pageType: DataPageType }>,
-): Promise<{ status: "changed"; updatedAt: string } | { status: "publishing" }> {
+): Promise<
+  { status: "changed"; updatedAt: string } | { status: "publishing" }
+> {
   const { dataPageId, pageType } = options;
   if ((await waitForPlatform()) === "desktop") {
-    const page = await DataPageClient.update({ id: dataPageId, data: { pageType } });
+    const page = await DataPageClient.update({
+      id: dataPageId,
+      data: { pageType },
+    });
     return { status: "changed", updatedAt: page.updatedAt };
   }
 
   try {
-    // Updating this row's timestamp would stop an active publish from finishing.
+    // Updating this row's timestamp would stop an active publish from
+    // finishing.
     const { data } = await AvaSupabase.db()
       .from("data_pages")
       .update({ page_type: pageType })

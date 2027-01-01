@@ -12,7 +12,8 @@ function _key({ accountId, dataPageId }: Readonly<PageAccount>): string {
 }
 
 function _cacheAddress(key: string): string {
-  // Marker requests are synthetic CacheStorage keys and never go to the network.
+  // Marker requests are synthetic CacheStorage keys and never go to the
+  // network.
   return `https://avandar.invalid/${encodeURIComponent(key)}`;
 }
 
@@ -21,20 +22,20 @@ function _markerRevision(marker: Request): number {
   return Number.isSafeInteger(revision) && revision > 0 ? revision : 0;
 }
 
-async function _recordIndexedRevision(
-  key: string,
-  revision: number,
-): Promise<void> {
+async function _recordIndexedRevision({
+  key,
+  revision,
+}: Readonly<{ key: string; revision: number }>): Promise<void> {
   // The IndexedDB transaction compares and writes under one store lock.
   await update<number>(key, (stored) => {
     return Math.max(stored ?? 0, revision);
   });
 }
 
-async function _recordCacheRevision(
-  key: string,
-  revision: number,
-): Promise<void> {
+async function _recordCacheRevision({
+  key,
+  revision,
+}: Readonly<{ key: string; revision: number }>): Promise<void> {
   const cache = await caches.open(REVISION_CACHE);
   const address = _cacheAddress(key);
   // Different revisions have different keys. A delayed writer can only
@@ -44,8 +45,12 @@ async function _recordCacheRevision(
   const newest = Math.max(revision, ...markers.map(_markerRevision));
   await Promise.all(
     markers
-      .filter((marker) => _markerRevision(marker) < newest)
-      .map((marker) => cache.delete(marker)),
+      .filter((marker) => {
+        return _markerRevision(marker) < newest;
+      })
+      .map((marker) => {
+        return cache.delete(marker);
+      }),
   );
 }
 
@@ -82,16 +87,22 @@ export const OfflineDraftRevisions = {
     savedRevisions.set(key, Math.max(revision, savedRevisions.get(key) ?? 0));
     const writes: Array<Promise<void>> = [];
     if (typeof indexedDB !== "undefined") {
-      writes.push(_recordIndexedRevision(key, revision));
+      writes.push(_recordIndexedRevision({ key, revision }));
     }
     if (typeof caches !== "undefined") {
       // A later session can have a working draft cache and an unreadable IDB.
-      writes.push(_recordCacheRevision(key, revision));
+      writes.push(_recordCacheRevision({ key, revision }));
     }
     const results = await Promise.allSettled(writes);
-    if (results.every((result) => result.status === "rejected")) {
+    if (
+      results.every((result) => {
+        return result.status === "rejected";
+      })
+    ) {
       Logger.warn("The saved data page revision could not be recorded", {
-        errors: results.map((result) => result.reason),
+        errors: results.map((result) => {
+          return result.reason;
+        }),
       });
     }
   },
@@ -100,8 +111,12 @@ export const OfflineDraftRevisions = {
   get: async (options: Readonly<PageAccount>): Promise<number> => {
     const key = _key(options);
     const [indexed, cached] = await Promise.all([
-      _readIndexedRevision(key).catch(() => 0),
-      _readCacheRevision(key).catch(() => 0),
+      _readIndexedRevision(key).catch(() => {
+        return 0;
+      }),
+      _readCacheRevision(key).catch(() => {
+        return 0;
+      }),
     ]);
     return Math.max(indexed, cached, savedRevisions.get(key) ?? 0);
   },

@@ -24,7 +24,10 @@ import type {
 /** How long a stale retry waits for the closing request to identify itself. */
 const CLOSING_REPLY_WAIT_MS = 2_000;
 
-/** Records an unanswered write for recovery by its document and type selection. */
+/**
+ * Records an unanswered write for recovery by its document and type
+ * selection.
+ */
 export function recordUnconfirmedSave(options: {
   attempt: PendingSave;
   sent: Readonly<DraftSaveAttempt>;

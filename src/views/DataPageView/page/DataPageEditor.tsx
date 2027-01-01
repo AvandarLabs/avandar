@@ -159,22 +159,27 @@ type EditorSessionOptions = {
   isLeaveDialogActive: boolean;
 };
 
-function useEditorSession(
-  options: Readonly<EditorSessionOptions>,
-): NonNullable<ContextType<typeof DataPageEditorSessionContext>> {
-  const {
-    startInTitle,
-    editor,
-    widgetHosts,
-    interactions,
-    saving,
-    isReadOnly,
-    page,
-    heldVersions,
-    onOpenCopy,
-    askToDropHeldVersion,
-    isLeaveDialogActive,
-  } = options;
+function _saveHasStopped(
+  status: EditorSessionOptions["saving"]["status"],
+): boolean {
+  return status === "stale" || status === "refused";
+}
+
+function useEditorSession({
+  startInTitle,
+  editor,
+  widgetHosts,
+  interactions,
+  saving,
+  isReadOnly,
+  page,
+  heldVersions,
+  onOpenCopy,
+  askToDropHeldVersion,
+  isLeaveDialogActive,
+}: Readonly<EditorSessionOptions>): NonNullable<
+  ContextType<typeof DataPageEditorSessionContext>
+> {
   const titleSelectAllConsumed = useRef(false);
   return useMemo(() => {
     return {
@@ -184,8 +189,7 @@ function useEditorSession(
       widgetHosts,
       interactions,
       saving,
-      isReadOnly:
-        isReadOnly || saving.status === "stale" || saving.status === "refused",
+      isReadOnly: isReadOnly || _saveHasStopped(saving.status),
       page,
       heldVersions,
       onOpenCopy,

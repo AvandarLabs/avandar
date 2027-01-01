@@ -21,17 +21,23 @@ export function makeDataPageRows(options: {
   currentUserId: User.Id | undefined;
 }): DataPageRow[] {
   const { dataPages, drafts, currentUserId } = options;
-  const draftsByPage = new Map(drafts.map((draft) => [draft.dataPageId, draft]));
+  const draftsByPage = new Map(
+    drafts.map((draft) => {
+      return [draft.dataPageId, draft];
+    }),
+  );
   return dataPages.map((dataPage) => {
     const draft = draftsByPage.get(dataPage.id);
-    const isMine = currentUserId === undefined || dataPage.ownerId === currentUserId;
+    const isMine =
+      currentUserId === undefined || dataPage.ownerId === currentUserId;
     const title = draft?.title ?? dataPage.name;
     return {
       dataPage,
       title: title.trim() === "" ? "" : title,
-      lastEditedAt: draft && Date.parse(draft.updatedAt) > Date.parse(dataPage.updatedAt)
-        ? draft.updatedAt
-        : dataPage.updatedAt,
+      lastEditedAt:
+        draft && Date.parse(draft.updatedAt) > Date.parse(dataPage.updatedAt)
+          ? draft.updatedAt
+          : dataPage.updatedAt,
       isMine,
       isKnownToBeEditable:
         (currentUserId !== undefined && dataPage.ownerId === currentUserId) ||

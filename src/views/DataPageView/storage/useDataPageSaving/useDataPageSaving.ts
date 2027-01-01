@@ -68,13 +68,15 @@ function _attachPageLifecycle(
   };
 }
 
-function _attachSaveListeners(options: {
+type AttachSaveListenersOptions = {
   editor: Editor;
   saver: ReturnType<typeof createDataPageSaver>;
   requiresClosingSaveConfirmation: boolean;
   refreshOfflineCopy: DataPageStore["refreshOfflineCopy"];
   refreshOfflineCopyWhileClosing: DataPageStore["refreshOfflineCopyWhileClosing"];
-}): () => void {
+};
+
+function _attachSaveListeners(options: AttachSaveListenersOptions): () => void {
   const {
     editor,
     saver,
@@ -145,33 +147,40 @@ function _readEditorPage(
   };
 }
 
-/**
- * Saves an open page as it changes, and at once when its tab is hidden or
- * closed. `DataPageEditor` uses it once per open page.
- */
-export function useDataPageSaving(
-  options: Readonly<{
-    editor: Editor;
-    store: DataPageStore;
-
-    /** The revision that was loaded. */
-    revision: number;
-    isReadOnly: boolean;
-  }>,
-): DataPageSaving {
-  const { editor, isReadOnly } = options;
-  const requiresClosingSaveConfirmation =
-    options.store.requiresClosingSaveConfirmation === true;
-  const { refreshOfflineCopy, refreshOfflineCopyWhileClosing } = options.store;
+function usePageSaver({
+  editor,
+  store,
+  revision,
+}: Readonly<{ editor: Editor; store: DataPageStore; revision: number }>) {
   const [saver] = useState(() => {
     return createDataPageSaver({
-      store: options.store,
-      revision: options.revision,
+      store: store,
+      revision: revision,
       getPage: () => {
         return _readEditorPage(editor);
       },
     });
   });
+  return saver;
+}
+
+type UseSaveLifecycleOptions = {
+  editor: Editor;
+  saver: ReturnType<typeof createDataPageSaver>;
+  isReadOnly: boolean;
+  requiresClosingSaveConfirmation: boolean;
+  refreshOfflineCopy: DataPageStore["refreshOfflineCopy"];
+  refreshOfflineCopyWhileClosing: DataPageStore["refreshOfflineCopyWhileClosing"];
+};
+
+function useSaveLifecycle({
+  editor,
+  saver,
+  isReadOnly,
+  requiresClosingSaveConfirmation,
+  refreshOfflineCopy,
+  refreshOfflineCopyWhileClosing,
+}: Readonly<UseSaveLifecycleOptions>): void {
   useEffect(
     function registerSaveLifecycle() {
       if (isReadOnly) {
@@ -194,6 +203,39 @@ export function useDataPageSaving(
       refreshOfflineCopyWhileClosing,
     ],
   );
+}
+
+/**
+ * Saves an open page as it changes, and at once when its tab is hidden or
+ * closed. `DataPageEditor` uses it once per open page.
+ */
+export function useDataPageSaving(
+  options: Readonly<{
+    editor: Editor;
+    store: DataPageStore;
+
+    /** The revision that was loaded. */
+    revision: number;
+    isReadOnly: boolean;
+  }>,
+): DataPageSaving {
+  const { editor, isReadOnly } = options;
+  const requiresClosingSaveConfirmation =
+    options.store.requiresClosingSaveConfirmation === true;
+  const { refreshOfflineCopy, refreshOfflineCopyWhileClosing } = options.store;
+  const saver = usePageSaver({
+    editor,
+    store: options.store,
+    revision: options.revision,
+  });
+  useSaveLifecycle({
+    editor,
+    saver,
+    isReadOnly,
+    requiresClosingSaveConfirmation,
+    refreshOfflineCopy,
+    refreshOfflineCopyWhileClosing,
+  });
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
   useReadOnlyWhenSaveStops({ editor, status: state.status });
   return {

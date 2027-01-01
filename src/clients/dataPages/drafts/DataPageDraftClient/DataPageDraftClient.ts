@@ -58,19 +58,9 @@ async function _getReadyTransport(
   return request;
 }
 
-/** Builds a draft client with platform boundaries injectable for tests. */
-export function createDataPageDraftClient(
-  dependencies: Readonly<DataPageDraftClientDependencies>,
-): DataPageDraftClientApi & {
-  refreshDraftWhileClosing: RefreshDraftWhileClosing;
-} {
-  const transports = {
-    web: createWebDrafts(dependencies),
-    desktop: createDesktopDrafts(dependencies),
-  };
-  const getTransport = () => {
-    return _getReadyTransport({ dependencies, transports });
-  };
+function _createReadyRequestMethods(
+  getTransport: () => ReturnType<typeof _getReadyTransport>,
+): Omit<DataPageDraftClientApi, "saveDraftWhileClosing"> {
   return {
     getDraft: async (options) => {
       return (await getTransport()).getDraft(options);
@@ -96,6 +86,24 @@ export function createDataPageDraftClient(
     createPageCopy: async (options) => {
       return (await getTransport()).createPageCopy(options);
     },
+  };
+}
+
+/** Builds a draft client with platform boundaries injectable for tests. */
+export function createDataPageDraftClient(
+  dependencies: Readonly<DataPageDraftClientDependencies>,
+): DataPageDraftClientApi & {
+  refreshDraftWhileClosing: RefreshDraftWhileClosing;
+} {
+  const transports = {
+    web: createWebDrafts(dependencies),
+    desktop: createDesktopDrafts(dependencies),
+  };
+  const getTransport = () => {
+    return _getReadyTransport({ dependencies, transports });
+  };
+  return {
+    ..._createReadyRequestMethods(getTransport),
     saveDraftWhileClosing: (options) => {
       return (
         dependencies.isDesktop() ? transports.desktop : transports.web

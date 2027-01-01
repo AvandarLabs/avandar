@@ -16,12 +16,16 @@ export function DataPageProblem({
       m="xl"
       color="danger"
       icon={<IconAlertCircle size={20} />}
-      title={unavailableOffline ? <Trans>Unavailable offline</Trans> : undefined}
+      title={
+        unavailableOffline ? <Trans>Unavailable offline</Trans> : undefined
+      }
     >
       <Stack gap="sm" align="flex-start">
         {unavailableOffline ? (
           <Text size="sm">
-            <Trans>Return online to view or make the page available offline.</Trans>
+            <Trans>
+              Return online to view or make the page available offline.
+            </Trans>
           </Text>
         ) : (
           <Text size="sm">

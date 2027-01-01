@@ -10,18 +10,30 @@ type Catalog = { datasets: Dataset.T[]; columns: DatasetColumn.T[] };
 let nextReadId = 0;
 
 function _getAccountCatalogPrefix(accountId: string) {
-  return [...DatasetColumnClient.QueryKeys.getAll(), "offline-page-columns", accountId] as const;
+  return [
+    ...DatasetColumnClient.QueryKeys.getAll(),
+    "offline-page-columns",
+    accountId,
+  ] as const;
 }
 
-/** Runs a catalog operation only while its authenticated account stays current. */
-export async function withOfflineColumnAccount<T>(run: (accountId: string) => Promise<T>, publish?: (accountId: string, result: T) => void): Promise<T> {
+/**
+ * Runs a catalog operation only while its authenticated account stays
+ * current.
+ */
+export async function withOfflineColumnAccount<T>(
+  run: (accountId: string) => Promise<T>,
+  publish?: (accountId: string, result: T) => void,
+): Promise<T> {
   let changed = false;
   let observed: string | undefined;
   let initialized = false;
   const subscription = AuthClient.onAuthStateChange((_event, session) => {
-    const next = session?.user.id;
-    if (initialized && next !== observed) { changed = true; }
-    observed = next;
+    const nextAccountId = session?.user.id;
+    if (initialized && nextAccountId !== observed) {
+      changed = true;
+    }
+    observed = nextAccountId;
     initialized = true;
   });
   try {
@@ -47,21 +59,40 @@ export async function withOfflineColumnAccount<T>(run: (accountId: string) => Pr
 }
 
 /** Stores workspace columns for offline page fields and query projections. */
-export async function cacheOfflineColumns(workspaceId: Workspace.Id, read: () => Promise<Catalog>): Promise<Catalog> {
+export async function cacheOfflineColumns(
+  workspaceId: Workspace.Id,
+  read: () => Promise<Catalog>,
+): Promise<Catalog> {
   let readKey: readonly unknown[] | undefined;
   try {
-    return await withOfflineColumnAccount((accountId) => {
-      readKey = [..._getAccountCatalogPrefix(accountId), workspaceId, "pending-read", nextReadId++];
-      // Each read starts with an uninvalidated entry, even if the snapshot
-      // is absent or a previous invalidation already marked it stale.
-      // The entry stays inactive and is removed when the read settles.
-      AvaQueryClient.getQueryCache().build(AvaQueryClient, { queryKey: readKey });
-      return read();
-    }, (accountId, catalog) => {
-      if (readKey && AvaQueryClient.getQueryState(readKey)?.isInvalidated === false) {
-        AvaQueryClient.setQueryData([..._getAccountCatalogPrefix(accountId), workspaceId], catalog);
-      }
-    });
+    return await withOfflineColumnAccount(
+      (accountId) => {
+        readKey = [
+          ..._getAccountCatalogPrefix(accountId),
+          workspaceId,
+          "pending-read",
+          nextReadId++,
+        ];
+        // Each read starts with an uninvalidated entry, even if the snapshot
+        // is absent or a previous invalidation already marked it stale.
+        // The entry stays inactive and is removed when the read settles.
+        AvaQueryClient.getQueryCache().build(AvaQueryClient, {
+          queryKey: readKey,
+        });
+        return read();
+      },
+      (accountId, catalog) => {
+        if (
+          readKey &&
+          AvaQueryClient.getQueryState(readKey)?.isInvalidated === false
+        ) {
+          AvaQueryClient.setQueryData(
+            [..._getAccountCatalogPrefix(accountId), workspaceId],
+            catalog,
+          );
+        }
+      },
+    );
   } finally {
     if (readKey) {
       AvaQueryClient.removeQueries({ queryKey: readKey, exact: true });
@@ -70,9 +101,14 @@ export async function cacheOfflineColumns(workspaceId: Workspace.Id, read: () =>
 }
 
 /** Reads an account's workspace columns without a network request. */
-export async function getOfflineWorkspaceColumns(workspaceId: Workspace.Id): Promise<Catalog> {
+export async function getOfflineWorkspaceColumns(
+  workspaceId: Workspace.Id,
+): Promise<Catalog> {
   return withOfflineColumnAccount(async (accountId) => {
-    const state = AvaQueryClient.getQueryState<Catalog>([..._getAccountCatalogPrefix(accountId), workspaceId]);
+    const state = AvaQueryClient.getQueryState<Catalog>([
+      ..._getAccountCatalogPrefix(accountId),
+      workspaceId,
+    ]);
     if (!state?.data || state.isInvalidated) {
       throw new Error("Columns are not available on this computer");
     }
@@ -80,20 +116,41 @@ export async function getOfflineWorkspaceColumns(workspaceId: Workspace.Id): Pro
   });
 }
 
-/** Finds account-bound columns for query datasets whose workspace catalog is cached. */
-export async function getOfflineDatasetColumns(datasetIds: readonly Dataset.Id[]): Promise<DatasetColumn.T[] | undefined> {
+/**
+ * Finds account-bound columns for query datasets whose workspace catalog is
+ * cached.
+ */
+export async function getOfflineDatasetColumns(
+  datasetIds: readonly Dataset.Id[],
+): Promise<DatasetColumn.T[] | undefined> {
   try {
     return await withOfflineColumnAccount(async (accountId) => {
-      const catalogs = AvaQueryClient
-        .getQueriesData<Catalog>({ queryKey: _getAccountCatalogPrefix(accountId) })
-        .flatMap(([key, value]) => {
-          return value && AvaQueryClient.getQueryState(key)?.isInvalidated === false ? [value] : [];
+      const catalogs = AvaQueryClient.getQueriesData<Catalog>({
+        queryKey: _getAccountCatalogPrefix(accountId),
+      }).flatMap(([key, value]) => {
+        return value &&
+          AvaQueryClient.getQueryState(key)?.isInvalidated === false
+          ? [value]
+          : [];
+      });
+      const catalog = catalogs.find((entry) => {
+        return datasetIds.every((id) => {
+          return entry.datasets.some((dataset) => {
+            return dataset.id === id;
+          });
         });
-      const catalog = catalogs.find((entry) => datasetIds.every((id) => entry.datasets.some((dataset) => dataset.id === id)));
-      return catalog?.columns.filter((column) => datasetIds.includes(column.datasetId));
+      });
+      return catalog?.columns.filter((column) => {
+        return datasetIds.includes(column.datasetId);
+      });
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "No authenticated account") { return undefined; }
+    if (
+      error instanceof Error &&
+      error.message === "No authenticated account"
+    ) {
+      return undefined;
+    }
     throw error;
   }
 }

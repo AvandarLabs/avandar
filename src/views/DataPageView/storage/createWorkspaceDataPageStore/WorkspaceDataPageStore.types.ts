@@ -50,7 +50,9 @@ export type AcknowledgedDraftSave = DraftSaveAttempt & { revision: number };
 
 type DraftTypeEvidence = {
   selectedType: DataPageType;
-  /** Unknown when a save omits the type and the stored type could not be read. */
+  /**
+   * Unknown when a save omits the type and the stored type could not be read.
+   */
   expectedStoredType: DataPageType | undefined;
 };
 

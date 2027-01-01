@@ -5,14 +5,16 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { cacheOfflineColumns, getOfflineWorkspaceColumns, withOfflineColumnAccount } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
-import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
-import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
+import {
+  cacheOfflineColumns,
+  getOfflineWorkspaceColumns,
+  withOfflineColumnAccount,
+} from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
-import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
+import { getGadgetUnavailableReason } from "./getGadgetUnavailableReason";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -23,61 +25,13 @@ import type {
 
 type WorkspaceFilter = Parameters<typeof DatasetClient.getAll>[0];
 
-async function _getUnavailableReason({
-  workspaceId,
-  inWorkspace,
-  sources,
-}: {
+type GetFilteredSqlOptions = {
   workspaceId: Workspace.Id;
-  inWorkspace: WorkspaceFilter;
+  sql: string;
+  filters: Parameters<GadgetDataSource["load"]>[1];
   sources: OpenedGadgetDescriptor["sources"];
-}): Promise<"deleted" | "restricted" | "failed" | undefined> {
-  const { datasetIds, mapIds } = sources;
-  const datasets = datasetIds.length
-    ? await _getDatasets(inWorkspace)
-    : [];
-  const readable = new Set(
-    datasets.map((dataset) => {
-      return dataset.id as string;
-    }),
-  );
-  const missingDatasets = datasetIds.filter((id) => {
-    return !readable.has(id);
-  });
-  const maps = await Promise.all(
-    mapIds.map(async (id) => {
-      return getIsOnline()
-        ? AvaMapClient.getById({ id: id as AvaMap.Id })
-        : AvaQueryClient.getQueryData<Awaited<ReturnType<typeof AvaMapClient.getById>>>(AvaMapClient.QueryKeys.getById({ id: id as AvaMap.Id }));
-    }),
-  );
-  if (!getIsOnline()) {
-    const mapDatasetIds = maps.flatMap((map) => {
-      return map?.config ? getDatasetIdsFromMapConfig(map.config) : [];
-    });
-    if (mapDatasetIds.length > 0) {
-      const cachedDatasets = await _getDatasets(inWorkspace);
-      const cachedIds = new Set(cachedDatasets.map((dataset) => dataset.id));
-      if (mapDatasetIds.some((id) => !cachedIds.has(id))) { return "failed"; }
-    }
-  }
-  const missingMaps = mapIds.filter((_, index) => {
-    return !maps[index] || maps[index]?.workspaceId !== workspaceId;
-  });
-  if (missingDatasets.length || missingMaps.length) {
-    if (!getIsOnline()) { return "failed"; }
-    const reasons = await getMissingSourceReasons({
-      workspaceId,
-      datasetIds: missingDatasets,
-      mapIds: missingMaps,
-    });
-    const allDeleted = [...missingDatasets, ...missingMaps].every((id) => {
-      return reasons.get(id) === "deleted";
-    });
-    return allDeleted ? "deleted" : "restricted";
-  }
-  return undefined;
-}
+  inWorkspace: WorkspaceFilter;
+};
 
 /**
  * Narrows a gadget's SQL to the rows its filters keep. Undefined, and logged,
@@ -90,13 +44,7 @@ async function _getFilteredSql({
   sources,
   inWorkspace,
   workspaceId,
-}: {
-  workspaceId: Workspace.Id;
-  sql: string;
-  filters: Parameters<GadgetDataSource["load"]>[1];
-  sources: OpenedGadgetDescriptor["sources"];
-  inWorkspace: WorkspaceFilter;
-}): Promise<string | undefined> {
+}: GetFilteredSqlOptions): Promise<string | undefined> {
   if (filters.length === 0) {
     return sql;
   }
@@ -156,9 +104,11 @@ async function _loadGadget({
     if (!request.isReady) {
       return { status: "unavailable", reason: "failed" };
     }
-    const reason = await _getUnavailableReason({
+    const reason = await getGadgetUnavailableReason({
       workspaceId,
-      inWorkspace,
+      getDatasets: () => {
+        return _getDatasets(inWorkspace);
+      },
       sources: request.sources,
     });
     if (reason) {
@@ -195,15 +145,25 @@ function _getCached<T>(key: readonly unknown[]): T {
 function _getDatasets(inWorkspace: WorkspaceFilter) {
   return getIsOnline()
     ? DatasetClient.getAll(inWorkspace)
-    : Promise.resolve(_getCached<Awaited<ReturnType<typeof DatasetClient.getAll>>>(DatasetClient.QueryKeys.getAll(inWorkspace)));
+    : Promise.resolve(
+        _getCached<Awaited<ReturnType<typeof DatasetClient.getAll>>>(
+          DatasetClient.QueryKeys.getAll(inWorkspace),
+        ),
+      );
 }
 
-async function _getFieldCatalog(inWorkspace: WorkspaceFilter, workspaceId: Workspace.Id) {
+async function _getFieldCatalog({
+  inWorkspace,
+  workspaceId,
+}: Readonly<{ inWorkspace: WorkspaceFilter; workspaceId: Workspace.Id }>) {
   if (!getIsOnline()) {
     return getOfflineWorkspaceColumns(workspaceId);
   }
   return cacheOfflineColumns(workspaceId, async () => {
-    const [rows, columns] = await Promise.all([_getDatasets(inWorkspace), DatasetColumnClient.getAll(inWorkspace)]);
+    const [rows, columns] = await Promise.all([
+      _getDatasets(inWorkspace),
+      DatasetColumnClient.getAll(inWorkspace),
+    ]);
     return { datasets: rows, columns };
   });
 }
@@ -217,13 +177,21 @@ async function _getLiveFields({
   inWorkspace: WorkspaceFilter;
   workspaceId: Workspace.Id;
 }): ReturnType<GadgetDataSource["getFields"]> {
-  const { datasets, columns } = await _getFieldCatalog(inWorkspace, workspaceId);
+  const { datasets, columns } = await _getFieldCatalog({
+    inWorkspace,
+    workspaceId,
+  });
   const readable = new Set(
     datasets.map((dataset) => {
       return dataset.id as string;
     }),
   );
-  if (!getIsOnline() && sources.datasetIds.some((id) => !readable.has(id))) {
+  if (
+    !getIsOnline() &&
+    sources.datasetIds.some((id) => {
+      return !readable.has(id);
+    })
+  ) {
     throw new Error("A requested dataset is not available on this computer");
   }
   const fields: Record<string, string[]> = {};
@@ -243,6 +211,31 @@ async function _getLiveFields({
 }
 
 /** The distinct values of each target that names a readable column. */
+function _assertOfflineTargets({
+  targets,
+  datasets,
+  columns,
+}: Readonly<{
+  targets: Parameters<GadgetDataSource["getFieldValues"]>[0]["targets"];
+  datasets: Awaited<ReturnType<typeof _getFieldCatalog>>["datasets"];
+  columns: Awaited<ReturnType<typeof _getFieldCatalog>>["columns"];
+}>): void {
+  targets.forEach((target) => {
+    if (!("datasetId" in target)) {
+      return;
+    }
+    const dataset = datasets.find(({ id }) => {
+      return id === target.datasetId;
+    });
+    const column = columns.find(({ datasetId, name }) => {
+      return datasetId === target.datasetId && name === target.columnName;
+    });
+    if (!dataset || !column) {
+      throw new Error("A requested field is not available on this computer");
+    }
+  });
+}
+
 async function _getValueLists({
   targets,
   search,
@@ -250,18 +243,12 @@ async function _getValueLists({
   inWorkspace,
   workspaceId,
 }: Parameters<typeof _getLiveFieldValues>[0]) {
-  const { datasets, columns } = await _getFieldCatalog(inWorkspace, workspaceId);
+  const { datasets, columns } = await _getFieldCatalog({
+    inWorkspace,
+    workspaceId,
+  });
   if (!getIsOnline()) {
-    targets.forEach((target) => {
-      if (!("datasetId" in target)) { return; }
-      const dataset = datasets.find(({ id }) => id === target.datasetId);
-      const column = columns.find(({ datasetId, name }) => {
-        return datasetId === target.datasetId && name === target.columnName;
-      });
-      if (!dataset || !column) {
-        throw new Error("A requested field is not available on this computer");
-      }
-    });
+    _assertOfflineTargets({ targets, datasets, columns });
   }
   return Promise.all(
     targets.flatMap((target) => {
@@ -336,7 +323,9 @@ export function createLiveGadgetDataSource({
       return _getLiveFields({ sources, inWorkspace, workspaceId });
     },
     getFieldValues: async (options) => {
-      return withOfflineColumnAccount(() => _getLiveFieldValues({ ...options, inWorkspace, workspaceId }));
+      return withOfflineColumnAccount(() => {
+        return _getLiveFieldValues({ ...options, inWorkspace, workspaceId });
+      });
     },
     getMapSource: (mapId) => {
       return {

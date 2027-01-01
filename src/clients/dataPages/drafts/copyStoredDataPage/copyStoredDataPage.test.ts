@@ -159,7 +159,10 @@ it("reads once more under the same account when a draft appeared during a legacy
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
   expect(DataPageDraftClient.createPageCopy).toHaveBeenLastCalledWith(
-    expect.objectContaining({ name: "Meals (copy)", expectedAccountId: ACCOUNT }),
+    expect.objectContaining({
+      name: "Meals (copy)",
+      expectedAccountId: ACCOUNT,
+    }),
   );
 });
 
@@ -176,7 +179,9 @@ it("stops after the second legacy copy refusal", async () => {
 it("does not create a copy when the stored draft cannot be verified", async () => {
   const error = new Error("Network unavailable");
   vi.mocked(DataPageDraftClient.getDraft).mockImplementation((options) => {
-    return options.verifyCurrent ? Promise.reject(error) : Promise.resolve(DRAFT);
+    return options.verifyCurrent
+      ? Promise.reject(error)
+      : Promise.resolve(DRAFT);
   });
 
   await expect(copyStoredDataPage(OPTIONS)).rejects.toBe(error);

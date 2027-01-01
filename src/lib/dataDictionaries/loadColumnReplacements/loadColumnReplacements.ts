@@ -23,6 +23,7 @@ import {
 } from "@/lib/dataDictionaries/loadColumnReplacements/catalogRowReadHelpers";
 import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import { Logger } from "@/utils/Logger";
+import { readLiveCodeLists } from "./readLiveCodeLists";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -90,61 +91,6 @@ async function _readConvertBindings(
   });
 }
 
-/** The live code lists the unpinned bindings translate through. */
-async function _readLiveCodeLists(
-  options: Readonly<{
-    bindings: readonly DictionaryBinding.T[];
-    scope: WorkspaceDictionaryScope | undefined;
-  }>,
-): Promise<DataDictionaryCodeList.T[]> {
-  const { bindings, scope } = options;
-  const codeListIds = [
-    ...new Set(
-      bindings
-        .filter((binding) => {
-          return binding.pinnedPairs === undefined;
-        })
-        .map((binding) => {
-          return binding.codeListId;
-        })
-        .filter(isDefined),
-    ),
-  ];
-  if (codeListIds.length === 0) {
-    return [];
-  }
-  const params = where("id", "in", codeListIds);
-  if (scope) {
-    return await readWorkspaceDictionaryRows<
-      DataDictionaryCodeList.T,
-      DataDictionaryCodeList.Id
-    >({
-      scope,
-      ids: codeListIds,
-      getId: (codeList) => {
-        return codeList.id;
-      },
-      getQueryKey: (ids) => {
-        return DataDictionaryCodeListClient.QueryKeys.getAll(
-          where("id", "in", ids),
-        );
-      },
-      read: () => {
-        return DataDictionaryCodeListClient.getAll(params);
-      },
-      emptySubsetIsComplete: false,
-    });
-  }
-  return await fetchCatalogRows({
-    queryKey: DataDictionaryCodeListClient.QueryKeys.getAll(params),
-    fetch: () => {
-      return DataDictionaryCodeListClient.withCache(AvaQueryClient)
-        .withFetchQuery()
-        .getAll(params);
-    },
-  });
-}
-
 /**
  * Every convert binding's conversion among the datasets, by dataset column
  * id. A read that fails with nothing cached converts nothing and logs, so the
@@ -164,7 +110,7 @@ async function _readConversions(
     if (bindings.length === 0) {
       return NO_CONVERSIONS;
     }
-    const codeLists = await _readLiveCodeLists({ bindings, scope });
+    const codeLists = await readLiveCodeLists({ bindings, scope });
     // Every column of the datasets, keep-original copies included: a
     // conversion finds its copy's name among them, and relation loading
     // narrows to the loaded subset only after the replacements are built.
@@ -239,7 +185,9 @@ async function _readFreshConvertBindings({
       freshCatalog.bindingsByDatasetId.set(id, bindings);
       if (datasetIds.length > 1 && DictionaryBindingClient.QueryKeys?.getAll) {
         AvaQueryClient.setQueryData(
-          DictionaryBindingClient.QueryKeys.getAll(_convertBindingFilters([id])),
+          DictionaryBindingClient.QueryKeys.getAll(
+            _convertBindingFilters([id]),
+          ),
           bindings,
         );
       }
@@ -250,7 +198,9 @@ async function _readFreshConvertBindings({
   });
   if (DictionaryBindingClient.QueryKeys?.getAll) {
     AvaQueryClient.setQueryData(
-      DictionaryBindingClient.QueryKeys.getAll(_convertBindingFilters(datasetIds)),
+      DictionaryBindingClient.QueryKeys.getAll(
+        _convertBindingFilters(datasetIds),
+      ),
       bindings,
     );
   }

@@ -26,17 +26,17 @@ type HeaderFixture = {
   openingLine: () => HTMLElement;
 };
 
-/** Opens the page header with a body editor for the opening line tests. */
-export function renderPageHeader(
-  options: { content?: JSONContent[]; isReadOnly?: boolean; title?: string; startInTitle?: true | "select-all" } = {},
-): HeaderFixture {
+function _makeHeaderEditor({
+  content,
+  title,
+}: Readonly<{ content?: JSONContent[]; title?: string }>): Editor {
   const editor = new Editor({
     element: document.createElement("div"),
     extensions: [...createDataPageNodes(), BlockGuards, PictureFilesExtension],
     editorProps: { transformPastedHTML: cleanPastedHtml },
     content: {
       type: "doc",
-      content: options.content ?? [
+      content: content ?? [
         {
           type: "gadget",
           attrs: { id: "cases", kind: "sample", settings: {} },
@@ -44,11 +44,27 @@ export function renderPageHeader(
       ],
     },
   });
-  if (options.title !== undefined) {
-    setDataPageAttribute(editor, { name: "header", value: { title: options.title } });
+  if (title !== undefined) {
+    setDataPageAttribute(editor, {
+      name: "header",
+      value: { title: title },
+    });
   }
   editor.storage.pictureFiles.dataPageId = "saved-page" as DataPage.Id;
   editor.storage.pictureFiles.expectedAccountId = "opening-account" as User.Id;
+  return editor;
+}
+
+/** Opens the page header with a body editor for the opening line tests. */
+export function renderPageHeader(
+  options: {
+    content?: JSONContent[];
+    isReadOnly?: boolean;
+    title?: string;
+    startInTitle?: true | "select-all";
+  } = {},
+): HeaderFixture {
+  const editor = _makeHeaderEditor(options);
   const session = {
     editor,
     startInTitle: options.startInTitle,

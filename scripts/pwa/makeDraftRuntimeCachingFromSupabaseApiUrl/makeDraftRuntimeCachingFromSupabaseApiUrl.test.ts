@@ -117,7 +117,9 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       let beforePut: (() => Promise<void>) | undefined;
       const cache = {
         match: async (request: Request | string) => {
-          return entries.get(typeof request === "string" ? request : request.url)?.clone();
+          return entries
+            .get(typeof request === "string" ? request : request.url)
+            ?.clone();
         },
         put: async (request: Request, response: Response) => {
           await beforePut?.();
@@ -164,12 +166,13 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
         atob,
         FetchEvent: Event,
         ExtendableEvent: Event,
-        BroadcastChannel: class {
-          postMessage(message: unknown) {
-            cacheChanges.push(message);
-          }
-
-          close() {}
+        BroadcastChannel: function () {
+          return {
+            postMessage(message: unknown) {
+              cacheChanges.push(message);
+            },
+            close() {},
+          };
         },
         setTimeout,
         clearTimeout,
@@ -238,7 +241,9 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
         await refresh;
         beforePut = undefined;
       }
-      expect(cacheChanges).toEqual([{ accountId: "account-a", dataPageId: "page" }]);
+      expect(cacheChanges).toEqual([
+        { accountId: "account-a", dataPageId: "page" },
+      ]);
 
       const olderRequestStarted = Promise.withResolvers<void>();
       const olderReply = Promise.withResolvers<Response>();
@@ -248,14 +253,20 @@ describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
       };
       const olderRead = read(_request({ account: "account-a" }));
       await olderRequestStarted.promise;
-      answer = new Response(JSON.stringify([{ document: "newer draft", revision: 3 }]));
+      answer = new Response(
+        JSON.stringify([{ document: "newer draft", revision: 3 }]),
+      );
       await read(_request({ account: "account-a" }));
-      olderReply.resolve(new Response(JSON.stringify([{ document: "older draft", revision: 2 }])));
+      olderReply.resolve(
+        new Response(
+          JSON.stringify([{ document: "older draft", revision: 2 }]),
+        ),
+      );
       await olderRead;
       online = false;
-      expect(await (await read(_request({ account: "account-a" })))?.json()).toEqual([
-        { document: "newer draft", revision: 3 },
-      ]);
+      expect(
+        await (await read(_request({ account: "account-a" })))?.json(),
+      ).toEqual([{ document: "newer draft", revision: 3 }]);
 
       online = true;
       answer = new Response("Forbidden", { status: 403 });

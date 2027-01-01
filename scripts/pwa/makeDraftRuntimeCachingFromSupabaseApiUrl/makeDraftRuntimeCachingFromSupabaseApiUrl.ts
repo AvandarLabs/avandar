@@ -1,4 +1,4 @@
-import { DRAFT_CACHE_MAX_AGE_SECONDS } from "../../../shared/dataPages/draftCache.ts";
+import { DRAFT_CACHE_MAX_AGE_SECONDS } from "../../../shared/dataPages/draftCache";
 import type { VitePWAOptions } from "vite-plugin-pwa";
 
 type RuntimeCaching = NonNullable<
@@ -10,15 +10,77 @@ type DraftRuntimeCaching = RuntimeCaching & {
   options: { plugins: [typeof draftCachePlugin] };
 };
 
-// Workbox serializes these callbacks into the service worker. Each callback
-// must be self-contained.
+type DraftCacheWorker = typeof globalThis & {
+  avandarDraftCacheWrites?: Map<string, Promise<void>>;
+  caches: {
+    match: (
+      key: string,
+      options: { cacheName: string },
+    ) => Promise<Response | undefined>;
+  };
+};
+
+type DraftCacheState = {
+  draftAccountId?: string;
+  draftCacheKey?: string;
+  draftCachePageId?: string;
+  readDraftRevision?: (
+    candidate: Response | undefined,
+  ) => Promise<number | undefined>;
+  releaseDraftCacheWrite?: () => void;
+};
+
+// Workbox serializes lifecycle callbacks into the service worker and shares
+// the plugin state between callbacks for each request.
 const draftCachePlugin = {
+  handlerWillStart: async ({
+    request,
+    state,
+  }: {
+    request: Request;
+    state?: DraftCacheState;
+  }) => {
+    if (state === undefined) {
+      return;
+    }
+    const params = new URL(request.url).searchParams;
+    const columns = params
+      .get("select")
+      ?.split(",")
+      .map((column) => {
+        return column.trim();
+      });
+    const pageFilter = params.get("data_page_id");
+    if (
+      !pageFilter?.startsWith("eq.") ||
+      !columns?.includes("document") ||
+      !columns.includes("revision")
+    ) {
+      return;
+    }
+    state.draftCachePageId = pageFilter.slice(3);
+    state.readDraftRevision = async (candidate) => {
+      if (!candidate?.ok) {
+        return undefined;
+      }
+      const body: unknown = await candidate.json().catch(() => {
+        return undefined;
+      });
+      const row: unknown = Array.isArray(body) ? body[0] : body;
+      return row !== null &&
+        typeof row === "object" &&
+        "revision" in row &&
+        typeof row.revision === "number"
+        ? row.revision
+        : undefined;
+    };
+  },
   cacheKeyWillBeUsed: async ({
     request,
     state,
   }: {
     request: Request;
-    state?: Record<string, unknown>;
+    state?: DraftCacheState;
   }): Promise<string> => {
     let accountId: string | undefined;
     try {
@@ -56,7 +118,7 @@ const draftCachePlugin = {
     state,
   }: {
     response: Response;
-    state?: Record<string, unknown>;
+    state?: DraftCacheState;
   }): Promise<Response | null> => {
     if (
       typeof state?.draftAccountId !== "string" ||
@@ -64,32 +126,14 @@ const draftCachePlugin = {
     ) {
       return null;
     }
-    const key = state.draftCacheKey;
-    if (typeof key !== "string") {
+    const { draftCacheKey: key, readDraftRevision } = state;
+    if (key === undefined || readDraftRevision === undefined) {
       return response;
     }
-    const params = new URL(key).searchParams;
-    const columns = params.get("select")?.split(",").map((column) => {
-      return column.trim();
-    });
-    const pageFilter = params.get("data_page_id");
-    if (
-      !pageFilter?.startsWith("eq.") ||
-      !columns?.includes("document") ||
-      !columns.includes("revision")
-    ) {
-      return response;
-    }
-    state.draftCachePageId = pageFilter.slice(3);
-
-    // Workbox awaits this test before putting the response. Each full draft
-    // waits for the preceding write to finish, including writes from other tabs.
-    const worker = globalThis as typeof globalThis & {
-      avandarDraftCacheWrites?: Map<string, Promise<void>>;
-      caches: {
-        match: (key: string, options: { cacheName: string }) => Promise<Response | undefined>;
-      };
-    };
+    // Workbox awaits this hook before putting the response. Each full draft
+    // waits for the preceding write to finish, including writes from other
+    // tabs.
+    const worker = globalThis as DraftCacheWorker;
     const writes = (worker.avandarDraftCacheWrites ??= new Map());
     const previous = writes.get(key);
     let release: (() => void) | undefined;
@@ -104,23 +148,7 @@ const draftCachePlugin = {
       release?.();
     };
     await previous;
-
-    const getRevision = async (candidate: Response | undefined) => {
-      if (!candidate?.ok) {
-        return undefined;
-      }
-      const body: unknown = await candidate.json().catch(() => {
-        return undefined;
-      });
-      const row: unknown = Array.isArray(body) ? body[0] : body;
-      return row !== null &&
-        typeof row === "object" &&
-        "revision" in row &&
-        typeof row.revision === "number"
-        ? row.revision
-        : undefined;
-    };
-    const nextRevision = await getRevision(response.clone());
+    const nextRevision = await readDraftRevision(response.clone());
     if (nextRevision === undefined) {
       // Empty results and denials still replace older readable responses.
       return response;
@@ -128,12 +156,12 @@ const draftCachePlugin = {
     const stored = await worker.caches.match(key, {
       cacheName: "supabase-drafts",
     });
-    const storedRevision = await getRevision(stored);
+    const storedRevision = await readDraftRevision(stored);
     return storedRevision !== undefined && nextRevision < storedRevision
       ? null
       : response;
   },
-  cacheDidUpdate: async ({ state }: { state?: Record<string, unknown> }) => {
+  cacheDidUpdate: async ({ state }: { state?: DraftCacheState }) => {
     const accountId = state?.draftAccountId;
     const dataPageId = state?.draftCachePageId;
     if (typeof accountId !== "string" || typeof dataPageId !== "string") {
@@ -150,18 +178,15 @@ const draftCachePlugin = {
       // CacheStorage is available for a later scan even without notification.
     }
   },
-  handlerDidComplete: async ({ state }: { state?: Record<string, unknown> }) => {
-    const release = state?.releaseDraftCacheWrite;
-    if (typeof release === "function") {
-      release();
-    }
+  handlerDidComplete: async ({ state }: { state?: DraftCacheState }) => {
+    state?.releaseDraftCacheWrite?.();
   },
   cachedResponseWillBeUsed: async ({
     cachedResponse,
     state,
   }: {
     cachedResponse?: Response;
-    state?: Record<string, unknown>;
+    state?: DraftCacheState;
   }): Promise<Response | undefined> => {
     return typeof state?.draftAccountId === "string"
       ? cachedResponse
@@ -181,7 +206,10 @@ export function makeDraftRuntimeCachingFromSupabaseApiUrl(
     handler: "NetworkFirst",
     options: {
       cacheName: "supabase-drafts",
-      expiration: { maxEntries: 100, maxAgeSeconds: DRAFT_CACHE_MAX_AGE_SECONDS },
+      expiration: {
+        maxEntries: 100,
+        maxAgeSeconds: DRAFT_CACHE_MAX_AGE_SECONDS,
+      },
       plugins: [draftCachePlugin],
     },
   };

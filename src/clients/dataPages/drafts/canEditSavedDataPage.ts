@@ -1,18 +1,18 @@
 import { isDesktop } from "$/platform/isDesktop";
-import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageAccessDenials } from "./DataPageAccessDenials/DataPageAccessDenials";
 import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
+import { readMirroredGrants } from "./readMirroredGrants";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
+import type {
+  LivePermission,
+  MirroredGrantOptions,
+} from "./readMirroredGrants";
 import type { Session } from "@supabase/supabase-js";
 
 type EditorAccess = boolean | "draft-denied";
-
-type LivePermission =
-  | { kind: "checked"; allowed: boolean }
-  | { kind: "unavailable"; error: unknown };
 
 type DraftAccessOptions = {
   accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
@@ -101,15 +101,9 @@ async function _canUseOfflineDraft(
 }
 
 async function _readLivePermission(
-  options: Readonly<{
-    dataPageId: DataPage.Id;
-    mirroredDraft: boolean;
-    rememberLateResult: () => Promise<void>;
-    keepWatchingUntil: (completed: Promise<unknown>) => void;
-  }>,
+  options: Readonly<MirroredGrantOptions & { mirroredDraft: boolean }>,
 ): Promise<LivePermission> {
-  const { dataPageId, mirroredDraft, rememberLateResult, keepWatchingUntil } =
-    options;
+  const { dataPageId, mirroredDraft } = options;
   try {
     const allowed = await UserClient.canAccessResource({
       resourceType: "data_page",
@@ -119,54 +113,7 @@ async function _readLivePermission(
     if (!allowed || !mirroredDraft) {
       return { kind: "checked", allowed };
     }
-    const server = createServerApiClient();
-    const args = { p_data_page_id: dataPageId };
-    const { promise, resolve } = Promise.withResolvers<LivePermission>();
-    let remaining = 2;
-    let failure: LivePermission | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let finished = false;
-    let timedOut = false;
-    const finish = (outcome: LivePermission) => {
-      finished = true;
-      clearTimeout(timer);
-      resolve(outcome);
-    };
-    const checks = [
-      "util__auth_user_may_select_data_page",
-      "data_pages__auth_user_has_draft_grant",
-    ].map(async (name) => {
-      let outcome: LivePermission;
-      try {
-        const answer = await server.rpc<boolean>(name, args);
-        outcome = { kind: "checked", allowed: answer === true };
-      } catch (error) {
-        outcome = { kind: "unavailable", error };
-      }
-      const denied = outcome.kind === "checked" && !outcome.allowed;
-      if (finished) {
-        if (timedOut && denied) {
-          await rememberLateResult();
-        }
-        return;
-      }
-      if (denied) {
-        finish(outcome);
-        return;
-      }
-      remaining -= 1;
-      if (remaining === 0) {
-        finish(failure ?? outcome);
-      } else if (outcome.kind === "unavailable") {
-        failure = outcome;
-        timer = setTimeout(() => {
-          timedOut = true;
-          keepWatchingUntil(Promise.allSettled(checks));
-          finish(outcome);
-        }, 4_000);
-      }
-    });
-    return promise;
+    return readMirroredGrants(options);
   } catch (error) {
     return { kind: "unavailable", error };
   }
@@ -204,6 +151,47 @@ async function _wasDraftCreatedHere(
   return createdHere;
 }
 
+type ResolveDraftAccessOptions = {
+  options: Readonly<DraftAccessOptions>;
+  permission: LivePermission;
+  desktop: boolean;
+  isLocalDraft: boolean;
+  observedDenial: ReturnType<typeof DataPageAccessDenials.capture>;
+};
+
+async function _resolveDraftAccess({
+  options,
+  permission,
+  desktop,
+  isLocalDraft,
+  observedDenial,
+}: Readonly<ResolveDraftAccessOptions>): Promise<EditorAccess> {
+  const { accountPage, assertCurrentAccount } = options;
+  if (permission.kind === "unavailable") {
+    const canUseDraft = await _canUseOfflineDraft({
+      accountPage,
+      assertCurrentAccount,
+      error: permission.error,
+    });
+    return !canUseDraft && isLocalDraft ? "draft-denied" : canUseDraft;
+  }
+  if (permission.allowed) {
+    if (desktop && !isLocalDraft) {
+      return true;
+    }
+    const allowed = DataPageAccessDenials.acknowledge({
+      ...accountPage,
+      observed: observedDenial,
+    });
+    return !allowed && isLocalDraft ? "draft-denied" : allowed;
+  }
+  if (isLocalDraft) {
+    DataPageAccessDenials.record(accountPage);
+    return "draft-denied";
+  }
+  return _checkLocalCreation(options);
+}
+
 async function _checkDraftAccess(
   options: Readonly<
     DraftAccessOptions & {
@@ -237,29 +225,102 @@ async function _checkDraftAccess(
     },
   });
   assertCurrentAccount(await AuthClient.getCurrentSession());
-  if (permission.kind === "unavailable") {
-    const canUseDraft = await _canUseOfflineDraft({
-      accountPage,
-      assertCurrentAccount,
-      error: permission.error,
-    });
-    return !canUseDraft && isLocalDraft ? "draft-denied" : canUseDraft;
-  }
-  if (permission.allowed) {
-    if (desktop && !isLocalDraft) {
-      return true;
+  return await _resolveDraftAccess({
+    options,
+    permission,
+    desktop,
+    isLocalDraft,
+    observedDenial,
+  });
+}
+
+type DraftAccountWatch = {
+  observedAccountId?: string;
+  hasObservedSession: boolean;
+  hasCapturedAccount: boolean;
+  accountTransition: AbortController;
+  watchUntil?: Promise<unknown>;
+  close: () => void;
+};
+
+function _watchDraftAccount(): DraftAccountWatch {
+  const accountTransition = new AbortController();
+  let stopWatchingLateCheck: (() => void) | undefined;
+  const watch: DraftAccountWatch = {
+    hasObservedSession: false,
+    hasCapturedAccount: false,
+    accountTransition,
+    close: () => {
+      if (watch.watchUntil === undefined || accountTransition.signal.aborted) {
+        subscription.unsubscribe();
+        return;
+      }
+      stopWatchingLateCheck = () => {
+        if (stopWatchingLateCheck !== undefined) {
+          stopWatchingLateCheck = undefined;
+          subscription.unsubscribe();
+        }
+      };
+      void watch.watchUntil.then(stopWatchingLateCheck, stopWatchingLateCheck);
+    },
+  };
+  const subscription = AuthClient.onAuthStateChange((event, session) => {
+    const nextAccountId = session?.user.id;
+    if (
+      event === "SIGNED_OUT" ||
+      (event === "SIGNED_IN" && !watch.hasCapturedAccount) ||
+      (watch.hasObservedSession && watch.observedAccountId !== nextAccountId)
+    ) {
+      accountTransition.abort();
+      stopWatchingLateCheck?.();
     }
-    const allowed = DataPageAccessDenials.acknowledge({
-      ...accountPage,
-      observed: observedDenial,
+    watch.hasObservedSession = true;
+    watch.observedAccountId = nextAccountId;
+  });
+  return watch;
+}
+
+function _captureDraftAccount({
+  session,
+  watch,
+}: Readonly<{
+  session: Session | undefined;
+  watch: DraftAccountWatch;
+}>): User.Id {
+  if (
+    watch.accountTransition.signal.aborted ||
+    (watch.hasObservedSession && watch.observedAccountId !== session?.user.id)
+  ) {
+    throw new Error("The account changed during the draft request");
+  }
+  if (session === undefined) {
+    throw new Error("A signed-in account is required for draft requests");
+  }
+  const accountId = session.user.id as User.Id;
+  watch.hasCapturedAccount = true;
+  watch.hasObservedSession = true;
+  watch.observedAccountId = accountId;
+  return accountId;
+}
+
+function _makeAccountAssertion({
+  accountPage,
+  accountTransition,
+}: Readonly<{
+  accountPage: DraftAccessOptions["accountPage"];
+  accountTransition: AbortSignal;
+}>): DraftAccessOptions["assertCurrentAccount"] {
+  return (session) => {
+    if (
+      accountTransition.aborted ||
+      session?.user.id !== accountPage.accountId
+    ) {
+      throw new Error("The account changed during the draft request");
+    }
+    pendingResults.get(_getResultKey(accountPage))?.forEach((settle) => {
+      settle(session);
     });
-    return !allowed && isLocalDraft ? "draft-denied" : allowed;
-  }
-  if (isLocalDraft) {
-    DataPageAccessDenials.record(accountPage);
-    return "draft-denied";
-  }
-  return _checkLocalCreation(options);
+  };
 }
 
 /**
@@ -270,73 +331,25 @@ async function _checkDraftAccess(
 export async function canEditSavedDataPage(
   dataPageId: DataPage.Id,
 ): Promise<EditorAccess> {
-  let observedAccountId: string | undefined;
-  let hasObservedSession = false;
-  let hasCapturedAccount = false;
-  const accountTransition = new AbortController();
-  let watchUntil: Promise<unknown> | undefined;
-  let stopWatchingLateCheck: (() => void) | undefined;
-  const subscription = AuthClient.onAuthStateChange((event, session) => {
-    const nextAccountId = session?.user.id;
-    if (
-      event === "SIGNED_OUT" ||
-      (event === "SIGNED_IN" && !hasCapturedAccount) ||
-      (hasObservedSession && observedAccountId !== nextAccountId)
-    ) {
-      accountTransition.abort();
-      stopWatchingLateCheck?.();
-    }
-    hasObservedSession = true;
-    observedAccountId = nextAccountId;
-  });
+  const watch = _watchDraftAccount();
   try {
     const session = await AuthClient.getCurrentSession();
-    if (
-      accountTransition.signal.aborted ||
-      (hasObservedSession && observedAccountId !== session?.user.id)
-    ) {
-      throw new Error("The account changed during the draft request");
-    }
-    if (session === undefined) {
-      throw new Error("A signed-in account is required for draft requests");
-    }
-    const accountId = session.user.id as User.Id;
+    const accountId = _captureDraftAccount({ session, watch });
     const accountPage = { accountId, dataPageId };
-    hasCapturedAccount = true;
-    hasObservedSession = true;
-    observedAccountId = accountId;
-    const assertCurrentAccount = (currentSession: Session | undefined) => {
-      if (
-        accountTransition.signal.aborted ||
-        currentSession?.user.id !== accountId
-      ) {
-        throw new Error("The account changed during the draft request");
-      }
-      pendingResults.get(_getResultKey(accountPage))?.forEach((settle) => {
-        settle(currentSession);
-      });
-    };
+    const assertCurrentAccount = _makeAccountAssertion({
+      accountPage,
+      accountTransition: watch.accountTransition.signal,
+    });
     assertCurrentAccount(session);
-
     return await _checkDraftAccess({
       accountPage,
-      accountTransition: accountTransition.signal,
+      accountTransition: watch.accountTransition.signal,
       assertCurrentAccount,
       keepWatchingUntil: (completed) => {
-        watchUntil = completed;
+        watch.watchUntil = completed;
       },
     });
   } finally {
-    if (watchUntil === undefined || accountTransition.signal.aborted) {
-      subscription.unsubscribe();
-    } else {
-      stopWatchingLateCheck = () => {
-        if (stopWatchingLateCheck !== undefined) {
-          stopWatchingLateCheck = undefined;
-          subscription.unsubscribe();
-        }
-      };
-      void watchUntil.then(stopWatchingLateCheck, stopWatchingLateCheck);
-    }
+    watch.close();
   }
 }

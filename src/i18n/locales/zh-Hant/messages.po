@@ -94,7 +94,7 @@ msgid "Numbers in prose"
 msgstr "正文中的數字"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormStackedLayout.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort by"
 msgstr "排序依據"
@@ -512,8 +512,8 @@ msgstr "選擇其他資料"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Type"
 msgstr "類型"
@@ -977,7 +977,7 @@ msgstr "拒絕"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowOpenItem.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
@@ -2709,7 +2709,7 @@ msgstr "{0, plural, one {已將含 # 個項目的清單新增至您的儀表板�
 msgid "User groups"
 msgstr "用戶組"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTable.tsx
 msgid "Actions"
 msgstr "動作"
@@ -2896,8 +2896,8 @@ msgstr "您目前離線，因此無法傳送任何內容。已保留規則式結
 msgid "No values found in this column."
 msgstr "此欄中找不到任何值。"
 
+#: src/views/DataPagesApp/DataPageListView/CreateDashboardButton.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Create a dashboard"
 msgstr "創建儀表板"
 
@@ -3050,7 +3050,7 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 msgstr "對於代表未記錄答案的值（例如「Unknown」或 99），請開啟此選項。您的資料不會變更。字典顯示此值時會將其標記為遺漏值，並告知 "
 "Avandar 的 AI 此值為遺漏值，因此不會將其視為實際答案。"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 msgid "Usual order"
 msgstr "預設順序"
 
@@ -3580,8 +3580,8 @@ msgstr "與月度計費相比，您節省了 {discount}%"
 msgid "Source values"
 msgstr "來源值"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
 msgid "Last edited"
 msgstr "上次編輯"
 
@@ -4906,7 +4906,7 @@ msgid "Import data"
 msgstr "匯入數據"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "降序"
@@ -5726,7 +5726,7 @@ msgstr "已儲存 {slotTitle} 的記錄"
 msgid "Using your custom URL."
 msgstr "使用您的自訂網址。"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
 msgid "More for {title}"
 msgstr "{title}的更多選項"
 
@@ -5943,7 +5943,7 @@ msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "離線模式需要離線模型。請從訊息框下方的「離線」按鈕下載，或關閉離線模式。"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
 msgid "Needs a connection"
 msgstr "需要網路連線"
 
@@ -7246,7 +7246,7 @@ msgstr "輸入工作區名稱以確認"
 msgid "This entry has no values, so only its description is attached."
 msgstr "此項目沒有值，因此只會附加其描述。"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 msgid "Who can see it"
 msgstr "誰可以查看"
 
@@ -7512,7 +7512,7 @@ msgstr "在 {originalName} 中保留原始值"
 msgid "More space above"
 msgstr "增加上方間距"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
 msgid "You can view this page, not change it"
 msgstr "你可以查看此頁面，但無法修改"
 
@@ -8488,7 +8488,8 @@ msgstr "在 {app} 中的任何人"
 msgid "Failed to delete dataset"
 msgstr "刪除資料集失敗"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageTypeSubmenu.tsx
 msgid "Change type"
 msgstr "變更類型"
 
@@ -8971,6 +8972,10 @@ msgstr "您選擇不將欄位詳細資料傳送給 AI 提供者，因此此字�
 msgid "Import failed: {reason}"
 msgstr "導入失敗：{reason}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+#~ msgid "More for {pageTitle}"
+#~ msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "分類 {classNumber} 標籤"
@@ -9382,7 +9387,7 @@ msgstr "創建工作區"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
@@ -9577,7 +9582,7 @@ msgstr "時間欄"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel}：{0} 個值"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
 msgid "No pages of this type"
 msgstr "沒有此類型的頁面"
 
@@ -9635,8 +9640,8 @@ msgstr "新增欄位"
 msgid "Workspace created successfully!"
 msgstr "工作區成功建立！"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableTitleCell.tsx
 msgid "Untitled page"
 msgstr "未命名頁面"
 
@@ -10083,7 +10088,7 @@ msgstr "資料集成功加載"
 msgid "Every status needs a name."
 msgstr "每個狀態都需要名稱。"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
 msgid "Show all pages"
 msgstr "顯示所有頁面"
 
@@ -10417,8 +10422,8 @@ msgstr "詢問您的數據..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
@@ -10850,6 +10855,12 @@ msgstr "已下載離線模型"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "最大資料列數"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+#~ "it again on this page.} other {# pictures could not be copied. Choose "
+#~ "them again on this page.}}"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"
@@ -11285,12 +11296,12 @@ msgstr "選擇記錄來源"
 msgid "Unique per row"
 msgstr "每列唯一"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
 msgid "We couldn't load your pages."
 msgstr "無法載入您的頁面。"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Ascending"
 msgstr "升序"
@@ -12463,7 +12474,7 @@ msgstr "正在重新登入…"
 msgid "Natural breaks"
 msgstr "自然斷點"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListLoading.tsx
 msgid "Loading pages"
 msgstr "正在載入頁面"
 
@@ -13485,7 +13496,7 @@ msgstr "最小半徑"
 msgid "Access denied"
 msgstr "訪問被拒"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
 msgid "Make a copy"
 msgstr "建立副本"
 

@@ -95,7 +95,7 @@ msgid "Numbers in prose"
 msgstr "الأرقام في النصوص"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormStackedLayout.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort by"
 msgstr "ترتيب حسب"
@@ -531,8 +531,8 @@ msgstr "اختيار بيانات أخرى"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Type"
 msgstr "النوع"
@@ -1007,7 +1007,7 @@ msgstr "رفض"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowOpenItem.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
@@ -2795,7 +2795,7 @@ msgstr "{0, plural, zero {تمت إضافة قائمة بلا عناصر إلى 
 msgid "User groups"
 msgstr "مجموعات المستخدمين"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTable.tsx
 msgid "Actions"
 msgstr "الإجراءات"
@@ -2986,8 +2986,8 @@ msgstr "أنت غير متصل بالإنترنت، لذا لا يمكن إرس�
 msgid "No values found in this column."
 msgstr "لم يتم العثور على قيم في هذا العمود."
 
+#: src/views/DataPagesApp/DataPageListView/CreateDashboardButton.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Create a dashboard"
 msgstr "إنشاء لوحة معلومات"
 
@@ -3145,7 +3145,7 @@ msgstr "فعّل هذا الخيار للقيم التي تعني أنه لم ت
 "أو 99. لن تتغير بياناتك. تُعلَّم القيمة بأنها مفقودة أينما ظهر القاموس، "
 "ويُبلَّغ Avandar's AI بأنها مفقودة، لذا لن يتعامل معها كإجابة فعلية."
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 msgid "Usual order"
 msgstr "الترتيب المعتاد"
 
@@ -3691,8 +3691,8 @@ msgstr "أنت توفر {discount}% مقارنة بالفوترة الشهرية
 msgid "Source values"
 msgstr "قيم المصدر"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
 msgid "Last edited"
 msgstr "آخر تعديل"
 
@@ -5053,7 +5053,7 @@ msgid "Import data"
 msgstr "استيراد البيانات"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "تنازلي"
@@ -5897,7 +5897,7 @@ msgstr "تم حفظ السجلات لـ {slotTitle}"
 msgid "Using your custom URL."
 msgstr "استخدام عنوان URL المخصص."
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
 msgid "More for {title}"
 msgstr "المزيد من الخيارات لـ {title}"
 
@@ -6123,7 +6123,7 @@ msgid "Offline mode needs the offline models. Download them from the Offline "
 msgstr "يحتاج وضع عدم الاتصال إلى النماذج غير المتصلة. نزّلها من زر «دون اتصال» "
 "أسفل مربع الرسالة، أو أوقف وضع عدم الاتصال."
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
 msgid "Needs a connection"
 msgstr "يتطلب اتصالًا بالإنترنت"
 
@@ -7465,7 +7465,7 @@ msgstr "اكتب اسم مساحة العمل للتأكيد"
 msgid "This entry has no values, so only its description is attached."
 msgstr "لا تحتوي هذه الإدخالة على قيم، لذلك أُرفق وصفها فقط."
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableHead.tsx
 msgid "Who can see it"
 msgstr "من يمكنه رؤيتها"
 
@@ -7736,7 +7736,7 @@ msgstr "يُبقي القيم الأصلية في {originalName}"
 msgid "More space above"
 msgstr "مسافة أكبر أعلاه"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuStatus.tsx
 msgid "You can view this page, not change it"
 msgstr "يمكنك عرض هذه الصفحة دون تعديلها"
 
@@ -8743,7 +8743,8 @@ msgstr "أي شخص في {app}"
 msgid "Failed to delete dataset"
 msgstr "فشل في حذف مجموعة البيانات"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageTypeSubmenu.tsx
 msgid "Change type"
 msgstr "تغيير النوع"
 
@@ -9245,6 +9246,10 @@ msgstr "اخترت عدم إرسال تفاصيل الأعمدة إلى موفّ
 msgid "Import failed: {reason}"
 msgstr "فشل الاستيراد: {reason}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+#~ msgid "More for {pageTitle}"
+#~ msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "تسمية الفئة {classNumber}"
@@ -9665,7 +9670,7 @@ msgstr "إنشاء مساحة عمل"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
@@ -9865,7 +9870,7 @@ msgstr "عمود الوقت"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel}: {0} قيمة"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
 msgid "No pages of this type"
 msgstr "لا توجد صفحات من هذا النوع"
 
@@ -9925,8 +9930,8 @@ msgstr "حقل جديد"
 msgid "Workspace created successfully!"
 msgstr "تم إنشاء مساحة العمل بنجاح!"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableTitleCell.tsx
 msgid "Untitled page"
 msgstr "صفحة بلا عنوان"
 
@@ -10385,7 +10390,7 @@ msgstr "تم تحميل مجموعة البيانات بنجاح"
 msgid "Every status needs a name."
 msgstr "يجب أن يكون لكل حالة اسم."
 
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableEmpty.tsx
 msgid "Show all pages"
 msgstr "عرض كل الصفحات"
 
@@ -10729,8 +10734,8 @@ msgstr "اسأل عن بياناتك..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableSortHeader.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
@@ -11173,6 +11178,12 @@ msgstr "تم تنزيل النماذج غير المتصلة"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "الحد الأقصى للصفوف"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
+#~ "it again on this page.} other {# pictures could not be copied. Choose "
+#~ "them again on this page.}}"
+#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"
@@ -11619,12 +11630,12 @@ msgstr "اختر مصدر السجلات"
 msgid "Unique per row"
 msgstr "فريدة لكل صف"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/NewDataPageList.tsx
 msgid "We couldn't load your pages."
 msgstr "تعذّر تحميل صفحاتك."
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableMobileSort.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Ascending"
 msgstr "تصاعدي"
@@ -12824,7 +12835,7 @@ msgstr "جارٍ تسجيل دخولك مرة أخرى…"
 msgid "Natural breaks"
 msgstr "الفواصل الطبيعية"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListLoading.tsx
 msgid "Loading pages"
 msgstr "جارٍ تحميل الصفحات"
 
@@ -13887,7 +13898,7 @@ msgstr "أصغر نصف قطر"
 msgid "Access denied"
 msgstr "تم رفض الوصول"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuDropdown.tsx
 msgid "Make a copy"
 msgstr "إنشاء نسخة"
 

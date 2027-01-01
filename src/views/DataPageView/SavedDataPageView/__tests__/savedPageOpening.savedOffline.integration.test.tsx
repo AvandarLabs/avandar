@@ -51,7 +51,10 @@ async function _goToList(router: SavedPageRouter): Promise<void> {
   await screen.findByText("Dashboard list");
 }
 
-async function _reopenOffline({ router, dataPageId }: OpenedPage): Promise<void> {
+async function _reopenOffline({
+  router,
+  dataPageId,
+}: OpenedPage): Promise<void> {
   draftFixtureState.offline = true;
   mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
   await act(async () => {
@@ -73,9 +76,9 @@ it("reopens the last confirmed title offline from the exact preferred editor URL
     ).toContain("Revised meals");
   });
   await _reopenOffline(page);
-  expect(await screen.findByRole("textbox", { name: "Page title" })).toHaveValue(
-    "Revised meals",
-  );
+  expect(
+    await screen.findByRole("textbox", { name: "Page title" }),
+  ).toHaveValue("Revised meals");
   expect(mocks.session!.saving.getSnapshot().revision).toBe(2);
   expect(_preferredReads()).toEqual([preferredUrl, preferredUrl, preferredUrl]);
 });
@@ -125,7 +128,11 @@ it.each(["cached response", "cache miss"])(
       status: "saved",
       revision: 2,
     });
-    expect(_preferredReads()).toEqual([preferredUrl, preferredUrl, preferredUrl]);
+    expect(_preferredReads()).toEqual([
+      preferredUrl,
+      preferredUrl,
+      preferredUrl,
+    ]);
   },
 );
 
@@ -156,8 +163,12 @@ it("pins a delayed close-time refresh to the account that saved the page", async
     const firstAccountKey = `Bearer token-${USER_ID}:${preferredUrl}`;
     const secondAccountKey = `Bearer token-${OTHER_ACCOUNT_ID}:${preferredUrl}`;
     await waitFor(() => {
-      expect(draftFixtureState.cache.get(firstAccountKey)).toContain("Revised meals");
-      expect(draftFixtureState.cache.get(secondAccountKey)).toContain("Second account page");
+      expect(draftFixtureState.cache.get(firstAccountKey)).toContain(
+        "Revised meals",
+      );
+      expect(draftFixtureState.cache.get(secondAccountKey)).toContain(
+        "Second account page",
+      );
     });
   } finally {
     reply.resolve();

@@ -306,7 +306,9 @@ it("opens a copy of an untitled held version with its title selected", async () 
     header: { title: "Untitled page (copy)" },
   };
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
-  const field = await screen.findByDisplayValue("Untitled page (copy)") as HTMLTextAreaElement;
+  const field = (await screen.findByDisplayValue(
+    "Untitled page (copy)",
+  )) as HTMLTextAreaElement;
   expect(router.state.location.state.startInTitle).toBe("select-all");
   expect(document.activeElement).toBe(field);
   expect(field.selectionStart).toBe(0);

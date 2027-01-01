@@ -19,6 +19,7 @@ import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueri
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { Route as savedPageRoute } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 import { createSavedDraftFetch } from "./createSavedDraftFetch";
+import { draftFixtureState as savedDraftState } from "./savedDraftFixtureState";
 import { openSavedPageWithUser } from "./savedPageOpeningRouter";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -40,6 +41,9 @@ export const DataPageAccessDenials: typeof draftAccessDenials =
 
 /** Draft client loaded with the saved-page fixture's mocks. */
 export const DataPageDraftClient: typeof draftClient = draftClient;
+
+/** Draft responses and requests shared by the saved-page tests. */
+export const draftFixtureState: typeof savedDraftState = savedDraftState;
 
 /** Editor route loaded with the saved-page fixture's mocks. */
 export const Route: typeof savedPageRoute = savedPageRoute;
@@ -199,41 +203,6 @@ export const OLD_CONFIG = {
 export const COPY_ID = "34000000-0000-4000-8000-000000000005" as DataPage.Id;
 /** A non-author account used to check cache isolation. */
 export const OTHER_ACCOUNT_ID = "34000000-0000-4000-8000-000000000006";
-
-/** Controls the HTTP fixture exposed to editor integration tests. */
-export type DraftFixtureState = {
-  /** The document returned by draft reads. */
-  documentJson: unknown;
-  /** Whether the draft row can be read. */
-  hasDraft: boolean;
-  /** Whether GETs must use the cached response. */
-  offline: boolean;
-  /** Cached draft responses keyed by authorization and URL. */
-  cache: Map<string, string>;
-  /** HTTP requests captured in call order. */
-  requests: Array<{ url: URL; method: string; account: string; keepalive: boolean | undefined }>;
-  /** Emits the active account as a new authenticated session. */
-  announceAccount: () => void;
-  /** Whether the RPC accepts the current revision. */
-  saveResult: "saved" | "stale";
-  /** An optional barrier for opening the stored copy. */
-  copyDraftRead: Promise<void> | undefined;
-  /** Lets a test delay or fail a network response for the preferred editor GET. */
-  beforePreferredRead: (() => Promise<void>) | undefined;
-};
-
-/** Controls the draft HTTP responses and keeps the current test's requests. */
-export const draftFixtureState: DraftFixtureState = {
-  documentJson: undefined,
-  hasDraft: true,
-  offline: false,
-  cache: new Map(),
-  requests: [],
-  announceAccount: () => {},
-  saveResult: "saved",
-  copyDraftRead: undefined,
-  beforePreferredRead: undefined,
-};
 
 // Compile the lazy editor before timing the route's user interactions.
 beforeAll(async () => {

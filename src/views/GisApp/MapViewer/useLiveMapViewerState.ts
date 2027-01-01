@@ -46,20 +46,13 @@ export function useMapDatasetAccess(avaMap: AvaMap.T): MapDatasetAccess {
     : "denied";
 }
 
-/**
- * Hydrates and renders a live map exactly like the GIS app, keyed by
- * `jitterSalt`, but keeps derived legends and camera moves in
- * memory: a viewer never writes to the map.
- */
-export function useLiveMapViewerState(
-  options: Readonly<{
-    avaMap: AvaMap.T;
-    jitterSalt: string;
-    camera: MapViewerCamera;
-  }>,
-): LiveMapViewerState {
-  const { avaMap, camera } = options;
-  useRequestSpatialExtension();
+function useViewerCamera({
+  avaMap,
+  camera,
+}: Readonly<{ avaMap: AvaMap.T; camera: MapViewerCamera }>): Pick<
+  LiveMapViewerState,
+  "view" | "onViewChange"
+> {
   const openingView = mapViewerCameraToViewState({
     camera,
     config: avaMap.config,
@@ -80,6 +73,29 @@ export function useLiveMapViewerState(
     // Apply a changed authored camera to the canvas and layer queries together.
     setCameraState({ openingKey, view: openingView });
   }
+  return {
+    view,
+    onViewChange: (changedView) => {
+      setCameraState({ openingKey, view: changedView });
+    },
+  };
+}
+
+/**
+ * Hydrates and renders a live map exactly like the GIS app, keyed by
+ * `jitterSalt`, but keeps derived legends and camera moves in
+ * memory: a viewer never writes to the map.
+ */
+export function useLiveMapViewerState(
+  options: Readonly<{
+    avaMap: AvaMap.T;
+    jitterSalt: string;
+    camera: MapViewerCamera;
+  }>,
+): LiveMapViewerState {
+  const { avaMap, camera } = options;
+  useRequestSpatialExtension();
+  const { view, onViewChange } = useViewerCamera({ avaMap, camera });
   const hydration = useHydratedMapConfig({
     config: avaMap.config,
     workspaceId: avaMap.workspaceId,
@@ -100,9 +116,7 @@ export function useLiveMapViewerState(
     config,
     rendering,
     view,
-    onViewChange: (changedView) => {
-      setCameraState({ openingKey, view: changedView });
-    },
+    onViewChange,
     placesDatasetIds: VirtualPlacesStore.usePlacesDatasetIds(
       avaMap.workspaceId,
     ),
