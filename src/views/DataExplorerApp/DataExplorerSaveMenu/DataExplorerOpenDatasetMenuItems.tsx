@@ -81,7 +81,7 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
     onSuccess: (savedDataset) => {
       if (!savedDataset) {
         notifyError({
-          title: t`This dataset was deleted`,
+          title: t`This dataset is no longer available`,
           message: t`To keep your query, save it as a new dataset.`,
         });
         return;

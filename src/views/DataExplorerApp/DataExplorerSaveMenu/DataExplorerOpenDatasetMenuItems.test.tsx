@@ -174,13 +174,13 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     });
   });
 
-  it("says so, and saves nothing, when the dataset was deleted", async () => {
+  it("says so, and saves nothing, when the dataset is no longer available", async () => {
     getVirtualByIdSpy.mockResolvedValue(undefined);
     _renderMenuItems(OPENED);
     fireEvent.click(_getSaveItem());
     await waitFor(() => {
       expect(mocks.notifyError).toHaveBeenCalledWith({
-        title: "This dataset was deleted",
+        title: "This dataset is no longer available",
         message: "To keep your query, save it as a new dataset.",
       });
     });
