@@ -86,7 +86,15 @@ describe("what a failed refresh leaves behind", () => {
     },
   );
 
-  it.each(["rows", "count", "map", "allowance"] as const)(
+  it.each([
+    "rows",
+    "count",
+    "map",
+    "featureList",
+    "featureCount",
+    "timeExtent",
+    "allowance",
+  ] as const)(
     "leaves %s marked stale when the settings cannot be read again",
     async (view) => {
       allowDatasetRead();
@@ -219,7 +227,15 @@ describe("a read in flight that nobody shows", () => {
 });
 
 describe("a view that keeps failing", () => {
-  it.each(["rows", "count", "map", "allowance"] as const)(
+  it.each([
+    "rows",
+    "count",
+    "map",
+    "featureList",
+    "featureCount",
+    "timeExtent",
+    "allowance",
+  ] as const)(
     "rejects every attempt while %s still shows what it read before",
     async (view) => {
       allowDatasetRead();
@@ -263,6 +279,25 @@ describe("a view that keeps failing", () => {
 
     await expect(_refresh()).rejects.toThrow();
   });
+});
+
+describe("the map's own reads", () => {
+  it.each(["featureList", "featureCount", "timeExtent"] as const)(
+    "reads %s on screen again",
+    async (view) => {
+      allowDatasetRead();
+      const { queryFn } = showQuery({
+        queryClient,
+        queryKey: LOCATED_KEYS[view],
+      });
+      await _waitForReads();
+
+      await _refresh();
+
+      expect(queryFn).toHaveBeenCalledTimes(2);
+      expect(_isStale(view)).toBe(false);
+    },
+  );
 });
 
 describe("a run that was already refreshed", () => {

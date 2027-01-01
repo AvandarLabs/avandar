@@ -62,12 +62,18 @@ export function getDatasetAccessFilter(
   };
 }
 
-/** The workspace's map layers and the lookups it has left this month. */
+/**
+ * What the workspace's maps read, and the lookups it has left this month. The
+ * feature list and count keys start with their own name.
+ */
 export function getWorkspaceLocationFilters(
   workspaceId: Workspace.Id,
 ): readonly QueryFilters[] {
   return [
     { queryKey: [workspaceId, "mapLayerData"] },
+    { queryKey: ["mapLayerFeatureList"] },
+    { queryKey: ["mapLayerFeatureCount"] },
+    { queryKey: ["mapTimeExtent", workspaceId] },
     {
       queryKey: GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),
       exact: true,

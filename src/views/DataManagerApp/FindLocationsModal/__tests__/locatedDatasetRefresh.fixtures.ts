@@ -48,6 +48,9 @@ export const LOCATED_KEYS = {
   rows: [WORKSPACE_ID, "session", RAW_SQL_KEY_MARKER, "SELECT 1"],
   count: [DatasetQueryClient.getClientName(), "countMissing", LOCATED_ID],
   map: [WORKSPACE_ID, "mapLayerData", "layer"],
+  featureList: ["mapLayerFeatureList", WORKSPACE_ID, "layer", "en"],
+  featureCount: ["mapLayerFeatureCount", WORKSPACE_ID, "layer"],
+  timeExtent: ["mapTimeExtent", WORKSPACE_ID, "SELECT 1"],
   allowance: GeocodingAllowanceClient.QueryKeys.get({
     workspaceId: WORKSPACE_ID,
   }),

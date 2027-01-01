@@ -30,6 +30,9 @@ describe("expireRestoredRows", () => {
     ["a row query", LOCATED_KEYS.rows],
     ["a row count", LOCATED_KEYS.count],
     ["a map layer", LOCATED_KEYS.map],
+    ["a map's feature list", LOCATED_KEYS.featureList],
+    ["a map's feature count", LOCATED_KEYS.featureCount],
+    ["a map's time range", LOCATED_KEYS.timeExtent],
     ["another workspace's map layer", [OTHER_WORKSPACE_ID, "mapLayerData"]],
     [
       "a workspace's data query",
