@@ -10,10 +10,11 @@ authors can change the page's appearance and header as they write.
 builds ordinary page documents for Blank, Dashboard, Article or blog post,
 Year-end wrap-up, and Donor report. Each template specifies a page width, any
 header fields to reveal, and the blocks to fill. Text spots start with localized
-hints. Chart, map, and number blocks use the same defaults as individually
-inserted gadgets, so authors can connect their data after choosing a template.
-The Dashboard ends with two charts, with space for the author to keep writing
-below them.
+hints that reserve space when they wrap. Chart, map, and number blocks use the
+same default setting values as individually inserted gadgets. Templates can set
+their own display heights, and authors can connect their data after choosing a
+template. The Dashboard ends with two charts, with space for the author to keep
+writing below them.
 
 [The chooser](../../src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx)
 appears in an editable page whose body has only a single empty, unprompted
@@ -44,10 +45,11 @@ returns focus to the toolbar button. Both the chooser and setup check that the
 draft is still editable before changing it.
 
 [The page frame](../../src/views/DataPageView/page/DataPageFrame/DataPageFrame.module.css)
-provides the shared width, color, and typography variables. It keeps text lines
-within 38em and lets eligible top-level blocks grow to the standard width on a
-narrow page. The cover uses the same wider column. Narrow windows limit the
-available width for every block.
+provides the shared width, color, and typography variables.
+[Text block styles](../../src/views/DataPageView/blocks/TextBlocks.module.css)
+cap text lines at 38em. The frame lets eligible top-level blocks grow to the
+standard width on a narrow page, and the cover uses the same wider column.
+Narrow windows limit the available width for every block.
 
 Turning off a header part clears it from the page. Turning it back on in the
 same session restores its previous content. Empty covers and logos accept a

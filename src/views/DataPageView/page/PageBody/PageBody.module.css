@@ -120,6 +120,24 @@
   pointer-events: none;
 }
 
+/*
+ * Saved hints need room to wrap. Contain the float so the block grows, and
+ * cancel its inline footprint so the caret stays at the start of the line.
+ */
+.pageBodyEditor
+  [class~="is-empty"]:is(
+    [data-page-hint]:not([data-page-hint='""']),
+    li[data-page-hint]:not([data-page-hint='""']) > p:first-child
+  ):not(:where([data-page-column][data-open-spot] *)) {
+  display: flow-root;
+
+  &::before {
+    block-size: auto;
+    inline-size: 100%;
+    margin-inline-end: -100%;
+  }
+}
+
 .pageBodyEditor
   [class~="ProseMirror-selectednode"]:not(
     [data-page-gadget],

@@ -201,6 +201,45 @@ test.describe("Data page templates and setup", () => {
     } finally { await deleteDataPagesByIds({ admin, dataPageIds: ids }); }
   });
 
+  test("wrapped Portuguese donor quote leaves room for the next hint", async ({ page, e2eWorkerDb }) => {
+    const admin = createSupabaseAdminClient();
+    const ids: string[] = [];
+    try {
+      await page.setViewportSize({ width: 1024, height: 900 });
+      await page.addInitScript(() => localStorage.setItem("ava.chat.aside.isOpen", "false"));
+      await signInToDataPageWorkspace({ page, options: { ...e2eWorkerDb.primaryUser, workspaceSlug: e2eWorkerDb.workspaceSlug } });
+      await createPage(page, ids);
+      const settings = await page.context().newPage();
+      await settings.goto(`/${e2eWorkerDb.workspaceSlug}/settings/language`);
+      await settings.getByRole("radio", { name: /Portuguese/ }).check();
+      await page.getByLabel("Título da página").fill("Relatório");
+      await page.getByRole("button", { name: /Relatório para doadores/ }).click();
+      await settings.close();
+
+      const content = page.getByLabel("Conteúdo da página");
+      const quote = content.locator("blockquote");
+      const next = content.locator("blockquote + p");
+      await expect(quote).toHaveAttribute("data-placeholder", /Uma frase nas próprias palavras/);
+      await expect(next).toHaveAttribute("data-placeholder", "Quem são e o que mudou para eles.");
+      await expect.poll(() => quote.evaluate((element) => {
+        const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+        const quoteTop = element.getBoundingClientRect().top;
+        const nextTop = element.nextElementSibling!.getBoundingClientRect().top;
+        return (nextTop - quoteTop) / lineHeight;
+      })).toBeGreaterThanOrEqual(1.95);
+
+      await quote.click({ position: { x: 2, y: 10 } });
+      await page.keyboard.type("A");
+      await expect(quote).toHaveText("A");
+      await expect(quote).not.toHaveAttribute("data-placeholder", /./);
+      await expect(next).toHaveAttribute("data-placeholder", "Quem são e o que mudou para eles.");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(quote).toHaveAttribute("data-placeholder", /Uma frase nas próprias palavras/);
+    } finally {
+      await deleteDataPagesByIds({ admin, dataPageIds: ids });
+    }
+  });
+
   test("an old dashboard saves in the editor and accepts the three-argument save", async ({ page, e2eWorkerDb }) => {
     const admin = createSupabaseAdminClient(); const ids: string[] = [];
     try {
