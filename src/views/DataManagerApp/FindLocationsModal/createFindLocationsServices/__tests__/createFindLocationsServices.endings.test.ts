@@ -41,6 +41,7 @@ import {
 import {
   makeWindowSettings,
   openTestWindow,
+  OTHER_USER_ID,
   resetTestWindow,
   WINDOW_DRAFT,
 } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/__tests__/createFindLocationsServices.fixtures";
@@ -250,6 +251,19 @@ describe("saveSettings", () => {
     const { pending, releaseSession } = await _callWithHeldSession(save);
 
     await releaseSession({ data: { session: null }, error: null });
+
+    await expect(pending).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the read finds someone else's session", async () => {
+    const { pending, releaseSession } = await _callWithHeldSession(save);
+    const otherSession = {
+      ...WEB_SESSION,
+      user: { ...WEB_SESSION.user, id: OTHER_USER_ID },
+    };
+
+    await releaseSession({ data: { session: otherSession }, error: null });
 
     await expect(pending).rejects.toThrow();
     expect(fetchImpl).not.toHaveBeenCalled();

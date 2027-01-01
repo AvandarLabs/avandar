@@ -15,13 +15,13 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 function _createStoppableFetch(
   options: Readonly<{
     auth: Pick<AvaSupabaseDBClient["auth"], "getSession">;
-    canSend: () => boolean;
+    canSend: (sessionUserId: string) => boolean;
   }>,
 ): typeof fetch {
   const { auth, canSend } = options;
   return async (input, init) => {
     const { session } = (await auth.getSession()).data;
-    if (session === null || !canSend()) {
+    if (session === null || !canSend(session.user.id)) {
       throw new Error("The location settings were not sent");
     }
     const headers = new Headers(init?.headers);
@@ -69,8 +69,9 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
          *
          * The request waits for the session before it is sent. Pass `canSend`
          * when what the person agreed to can end in that time. It is asked
-         * right before the request is sent, and the save rejects without
-         * sending anything when it returns false.
+         * right before the request is sent, with the ID of the person whose
+         * session would sign it, and the save rejects without sending
+         * anything when it returns false.
          */
         save: async (
           params: Readonly<{
@@ -78,7 +79,7 @@ export const DatasetGeocodingBindingClient = createUsableServiceClient(
             addressColumnIds: readonly DatasetColumn.Id[];
             countryCode: string;
             language: string;
-            canSend?: () => boolean;
+            canSend?: (sessionUserId: string) => boolean;
           }>,
         ): Promise<DatasetGeocodingBinding.T> => {
           const { canSend } = params;

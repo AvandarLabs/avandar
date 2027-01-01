@@ -260,7 +260,12 @@ function _createSettingsAndSearch(
         operation: () => {
           return DatasetGeocodingBindingClient.save({
             ...draft,
-            canSend: guards.canStillSend,
+            // Another tab can sign someone else in while the session is read.
+            canSend: (sessionUserId) => {
+              return (
+                sessionUserId === ticket.scope.userId && guards.canStillSend()
+              );
+            },
           });
         },
       });
