@@ -60,7 +60,7 @@ vi.mock("@avandar/browser-utils", async (importOriginal) => {
   };
 });
 vi.mock("@/clients/AuthClient/AuthClient", () => {
-  return { AuthClient: { getCurrentSession: virtualChartCacheMocks.session } };
+  return { AuthClient: { getCurrentSession: virtualChartCacheMocks.session, onAuthStateChange: () => ({ unsubscribe: () => {} }) } };
 });
 vi.mock("@/clients/WorkspaceClient", () => {
   return {

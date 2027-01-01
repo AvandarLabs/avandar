@@ -5,6 +5,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { cacheOfflineColumns, getOfflineWorkspaceColumns, withOfflineColumnAccount } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
@@ -88,7 +89,9 @@ async function _getFilteredSql({
   filters,
   sources,
   inWorkspace,
+  workspaceId,
 }: {
+  workspaceId: Workspace.Id;
   sql: string;
   filters: Parameters<GadgetDataSource["load"]>[1];
   sources: OpenedGadgetDescriptor["sources"];
@@ -100,7 +103,7 @@ async function _getFilteredSql({
   const filtered = applyFiltersToSql({
     sql,
     filters,
-    fields: await _getLiveFields({ sources, inWorkspace }),
+    fields: await _getLiveFields({ sources, inWorkspace, workspaceId }),
     // The gadget's scope only lets a filter through when the result has its
     // column.
     resultColumns: filters.flatMap(({ target }) => {
@@ -123,7 +126,7 @@ async function _loadRows({
 }: Parameters<typeof _getFilteredSql>[0] & {
   workspaceId: Workspace.Id;
 }): Promise<GadgetLoad> {
-  const rawSql = await _getFilteredSql(filterOptions);
+  const rawSql = await _getFilteredSql({ ...filterOptions, workspaceId });
   if (rawSql === undefined) {
     return { status: "unavailable", reason: "failed" };
   }
@@ -195,23 +198,26 @@ function _getDatasets(inWorkspace: WorkspaceFilter) {
     : Promise.resolve(_getCached<Awaited<ReturnType<typeof DatasetClient.getAll>>>(DatasetClient.QueryKeys.getAll(inWorkspace)));
 }
 
-function _getColumns(inWorkspace: WorkspaceFilter) {
-  return getIsOnline()
-    ? DatasetColumnClient.getAll(inWorkspace)
-    : Promise.resolve(_getCached<Awaited<ReturnType<typeof DatasetColumnClient.getAll>>>(DatasetColumnClient.QueryKeys.getAll(inWorkspace)));
+async function _getFieldCatalog(inWorkspace: WorkspaceFilter, workspaceId: Workspace.Id) {
+  if (!getIsOnline()) {
+    return getOfflineWorkspaceColumns(workspaceId);
+  }
+  return cacheOfflineColumns(workspaceId, async () => {
+    const [rows, columns] = await Promise.all([_getDatasets(inWorkspace), DatasetColumnClient.getAll(inWorkspace)]);
+    return { datasets: rows, columns };
+  });
 }
 
 async function _getLiveFields({
   sources,
   inWorkspace,
+  workspaceId,
 }: {
   sources: Parameters<GadgetDataSource["getFields"]>[0];
   inWorkspace: WorkspaceFilter;
+  workspaceId: Workspace.Id;
 }): ReturnType<GadgetDataSource["getFields"]> {
-  const [datasets, columns] = await Promise.all([
-    _getDatasets(inWorkspace),
-    _getColumns(inWorkspace),
-  ]);
+  const { datasets, columns } = await _getFieldCatalog(inWorkspace, workspaceId);
   const readable = new Set(
     datasets.map((dataset) => {
       return dataset.id as string;
@@ -242,11 +248,9 @@ async function _getValueLists({
   search,
   limit,
   inWorkspace,
+  workspaceId,
 }: Parameters<typeof _getLiveFieldValues>[0]) {
-  const [datasets, columns] = await Promise.all([
-    _getDatasets(inWorkspace),
-    _getColumns(inWorkspace),
-  ]);
+  const { datasets, columns } = await _getFieldCatalog(inWorkspace, workspaceId);
   if (!getIsOnline()) {
     targets.forEach((target) => {
       if (!("datasetId" in target)) { return; }
@@ -288,6 +292,7 @@ async function _getValueLists({
 async function _getLiveFieldValues(
   options: Parameters<GadgetDataSource["getFieldValues"]>[0] & {
     inWorkspace: WorkspaceFilter;
+    workspaceId: Workspace.Id;
   },
 ): ReturnType<GadgetDataSource["getFieldValues"]> {
   const { limit } = options;
@@ -328,10 +333,10 @@ export function createLiveGadgetDataSource({
       return _loadGadget({ request, filters, workspaceId, inWorkspace });
     },
     getFields: async (sources) => {
-      return _getLiveFields({ sources, inWorkspace });
+      return _getLiveFields({ sources, inWorkspace, workspaceId });
     },
     getFieldValues: async (options) => {
-      return _getLiveFieldValues({ ...options, inWorkspace });
+      return withOfflineColumnAccount(() => _getLiveFieldValues({ ...options, inWorkspace, workspaceId }));
     },
     getMapSource: (mapId) => {
       return {

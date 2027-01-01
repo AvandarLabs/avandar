@@ -11,6 +11,7 @@ import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/Col
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { getOfflineDatasetColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import {
   getColumnReplacementsFromColumns,
   getProjectionKey,
@@ -160,6 +161,8 @@ async function _readColumns(
 ): Promise<DatasetColumn.T[] | undefined> {
   const params = where("dataset_id", "in", datasetIds);
   try {
+    const offlineColumns = getIsOnline() === false ? await getOfflineDatasetColumns(datasetIds) : undefined;
+    if (offlineColumns) { return offlineColumns; }
     return await _fetchOrCached({
       queryKey: DatasetColumnClient.QueryKeys.getAll(params),
       fetch: () => {

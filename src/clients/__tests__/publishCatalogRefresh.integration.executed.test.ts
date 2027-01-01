@@ -9,6 +9,9 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
 import { prepareMapSnapshots } from "@/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapSnapshots";
 import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { createLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/createLiveGadgetDataSource/createLiveGadgetDataSource";
+import { makeGadgetDataRequestFromBlock } from "@/views/DataPageView/gadgets/data/makeGadgetDataRequestFromBlock";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -279,4 +282,25 @@ it("reads fresh workspace datasets while an earlier dataset list fetch is in fli
       ).toEqual(["Added note"]);
     },
   });
+});
+
+
+it("serves offline distinct values after an ordinary chart and field read", async () => {
+  const source = createLiveGadgetDataSource({ workspaceId: root.dataset.workspaceId });
+  const ids = [primary.dataset.id, secondary.dataset.id];
+  await withWarmNative({ tier: "queryable", run: async () => {
+    const request = makeGadgetDataRequestFromBlock({
+      id: "chart", type: "gadget", kind: "chart",
+      settings: { query: { sql: `SELECT notes FROM "${ids[0]}" UNION ALL SELECT notes FROM "${ids[1]}"` }, columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } } },
+    });
+    expect((await source.load(request, [])).status).toBe("ready");
+    await source.getFields({ datasetIds: ids, mapIds: [], caseTypeIds: [] });
+    AvaQueryClient.removeQueries({ queryKey: DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [ids[0]])), exact: true });
+    mocks.online = false;
+    mocks.datasets.mockClear().mockRejectedValue(new Error("unexpected live dataset read"));
+    mocks.columns.mockClear().mockRejectedValue(new Error("unexpected live column read"));
+    expect(await source.getFieldValues({ targets: [{ datasetId: ids[0]!, columnName: "notes" }], limit: 10 })).toEqual({ values: ["A note"], hasMore: false });
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.columns).not.toHaveBeenCalled();
+  } });
 });

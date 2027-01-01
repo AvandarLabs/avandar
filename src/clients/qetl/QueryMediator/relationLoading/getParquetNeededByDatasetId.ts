@@ -1,6 +1,7 @@
 import { getIsOnline } from "@avandar/browser-utils";
 import { makeBucketRecord, makeObject, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { getOfflineDatasetColumns } from "@/clients/datasets/offlineColumnCatalog/offlineColumnCatalog";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
@@ -39,7 +40,7 @@ export async function getParquetNeededByDatasetId(
         datasetIds: options.datasetIds,
         freshCatalog: options.freshColumnCatalog,
       })
-    : await (
+    : (getIsOnline() === false && await getOfflineDatasetColumns(options.datasetIds)) || await (
         getIsOnline() === false
           ? cached.withEnsureQueryData()
           : cached.withFetchQuery()

@@ -23,7 +23,12 @@ const mocks = vi.hoisted(() => {
     query: vi.fn(),
     distinct: vi.fn(),
     logError: vi.fn(),
+    session: vi.fn(),
+    subscribe: vi.fn(),
   };
+});
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return { AuthClient: { getCurrentSession: mocks.session, onAuthStateChange: mocks.subscribe } };
 });
 vi.mock("@avandar/browser-utils", async (importOriginal) => {
   return { ...await importOriginal<typeof import("@avandar/browser-utils")>(), getIsOnline: () => mocks.online };
@@ -99,6 +104,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   AvaQueryClient.clear();
   mocks.online = true;
+  mocks.session.mockResolvedValue({ user: { id: "account-a" } });
+  mocks.subscribe.mockReturnValue({ unsubscribe: vi.fn() });
   mocks.datasets.mockResolvedValue([]);
   mocks.columns.mockResolvedValue([]);
   mocks.reasons.mockResolvedValue(new Map());
@@ -419,7 +426,7 @@ describe("offline gadget reads", () => {
     mocks.map.mockRejectedValue(new Error("offline"));
     const filter = where("workspace_id", "eq", workspaceId);
     AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-    AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), [COUNTY_COLUMN]);
+    AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
     AvaQueryClient.setQueryData(AvaMapClient.QueryKeys.getById({ id: A }), { id: A, workspaceId });
     mocks.query.mockResolvedValue({ result: { id: "result", columns: [], data: [{ n: 1 }], numRows: 1 } });
     mocks.distinct.mockResolvedValue({ values: [{ value: "Kern", count: 1 }], hasMore: false });
@@ -475,7 +482,7 @@ it("rejects offline fields and values when requested records are missing from wa
   mocks.online = false;
   const filter = where("workspace_id", "eq", workspaceId);
   AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-  AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), [COUNTY_COLUMN]);
+  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   await expect(source.getFields({ datasetIds: [A, B], mapIds: [], caseTypeIds: [] })).rejects.toThrow();
   await expect(source.getFieldValues({ targets: [{ datasetId: B, columnName: "county" }], limit: 10 })).rejects.toThrow();
   await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "missing" }], limit: 10 })).rejects.toThrow();
@@ -502,7 +509,7 @@ it.each([true, false])("keeps unsupported filter targets empty while online is %
   if (!online) {
     const filter = where("workspace_id", "eq", workspaceId);
     AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), []);
-    AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), []);
+    AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [], columns: [] });
   }
   await expect(source.getFieldValues({ targets: [{ caseTypeId: "case", fieldId: "field" }], limit: 10 })).resolves.toEqual({ values: [], hasMore: false });
 });
@@ -511,9 +518,55 @@ it("validates all offline targets before reading distinct values", async () => {
   mocks.online = false;
   const filter = where("workspace_id", "eq", workspaceId);
   AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(filter), [{ id: A }]);
-  AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(filter), [COUNTY_COLUMN]);
+  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
   await expect(source.getFieldValues({ targets: [{ datasetId: A, columnName: "county" }, { datasetId: B, columnName: "missing" }], limit: 10 })).rejects.toThrow();
   expect(mocks.distinct).not.toHaveBeenCalled();
   expect(mocks.datasets).not.toHaveBeenCalled();
   expect(mocks.columns).not.toHaveBeenCalled();
+});
+
+
+it("warms the workspace column cache after an online field read", async () => {
+  mocks.datasets.mockResolvedValue([{ id: A }]);
+  mocks.columns.mockResolvedValue([COUNTY_COLUMN]);
+  await source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] });
+  expect(AvaQueryClient.getQueryData(["offline-page-columns", "account-a", workspaceId])).toEqual({ datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+});
+
+it("does not publish an in-flight column read after an account change", async () => {
+  mocks.datasets.mockResolvedValue([{ id: A }]);
+  const pending = Promise.withResolvers<typeof COUNTY_COLUMN[]>();
+  mocks.columns.mockReturnValue(pending.promise);
+  const read = source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] });
+  await vi.waitFor(() => expect(mocks.columns).toHaveBeenCalled());
+  const callback = mocks.subscribe.mock.calls[0]?.[0];
+  expect(callback).toBeDefined();
+  callback("SIGNED_IN", { user: { id: "account-b" } });
+  mocks.session.mockResolvedValue({ user: { id: "account-b" } });
+  pending.resolve([COUNTY_COLUMN]);
+  await read.catch(() => undefined);
+  expect(AvaQueryClient.getQueryData(["offline-page-columns", "account-a", workspaceId])).toBeUndefined();
+});
+
+
+it("does not serve another account's cached fields", async () => {
+  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  mocks.session.mockResolvedValue({ user: { id: "account-b" } });
+  mocks.online = false;
+  await expect(source.getFields({ datasetIds: [A], mapIds: [], caseTypeIds: [] })).rejects.toThrow();
+  expect(mocks.columns).not.toHaveBeenCalled();
+});
+
+it("rejects distinct values if the account changes during the query", async () => {
+  AvaQueryClient.setQueryData(["offline-page-columns", "account-a", workspaceId], { datasets: [{ id: A }], columns: [COUNTY_COLUMN] });
+  mocks.online = false;
+  const pending = Promise.withResolvers<{ values: { value: string; count: number }[]; hasMore: boolean }>();
+  mocks.distinct.mockReturnValue(pending.promise);
+  const result = source.getFieldValues({ targets: [{ datasetId: A, columnName: COUNTY_COLUMN.name }], limit: 10 });
+  await vi.waitFor(() => expect(mocks.distinct).toHaveBeenCalled());
+  const callback = mocks.subscribe.mock.calls[0]?.[0];
+  callback("SIGNED_IN", { user: { id: "account-b" } });
+  mocks.session.mockResolvedValue({ user: { id: "account-b" } });
+  pending.resolve({ values: [{ value: "private", count: 1 }], hasMore: false });
+  await expect(result).rejects.toThrow("account changed");
 });
