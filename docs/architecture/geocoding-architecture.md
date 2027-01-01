@@ -321,22 +321,22 @@ found locations back to rows execute the exact same expression. For each
 address column, most specific first: cast to text, turn every run of
 ASCII whitespace into one space, trim space separators (ASCII and
 non-ASCII) from both ends. Drop empty parts, join the rest with `", "`
-(the address text), and lowercase it (the key). A row whose joined text
-is empty or only whitespace has no key (`NULL`). Both
+(the address text), and lowercase it (the key). A row whose parts are all
+empty or only whitespace has no key (`NULL`). Both
 paths evaluate the SQL over the stored Parquet column names before any
 rename, cast, or conversion, so editing a column never changes a key.
 
 `buildNonBlankAddressValueSql`
 (`src/clients/qetl/QueryMediator/datasetLocations/buildNonBlankAddressValueSql/buildNonBlankAddressValueSql.ts`)
-makes that blank check on the joined text. It counts every character that
-JavaScript's `\s` matches, including the byte order mark (U+FEFF), which
-is the same test found locations must pass when they are read. The check
-is on the joined text, not on each column: the trim leaves a byte order
-mark in place, so one column holding only that mark gives no key, but two
-or more such columns still give a key because of the joining comma. The
-check never edits a text it keeps. Non-ASCII whitespace inside a column
-value, and a byte order mark next to other characters, stay in the key, so
-it still matches the location stored for it.
+makes that blank check. It counts every character that JavaScript's `\s`
+matches, including the byte order mark (U+FEFF), which is the same test
+found locations must pass when they are read. The check reads the parts
+joined without separators, so the joining commas never count as content.
+The trim leaves a byte order mark in place, but any number of columns
+holding only that mark still gives no key. The check never edits a text it
+keeps. Non-ASCII whitespace inside a column value, and a byte order mark
+next to other characters, stay in the key, so it still matches the location
+stored for it.
 
 ## Lookup chains and address collection
 

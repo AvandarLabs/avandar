@@ -5,12 +5,13 @@ const STREET_PART_SQL = String.raw`coalesce(trim(regexp_replace(CAST("street" AS
 const CITY_PART_SQL = String.raw`coalesce(trim(regexp_replace(CAST("city" AS VARCHAR), '\s+', ' ', 'g')), '')`;
 
 const JOINED_PARTS_SQL = `NULLIF(concat_ws(', ', NULLIF(${STREET_PART_SQL}, ''), NULLIF(${CITY_PART_SQL}, '')), '')`;
+const CONTENT_SQL = `concat_ws('', NULLIF(${STREET_PART_SQL}, ''), NULLIF(${CITY_PART_SQL}, ''))`;
 const NON_BLANK_PATTERN = String.raw`[^\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]`;
 
 describe("buildAddressTextSql", () => {
-  it("joins the non-blank parts most specific first, and is null when the whole text is blank", () => {
+  it("joins the non-blank parts most specific first, and is null when the parts hold nothing but whitespace", () => {
     expect(buildAddressTextSql(['"street"', '"city"'])).toBe(
-      `CASE WHEN regexp_matches(${JOINED_PARTS_SQL}, '${NON_BLANK_PATTERN}') THEN ${JOINED_PARTS_SQL} END`,
+      `CASE WHEN regexp_matches(${CONTENT_SQL}, '${NON_BLANK_PATTERN}') THEN ${JOINED_PARTS_SQL} END`,
     );
   });
 

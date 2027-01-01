@@ -27,7 +27,11 @@ export function buildAddressTextSql(columnSqls: readonly string[]): string {
   const nonBlankPartSqls = columnSqls.map((columnSql) => {
     return `NULLIF(${buildAddressPartSql(columnSql)}, '')`;
   });
-  return buildNonBlankAddressValueSql(
-    `NULLIF(concat_ws(', ', ${nonBlankPartSqls.join(", ")}), '')`,
-  );
+  const parts = nonBlankPartSqls.join(", ");
+  // The joining commas are not content, so the blank check reads the parts
+  // without them.
+  return buildNonBlankAddressValueSql({
+    testedSql: `concat_ws('', ${parts})`,
+    valueSql: `NULLIF(concat_ws(', ', ${parts}), '')`,
+  });
 }

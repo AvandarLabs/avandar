@@ -17,9 +17,15 @@ const WHITESPACE_CLASS_SQL = [
  * Do not trim or replace characters here. That changes the keys of addresses
  * that already have a stored location, and they stop matching their rows.
  *
- * @param valueSql A DuckDB VARCHAR expression. It appears twice in the result.
- * @returns A DuckDB VARCHAR expression, null when the value is null or blank.
+ * @param options.testedSql A DuckDB VARCHAR expression holding the content the
+ * blank check reads.
+ * @param options.valueSql A DuckDB VARCHAR expression returned unedited.
+ * @returns A DuckDB VARCHAR expression, null when the tested content is null or
+ * blank.
  */
-export function buildNonBlankAddressValueSql(valueSql: string): string {
-  return `CASE WHEN regexp_matches(${valueSql}, '[^${WHITESPACE_CLASS_SQL}]') THEN ${valueSql} END`;
+export function buildNonBlankAddressValueSql(
+  options: Readonly<{ testedSql: string; valueSql: string }>,
+): string {
+  const { testedSql, valueSql } = options;
+  return `CASE WHEN regexp_matches(${testedSql}, '[^${WHITESPACE_CLASS_SQL}]') THEN ${valueSql} END`;
 }

@@ -4,14 +4,22 @@ import { buildNonBlankAddressValueSql } from "@/clients/qetl/QueryMediator/datas
 const NON_BLANK_CLASS_REGEX = /'\[\^(?<characters>[^\]]+)\]'/;
 
 describe("buildNonBlankAddressValueSql", () => {
-  it("returns the value itself, unedited, when it holds a non-whitespace character", () => {
-    expect(buildNonBlankAddressValueSql('"street"')).toBe(
-      String.raw`CASE WHEN regexp_matches("street", '[^\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]') THEN "street" END`,
+  it("returns the value unedited when the tested content is not blank", () => {
+    expect(
+      buildNonBlankAddressValueSql({
+        testedSql: '"content"',
+        valueSql: '"street"',
+      }),
+    ).toBe(
+      String.raw`CASE WHEN regexp_matches("content", '[^\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]') THEN "street" END`,
     );
   });
 
   it("calls exactly the characters JavaScript's \\s matches whitespace", () => {
-    const sql = buildNonBlankAddressValueSql('"street"');
+    const sql = buildNonBlankAddressValueSql({
+      testedSql: '"street"',
+      valueSql: '"street"',
+    });
     const characters = NON_BLANK_CLASS_REGEX.exec(sql)?.groups?.characters;
     expect(characters).toBeDefined();
     const whitespaceRegex = new RegExp(
