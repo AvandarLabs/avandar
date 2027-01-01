@@ -1,0 +1,41 @@
+.subtitle {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  font-size: 1.25em;
+  line-height: 1.45;
+  margin-block-start: 8px;
+}
+
+.details {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 14px;
+  margin-block-start: 16px;
+}
+
+.field {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-inline-size: 100%;
+}
+
+.input {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.input::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.subtitle .input {
+  inline-size: 100%;
+}

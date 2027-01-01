@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput";
-import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
+import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline/PageByline";
 import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
 import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo";
@@ -46,17 +46,25 @@ export function PageHeader(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
   const { t } = useLingui();
   const title = useRef<HTMLTextAreaElement>(null);
+  const header = useRef<HTMLElement>(null);
   const { isOpeningLine, enterBody, onSpaceClick, onClose } = useOpeningLine({
     editor,
     isReadOnly,
   });
   return (
-    <header className={css.pageHeader}>
+    <header ref={header} className={css.pageHeader}>
       <PageCover />
       <PageLogo />
       <AddHeaderPictures />
-      <PageTitle input={title} onEnterBody={enterBody} />
-      <PageByline />
+      <PageTitle input={title} onEnterBody={() => {
+        const firstField = header.current?.querySelector<HTMLInputElement>("[data-page-byline-field]");
+        if (firstField) {
+          firstField.focus();
+        } else {
+          enterBody();
+        }
+      }} />
+      <PageByline onEnterBody={enterBody} />
       {!isReadOnly && !isOpeningLine ? (
         <button
           type="button"

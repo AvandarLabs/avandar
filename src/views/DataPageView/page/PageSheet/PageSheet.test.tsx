@@ -9,7 +9,7 @@ import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEd
 vi.mock("@/views/DataPageView/page/PageHeader/PageHeader", () => {
   return {
     PageHeader: () => {
-      return <input data-page-title="" />;
+      return <><input data-page-title="" /><input data-page-byline-field="" /></>;
     },
   };
 });
@@ -112,7 +112,7 @@ it.each([{ key: "z" }, { key: "z", shiftKey: true }, { key: "y" }])(
   },
 );
 
-it.each(["[data-page-title]", "button"])(
+it.each(["[data-page-title]", "[data-page-byline-field]", "button"])(
   "undoes and redoes the editable page from %s",
   (selector) => {
     const view = setup();
