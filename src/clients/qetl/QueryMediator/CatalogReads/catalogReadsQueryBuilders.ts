@@ -16,6 +16,7 @@ import {
   executeUnboundFoundLocationsRead,
   reuseVerifiedFreshSnapshot,
 } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsExecutors";
+import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import {
   LocationReadScope,
   LocationReadScopeError,
@@ -39,6 +40,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import type { Query } from "@tanstack/react-query";
 
 function _assertBuilderAttemptCurrent(
   options: Readonly<{
@@ -150,6 +152,30 @@ async function _prepareAndAuthorizeBuilderQuery(
   return { liveQuery, isExplicitRefetch, builderGuard, ticket };
 }
 
+/** Runs a server read under `ticket`, ending access if it is refused. */
+async function _readUnderTicket<Data>(
+  options: Readonly<{
+    ticket: Readonly<LocationReadScopeTicket>;
+    liveQuery: Query | undefined;
+    read: () => Promise<Data>;
+  }>,
+): Promise<Data> {
+  const { ticket, liveQuery, read } = options;
+  try {
+    return await read();
+  } catch (error) {
+    LocationReadScope.revokeAfterRefusedRead({
+      error,
+      datasetIds: [ticket.datasetId],
+      isScopeCurrent: () => {
+        return LocationReadScope.isCurrent(ticket);
+      },
+      query: liveQuery,
+    });
+    throw error;
+  }
+}
+
 async function _runBindingBuilderQueryFn(
   options: RunBuilderQueryFnOptions,
 ): Promise<DatasetGeocodingBinding.T | null> {
@@ -168,12 +194,18 @@ async function _runBindingBuilderQueryFn(
   if (reused.hit) {
     return reused.value;
   }
-  return await executeBindingRead({
-    queryClient: activeClient,
-    queryKey,
+  return await _readUnderTicket({
     ticket,
-    signal,
-    dependencies: runtime.getExecutorDependencies(),
+    liveQuery,
+    read: () => {
+      return executeBindingRead({
+        queryClient: activeClient,
+        queryKey,
+        ticket,
+        signal,
+        dependencies: runtime.getExecutorDependencies(),
+      });
+    },
   });
 }
 
@@ -181,13 +213,20 @@ async function _readBindingForFoundBuilder(
   options: ReadBindingForFoundOptions,
 ): Promise<DatasetGeocodingBinding.T | null> {
   try {
-    return await LocationSnapshots.runWithFoundBuilderBootstrap({
+    // A refused settings read ends access, which would otherwise cancel this
+    // found-locations query before it can report the refusal.
+    return await runWithAuthorizingLocationQuery({
       query: options.liveQuery,
       run: () => {
-        return options.runtime.readGeocodingBindingWithClient({
-          ticket: options.ticket,
-          queryClient: options.activeClient,
-          excludeFoundQuery: options.liveQuery,
+        return LocationSnapshots.runWithFoundBuilderBootstrap({
+          query: options.liveQuery,
+          run: () => {
+            return options.runtime.readGeocodingBindingWithClient({
+              ticket: options.ticket,
+              queryClient: options.activeClient,
+              excludeFoundQuery: options.liveQuery,
+            });
+          },
         });
       },
     });
@@ -223,13 +262,19 @@ async function _readOrReuseFoundRows(
   if (reused.hit) {
     return reused.value;
   }
-  return await executeFoundLocationsRead({
-    queryClient: activeClient,
-    queryKey,
+  return await _readUnderTicket({
     ticket,
-    binding,
-    signal,
-    dependencies: runtime.getExecutorDependencies(),
+    liveQuery,
+    read: () => {
+      return executeFoundLocationsRead({
+        queryClient: activeClient,
+        queryKey,
+        ticket,
+        binding,
+        signal,
+        dependencies: runtime.getExecutorDependencies(),
+      });
+    },
   });
 }
 

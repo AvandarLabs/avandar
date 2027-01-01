@@ -8,6 +8,7 @@
 
 import { isDefined, propEq, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getDatasetIdsFromQueryKey } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
@@ -19,18 +20,11 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 type FetchOrdinaryColumnsOptions<Row> = Readonly<{
   queryClient: QueryClient;
   queryKey: QueryKey;
-  generationBefore: number;
+  datasetIds: readonly Dataset.Id[];
   allowStaleFallback: boolean;
   fetch: () => Promise<Row[]>;
   getOtherCachedRows: () => Row[] | undefined;
 }>;
-
-function _isSessionGenerationStale(generationBefore: number): boolean {
-  return (
-    LocationReadScope.isSignedOut() ||
-    LocationReadScope.getSessionGeneration() !== generationBefore
-  );
-}
 
 /**
  * These datasets' columns from the newest cached read that named each one, or
@@ -67,15 +61,22 @@ function _getColumnsFromOtherReads(
 async function _fetchOrCachedOrdinary<Row>(
   options: FetchOrdinaryColumnsOptions<Row>,
 ): Promise<Row[] | undefined> {
+  const isScopeCurrent = LocationReadScope.captureCurrentCheck(
+    options.datasetIds,
+  );
   try {
     const rows = await options.fetch();
-    return _isSessionGenerationStale(options.generationBefore)
-      ? undefined
-      : rows;
+    return isScopeCurrent() ? rows : undefined;
   } catch (error) {
+    LocationReadScope.revokeAfterRefusedRead({
+      error,
+      datasetIds: options.datasetIds,
+      isScopeCurrent,
+    });
     if (
       !options.allowStaleFallback ||
-      _isSessionGenerationStale(options.generationBefore)
+      !isScopeCurrent() ||
+      getRefusedReadStatusFromError(error) !== undefined
     ) {
       throw error;
     }
@@ -131,7 +132,8 @@ function _logColumnReadFailure(
 
 /**
  * Reads dataset columns, optionally falling back to cached entries on
- * transient failure when `allowStaleFallback` is enabled (the default).
+ * transient failure when `allowStaleFallback` is enabled (the default). A read
+ * the server refuses never falls back and ends access to the datasets.
  */
 export async function readDatasetColumnsWithFallback(
   options: Readonly<{
@@ -149,14 +151,13 @@ export async function readDatasetColumnsWithFallback(
     return [];
   }
   LocationSnapshots.ensureObserved(queryClient);
-  const generationBefore = LocationReadScope.getSessionGeneration();
   const params = where("dataset_id", "in", datasetIds);
   const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
   try {
     return await _fetchOrCachedOrdinary({
       queryClient,
       queryKey,
-      generationBefore,
+      datasetIds,
       allowStaleFallback,
       fetch: () => {
         return _fetchDatasetColumns({

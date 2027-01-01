@@ -58,7 +58,6 @@ function _onBoundFoundError(
 ): DatasetLocationEntry {
   LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
     error: options.error,
-    datasetId: options.ticket.datasetId,
     batchGuard: options.batchGuard,
   });
   _logSkippedJoin({ datasetId: options.datasetId, state: "unread-rows" });
@@ -198,7 +197,6 @@ async function _readBindingOrDegrade(
   } catch (error) {
     LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
       error,
-      datasetId: ticket.datasetId,
       batchGuard,
     });
     _logSkippedJoin({ datasetId, state: "unread-settings" });

@@ -187,10 +187,16 @@ export async function readScopedLocationSnapshot<Data>(
     });
     return { value: result, proof };
   } catch (error) {
-    if (!LocationReadScope.isCurrent(ticket)) {
-      LocationReadScope.assertCurrent(ticket);
-    }
-    throw LocationSnapshots.normalizeError({ error, kind });
+    LocationReadScope.assertCurrent(ticket);
+    const safeError = LocationSnapshots.normalizeError({ error, kind });
+    LocationReadScope.revokeAfterRefusedRead({
+      error: safeError,
+      datasetIds: [ticket.datasetId],
+      isScopeCurrent: () => {
+        return LocationReadScope.isCurrent(ticket);
+      },
+    });
+    throw safeError;
   } finally {
     _restoreSharedBuilderOptions({ queryClient, queryKey, buildDatasetQuery });
   }

@@ -8,7 +8,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { DuckDbTableMethods } from "@/clients/DuckDbClient/duckDbClientMethods.types";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 /**
  * Immutable ticket binding a dataset location read to an authenticated scope.
@@ -107,6 +107,17 @@ export type VerifyWorkspaceSessionEntryOptions = Readonly<{
   generationBefore: number;
   signOutSequenceBefore: number;
   workspaceEpochBefore: number;
+}>;
+
+/** Inputs for ending access after a read fails. */
+export type RevokeAfterRefusedReadOptions = Readonly<{
+  error: unknown;
+  /** The datasets the read asked about. */
+  datasetIds: readonly Dataset.Id[];
+  /** Whether the access the read began under is still the access held now. */
+  isScopeCurrent: () => boolean;
+  /** The query running the read, kept so it reports this failure itself. */
+  query?: Query;
 }>;
 
 /** Inputs for tracking a joined dataset loaded in DuckDB for cleanup. */

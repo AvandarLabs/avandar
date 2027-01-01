@@ -517,7 +517,15 @@ never in the persisted IndexedDB query cache:
   `LocationSnapshots` also evicts unverified entries before fetch, drops stale
   found queries on binding revision changes or unbound transitions, and
   discards stale data on unsafe failures. `AvaQueryClient` never auto-retries
-  `LocationReadScopeError`.
+  `LocationReadScopeError` or `LocationAuthDeniedError`.
+- **Refused reads.** When the server answers a location reader with HTTP 401,
+  `LocationReadScope.revokeAfterRefusedRead` revokes the session scope, and
+  with HTTP 403 it revokes every dataset the read named. This covers settings
+  and found locations (query loads, mounted queries, and
+  `collectAddressChains`), dataset columns (`readDatasetColumns`, which then
+  never answers from cache), and the dataset row that `readNullableDatasetById`
+  reads. A refusal that arrives after access already changed revokes nothing.
+  The mounted query that was refused ends in an error.
 - **Safe errors.** `SANITIZE_RAW_QUERY_ERRORS` redacts DuckDB logs and replaces
   caught errors with a generic message during lookup CSV import, optional
   stored-header reads, and distinct-address collection.
@@ -529,8 +537,7 @@ never in the persisted IndexedDB query cache:
   the full query batch on scope errors, membership/relation denials, or fatal
   server auth codes (`42501`, `PGRST301`, `PGRST302`, `PGRST303`) while
   degrading ordinary errors per dataset with logs carrying only `{ datasetId,
-  state }`. When a dataset load gets an HTTP 401, it revokes the session scope,
-  and when it gets an HTTP 403, it revokes the dataset. Both stop the batch.
+  state }`.
 - **Complete fallback.** `CatalogReads` (`catalogReadsExecutors.ts`) reuses a
   prior verified warm snapshot on error only when all of the following hold:
   `ticket.platform === "web"`, the query is not invalidated, scope and epochs

@@ -2,6 +2,7 @@ import { getIsOnline } from "@avandar/browser-utils";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { SessionExpiredError } from "$/ServerApiClient";
+import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
@@ -73,11 +74,13 @@ export const AvaQueryClient = new QueryClient({
         // answer, so it only delays the error the caller is waiting on. Both
         // halves of authorization are listed: the principal-level refusal and
         // the per-relation ones, for a dataset list or for a queried concept.
+        // So are a server refusal of a location read and a changed access.
         if (
           error instanceof WorkspaceMembershipDeniedError ||
           error instanceof WorkspaceRelationsDeniedError ||
           error instanceof ConceptRelationDeniedError ||
-          error instanceof LocationReadScopeError
+          error instanceof LocationReadScopeError ||
+          error instanceof LocationAuthDeniedError
         ) {
           return false;
         }

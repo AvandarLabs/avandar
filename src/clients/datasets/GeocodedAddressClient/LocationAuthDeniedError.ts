@@ -3,6 +3,18 @@ const MAX_CAUSE_DEPTH = 4;
 /** HTTP status codes indicating a location catalog auth or access denial. */
 export type LocationAuthDeniedStatus = 401 | 403;
 
+/** The refusal each PostgREST or Postgres access code stands for. */
+const REFUSED_STATUS_BY_CODE = new Map<string, LocationAuthDeniedStatus>([
+  ["42501", 403],
+  ["PGRST301", 401],
+  ["PGRST302", 401],
+  ["PGRST303", 401],
+]);
+
+const REFUSED_READ_CODES: ReadonlySet<string> = new Set(
+  REFUSED_STATUS_BY_CODE.keys(),
+);
+
 /**
  * Sanitized error thrown when a location catalog or found-locations web read
  * fails with HTTP 401 or 403. Carries only a fixed PII-free message, numeric
@@ -152,4 +164,22 @@ export function getVettedErrorCodeFromError(
     depth: 0,
     visited: new Set(),
   });
+}
+
+/**
+ * Returns 401 or 403 when `error` is a server refusal, read from its HTTP
+ * status or, for reads that report only a code, from the code.
+ */
+export function getRefusedReadStatusFromError(
+  error: unknown,
+): LocationAuthDeniedStatus | undefined {
+  const status = getHttpAuthDeniedStatusFromError(error);
+  if (status !== undefined) {
+    return status;
+  }
+  const code = getVettedErrorCodeFromError({
+    error,
+    safeCodes: REFUSED_READ_CODES,
+  });
+  return code === undefined ? undefined : REFUSED_STATUS_BY_CODE.get(code);
 }

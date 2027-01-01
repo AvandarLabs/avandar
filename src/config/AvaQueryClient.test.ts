@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SubscriptionParsers } from "$/models/Subscription/SubscriptionParsers";
 import { SessionExpiredError } from "$/ServerApiClient";
+import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -94,6 +95,18 @@ describe("AvaQueryClient retry policy", () => {
     });
     expect(retry(0, denial)).toBe(false);
   });
+
+  it.each([401, 403] as const)(
+    "does not retry a location read the server refused with %s",
+    (status) => {
+      const retry = _getRetryPredicate();
+      const refusal = new LocationAuthDeniedError({
+        message: "Failed to read location settings",
+        status,
+      });
+      expect(retry(0, refusal)).toBe(false);
+    },
+  );
 
   it("still does not retry an expired session", () => {
     // Pins the pre-existing branch, so adding the denial case above cannot

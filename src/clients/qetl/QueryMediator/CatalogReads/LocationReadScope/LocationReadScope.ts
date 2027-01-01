@@ -38,6 +38,10 @@ import {
   isTicketCurrent,
   recordCapturedTicketWorkspaceEpoch,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
+import {
+  captureCurrentScopeCheck,
+  revokeAfterRefusedRead,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/refusedReadRevocation";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -64,6 +68,7 @@ export type {
   LocationReadScopeSessionReason,
   LocationReadScopeTestDependencies,
   LocationReadScopeTicket,
+  RevokeAfterRefusedReadOptions,
   TrackJoinedDatasetOptions,
   VerifyWorkspaceSessionEntryOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
@@ -209,6 +214,16 @@ export const LocationReadScope = {
       invalidateAuthAndColumns: false,
     });
   },
+  /**
+   * Captures the access a read with no ticket begins under and returns a check
+   * of whether it still holds.
+   */
+  captureCurrentCheck: captureCurrentScopeCheck,
+  /**
+   * Revokes the session or the named datasets when the server refused a read
+   * with HTTP 401 or 403. Every location reader reports its failures here.
+   */
+  revokeAfterRefusedRead,
   /** Revokes all cached location scopes and mediators for a workspace. */
   revokeWorkspace: (workspaceId: Workspace.Id): void => {
     revokeWorkspaceScope(workspaceId);
