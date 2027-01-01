@@ -19,6 +19,9 @@ const { GlobalEditor, GlobalViewer, EmptyMatrix } =
 let tables: Record<string, Row[]>;
 let clock: number;
 
+/** Runs before the next group is stored. A response it returns is the answer. */
+let beforeNextGroupInsert: (() => Response | undefined) | undefined;
+
 function _stamp(): string {
   clock += 1;
   return new Date(clock * 1000).toISOString();
@@ -49,6 +52,30 @@ function _isMatch(row: Row, [path, filter]: readonly [string, string]) {
   return allowed.includes(String(value));
 }
 
+/** Stores new rows, unless one repeats a person's entry for a group. */
+function _insertRows(name: string, rows: readonly Row[]): Response {
+  const stored = tables[name] ?? [];
+  const isDuplicate =
+    name === "user_group_memberships" &&
+    rows.some((row) => {
+      return stored.some(({ user_group_id, user_id }) => {
+        return user_group_id === row.user_group_id && user_id === row.user_id;
+      });
+    });
+  if (isDuplicate) {
+    return Response.json(
+      { code: "23505", message: "duplicate key value" },
+      { status: 409 },
+    );
+  }
+  const added = rows.map((row) => {
+    const created_at = _stamp();
+    return { id: `${name}-${created_at}`, created_at, ...row };
+  });
+  tables[name] = [...stored, ...added];
+  return Response.json([]);
+}
+
 /** Answers the requests of a real client from the rows in `tables`. */
 async function _fetchFromTables(
   input: RequestInfo | URL,
@@ -56,6 +83,14 @@ async function _fetchFromTables(
 ): Promise<Response> {
   const url = new URL(String(input));
   const name = url.pathname.split("/").at(-1)!;
+  if (init?.method === "POST" && name === "user_group_memberships") {
+    const interrupt = beforeNextGroupInsert;
+    beforeNextGroupInsert = undefined;
+    const answer = interrupt?.();
+    if (answer) {
+      return answer;
+    }
+  }
   const stored = tables[name] ?? [];
   const filters = [...url.searchParams].filter(([key]) => {
     return !["select", "columns"].includes(key);
@@ -77,11 +112,7 @@ async function _fetchFromTables(
       return !matches.includes(row);
     });
   } else if (init?.method === "POST") {
-    const added = (body as Row[]).map((row) => {
-      const created_at = _stamp();
-      return { id: `${name}-${created_at}`, created_at, ...row };
-    });
-    tables[name] = [...stored, ...added];
+    return _insertRows(name, [body as Row | Row[]].flat());
   }
   return Response.json(
     init?.method === undefined || init.method === "GET"
@@ -157,6 +188,7 @@ function _getGroupEntry(userGroupId: string): Row | undefined {
 
 beforeEach(() => {
   clock = 0;
+  beforeNextGroupInsert = undefined;
   tables = {
     role_groups: ROLE_GROUPS.map(({ id, name, roleMatrix }) => {
       return {
@@ -171,6 +203,7 @@ beforeEach(() => {
       { id: "north", workspace_id: WORKSPACE_ID },
       { id: "south", workspace_id: WORKSPACE_ID },
       { id: "west", workspace_id: WORKSPACE_ID },
+      { id: "east", workspace_id: WORKSPACE_ID },
       { id: "elsewhere", workspace_id: "another-workspace" },
     ],
     user_group_memberships: [
@@ -235,7 +268,58 @@ describe("saving a member's role and groups", () => {
     const before = _getGroupEntry("north");
     await _save({ userGroupIds: ["south"] });
     await _save({ userGroupIds: ["north", "south"] });
-    expect(_getGroupEntry("north")?.created_at).not.toBe(before?.created_at);
+    const after = _getGroupEntry("north");
+    expect(after).toBeDefined();
+    expect(after?.created_at).not.toBe(before?.created_at);
+  });
+
+  it("adds the other groups when someone else adds one at the same time", async () => {
+    const theirEntry = {
+      id: "theirs",
+      user_group_id: "west",
+      user_id: USER_ID,
+      created_at: _stamp(),
+    };
+    beforeNextGroupInsert = () => {
+      tables.user_group_memberships!.push(theirEntry);
+      return undefined;
+    };
+    await _save({ userGroupIds: ["north", "south", "west", "east"] });
+    expect(_getGroupEntry("west")).toEqual(theirEntry);
+    expect(_getGroupEntry("east")).toBeDefined();
+  });
+
+  it("writes only what is missing when a failed save is tried again", async () => {
+    const changes = {
+      targetMatrix: GlobalEditor,
+      userGroupIds: ["south", "west"],
+    };
+    const keptEntry = _getGroupEntry("south");
+    beforeNextGroupInsert = () => {
+      return Response.json({ message: "Server error" }, { status: 500 });
+    };
+    await expect(_save(changes)).rejects.toThrow("Server error");
+    const membershipAfterFailure = _getMembership();
+    expect(membershipAfterFailure?.role_group_id).toBe("editors");
+    expect(_getGroupEntry("west")).toBeUndefined();
+
+    await _save(changes);
+    expect(_getMembership()).toEqual(membershipAfterFailure);
+    expect(_getGroupEntry("south")).toEqual(keptEntry);
+    expect(_getGroupEntry("north")).toBeUndefined();
+    expect(_getGroupEntry("west")).toBeDefined();
+  });
+
+  it("writes nothing for a person who is no longer a member", async () => {
+    tables.workspace_memberships = [];
+    const before = structuredClone(tables);
+    await expect(
+      _save({
+        targetMatrix: GlobalEditor,
+        userGroupIds: ["north", "west"],
+      }),
+    ).rejects.toThrow("Workspace membership not found.");
+    expect(tables).toEqual(before);
   });
 
   it("changes only the role when only the role differs", async () => {

@@ -7,6 +7,9 @@ import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { UserGroupRow } from "./PermissionsClient";
 import type { ILogger } from "@avandar/logger";
 
+/** What Postgres answers when a row would repeat one that must be unique. */
+const UNIQUE_VIOLATION_CODE = "23505";
+
 /** Creates an ad-hoc role group for the member role matrix. */
 async function _createRoleGroup({
   dbClient,
@@ -109,7 +112,8 @@ export async function getUserGroupMembershipsFromWorkspace({
 /**
  * Gives a member exactly these user groups within one workspace. A group they
  * already have keeps its stored entry, because the time of that entry says
- * since when the member has had the group's access.
+ * since when the member has had the group's access. That includes a group that
+ * someone else gives them during this save.
  */
 export async function saveUserGroupMemberships({
   dbClient,
@@ -144,16 +148,20 @@ export async function saveUserGroupMemberships({
       .in("user_group_id", removedGroupIds)
       .throwOnError();
   }
-  if (addedGroupIds.length > 0) {
-    await dbClient
-      .from("user_group_memberships")
-      .insert(
-        addedGroupIds.map((userGroupId) => {
-          return { user_group_id: userGroupId, user_id: userId };
-        }),
-      )
-      .throwOnError();
-  }
+  // One request per group, so that a group the member already got from someone
+  // else does not stop the others from being added.
+  const results = await Promise.all(
+    addedGroupIds.map((userGroupId) => {
+      return dbClient
+        .from("user_group_memberships")
+        .insert({ user_group_id: userGroupId, user_id: userId });
+    }),
+  );
+  results.forEach(({ error }) => {
+    if (error && error.code !== UNIQUE_VIOLATION_CODE) {
+      throw error;
+    }
+  });
 }
 
 /** Loads the user-group labels and colors available in a workspace. */

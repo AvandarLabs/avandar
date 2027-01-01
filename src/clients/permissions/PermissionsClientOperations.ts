@@ -4,6 +4,7 @@ import {
   getRoleGroupIdFromMatrix,
   saveUserGroupMemberships,
 } from "./PermissionMembershipHelpers";
+import { WorkspaceMembershipNotFoundError } from "./WorkspaceMembershipNotFoundError";
 import type {
   RoleLevel,
   UserAppRolesMatrix,
@@ -46,7 +47,10 @@ export async function getRoleGroupsWithMatrices(
   return (data ?? []).map(createRoleGroupWithMatrixFromRow);
 }
 
-/** A member's stored role group, or null when the person is not a member. */
+/**
+ * Reads a member's stored role group. Throws a
+ * `WorkspaceMembershipNotFoundError` when the person is not a member.
+ */
 async function _getStoredMemberRole({
   dbClient,
   workspaceId,
@@ -58,7 +62,7 @@ async function _getStoredMemberRole({
 }>): Promise<{
   roleGroupId: string | null;
   roleMatrix: UserAppRolesMatrix;
-} | null> {
+}> {
   const { data: membership } = await dbClient
     .from("workspace_memberships")
     .select(
@@ -74,7 +78,7 @@ async function _getStoredMemberRole({
     .maybeSingle()
     .throwOnError();
   if (!membership) {
-    return null;
+    throw new WorkspaceMembershipNotFoundError();
   }
   const appRolesList = membership.role_groups?.role_group_app_roles ?? [];
   return {
@@ -100,15 +104,12 @@ export async function getMemberAppRoles(
   if (userId === undefined) {
     throw new Error("getMemberAppRoles requires a user id.");
   }
-  const storedRole = await _getStoredMemberRole({
+  const { roleMatrix } = await _getStoredMemberRole({
     dbClient,
     workspaceId,
     userId,
   });
-  if (!storedRole) {
-    throw new Error("Workspace membership not found.");
-  }
-  return storedRole.roleMatrix;
+  return roleMatrix;
 }
 
 /** Resolves the signed-in user's effective role on a resource. */
@@ -143,7 +144,8 @@ type SaveMemberWorkspaceRolesParams = {
 /**
  * Saves a member's role and user groups, writing only what changed. An entry
  * that stays the same keeps its stored time, which says since when the member
- * has had that access.
+ * has had that access. Writes nothing and throws a
+ * `WorkspaceMembershipNotFoundError` when the person is not a member.
  */
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
@@ -159,10 +161,9 @@ export async function saveMemberWorkspaceRoles(
     workspaceId: params.workspaceId,
     userId: params.userId,
   });
-  const storedGroupId = storedRole?.roleGroupId ?? null;
+  const storedGroupId = storedRole.roleGroupId;
   // Several role groups can hold equal rights. A member stays in their own.
   const isStoredRoleKept =
-    storedRole !== null &&
     storedGroupId !== null &&
     Permissions.RolesMatrix.areRoleMatricesEqual(
       storedRole.roleMatrix,
