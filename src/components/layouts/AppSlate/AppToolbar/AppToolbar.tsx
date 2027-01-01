@@ -7,6 +7,7 @@ import { NavbarSidebarToggle } from "@/components/layouts/AppSlate/AppToolbar/Na
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator/OfflineIndicator";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { APP_CHROME_Z_INDEX } from "@/config/Theme";
+import css from "./AppToolbar.module.css";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -26,6 +27,7 @@ export function AppToolbar({
 
   return (
     <Group
+      className={floatingToolbar ? undefined : css.bar}
       px="xxs"
       py="xxs"
       // A floating toolbar overlays the view rather than banding across it, so

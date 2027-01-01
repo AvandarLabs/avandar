@@ -11,7 +11,8 @@ import type { ReactNode } from "react";
 
 type Props = { dataPageId?: DataPage.Id; canRead?: boolean };
 
-function usePageReload(dataPageId: DataPage.Id | undefined): {
+/** Coordinates a safe reload and reports when the browser is offline. */
+export function usePageReload(dataPageId: DataPage.Id | undefined): {
   alreadyTried: boolean;
   isReloading: boolean;
   isOffline: boolean;

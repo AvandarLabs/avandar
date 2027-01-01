@@ -4,6 +4,7 @@ import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { redoDepth, undoDepth } from "@tiptap/pm/history";
 import { useEditorState } from "@tiptap/react";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import { usePageView } from "@/views/DataPageView/page/PageView/PageViewContext";
 import { formatShortcut } from "@/views/DataPageView/page/formatShortcut";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,7 @@ import type { ReactNode } from "react";
 export function UndoRedoButtons(): ReactNode {
   const { t } = useLingui();
   const { editor, isReadOnly } = useDataPageEditorSession();
+  const { isReadingOnly } = usePageView();
   const { canUndo, canRedo } = useEditorState({
     editor,
     selector: () => {
@@ -29,7 +31,7 @@ export function UndoRedoButtons(): ReactNode {
           variant="subtle"
           color="neutral"
           aria-label={t`Undo`}
-          disabled={isReadOnly || !canUndo}
+          disabled={isReadOnly || isReadingOnly || !canUndo}
           onClick={() => {
             editor.commands.undo();
           }}
@@ -42,7 +44,7 @@ export function UndoRedoButtons(): ReactNode {
           variant="subtle"
           color="neutral"
           aria-label={t`Redo`}
-          disabled={isReadOnly || !canRedo}
+          disabled={isReadOnly || isReadingOnly || !canRedo}
           onClick={() => {
             editor.commands.redo();
           }}

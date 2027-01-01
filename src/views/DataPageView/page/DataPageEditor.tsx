@@ -15,6 +15,8 @@ import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
 import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
+import { PageViewProvider } from "@/views/DataPageView/page/PageView/PageViewContext";
+import { PageViewArea } from "@/views/DataPageView/page/PageView/PageViewArea";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useConnectPictures } from "@/views/DataPageView/pictures/useConnectPictures";
@@ -67,11 +69,14 @@ function _getPortalMenus(options: {
   const slashMenu = listId
     ? document.getElementById(listId)?.closest<HTMLElement>("[data-slash-menu]")
     : null;
-  const setupId = frame
-    ?.querySelector("[data-page-setup-trigger]")
-    ?.getAttribute("aria-controls");
-  const setup = setupId ? document.getElementById(setupId) : null;
-  return [...menus, slashMenu, setup];
+  const popoverTargets = frame?.querySelectorAll(
+    "[data-page-setup-trigger][aria-controls], [data-filter-chip][aria-controls]",
+  );
+  const popovers = Array.from(popoverTargets ?? [], (target) => {
+    const id = target.getAttribute("aria-controls");
+    return id ? document.getElementById(id) : null;
+  });
+  return [...menus, slashMenu, ...popovers];
 }
 
 function _lockEditorPage(editor: Editor): () => void {
@@ -273,15 +278,19 @@ export function DataPageEditor({
   });
   return (
     <DataPageEditorSessionContext.Provider value={session}>
-      <AppSlate
-        frameProps={{ "data-data-page-editor": "" }}
-        title={t`Page`}
-        containerProps={{ bg: "white" }}
-        toolbarButtonSection={<PageBar />}
-      >
-        <PageNotice />
-        <PageSheet />
-      </AppSlate>
+      <PageViewProvider>
+        <AppSlate
+          frameProps={{ "data-data-page-editor": "" }}
+          title={t`Page`}
+          containerProps={{ bg: "white" }}
+          toolbarButtonSection={<PageBar />}
+        >
+          <PageNotice />
+          <PageViewArea>
+            <PageSheet />
+          </PageViewArea>
+        </AppSlate>
+      </PageViewProvider>
     </DataPageEditorSessionContext.Provider>
   );
 }

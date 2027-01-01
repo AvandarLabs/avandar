@@ -1,0 +1,90 @@
+.area,
+.editArea,
+.readerLayout {
+  display: contents;
+}
+
+.editArea[hidden] {
+  display: none;
+}
+
+.switchLabel {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xxs);
+}
+
+@container app-toolbar (width < 900px) {
+  .switchName {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+  }
+}
+
+.line {
+  align-items: center;
+  background: var(--mantine-color-neutral-0);
+  border-block-end: 1px solid var(--ava-border-default);
+  color: var(--mantine-color-neutral-8);
+  display: flex;
+  font-size: 13px;
+  gap: var(--mantine-spacing-xs);
+  justify-content: space-between;
+  min-block-size: 36px;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.back {
+  flex-shrink: 1;
+  height: auto;
+  min-block-size: 30px;
+  padding-block: var(--mantine-spacing-xxs);
+  white-space: normal;
+}
+
+.backLabel {
+  overflow: visible;
+  white-space: normal;
+}
+
+.phonePreview {
+  block-size: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.phoneBackground {
+  background: var(--ava-surface-body);
+  container: phone-preview / inline-size;
+  display: flex;
+  justify-content: center;
+  padding-block: var(--mantine-spacing-md);
+}
+
+.phone {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-default);
+  border-radius: 12px;
+  box-shadow: var(--mantine-shadow-md);
+  inline-size: min(390px, 100%);
+  max-block-size: 800px;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.phone:focus-visible {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: -2px;
+}
+
+@container phone-preview (width < 390px) {
+  .phone {
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
