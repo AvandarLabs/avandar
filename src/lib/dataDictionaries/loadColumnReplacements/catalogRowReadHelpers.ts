@@ -23,6 +23,8 @@ type ScopedRead<Row, Id> = {
 
 type ScopedRows<Row> = { rows: Row[] | undefined };
 
+let nextReadId = 0;
+
 /**
  * Fetches catalog rows with the exact cache as the first offline source and
  * error fallback, for example when loading a query's column replacements.
@@ -102,16 +104,10 @@ async function _readAndRemember<
   const cache = AvaQueryClient.getQueryCache();
   const source = cache.find({ queryKey, exact: true });
   const startedInvalidated = source?.state.isInvalidated === true;
-  let invalidated = false;
-  const unsubscribe = cache.subscribe((event) => {
-    if (
-      event.type === "updated" &&
-      event.action.type === "invalidate" &&
-      event.query.queryKey[0] === queryKey[0]
-    ) {
-      invalidated = true;
-    }
-  });
+  // An inactive entry under the same prefix witnesses each invalidation of
+  // this read, including when the source was already invalidated at its start.
+  const readKey = [...queryKey, "pending-offline-read", nextReadId++];
+  cache.build(AvaQueryClient, { queryKey: readKey });
   let request: Promise<Row[]> | undefined;
   let startedAt = 0;
   try {
@@ -120,17 +116,6 @@ async function _readAndRemember<
         if (accountId !== readOptions.scope.userId || getIsOnline() === false) {
           return undefined;
         }
-        if (startedInvalidated) {
-          // Another invalidation of an already invalidated query is silent.
-          // Retire this source's old subsets without certifying its reply.
-          readOptions.ids.forEach((id) => {
-            void AvaQueryClient.invalidateQueries({
-              queryKey: _getScopedKey({ readOptions, id }),
-              exact: true,
-              refetchType: "none",
-            });
-          });
-        }
         startedAt = Date.now();
         request = Promise.resolve().then(readOptions.read);
         return await request;
@@ -138,8 +123,8 @@ async function _readAndRemember<
       (_accountId, rows) => {
         if (
           rows === undefined ||
-          startedInvalidated ||
-          invalidated ||
+          AvaQueryClient.getQueryState(readKey)?.isInvalidated !== false ||
+          (!startedInvalidated && source?.state.isInvalidated) ||
           cache.find({ queryKey, exact: true }) !== source ||
           rows.some((row) => {
             return row.workspaceId !== readOptions.scope.workspaceId;
@@ -172,7 +157,7 @@ async function _readAndRemember<
     // A failed read still rejects below. Account or cache checks only govern
     // publication of offline evidence and do not change the ordinary read.
   } finally {
-    unsubscribe();
+    AvaQueryClient.removeQueries({ queryKey: readKey, exact: true });
   }
   return await (request ?? readOptions.read());
 }

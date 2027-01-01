@@ -105,6 +105,51 @@ it("does not use a scoped subset after dictionary invalidation", async () => {
   ).rejects.toThrow("Network unavailable");
 });
 
+it("serves a refreshed subset offline after one dictionary invalidation", async () => {
+  read.mockResolvedValueOnce([row]);
+  await readWorkspaceDictionaryRows(options);
+  await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });
+  const refreshed = { ...row, label: "Refreshed" };
+  read.mockResolvedValueOnce([refreshed]);
+  await readWorkspaceDictionaryRows(options);
+
+  vi.stubGlobal("navigator", { onLine: false });
+  read.mockRejectedValue(new Error("Network unavailable"));
+
+  await expect(
+    readWorkspaceDictionaryRows({ ...options, ids: ["A"] }),
+  ).resolves.toEqual([refreshed]);
+});
+
+it("keeps a freshly confirmed subset available during an invalidated overlapping reload", async () => {
+  read.mockResolvedValueOnce([row]);
+  await readWorkspaceDictionaryRows(options);
+  await AvaQueryClient.invalidateQueries({ queryKey: queryPrefix });
+  const refreshed = { ...row, label: "Refreshed" };
+  read.mockResolvedValueOnce([refreshed]);
+  await readWorkspaceDictionaryRows({ ...options, ids: ["A", "C"] });
+
+  const started = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<(typeof row)[]>();
+  read.mockImplementationOnce(() => {
+    started.resolve();
+    return response.promise;
+  });
+  const reload = readWorkspaceDictionaryRows(options);
+  await started.promise;
+  vi.stubGlobal("navigator", { onLine: false });
+  read.mockRejectedValue(new Error("Network unavailable"));
+
+  try {
+    await expect(
+      readWorkspaceDictionaryRows({ ...options, ids: ["A"] }),
+    ).resolves.toEqual([refreshed]);
+  } finally {
+    response.resolve([refreshed]);
+    await reload;
+  }
+});
+
 it("does not publish a subset invalidated during its read", async () => {
   const started = Promise.withResolvers<void>();
   const response = Promise.withResolvers<(typeof row)[]>();
