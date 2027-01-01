@@ -10,8 +10,8 @@
 //! - Text after a closing quote, as in `"a"b`, also in a relaxed attempt, where
 //!   the engine allows it.
 //! - A line above the table that does not end like the first one. After a failed
-//!   detection this goes for every line.
-//! - A cell with nothing but spaces before a comment.
+//!   detection this goes for every line before a `"` outside a quoted cell.
+//! - A cell with nothing but spaces between a delimiter and a comment.
 //!
 //! The engine counts rows, so its numbers are not those of the lines in the
 //! file. The walk finds the lines of each row that the engine rejected.
@@ -109,13 +109,26 @@ enum Place {
 }
 
 /// Which lines have to end like the first one. No line end inside quotes does.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub(super) enum EqualLineEnds {
     /// The lines above the table, where the engine can lose rows without a word.
     AboveTable,
     /// Every line. At a second kind the engine can fail to detect the options,
-    /// and it does not say why.
+    /// and it does not say why. Below the table this ends at the first `"`
+    /// outside a quoted cell. A chosen mark can be wrong then, and the next line
+    /// end can be part of a cell.
     Everywhere,
+}
+
+/// Which lines below those that the engine leaves out have to end like the first
+/// one.
+#[derive(Clone, Copy, PartialEq)]
+enum EqualBelow {
+    /// The empty ones, which can belong to the last row that is left out.
+    Empty,
+    All,
+    /// None, because a `"` came outside a quoted cell.
+    Nothing,
 }
 
 /// How a line of the file ends.
@@ -178,7 +191,7 @@ pub(super) fn check_quotes(
 
 struct Walk<'a> {
     marks: &'a Marks,
-    equal_line_ends: EqualLineEnds,
+    equal_below: EqualBelow,
     place: Place,
     /// How many bytes came before the next one.
     offset: u64,
@@ -205,7 +218,10 @@ impl<'a> Walk<'a> {
     fn new(marks: &'a Marks, equal_line_ends: EqualLineEnds, positions: &'a [u64]) -> Self {
         Self {
             marks,
-            equal_line_ends,
+            equal_below: match equal_line_ends {
+                EqualLineEnds::AboveTable => EqualBelow::Empty,
+                EqualLineEnds::Everywhere => EqualBelow::All,
+            },
             place: Place::CellStart,
             offset: 0,
             line: 1,
@@ -247,16 +263,26 @@ impl<'a> Walk<'a> {
         let is_line_end = matches!(byte, b'\n' | b'\r');
         if is_line_end {
             let is_quoted = matches!(self.place, Place::Quoted | Place::QuotedEscape);
-            // An empty line below them can belong to the last of these rows.
-            let is_empty_line = self.row_offset == self.offset;
-            let is_above = self.num_rows_above_left > 0 || is_empty_line;
-            let is_everywhere = self.equal_line_ends == EqualLineEnds::Everywhere;
-            self.must_be_equal = !is_quoted && (is_above || is_everywhere);
+            let is_equal_below = match self.equal_below {
+                EqualBelow::Empty => self.row_offset == self.offset,
+                EqualBelow::All => true,
+                EqualBelow::Nothing => false,
+            };
+            self.must_be_equal = !is_quoted && (self.num_rows_above_left > 0 || is_equal_below);
         }
         if byte == b'\n' {
             self.see_line_end(LineEnd::Feed)?;
         }
         let place = self.next_place(byte, is_line_end)?;
+        if byte == b'"' && self.equal_below == EqualBelow::All {
+            let is_in_quoted_cell = matches!(
+                place,
+                Some(Place::Quoted | Place::QuotedEscape | Place::Closed)
+            );
+            if !is_in_quoted_cell {
+                self.equal_below = EqualBelow::Nothing;
+            }
+        }
         self.offset += 1;
         if is_line_end {
             self.line += 1;
@@ -598,6 +624,41 @@ mod tests {
                 Ok(())
             };
             assert_eq!(result, expected, "{text:?}");
+        }
+    }
+
+    /// The marks can be wrong then, and the line end part of a cell.
+    #[test]
+    fn everywhere_a_quotation_mark_outside_quoted_cells_excuses_the_rows_after_it() {
+        for (skip_rows, quote, text, is_refused) in [
+            (0, "'", "h,k\r\n1,\"a\nb\"\r\n", false),
+            (0, "'", "h,k\r\n1,\"a\n\nb\"\r\n", false),
+            (0, "\"", "h;k\r\n1;\"a\nb\"\r\n", false),
+            // These quotation marks are in quoted cells.
+            (0, "'", "h,k\n1,'\"'\n1,b\r\n", true),
+            (0, "\"", "h,k\n1,\"a\"\"b\"\n1,b\r\n", true),
+            // This one comes too late.
+            (0, "\"", "h,k\n1,a\r\n1,5\" pipe\n", true),
+            // Above the table it excuses nothing.
+            (1, "\"", "5\" pipe\nh,k\r\n1,a\r\n", false),
+            (2, "\"", "5\" pipe\nh,k\r\n1,a\r\n", true),
+        ] {
+            let dialect = CsvDialect {
+                quote: Some(quote.into()),
+                escape: Some(quote.into()),
+                skip_rows,
+                ..dialect()
+            };
+            let marks = Marks::new(&dialect, true);
+
+            let result = check_with(text, &marks, EqualLineEnds::Everywhere);
+
+            let expected = if is_refused {
+                Err(ImportError::BrokenFile)
+            } else {
+                Ok(())
+            };
+            assert_eq!(result, expected, "{skip_rows}, {quote}, {text:?}");
         }
     }
 

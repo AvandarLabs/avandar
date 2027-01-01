@@ -159,14 +159,10 @@ fn a_fault_above_the_table_is_not_blamed_on_the_options() {
     ] {
         let rows = "1,a\n".repeat(num_rows);
         let file = admit_csv(&importer, format!("{above}id,name\n{rows}"));
-        let options = ImportOptions::Csv(skip(skip_rows));
 
-        let preview = importer.inspect(scope("a"), file, &options, &ImportJob::default());
-        let staged = convert_csv(&importer, file, skip(skip_rows));
+        let results = both_with(&importer, file, skip(skip_rows));
 
-        let what = format!("{above:?}, {num_rows} rows");
-        assert_eq!(preview.err(), Some(expected), "{what}");
-        assert_eq!(staged.err(), Some(expected), "{what}");
+        assert_eq!(results, [Err(expected); 2], "{above:?}, {num_rows} rows");
     }
     importer.assert_nothing_left();
 }
@@ -201,6 +197,37 @@ fn a_second_kind_of_line_end_in_an_early_row_is_not_blamed_on_the_options() {
     let results = both_with(&importer, file, options);
 
     assert_eq!(results, [Err(ImportError::BrokenFile); 2]);
+    importer.assert_nothing_left();
+}
+
+/// With a wrong mark, the line ends inside the cells look like those of rows,
+/// and they are of another kind.
+#[test]
+fn a_wrong_mark_is_the_reason_also_when_cells_have_line_ends() {
+    let importer = importer();
+    let refused = Err(ImportError::InvalidOptions);
+    for (delimiter, chosen_delimiter, chosen_quote, expected) in [
+        (";", ";", None, Ok(())),
+        (",", ";", None, refused),
+        (";", ",", None, refused),
+        (",", ";", Some("\""), refused),
+        (";", ",", Some("\""), refused),
+        (",", ",", Some("'"), refused),
+        (";", ";", Some("'"), refused),
+    ] {
+        let rows = format!("1{delimiter}\"a\n\nb\"\r\n").repeat(100);
+        let file = admit_csv(&importer, format!("id{delimiter}name\r\n{rows}"));
+        let options = CsvOptions {
+            delimiter: Some(chosen_delimiter.into()),
+            quote: chosen_quote.map(str::to_owned),
+            ..CsvOptions::default()
+        };
+
+        let results = both_with(&importer, file, options);
+
+        let what = format!("{delimiter} read with {chosen_delimiter} and {chosen_quote:?}");
+        assert_eq!(results, [expected; 2], "{what}");
+    }
     importer.assert_nothing_left();
 }
 

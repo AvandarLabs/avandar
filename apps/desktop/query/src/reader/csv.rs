@@ -270,8 +270,9 @@ impl CsvFile<'_> {
     /// Says why the engine did not read the file. Without choices of the person
     /// the options are always good, so it can only be the file.
     fn reason(&self, error: duckdb::Error) -> ImportError {
-        let has_choices =
-            dialect_from_options(self.options) != dialect_from_options(&CsvOptions::default());
+        // A comma can be chosen too, and then the dialect is still the default.
+        let has_choices = self.options.delimiter.is_some()
+            || dialect_from_options(self.options) != dialect_from_options(&CsvOptions::default());
         if has_choices && is_about_options(&error) {
             ImportError::InvalidOptions
         } else {
