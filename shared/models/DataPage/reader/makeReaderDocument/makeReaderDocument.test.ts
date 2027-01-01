@@ -174,6 +174,16 @@ describe("makeReaderDocument", () => {
     ).toEqual([paragraph, clearedHeading]);
   });
 
+  it("a cleared heading leaves a blank line before a spot that goes", () => {
+    const paragraph = _paragraph("Intro");
+    const clearedHeading = { ..._heading(1, "cleared"), content: [] };
+
+    expect(_read([paragraph, clearedHeading, _spot("spot")])).toEqual([
+      paragraph,
+      clearedHeading,
+    ]);
+  });
+
   it("a cleared heading does not cut off what readers see under the one before", () => {
     const heading = _heading(1, "Results");
     const clearedHeading = { ..._heading(1, "cleared"), content: [] };

@@ -111,6 +111,7 @@ export function getLeftOutBlocks(
       const index = blocks.length - 1 - reverseIndex;
       if (
         block.type === "heading" &&
+        !_isSpacing(block) &&
         isPointless(getFindings(_getBlocksUnderHeading({ blocks, index })))
       ) {
         leftOut.add(block);
