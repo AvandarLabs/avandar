@@ -151,6 +151,57 @@ describe("MapViewer", () => {
     );
   });
 
+  it("keeps a live map's authorized layers and camera while switching to a tile-free offline style", () => {
+    const layer = createQueryableLayer();
+    const map = createTestViewerMap([layer]);
+    useGetDatasetsMock.mockReturnValue([[layer.source.dataSource], false]);
+    useGetMapByIdMock.mockReturnValue([map, false]);
+    const connection = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+      const initialCanvas = useMapCanvasSpy.mock.lastCall?.[0];
+      expect(initialCanvas).toMatchObject({ basemap: map.config.basemap });
+      expect(initialCanvas.view).toBeDefined();
+      act(() => {
+        connection.mockReturnValue(false);
+        window.dispatchEvent(new Event("offline"));
+      });
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(expect.objectContaining({
+        basemap: { type: "none", background: expect.any(String) },
+        spec: initialCanvas.spec,
+        view: initialCanvas.view,
+      }));
+      expect(useMapLayerRenderingMock).toHaveBeenLastCalledWith(expect.objectContaining({
+        mapConfig: map.config,
+        jitterSalt: MAP_VIEWER_JITTER_SALT,
+        workspaceId: MAP_VIEWER_WORKSPACE_ID,
+      }));
+      act(() => {
+        connection.mockReturnValue(true);
+        window.dispatchEvent(new Event("online"));
+      });
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(expect.objectContaining({
+        basemap: map.config.basemap,
+        view: initialCanvas.view,
+      }));
+    } finally {
+      connection.mockRestore();
+    }
+  });
+
+  it("keeps an author's background color in a map with no basemap", () => {
+    const map = createTestViewerMap([]);
+    const basemap = { type: "none", background: "#123456" } as const;
+    useGetMapByIdMock.mockReturnValue([{ ...map, config: { ...map.config, basemap } }, false]);
+    const connection = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(expect.objectContaining({ basemap }));
+    } finally {
+      connection.mockRestore();
+    }
+  });
+
   it("reads the live map's salt for that map only", () => {
     useGetMapByIdMock.mockReturnValue([
       createTestViewerMap([MapLayer.makeEmpty("Schools")]),
