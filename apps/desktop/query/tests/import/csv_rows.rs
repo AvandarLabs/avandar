@@ -1208,6 +1208,76 @@ fn what_was_read_is_counted_in_a_preview_too() {
     }
 }
 
+/// The warning about long numbers is counted in each group of 20,480 rows. A
+/// group can have no number to count.
+#[test]
+fn a_group_of_rows_with_only_blank_numbers_is_kept() {
+    let importer = importer();
+    let text = format!("v\n{}\"\"\n", "1.1\n".repeat(20_480));
+
+    let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+    assert_eq!(staged.rows(), 20_481);
+    let rows = lines(&importer, &staged);
+    assert_eq!(rows.last().unwrap(), "[null]");
+    assert_eq!(csv_details(&staged).rounded_numbers, 0);
+    assert!(listed(&staged).is_empty());
+}
+
+#[test]
+fn a_group_of_rows_in_which_none_fits_only_lists_them() {
+    let importer = importer();
+    let text = format!("id,v\n{}2,unknown\n", "1,1.5\n".repeat(20_480));
+
+    let staged = convert(&importer, admit_csv(&importer, text)).unwrap();
+
+    assert_eq!(staged.rows(), 20_480);
+    assert_eq!(listed(&staged), listed_as("CAST", &["2,unknown"]));
+}
+
+fn whole_and_decimal_numbers() -> CsvOptions {
+    CsvOptions {
+        columns: vec![column("id", "BIGINT"), column("v", "DOUBLE")],
+        ..CsvOptions::default()
+    }
+}
+
+#[test]
+fn a_column_of_numbers_that_is_blank_throughout_is_kept() {
+    let importer = importer();
+    let file = admit_csv(&importer, "id,v\n1,\n2,\n");
+    let options = whole_and_decimal_numbers();
+
+    let staged = convert_csv(&importer, file, options.clone()).unwrap();
+    let options = ImportOptions::Csv(options);
+    let preview = importer.inspect(scope("a"), file, &options, &ImportJob::default());
+
+    let expected = ["1", "2"].map(|id| format!(r#"["{id}",null]"#));
+    assert_eq!(lines(&importer, &staged), expected);
+    let shown = cells(&preview_batches(preview.unwrap()));
+    let expected = ["1", "2"].map(|id| vec![Some(id.to_owned()), None]);
+    assert_eq!(shown, expected);
+}
+
+#[test]
+fn a_file_of_numbers_in_which_no_row_fits_has_no_rows() {
+    let importer = importer();
+    let file = admit_csv(&importer, "id,v\n1,x\n2,y\n");
+    let options = whole_and_decimal_numbers();
+
+    let staged = convert_csv(&importer, file, options.clone());
+    let options = ImportOptions::Csv(options);
+    let preview = importer.inspect(scope("a"), file, &options, &ImportJob::default());
+
+    let preview = preview.unwrap();
+    let Details::Csv(shown) = &preview.details else {
+        panic!("the file is CSV");
+    };
+    assert_eq!(shown.num_rejected_rows, 2);
+    assert!(cells(&preview_batches(preview)).is_empty());
+    assert_eq!(staged.map(drop), Err(ImportError::NoRows));
+}
+
 /// The engine refuses an expression with more than 1,000 levels.
 #[test]
 fn rounded_numbers_are_counted_in_a_table_with_many_columns() {

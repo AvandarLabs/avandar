@@ -90,8 +90,12 @@ impl Statements {
             ),
             num_misfits: format!("SELECT count(*)::UBIGINT {from} WHERE NOT ({fits})"),
             // A list, because the engine allows only so many `+` in a row.
-            num_rounded: (!rounded.is_empty())
-                .then(|| format!("SELECT list_sum([{}])::UBIGINT {from}", rounded.join(", "))),
+            num_rounded: (!rounded.is_empty()).then(|| {
+                format!(
+                    "SELECT coalesce(list_sum([{}]), 0)::UBIGINT {from}",
+                    rounded.join(", ")
+                )
+            }),
             fits,
         }
     }
