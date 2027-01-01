@@ -8,6 +8,7 @@ import { limitListDepth } from "@/views/DataPageView/editor/limitListDepth/limit
 import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
 import { toggleDataPageList } from "@/views/DataPageView/editor/toggleDataPageList/toggleDataPageList";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 
@@ -144,7 +145,7 @@ function _dropUsedHints(options: {
     const position = mapping.map(oldPosition);
     const node = hintedAt.get(position);
     if (node && !_isBlank(node)) {
-      tr.setNodeAttribute(position, "hint", null);
+      setBlockAttributes(tr, { position, attributes: { hint: null } });
     }
   });
 }

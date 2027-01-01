@@ -1,0 +1,15 @@
+.pageSetupPanel {
+  --page-setup-quiet-text: var(--mantine-color-neutral-palette-6);
+
+  font-size: 14px;
+}
+
+:global([data-mantine-color-scheme="dark"]) .pageSetupPanel {
+  --page-setup-quiet-text: var(--mantine-color-neutral-palette-3);
+}
+
+.pageSetupPanelHeading {
+  font-size: 13px;
+  font-weight: 650;
+  margin-block-end: 4px;
+}

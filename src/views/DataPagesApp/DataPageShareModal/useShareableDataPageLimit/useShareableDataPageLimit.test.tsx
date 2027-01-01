@@ -106,6 +106,7 @@ function makeDataPage(
     visibility: options.visibility,
     isPublic: options.visibility === "public",
     isRestricted: options.isRestricted,
+    pageType: "dashboard",
   });
 }
 

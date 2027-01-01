@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { SaveToDataPageCreateMode } from "@/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateMode";
@@ -32,7 +33,9 @@ function useOwnDataPages(): [
     useQueryOptions: { enabled: userProfile !== undefined },
   });
   return [
-    dataPages ?? NO_DATA_PAGES,
+    (dataPages ?? NO_DATA_PAGES).filter((page) => {
+      return !isNewFormatConfig(page.config);
+    }),
     isLoadingUserProfile || isLoadingDataPages,
   ];
 }

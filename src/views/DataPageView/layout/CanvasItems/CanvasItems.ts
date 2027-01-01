@@ -1,8 +1,8 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
+import { fitCanvasItemInArea, getNewCanvasItemSize } from "./canvasItemSizing";
 import type { CanvasItemBox } from "@/views/DataPageView/layout/CanvasGeometry/CanvasGeometry";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
@@ -12,7 +12,6 @@ const { WIDTH_UNITS } = DataPageDocument;
 /** From one place to try for something new to the next, across and down. */
 const SEARCH_STEP = { x: 72, y: 40 };
 const MARGIN = 24;
-const NEW_ITEM = { width: 480, height: 120 };
 
 /** How far apart things land when no place is free. */
 const CASCADE = { x: 48, y: 28 };
@@ -56,22 +55,6 @@ function _doOverlap([first, second]: readonly [
   );
 }
 
-/** A box pulled back into its area. One that is too large is cut to fit. */
-function _fitInArea(options: {
-  area: ProseMirrorNode;
-  box: CanvasItemBox;
-}): CanvasItemBox {
-  const { area, box } = options;
-  const width = Math.min(box.width, WIDTH_UNITS);
-  const height = Math.min(box.height, area.attrs.height);
-  return {
-    x: Math.max(0, Math.min(box.x, WIDTH_UNITS - width)),
-    y: Math.max(0, Math.min(box.y, area.attrs.height - height)),
-    width,
-    height,
-  };
-}
-
 function _getPlace({
   doc,
   position,
@@ -91,14 +74,6 @@ function _getPlace({
 }
 
 /** How large a block is when it comes to a canvas area. */
-function _getNewSize(node: ProseMirrorNode): ItemSize {
-  const usualHeight = GadgetViews.get(node.attrs.kind)?.defaultHeight;
-  return {
-    width: NEW_ITEM.width,
-    height: node.attrs.height ?? usualHeight ?? NEW_ITEM.height,
-  };
-}
-
 function _getSteps(options: { end: number; step: number }): number[] {
   const { end, step } = options;
   const count = Math.max(0, Math.floor((end - MARGIN) / step) + 1);
@@ -167,7 +142,10 @@ function _findFreeBox(options: {
   }
   // Look again at the size the area can hold, this time also against the
   // area's own edges and where each item ends.
-  const { width, height } = _fitInArea({ area, box: { x: 0, y: 0, ...size } });
+  const { width, height } = fitCanvasItemInArea({
+    area,
+    box: { x: 0, y: 0, ...size },
+  });
   const cut = { width, height };
   const cutSteps = _getSearchSteps({ area, size: cut });
   const boxes = area.children.map(_getBox);
@@ -195,7 +173,7 @@ function _findFreeBox(options: {
     y: MARGIN + step * CASCADE.y,
     ...size,
   };
-  return edgeBox ?? _fitInArea({ area, box });
+  return edgeBox ?? fitCanvasItemInArea({ area, box });
 }
 
 /** Where an item starts once it is number `index` of its area. */
@@ -225,7 +203,7 @@ function _makeCopy({
   const boxes = COPY_OFFSETS.flatMap((step) => {
     return Array.from({ length: area.childCount + 1 }, (_, index) => {
       const offset = step * (index + 1);
-      return _fitInArea({
+      return fitCanvasItemInArea({
         area,
         box: { x: x + offset, y: y + offset, ...size },
       });
@@ -279,13 +257,13 @@ export const CanvasItems = {
   getBox: _getBox,
 
   /** A box pulled back into its area. */
-  fitInArea: _fitInArea,
+  fitInArea: fitCanvasItemInArea,
 
   /** A box where something new covers nothing, if there is room. */
   findFreeBox: _findFreeBox,
 
   /** How large a block is when it comes to a canvas area. */
-  getNewSize: _getNewSize,
+  getNewSize: getNewCanvasItemSize,
 
   /**
    * Puts a block on a canvas area, on top of what is there, and returns where
@@ -301,7 +279,27 @@ export const CanvasItems = {
   ): number => {
     const { tr, areaPosition, node } = options;
     const area = tr.doc.nodeAt(areaPosition)!;
-    const box = options.box ?? _findFreeBox({ area, size: _getNewSize(node) });
+    const size = getNewCanvasItemSize(node);
+    let box = options.box ?? _findFreeBox({ area, size });
+    if (
+      !options.box &&
+      node.type.name === "image" &&
+      (box.width !== size.width ||
+        box.height !== size.height ||
+        area.children.some((item) => {
+          return _doOverlap([box, _getBox(item)]);
+        }))
+    ) {
+      const bottom = Math.max(
+        0,
+        ...area.children.map((item) => {
+          return item.attrs.y + item.attrs.height;
+        }),
+      );
+      box = { x: MARGIN, y: bottom + MARGIN, ...size };
+      const height = Math.max(area.attrs.height, box.y + box.height + MARGIN);
+      tr.setNodeMarkup(areaPosition, undefined, { ...area.attrs, height });
+    }
     const position = areaPosition + area.nodeSize - 1;
     const { canvasItem } = tr.doc.type.schema.nodes;
     tr.insert(position, canvasItem!.create(box, node));
@@ -322,8 +320,8 @@ export const CanvasItems = {
       return;
     }
     const { x, y, ...size } = _getBox(item);
-    const usual = _getNewSize(node);
-    const box = _fitInArea({
+    const usual = getNewCanvasItemSize(node);
+    const box = fitCanvasItemInArea({
       area: $position.node(-1),
       box: {
         x,

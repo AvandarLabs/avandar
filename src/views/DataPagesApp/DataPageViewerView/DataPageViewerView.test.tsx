@@ -120,6 +120,7 @@ function _createDataPage(
     description: undefined,
     isPublic: visibility === "public",
     isRestricted: false,
+    pageType: "dashboard",
     name: "Dashboard",
     ownerId: "22222222-2222-4222-8222-222222222222" as User.Id,
     ownerProfileId: "33333333-3333-4333-8333-333333333333" as UserProfile.Id,
@@ -290,3 +291,18 @@ describe("DataPageViewerView", () => {
     });
   });
 });
+
+it.each(["preview", "published"] as const)(
+  "shows a reload notice for empty config on the %s viewer",
+  (mode) => {
+    puckRenderMock.mockClear();
+    _renderViewer({
+      dataPage: { ..._createDataPage({ visibility: "public" }), config: {} },
+      mode,
+    });
+    expect(
+      screen.getByRole("heading", { name: "Reload to open this page" }),
+    ).toBeTruthy();
+    expect(puckRenderMock).not.toHaveBeenCalled();
+  },
+);

@@ -11,6 +11,7 @@ import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActi
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle/SpaceHandle";
 import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
@@ -64,6 +65,51 @@ function _open(parts: LayoutPart[]) {
   };
   return { editor, interactions, view, select };
 }
+
+it("keeps the wide checkbox open and makes each press undoable", async () => {
+  const { editor, interactions, view, select } = _open(["#chart"]);
+  act(() => {
+    const position = LayoutPages.find(editor.state.doc, "#chart");
+    editor.view.dispatch(
+      editor.state.tr
+        .setNodeAttribute(position, "kind", "chart")
+        .setNodeAttribute(
+          position,
+          "settings",
+          GadgetViews.get("chart")!.defaultSettings,
+        )
+        .setDocAttribute("style", {
+          ...editor.state.doc.attrs.style,
+          width: "narrow",
+        })
+        .setMeta("addToHistory", false),
+    );
+  });
+  select("#chart");
+  const checkbox = await view.findByRole("menuitemcheckbox", {
+    name: "Wider than the text",
+  });
+  expect(checkbox).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(checkbox);
+  expect(interactions.getSnapshot().isMenuOpen).toBe(true);
+  expect(checkbox).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(checkbox);
+  expect(checkbox).toHaveAttribute("aria-checked", "false");
+  act(() => {
+    editor.commands.undo();
+  });
+  expect(
+    editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs
+      .wide,
+  ).toBe(true);
+  act(() => {
+    editor.commands.undo();
+  });
+  expect(
+    editor.state.doc.nodeAt(LayoutPages.find(editor.state.doc, "#chart"))?.attrs
+      .wide,
+  ).toBeNull();
+});
 
 it.each([
   { direction: "ltr", label: "Move left" },

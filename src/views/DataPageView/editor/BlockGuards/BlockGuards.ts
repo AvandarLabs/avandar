@@ -7,13 +7,14 @@ import {
   Selection,
   TextSelection,
 } from "@tiptap/pm/state";
-import { notifySuccess } from "@/utils/notifications/notify";
+import { notifySuccess, notifyWarning } from "@/utils/notifications/notify";
 import {
   getSelectedBlock,
   hasKeptBlock,
   hasLockedBlock,
   isGuardedSelection,
   isTooWideForCell,
+  isCaretInLoneBlankLine,
 } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
 import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
@@ -29,6 +30,14 @@ import type { EditorView } from "@tiptap/pm/view";
 const PRIORITY = 1000;
 
 type Dispatch = (tr: Transaction) => void;
+
+const repeatedKeys = new WeakMap<EditorView, boolean>();
+
+function _warnKeptBlock(): void {
+  notifyWarning(
+    t`Nothing was deleted. To delete a chart, map or picture, select it by itself.`,
+  );
+}
 
 /**
  * Where to add something below a selected block. A block that its column or
@@ -135,23 +144,6 @@ function _editText(options: {
   return true;
 }
 
-/**
- * Whether the caret is in a blank line that is all its column or box holds.
- * Deleting there takes the column or box away, instead of merging it into its
- * neighbor.
- */
-function _isAloneAndBlank(state: EditorState): boolean {
-  const { $from, empty } = state.selection;
-  return (
-    empty &&
-    $from.depth > 1 &&
-    $from.parent.isTextblock &&
-    $from.parent.content.size === 0 &&
-    $from.node(-1).childCount === 1 &&
-    $from.node(-1).type.spec.isolating === true
-  );
-}
-
 /** Selects the gadget next to the caret, instead of deleting it. */
 function _selectNeighbor(options: {
   state: EditorState;
@@ -185,12 +177,17 @@ function _deleteTowards(options: {
   side: "before" | "after";
 }): boolean {
   const { state, dispatch } = options.view;
-  const selectedPosition = _isAloneAndBlank(state)
+  const selectedPosition = isCaretInLoneBlankLine(state)
     ? state.selection.$from.before()
     : getSelectedBlock(state)?.from;
   if (selectedPosition === undefined) {
+    if (hasKeptBlock(state)) {
+      if (!repeatedKeys.get(options.view)) {
+        _warnKeptBlock();
+      }
+      return true;
+    }
     return (
-      hasKeptBlock(state) ||
       _selectNeighbor({
         state,
         dispatch: options.view.dispatch,
@@ -270,6 +267,9 @@ function _ignoreInput(options: {
     )
   ) {
     return false;
+  }
+  if (event.inputType.startsWith("delete")) {
+    _warnKeptBlock();
   }
   event.preventDefault();
   return true;
@@ -371,6 +371,10 @@ export const BlockGuards = Extension.create({
               : _pasteBelow({ view, slice });
           },
           handleDOMEvents: {
+            keydown: (view, event) => {
+              repeatedKeys.set(view, event.repeat);
+              return false;
+            },
             cut: (view, event) => {
               return _copyInsteadOfCut({ view, event });
             },

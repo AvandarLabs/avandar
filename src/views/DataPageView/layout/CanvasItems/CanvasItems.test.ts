@@ -346,3 +346,33 @@ describe("BlockSizes on a canvas area", () => {
     },
   );
 });
+
+it("gives a new picture a 480 by 320 canvas item", () => {
+  const tr = _open([{ canvas: [] }]);
+  const picture = tr.doc.type.schema.nodes.image!.create();
+  CanvasItems.add({ tr, areaPosition: 0, node: picture });
+  expect(CanvasItems.getBox(tr.doc.firstChild!.firstChild!)).toMatchObject({
+    width: 480,
+    height: 320,
+  });
+});
+
+it("keeps an explicit picture box even when it overlaps", () => {
+  const tr = _open([
+    { canvas: [["a"]], boxes: [{ x: 0, y: 0, width: 1200, height: 400 }] },
+  ]);
+  const picture = tr.doc.type.schema.nodes.image!.create();
+  const box = { x: 24, y: 24, width: 480, height: 320 };
+  CanvasItems.add({ tr, areaPosition: 0, node: picture, box });
+  expect(tr.doc.firstChild!.attrs.height).toBe(400);
+  expect(CanvasItems.getBox(tr.doc.firstChild!.lastChild!)).toEqual(box);
+});
+
+it("keeps the canvas height when a non-picture item has no free room", () => {
+  const tr = _open([
+    { canvas: [["a"]], boxes: [{ x: 0, y: 0, width: 1200, height: 400 }] },
+  ]);
+  const paragraph = tr.doc.type.schema.nodes.paragraph!.create();
+  CanvasItems.add({ tr, areaPosition: 0, node: paragraph });
+  expect(tr.doc.firstChild!.attrs.height).toBe(400);
+});

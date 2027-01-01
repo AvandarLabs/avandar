@@ -90,6 +90,7 @@ export const DATA_PAGE = Model.make("DataPage", {
   visibility: "draft",
   isPublic: false,
   isRestricted: false,
+  pageType: "dashboard",
   name: "Dashboard",
   ownerId: "77777777-7777-4777-8777-777777777777" as DataPage.T["ownerId"],
   ownerProfileId:

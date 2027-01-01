@@ -114,10 +114,28 @@
 
 .pageBodyEditor [class~="is-empty"]:not([data-placeholder=""])::before {
   block-size: 0;
-  color: var(--mantine-color-neutral-palette-7);
+  color: var(--page-quiet-color, var(--mantine-color-neutral-palette-7));
   content: attr(data-placeholder);
   float: inline-start;
   pointer-events: none;
+}
+
+/*
+ * Saved hints need room to wrap. Contain the float so the block grows, and
+ * cancel its inline footprint so the caret stays at the start of the line.
+ */
+.pageBodyEditor
+  [class~="is-empty"]:is(
+    [data-page-hint]:not([data-page-hint='""']),
+    li[data-page-hint]:not([data-page-hint='""']) > p:first-child
+  ):not(:where([data-page-column][data-open-spot] *)) {
+  display: flow-root;
+
+  &::before {
+    block-size: auto;
+    inline-size: 100%;
+    margin-inline-end: -100%;
+  }
 }
 
 .pageBodyEditor

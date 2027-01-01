@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 /** Undo and redo for everything on the page, including its title. */
 export function UndoRedoButtons(): ReactNode {
   const { t } = useLingui();
-  const { editor } = useDataPageEditorSession();
+  const { editor, isReadOnly } = useDataPageEditorSession();
   const { canUndo, canRedo } = useEditorState({
     editor,
     selector: () => {
@@ -29,7 +29,7 @@ export function UndoRedoButtons(): ReactNode {
           variant="subtle"
           color="neutral"
           aria-label={t`Undo`}
-          disabled={!canUndo}
+          disabled={isReadOnly || !canUndo}
           onClick={() => {
             editor.commands.undo();
           }}
@@ -42,7 +42,7 @@ export function UndoRedoButtons(): ReactNode {
           variant="subtle"
           color="neutral"
           aria-label={t`Redo`}
-          disabled={!canRedo}
+          disabled={isReadOnly || !canRedo}
           onClick={() => {
             editor.commands.redo();
           }}

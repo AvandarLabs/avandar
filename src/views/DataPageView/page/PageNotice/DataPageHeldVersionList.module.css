@@ -1,0 +1,4 @@
+.heldVersionList {
+  max-block-size: calc(7.5rem * var(--mantine-scale));
+  overflow: auto;
+}

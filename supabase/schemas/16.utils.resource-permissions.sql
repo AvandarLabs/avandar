@@ -1229,9 +1229,11 @@ execute on function public.util__storage_object_workspace_id (text) to authentic
  * `data-pages/<dataPageId>/revisions/<revision>/datasets/<datasetId>.parquet`
  * for a dataset and
  * `data-pages/<dataPageId>/revisions/<revision>/maps/<mapId>.json` for a
- * map's rendered output. Legacy objects use
- * `data-pages/<dataPageId>/datasets/<datasetId>.parquet`. Map snapshots have
- * no legacy form.
+ * rendered map, and
+ * `data-pages/<dataPageId>/revisions/<revision>/pictures/<fileId>.<png|jpg|webp>`
+ * for a picture. Legacy datasets use
+ * `data-pages/<dataPageId>/datasets/<datasetId>.parquet`.
+ * Maps and pictures have no legacy form.
  *
  * Returns NULL for any name that does not match that shape, including a
  * non-UUID id segment. NULL is DENY in the storage policies that call this:
@@ -1250,6 +1252,8 @@ set
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
       or p_object_name ~
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
+      or p_object_name ~
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/pictures/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(png|jpg|webp)$'
       or p_object_name ~
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
     then split_part(p_object_name, '/', 2)::uuid
@@ -1277,8 +1281,9 @@ execute on function public.util__storage_object_data_page_id (text) to authentic
 /**
  * Extracts a revision UUID from an exact published snapshot object path.
  *
- * Accepts a revisioned dataset Parquet or a revisioned map JSON. Exact legacy
- * dataset paths map to the all-zero UUID reserved for the legacy generation.
+ * Accepts a revisioned dataset Parquet, map JSON, or picture PNG, JPEG, or
+ * WebP. Exact legacy dataset paths map to the all-zero UUID reserved for
+ * the legacy generation.
  * Returns NULL for malformed or extended paths so storage policies fail closed
  * instead of authorizing an object whose generation is ambiguous.
  *
@@ -1293,6 +1298,8 @@ set
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
       or p_object_name ~
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
+      or p_object_name ~
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/pictures/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(png|jpg|webp)$'
     then split_part(p_object_name, '/', 4)::uuid
     when p_object_name ~
       '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
@@ -1317,6 +1324,33 @@ execute on function public.util__storage_object_snapshot_revision (text) to anon
 
 grant
 execute on function public.util__storage_object_snapshot_revision (text) to authenticated;
+
+/**
+ * Extracts the page from a draft picture's name, which must be
+ * `<page id>/<file id>.<png|jpg|webp>` in lowercase. Returns NULL for any
+ * other name, so the policies that use this function deny access.
+ */
+create or replace function public.util__data_page_picture_page_id (p_object_name text) returns uuid language sql immutable
+set
+  search_path = '' as $$
+  select case
+    when p_object_name ~
+      '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$'
+    then split_part(p_object_name, '/', 1)::uuid
+    else null
+  end;
+$$;
+
+revoke
+execute on function public.util__data_page_picture_page_id (text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function public.util__data_page_picture_page_id (text) to authenticated;
 
 /**
  * Whether the auth user may mutate an uncommitted data page snapshot object.

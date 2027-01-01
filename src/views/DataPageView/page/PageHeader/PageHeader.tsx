@@ -2,15 +2,18 @@ import { useLingui } from "@lingui/react/macro";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
-import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import {
+  useDataPageAttribute,
+  useDataPageEditorSession,
+} from "@/views/DataPageView/page/DataPageEditorSession";
 import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput";
-import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
+import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline/PageByline";
 import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
 import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo";
 import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle";
 import type { Editor } from "@tiptap/core";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 function useOpeningLine(options: { editor: Editor; isReadOnly: boolean }) {
   const { editor, isReadOnly } = options;
@@ -40,21 +43,47 @@ function useOpeningLine(options: { editor: Editor; isReadOnly: boolean }) {
   return { isOpeningLine, enterBody, onSpaceClick, onClose };
 }
 
+function _focusBylineOrEnter({
+  header,
+  enterBody,
+}: {
+  header: RefObject<HTMLElement | null>;
+  enterBody: () => void;
+}): void {
+  const firstField = header.current?.querySelector<HTMLTextAreaElement>(
+    "[data-page-byline-field]",
+  );
+  if (firstField) {
+    firstField.focus();
+  } else {
+    enterBody();
+  }
+}
+
 /** Everything over the first block of a page, in reading order. */
 export function PageHeader(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
   const { t } = useLingui();
+  const { hideTitle } = useDataPageAttribute("header");
   const title = useRef<HTMLTextAreaElement>(null);
+  const header = useRef<HTMLElement>(null);
   const { isOpeningLine, enterBody, onSpaceClick, onClose } = useOpeningLine({
     editor,
     isReadOnly,
   });
   return (
-    <header className={css.pageHeader}>
+    <header ref={header} className={css.pageHeader} data-page-header="">
       <PageCover />
       <PageLogo />
-      <PageTitle input={title} onEnterBody={enterBody} />
-      <PageByline />
+      {!hideTitle ? (
+        <PageTitle
+          input={title}
+          onEnterBody={() => {
+            _focusBylineOrEnter({ header, enterBody });
+          }}
+        />
+      ) : null}
+      <PageByline onEnterBody={enterBody} />
       {!isReadOnly && !isOpeningLine ? (
         <button
           type="button"

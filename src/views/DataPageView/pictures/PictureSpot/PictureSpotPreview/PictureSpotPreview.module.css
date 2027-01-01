@@ -1,0 +1,19 @@
+.pictureSpotPreview {
+  overflow: hidden;
+  position: relative;
+}
+
+.pictureSpotPreview img {
+  display: block;
+  max-inline-size: 100%;
+  opacity: 0.6;
+}
+
+.pictureSpotPreview::after {
+  background: var(--mantine-color-neutral-7);
+  block-size: 2px;
+  content: "";
+  inset-block-end: 0;
+  inset-inline: 0;
+  position: absolute;
+}

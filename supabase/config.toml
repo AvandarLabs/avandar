@@ -68,6 +68,8 @@ sql_paths = [
   "./storage/published_buckets.sql",
   "./migrations/20261107220000_STORAGE-opendata-service-role-writes-only.sql",
   "./migrations/20261109030000_STORAGE-drop-open-data-catalog-bucket.sql",
+  "./migrations/20261231045858_STORAGE-data-page-pictures-bucket.sql",
+  "./migrations/20261231131643_STORAGE-guard-data-page-picture-cleanup.sql",
 ]
 
 [realtime]

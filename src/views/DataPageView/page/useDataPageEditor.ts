@@ -7,7 +7,9 @@ import { createDataPageExtensions } from "@/views/DataPageView/editor/createData
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { PictureFilesOptions } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
@@ -35,20 +37,27 @@ function _focusGadget(options: {
 
 function _createEditorSetup(options: {
   document: DataPageDocument.T;
+  pageType: DataPageType;
   onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
 }) {
   const widgetHosts = createWidgetHostRegistry({
     maxParkedHosts: MAX_PARKED_HOSTS,
   });
   const interactions = createPageInteractions();
+  const content = DataPageEditorAdapter.toEditor(options.document);
   return {
     widgetHosts,
     interactions,
-    content: DataPageEditorAdapter.toEditor(options.document),
+    content: {
+      ...content,
+      attrs: { ...content.attrs, pageType: options.pageType },
+    },
     extensions: createDataPageExtensions({
       widgetHosts,
       interactions,
       onEnterTitle: options.onEnterTitle,
+      pictureFiles: options.pictureFiles,
       onEnterGadget: (blockId) => {
         return _focusGadget({ widgetHosts, blockId });
       },
@@ -56,18 +65,22 @@ function _createEditorSetup(options: {
   };
 }
 
+type UseDataPageEditorOptions = {
+  document: DataPageDocument.T;
+  pageType: DataPageType;
+  ariaLabel: string;
+  isReadOnly: boolean;
+  onEnterTitle: () => void;
+  pictureFiles: PictureFilesOptions;
+};
+
 /**
  * Opens a page in an editor, along with the registry its live gadgets are in.
  * `DataPageEditor` uses it once per open page. Changing `document` later does
  * not replace what is being edited.
  */
 export function useDataPageEditor(
-  options: Readonly<{
-    document: DataPageDocument.T;
-    ariaLabel: string;
-    isReadOnly: boolean;
-    onEnterTitle: () => void;
-  }>,
+  options: Readonly<UseDataPageEditorOptions>,
 ): {
   editor: Editor;
   widgetHosts: WidgetHostRegistry;

@@ -1,0 +1,336 @@
+import { act, fireEvent } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  getDataPageAttribute,
+  setDataPageAttribute,
+} from "@/views/DataPageView/editor/dataPageAttributes";
+import { setUpSavingTest } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/__tests__/createDataPageSaverFixture";
+import {
+  cleanupHeaderPicturesFixtures,
+  createHeaderPicturesFixture,
+} from "./headerPictures.fixtures";
+import type { User } from "$/models/User/User";
+
+afterEach(cleanupHeaderPicturesFixtures);
+
+it.each(["cover", "logo"] as const)(
+  "adds a %s with one undo while keeping a newer title",
+  (part) => {
+    const { editor, start, view } = createHeaderPicturesFixture({
+      header: { title: "", [part]: { picture: null, alt: "" } },
+    });
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(start).toHaveBeenCalledOnce();
+    expect(start.mock.calls[0]![0].expectedAccountId).toBe("account");
+    fireEvent.change(view.getByRole("textbox", { name: "Page title" }), {
+      target: { value: "New title" },
+    });
+    act(() => {
+      start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 });
+    });
+    expect(getDataPageAttribute(editor.state, "header")).toMatchObject({
+      title: "New title",
+      [part]: { picture: { fileId: "one" }, alt: "" },
+    });
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(getDataPageAttribute(editor.state, "header")).toEqual({
+      title: "New title",
+      [part]: { picture: null, alt: "" },
+    });
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "ignores a %s upload after editability or account changes",
+  (part) => {
+    const { editor, storage, start, view } = createHeaderPicturesFixture({
+      header: { title: "", [part]: { picture: null, alt: "" } },
+    });
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, { target: { files: [file] } });
+    storage.expectedAccountId = "other" as User.Id;
+    act(() => {
+      start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 });
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({
+      picture: null,
+      alt: "",
+    });
+    storage.expectedAccountId = "account" as User.Id;
+    editor.setEditable(false);
+    act(() => {
+      start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 });
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({
+      picture: null,
+      alt: "",
+    });
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "shows an empty %s spot and saves only its description",
+  (part) => {
+    const { editor, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: { picture: null, alt: "" } },
+    });
+    expect(
+      view.queryByRole("button", {
+        name: part === "cover" ? "Add a cover picture" : "Add a logo",
+      }),
+    ).toBeNull();
+    expect(view.getByRole("button", { name: /Choose a picture/ })).toBeTruthy();
+    const description = view.getByRole("textbox", {
+      name: "Describe this picture",
+    });
+    fireEvent.change(description, { target: { value: "A view" } });
+    fireEvent.blur(description);
+    expect(getDataPageAttribute(editor.state, "header")).toEqual({
+      title: "Title",
+      [part]: { picture: null, alt: "A view" },
+    });
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "hides an empty %s and editing actions from readers",
+  (part) => {
+    const { view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: { picture: null, alt: "" } },
+      isReadOnly: true,
+    });
+    expect(view.queryByRole("button")).toBeNull();
+    expect(
+      view.queryByRole("textbox", { name: "Describe this picture" }),
+    ).toBeNull();
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "removes the %s field and restores its description on undo",
+  async (part) => {
+    const original = { picture: { fileId: "missing" }, alt: "A view" };
+    const { editor, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: original },
+    });
+    fireEvent.click(view.getByRole("button", { name: "Change this picture" }));
+    fireEvent.click((await view.findAllByText("Remove")).at(-1)!);
+    expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(
+      original,
+    );
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "lets an author choose a missing undescribed %s again",
+  (part) => {
+    const { view } = createHeaderPicturesFixture({
+      header: {
+        title: "Title",
+        [part]: { picture: { fileId: "missing" }, alt: "" },
+      },
+    });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    const click = vi.spyOn(input, "click");
+    fireEvent.click(
+      view.getByRole("button", { name: "Picture without a description" }),
+    );
+    expect(click).toHaveBeenCalledOnce();
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "does not restore a %s changed and undone while an upload waits",
+  (part) => {
+    const original = { picture: { fileId: "old" }, alt: "" };
+    const { editor, start, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: original },
+    });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+    });
+    act(() => {
+      setDataPageAttribute(editor, {
+        name: "header",
+        value: { title: "Title" },
+      });
+      editor.commands.undo();
+    });
+    act(() => {
+      start.mock.calls[0]![0].onStored({ fileId: "new", width: 1, height: 1 });
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(
+      original,
+    );
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "checks the live saver before applying a %s upload",
+  async (part) => {
+    const { editor, session, start, view } = createHeaderPicturesFixture({
+      header: { title: "", [part]: { picture: null, alt: "" } },
+    });
+    const { saver } = setUpSavingTest([{ status: "stale" }]);
+    session.saving = { ...session.saving, getSnapshot: saver.getSnapshot };
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+    });
+    saver.markChanged();
+    await saver.saveNow();
+    expect(saver.getSnapshot().status).toBe("stale");
+    act(() => {
+      start.mock.calls[0]![0].onStored({ fileId: "new", width: 1, height: 1 });
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({
+      picture: null,
+      alt: "",
+    });
+    saver.dispose();
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "hides a missing undescribed %s from readers",
+  (part) => {
+    const { view } = createHeaderPicturesFixture({
+      header: {
+        title: "Title",
+        [part]: { picture: { fileId: "missing" }, alt: "" },
+      },
+      isReadOnly: true,
+    });
+    expect(view.queryByText("Picture without a description")).toBeNull();
+    expect(view.queryByRole("button")).toBeNull();
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "removes an empty %s in one undo and keeps its spot actionable",
+  (part) => {
+    const original = { picture: null, alt: "Existing description" };
+    const { editor, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: original },
+    });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    const click = vi.spyOn(input, "click");
+    fireEvent.click(view.getByRole("button", { name: /Choose a picture/ }));
+    expect(click).toHaveBeenCalledOnce();
+    fireEvent.click(view.getByRole("button", { name: "Remove" }));
+    expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(
+      original,
+    );
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "shows a failed %s replacement and offers retry",
+  (part) => {
+    const original = { picture: { fileId: "old" }, alt: "A view" };
+    const { editor, storage, start, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: original },
+    });
+    const input = view.container.querySelector<HTMLInputElement>(
+      `input[data-header-picture-input="${part}"]`,
+    )!;
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "x.png", { type: "image/png" })] },
+    });
+    const key = start.mock.calls[0]![0].key;
+    const failed = { status: "failed" } as const;
+    vi.spyOn(storage.uploads, "get").mockImplementation((requested) => {
+      return requested === key ? failed : undefined;
+    });
+    const retry = vi
+      .spyOn(storage.uploads, "tryAgain")
+      .mockImplementation(() => {});
+    act(() => {
+      setDataPageAttribute(editor, {
+        name: "header",
+        value: { title: "New title", [part]: original },
+      });
+    });
+    expect(view.getByText("The picture was not added.")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledWith(key);
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual(
+      original,
+    );
+  },
+);
+
+it.each(["cover", "logo"] as const)(
+  "accepts dropped and pasted files on an empty %s with one undo",
+  (part) => {
+    const { editor, start, view } = createHeaderPicturesFixture({
+      header: { title: "Title", [part]: { picture: null, alt: "" } },
+    });
+    const spot = view.getByRole("button", { name: /Choose a picture/ });
+    const file = new File(["picture"], "picture.png", { type: "image/png" });
+    const transfer = { types: ["Files"], files: [file], dropEffect: "" };
+    fireEvent.dragOver(spot, { dataTransfer: transfer });
+    expect(view.getByText("Drop to add")).toBeTruthy();
+    fireEvent.dragLeave(spot, { dataTransfer: transfer });
+    expect(view.getByText("or drop one here")).toBeTruthy();
+    fireEvent.drop(spot, { dataTransfer: transfer });
+    expect(start).toHaveBeenCalledOnce();
+    act(() => {
+      return start.mock.calls[0]![0].onStored({
+        fileId: "one",
+        width: 1,
+        height: 1,
+      });
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({
+      picture: { fileId: "one" },
+      alt: "",
+    });
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({
+      picture: null,
+      alt: "",
+    });
+    const restored = view.getByRole("button", { name: /Choose a picture/ });
+    act(() => {
+      restored.focus();
+    });
+    fireEvent.paste(restored, {
+      clipboardData: {
+        files: [file],
+        getData: () => {
+          return "";
+        },
+      },
+    });
+    expect(start).toHaveBeenCalledTimes(2);
+  },
+);

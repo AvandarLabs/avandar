@@ -1,0 +1,25 @@
+.pictureDescription {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pictureDescription input {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 8px;
+}
+
+.pictureDescription input:hover,
+.pictureDescription input:focus {
+  background: var(--mantine-color-neutral-0);
+}
+
+.pictureDescription span {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  padding-inline: 8px;
+}

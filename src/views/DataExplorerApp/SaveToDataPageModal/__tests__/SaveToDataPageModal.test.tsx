@@ -355,3 +355,19 @@ describe("SaveToDataPageModal", () => {
     });
   });
 });
+
+it("leaves new-format pages out of the chart destination picker", () => {
+  saveToDataPageMocks.useGetAllMock.mockReturnValue([
+    [
+      SaveToDataPageModalTestFixtures.makeDataPage(),
+      SaveToDataPageModalTestFixtures.makeDataPage({
+        name: "New editor page",
+        config: {},
+      }),
+    ],
+    false,
+  ]);
+  SaveToDataPageModalTestFixtures.renderModal();
+  expect(screen.queryByText("New editor page")).toBeNull();
+  expect(screen.getByText("Existing Dashboard")).toBeTruthy();
+});

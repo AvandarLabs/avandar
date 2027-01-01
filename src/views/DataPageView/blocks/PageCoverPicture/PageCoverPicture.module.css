@@ -1,0 +1,13 @@
+.pageCoverPictureImage {
+  block-size: 260px;
+  border-radius: 6px;
+  inline-size: 100%;
+  margin-block-end: 28px;
+  max-inline-size: none;
+}
+
+@container (max-width: 720px) {
+  .pageCoverPictureImage {
+    block-size: 180px;
+  }
+}

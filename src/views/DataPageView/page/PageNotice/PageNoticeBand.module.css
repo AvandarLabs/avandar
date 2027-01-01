@@ -1,0 +1,13 @@
+.pageNoticeBand {
+  background: var(--ava-surface-raised);
+  border-block-end: 1px solid var(--ava-border-default);
+  inset-block-start: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  position: sticky;
+  z-index: 2;
+}
+
+.pageNoticeBand:focus-visible {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: -2px;
+}

@@ -2,7 +2,7 @@ import { createResumedWaitController } from "@/lib/offline/AppUpdateWait/createR
 import { isAppReachable } from "@/lib/offline/AppUpdateWait/isAppReachable";
 import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
 import { SavedWait } from "@/lib/offline/AppUpdateWait/SavedWait";
-import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy/clearSavedAppCopy";
+import { waitForCleanup } from "@/lib/offline/AppUpdateWait/waitForCleanup";
 import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 
@@ -16,7 +16,6 @@ export type AppUpdateWaitStatus = "idle" | "waiting" | "held" | "stopped";
 
 const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
-const CLEANUP_WAIT_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 const HELD_TRY_COUNT = 10;
 
@@ -86,27 +85,6 @@ function _isAutomaticReloadHeld(): boolean {
   return true;
 }
 
-async function _waitForCleanup(): Promise<boolean> {
-  const controller = new AbortController();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  let timedOut = false;
-  try {
-    await Promise.race([
-      clearSavedAppCopy(controller.signal),
-      new Promise<void>((resolve) => {
-        timeout = setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-          resolve();
-        }, CLEANUP_WAIT_TIMEOUT_MS);
-      }),
-    ]);
-    return !timedOut;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
   manualAttemptRequested ||= manual;
   if (attemptInProgress) {
@@ -120,7 +98,7 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
-    if (!(await _waitForCleanup())) {
+    if (!(await waitForCleanup())) {
       if (!manualAttemptRequested || !(await isAppReachable())) {
         return;
       }

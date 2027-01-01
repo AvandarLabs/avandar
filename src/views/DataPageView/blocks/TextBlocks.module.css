@@ -65,6 +65,8 @@
 .textBlocks [data-heading] {
   --block-gap: 28px;
 
+  color: var(--page-title-color, var(--mantine-color-text));
+  font-family: var(--page-heading-font, inherit);
   font-weight: 650;
   line-height: 1.3;
   text-wrap: balance;
@@ -170,7 +172,7 @@
 }
 
 .textBlocks a {
-  color: var(--mantine-color-primary-7);
+  color: var(--page-accent, var(--mantine-color-primary-7));
   text-decoration: underline;
   text-underline-offset: 3px;
 }

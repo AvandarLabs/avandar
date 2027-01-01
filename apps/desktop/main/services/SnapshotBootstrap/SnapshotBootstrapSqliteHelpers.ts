@@ -118,7 +118,16 @@ function _insertRowsInActiveTransaction(
     insertStatement.run(
       ..._bindValues(
         columnNames.map((columnName) => {
-          return row[columnName] ?? null;
+          const value = row[columnName] ?? null;
+          if (
+            (table === "data_pages" && columnName === "config") ||
+            (table === "data_pages__drafts" &&
+              columnName === "original_config" &&
+              value !== null)
+          ) {
+            return JSON.stringify(value);
+          }
+          return value;
         }),
       ),
     );
@@ -127,23 +136,25 @@ function _insertRowsInActiveTransaction(
 
 /**
  * Low-level SQLite inspection and row-insertion helpers used by
- * `SnapshotBootstrap` and `SnapshotBootstrapLocationMirror` when reading
- * local tables and writing snapshot rows.
+ * `SnapshotBootstrap`, `SnapshotBootstrapLocationMirror`, and
+ * `clearDraftsOfAnotherAccount` when reading local tables and writing
+ * snapshot rows.
  */
 export const SnapshotBootstrapSqliteHelpers = {
   /**
    * Quotes a SQLite identifier with double quotes, escaping any embedded
    * quotes.
    *
-   * Called by `SnapshotBootstrapLocationMirror` when building dynamic table
-   * and column queries.
+   * Called by `SnapshotBootstrapLocationMirror` and
+   * `clearDraftsOfAnotherAccount` when building dynamic table queries.
    */
   makeQuotedSqliteIdentFromName: _makeQuotedSqliteIdentFromName,
 
   /**
    * Lists every table currently present in the local SQLite database so
    * `SnapshotBootstrap` can skip dropped tables and
-   * `SnapshotBootstrapLocationMirror` can guard local metadata queries.
+   * `SnapshotBootstrapLocationMirror` and `clearDraftsOfAnotherAccount` can
+   * guard local metadata queries.
    */
   listLocalSqliteTables: _listLocalSqliteTables,
 
@@ -172,9 +183,10 @@ export const SnapshotBootstrapSqliteHelpers = {
   runWithSqliteForeignKeysSuspended: _runWithSqliteForeignKeysSuspended,
 
   /**
-   * Inserts dense Supabase REST rows into a local SQLite table inside the
-   * caller's active transaction, omitting generated columns and coercing
-   * JSON objects and booleans for `bun:sqlite`.
+   * Inserts dense Supabase rows into SQLite in the caller's transaction.
+   * Omits generated columns and converts JSON and booleans for `bun:sqlite`.
+   * Page configs and non-null draft original configs keep their JSON types.
+   * Null draft original configs remain SQL NULL.
    *
    * Called by `SnapshotBootstrap` for one-shot table fills and by
    * `SnapshotBootstrapLocationMirror` for atomic location-mirror

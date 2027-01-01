@@ -66,7 +66,17 @@ function mergeE2EFeatureFlags(): string {
       return part.trim();
     })
     .filter(Boolean);
-  return [...new Set([...existing, "enable-shared-with-me"])].join(",");
+  const dataPages =
+    process.env.PLAYWRIGHT_E2E_DATA_PAGES === "0" ? [] : ["enable-data-pages"];
+  return [
+    ...new Set([
+      ...existing.filter((flag) => {
+        return flag !== "enable-data-pages";
+      }),
+      "enable-shared-with-me",
+      ...dataPages,
+    ]),
+  ].join(",");
 }
 
 const e2eFeatureFlags = mergeE2EFeatureFlags();

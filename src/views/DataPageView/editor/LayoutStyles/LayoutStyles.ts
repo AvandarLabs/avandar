@@ -85,9 +85,13 @@ function _buildDecorations(options: {
         return value === undefined ? [] : [`${name}: ${value}`];
       })
       .join("; ");
-    if (style) {
+    const isWide = parent === doc && attrs.wide === true;
+    if (style || isWide) {
       decorations.push(
-        Decoration.node(position, position + node.nodeSize, { style }),
+        Decoration.node(position, position + node.nodeSize, {
+          ...(style ? { style } : {}),
+          ...(isWide ? { "data-page-wide": "" } : {}),
+        }),
       );
     }
     return !node.isTextblock;

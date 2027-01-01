@@ -49,7 +49,6 @@ export const TextInsertItems: readonly InsertItem[] = [
     icon: IconH1,
     keywords: msg`title section h1`,
     typed: "#",
-    isSuggested: true,
     makeBlock: _makeHeading(1),
   },
   {
@@ -77,7 +76,6 @@ export const TextInsertItems: readonly InsertItem[] = [
     icon: IconList,
     keywords: msg`points bullets`,
     typed: "-",
-    isSuggested: true,
     makeBlock: _makeList(false),
   },
   {

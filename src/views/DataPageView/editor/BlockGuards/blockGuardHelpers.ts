@@ -8,7 +8,7 @@ import type {
 } from "@tiptap/pm/model";
 import type { EditorState, Selection } from "@tiptap/pm/state";
 
-const KEPT_NODE_NAMES = ["gadget", "lockedBlock"];
+const KEPT_NODE_NAMES = ["gadget", "lockedBlock", "image"];
 
 /** Returns the active block NodeSelection, if one is selected. */
 export function getSelectedBlock(
@@ -80,4 +80,21 @@ export function isTooWideForCell(options: {
       })
     );
   });
+}
+
+/**
+ * Whether the caret is in a blank line that is all its column or box holds.
+ * Deleting there takes the column or box away, instead of merging it into its
+ * neighbor.
+ */
+export function isCaretInLoneBlankLine(state: EditorState): boolean {
+  const { $from, empty } = state.selection;
+  return (
+    empty &&
+    $from.depth > 1 &&
+    $from.parent.isTextblock &&
+    $from.parent.content.size === 0 &&
+    $from.node(-1).childCount === 1 &&
+    $from.node(-1).type.spec.isolating === true
+  );
 }

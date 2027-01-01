@@ -1,0 +1,17 @@
+.conflictContent {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  justify-content: space-between;
+}
+
+.conflictActions {
+  flex-shrink: 0;
+}
+
+@media (width <= 48em) {
+  .conflictContent {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

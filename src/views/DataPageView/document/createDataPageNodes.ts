@@ -22,7 +22,7 @@ const DocumentNode = Node.create({
   name: "doc",
   topNode: true,
   content: "pageBlock+",
-  // Kept in the document so that undo covers the title and the filters.
+  // Editor document attributes are covered by undo.
   addAttributes: () => {
     const { header, style, filters, fieldLinks } = DataPageDocument.makeEmpty();
     return {
@@ -30,6 +30,7 @@ const DocumentNode = Node.create({
       style: { default: style },
       filters: { default: filters },
       fieldLinks: { default: fieldLinks },
+      pageType: { default: "blank" },
     };
   },
 });

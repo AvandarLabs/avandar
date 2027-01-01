@@ -1,0 +1,116 @@
+import { vi } from "vitest";
+import type { DraftFixtureState } from "./savedPageOpeningFixture";
+
+type DraftFetchOptions = {
+  state: DraftFixtureState;
+  copyId: string;
+  authorId: string;
+};
+
+type ReadDraftOptions = DraftFetchOptions & {
+  url: URL;
+  account: string;
+  getRevision: () => number;
+};
+
+async function _readDraft(
+  options: Readonly<ReadDraftOptions>,
+): Promise<Response> {
+  const { url, account, state, copyId, authorId, getRevision } = options;
+  const key = `${account}:${url.href}`;
+  if (state.offline) {
+    const stored = state.cache.get(key);
+    if (stored === undefined) {
+      throw new TypeError("Offline without a cached draft");
+    }
+    return new Response(stored, {
+      headers: { "content-type": "application/json" },
+    });
+  }
+  const dataPageId = url.searchParams
+    .get("data_page_id")
+    ?.replace(/^eq\./u, "");
+  const select = url.searchParams.get("select");
+  const existenceOnly = select === "data_page_id";
+  if (dataPageId === copyId && !existenceOnly) {
+    await state.copyDraftRead;
+  }
+  const body = JSON.stringify(
+    state.hasDraft
+      ? existenceOnly
+        ? { data_page_id: dataPageId }
+        : {
+            data_page_id: dataPageId,
+            document: state.documentJson,
+            revision: getRevision(),
+            updated_at: "2026-12-30T00:00:00Z",
+            updated_by:
+              state.saveResult === "stale" ? "another-account" : authorId,
+            ...(select?.includes("data_pages(page_type)")
+              ? { data_pages: { page_type: "dashboard" } }
+              : {}),
+          }
+      : null,
+  );
+  state.cache.set(key, body);
+  return new Response(body, {
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function _writeDraft(
+  options: Readonly<{
+    url: URL;
+    state: DraftFixtureState;
+    copyId: string;
+    revision: number;
+  }>,
+): Response {
+  const { url, state, copyId, revision } = options;
+  if (url.pathname.endsWith("rpc_data_pages__create_copy")) {
+    return new Response(JSON.stringify(copyId), {
+      headers: { "content-type": "application/json" },
+    });
+  }
+  return state.saveResult === "stale"
+    ? new Response(
+        JSON.stringify({
+          code: "P0001",
+          hint: "stale_draft",
+          message: "conflict",
+        }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      )
+    : new Response(String(revision), {
+        headers: { "content-type": "application/json" },
+      });
+}
+
+/**
+ * Captures draft GETs and saves for the integration editor's Supabase client.
+ */
+export function createSavedDraftFetch(
+  options: Readonly<DraftFetchOptions>,
+): typeof fetch {
+  const { state, copyId, authorId } = options;
+  let revision = 1;
+  const getRevision = () => {
+    return revision;
+  };
+  const fetchDraft = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      const account = new Headers(init?.headers).get("authorization") ?? "";
+      state.requests.push({ url, method, account });
+      if (method !== "GET") {
+        if (!url.pathname.endsWith("rpc_data_pages__create_copy")) {
+          revision += 1;
+        }
+        return _writeDraft({ url, state, copyId, revision });
+      }
+      return _readDraft({ url, account, state, copyId, authorId, getRevision });
+    },
+  );
+  return fetchDraft;
+}

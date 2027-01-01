@@ -1,0 +1,70 @@
+.pageSetupColorsRow {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-block: 8px;
+}
+
+.pageSetupColorsGroup {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.pageSetupColorsGroup [role="radiogroup"] {
+  display: flex;
+  gap: 5px;
+}
+
+.pageSetupColorsSwatch {
+  --ground: var(--ava-surface-raised);
+  --accent: var(--mantine-color-primary-7);
+
+  background: var(--ground);
+  border: 1px solid var(--ava-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  height: 24px;
+  padding: 0;
+  place-items: center;
+  width: 24px;
+}
+
+.pageSetupColorsSwatch span {
+  background: var(--accent);
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+.pageSetupColorsSwatch[aria-checked="true"] {
+  outline: 2px solid var(--mantine-color-primary-6);
+  outline-offset: 2px;
+}
+
+.pageSetupColorsSwatch[data-theme="ocean"] {
+  --ground: #f4f8fb;
+  --accent: #0e7490;
+}
+
+.pageSetupColorsSwatch[data-theme="forest"] {
+  --ground: #f5f8f4;
+  --accent: #15803d;
+}
+
+.pageSetupColorsSwatch[data-theme="rose"] {
+  --ground: #fdf2f8;
+  --accent: #be185d;
+}
+
+.pageSetupColorsSwatch[data-theme="amber"] {
+  --ground: #fffbeb;
+  --accent: #b45309;
+}
+
+.pageSetupColorsSwatch[data-theme="graphite"] {
+  --ground: #f8fafc;
+  --accent: #1f2937;
+}

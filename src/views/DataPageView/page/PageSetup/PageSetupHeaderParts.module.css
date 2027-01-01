@@ -1,0 +1,31 @@
+.pageSetupHeaderPartsHeading {
+  font-size: 13px;
+  font-weight: 650;
+  margin-block-end: 4px;
+}
+
+.pageSetupHeaderPartsHint {
+  color: var(--page-setup-quiet-text);
+  font-size: 13px;
+}
+
+.pageSetupHeaderPartsSwitch {
+  align-items: center;
+  display: flex;
+  min-height: 36px;
+}
+
+.pageSetupHeaderPartsSwitch :global(.mantine-Switch-body) {
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.pageSetupHeaderPartsSwitch :global(.mantine-Switch-label) {
+  align-items: center;
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+  padding: 0;
+}

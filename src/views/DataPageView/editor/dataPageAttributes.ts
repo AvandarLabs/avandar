@@ -1,6 +1,7 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
 
@@ -8,7 +9,7 @@ import type { EditorState } from "@tiptap/pm/state";
 export type DataPageAttributes = Pick<
   DataPageDocument.T,
   "header" | "style" | "filters" | "fieldLinks"
->;
+> & { pageType: DataPageType };
 
 /** A part of the open page that is not a block, such as its header. */
 export function getDataPageAttribute<TName extends keyof DataPageAttributes>(

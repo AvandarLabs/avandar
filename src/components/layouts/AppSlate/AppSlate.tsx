@@ -1,8 +1,8 @@
-import { Container, Flex, Paper } from "@mantine/core";
+import { Flex } from "@mantine/core";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
-import { AppToolbar } from "@/components/layouts/AppSlate/AppToolbar/AppToolbar";
+import { AppSlateContent } from "@/components/layouts/AppSlate/AppSlateContent/AppSlateContent";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
-import type { ContainerProps } from "@mantine/core";
+import type { ContainerProps, FlexProps } from "@mantine/core";
 import type { CSSProperties, ReactNode } from "react";
 
 /**
@@ -39,6 +39,8 @@ type Props = {
 
   /** Props to pass to the container wrapping the main content. */
   containerProps?: ContainerProps;
+  /** Props for the outer frame, for example to mark a view for its guard. */
+  frameProps?: FlexProps & { "data-data-page-editor"?: string };
 };
 
 /**
@@ -51,13 +53,15 @@ export function AppSlate({
   title,
   toolbarButtonSection,
   containerProps,
+  frameProps,
 }: Props): JSX.Element {
   const isDesktopPlatform = usePlatformInfo() === "desktop";
 
   return (
     <Flex
+      {...frameProps}
       direction="column"
-      className={css.frame}
+      className={css.appSlateFrame}
       // On desktop, drop the Flex's top padding so the drag spacer below
       // sits flush against the bottom of the AppShell header: otherwise the
       // 8px gap between them is a dead zone in the title-bar drag region.
@@ -74,25 +78,14 @@ export function AppSlate({
           style={TITLEBAR_DRAG_REGION_STYLE}
         />
       ) : null}
-      <Paper className={css.slate}>
-        <Flex direction="column" mih={0} flex={1} gap={0}>
-          <AppToolbar title={title} floatingToolbar={floatingToolbar}>
-            {toolbarButtonSection}
-          </AppToolbar>
-          <Container
-            w="100%"
-            fluid
-            bg="neutral.0"
-            flex={1}
-            p={0}
-            h="100%"
-            style={{ overflow: "auto" }}
-            {...containerProps}
-          >
-            {children}
-          </Container>
-        </Flex>
-      </Paper>
+      <AppSlateContent
+        title={title}
+        floatingToolbar={floatingToolbar}
+        toolbarButtonSection={toolbarButtonSection}
+        containerProps={containerProps}
+      >
+        {children}
+      </AppSlateContent>
     </Flex>
   );
 }

@@ -1,0 +1,21 @@
+.pageBylineFieldControl {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.pageBylineFieldControl .pageBylineFieldInput {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding: 0;
+  resize: none;
+}
+
+.pageBylineFieldControl .pageBylineFieldInput::placeholder {
+  color: inherit;
+  opacity: 1;
+}
