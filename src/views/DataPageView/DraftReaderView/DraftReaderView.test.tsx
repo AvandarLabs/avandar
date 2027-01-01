@@ -1,8 +1,10 @@
 /** The draft view waits for its own read and scopes pictures to the opening account. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
+import * as notifications from "@/utils/notifications/notify";
 import { DraftReaderView } from "./DraftReaderView";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -57,8 +59,9 @@ const DRAFT: DataPageDraft = {
   updatedBy: ACCOUNT_ID,
 };
 
-function _renderDraft(): ReturnType<typeof render> & { refresh: () => void } {
-  const queryClient = new QueryClient();
+function _renderDraft(
+  queryClient = new QueryClient(),
+): ReturnType<typeof render> & { refresh: () => void } {
   const wrapper = ({ children }: { children: ReactNode }) => {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
   };
@@ -82,6 +85,11 @@ beforeEach(() => {
   useCurrentUser.mockReturnValue({ id: ACCOUNT_ID });
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
 it("shows the page skeleton until the saved draft arrives", async () => {
   const pending = Promise.withResolvers<DataPageDraft>();
   getDraft.mockReturnValue(pending.promise);
@@ -95,14 +103,57 @@ it("shows the page skeleton until the saved draft arrives", async () => {
   expect(await screen.findByRole("heading", { name: TITLE })).toBeVisible();
 });
 
-it("retries the read after showing a failed draft load", async () => {
-  getDraft.mockRejectedValueOnce(new Error("Read failed"));
-  _renderDraft();
+it.each([
+  ["production", false],
+  ["development", true],
+] as const)(
+  "logs the original draft failure and lets the reader retry in %s",
+  async (_mode, dev) => {
+    vi.stubEnv("DEV", dev);
+    const error = new Error("Draft transport returned 503");
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    getDraft.mockRejectedValueOnce(error);
+    const { container } = _renderDraft();
 
-  expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await within(container).findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]?.[0]).toBe(error);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-  expect(await screen.findByRole("heading", { name: TITLE })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: TITLE })).toBeVisible();
+  },
+);
+
+it("keeps a canceled draft check out of logs and notifications", async () => {
+  vi.stubEnv("DEV", true);
+  const error = new Error("Draft check canceled");
+  const log = vi.spyOn(Logger, "error").mockImplementation(() => {});
+  const notify = vi.spyOn(notifications, "notifyError");
+  const pending = Promise.withResolvers<boolean>();
+  const onAbort = vi.fn(() => {
+    pending.reject(error);
+  });
+  hasLivePreviewRow.mockImplementationOnce(
+    ({ signal }: { signal: AbortSignal }) => {
+      signal.addEventListener("abort", onAbort, { once: true });
+      return pending.promise;
+    },
+  );
+  const queryClient = new QueryClient();
+  _renderDraft(queryClient);
+  await waitFor(() => {
+    expect(hasLivePreviewRow).toHaveBeenCalledOnce();
+  });
+
+  await act(async () => {
+    await queryClient.cancelQueries();
+    expect(onAbort).toHaveBeenCalledOnce();
+    await expect(pending.promise).rejects.toBe(error);
+  });
+
+  expect(log).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
 });
 
 it("shows the legacy content if the full draft read returns no row", async () => {

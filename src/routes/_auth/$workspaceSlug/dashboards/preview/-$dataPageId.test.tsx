@@ -5,7 +5,7 @@ import { CatchBoundary, isNotFound } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
@@ -484,11 +484,14 @@ describe("opening a saved draft at the preview address", () => {
     liveDraftExistsMock.mockResolvedValue(true);
     hasLivePreviewRowMock.mockRejectedValueOnce(new Error("Presence could not be checked"));
 
-    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+    const { container } = _renderLoadedRoute({
+      data: await _getLoader()(_createLoaderArgs()),
+    });
+    const preview = within(container);
 
-    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(await preview.findByText("This page couldn't be loaded.")).toBeVisible();
     expect(getDraftMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(preview.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("heading", { name: DRAFT_TITLE })).toBeVisible();
   });
@@ -509,14 +512,17 @@ describe("opening a saved draft at the preview address", () => {
     liveDraftExistsMock.mockResolvedValue(true);
     hasLivePreviewRowMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
-    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+    const { container } = _renderLoadedRoute({
+      data: await _getLoader()(_createLoaderArgs()),
+    });
+    const preview = within(container);
 
-    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(await preview.findByText("This page couldn't be loaded.")).toBeVisible();
     expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
     const current = _createDraftDocument();
     current.header.title = "Current draft title";
     getDraftMock.mockResolvedValue({ ..._createStoredDraft(current), revision: 2 });
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(preview.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("heading", { name: "Current draft title" })).toBeVisible();
     expect(hasLivePreviewRowMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -559,11 +565,14 @@ describe("opening a saved draft at the preview address", () => {
   it("rechecks the current desktop role when retrying a failed read", async () => {
     isDesktopMock.mockReturnValue(true);
     getDraftMock.mockRejectedValueOnce(new Error("The draft read failed"));
-    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
-    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    const { container } = _renderLoadedRoute({
+      data: await _getLoader()(_createLoaderArgs()),
+    });
+    const preview = within(container);
+    expect(await preview.findByText("This page couldn't be loaded.")).toBeVisible();
 
     freshCanAccessResourceMock.mockResolvedValue(false);
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(preview.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
     expect(getDraftMock).toHaveBeenCalledOnce();
@@ -601,7 +610,9 @@ describe("opening a saved draft at the preview address", () => {
       data: await _getLoader()(_createLoaderArgs()),
     });
 
-    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(
+      await within(container).findByText("This page couldn't be loaded."),
+    ).toBeVisible();
     expect(container).not.toHaveTextContent(_createDataPage().name);
     expect(getDraftMock).not.toHaveBeenCalled();
   });

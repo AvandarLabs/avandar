@@ -1,5 +1,7 @@
 import { useQuery } from "@avandar/query-hooks";
+import { useLingui } from "@lingui/react/macro";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { Logger } from "@/utils/Logger";
 import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
 import { readDataPageDraftPreview } from "./readDataPageDraftPreview";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -28,17 +30,28 @@ export const dataPageDraftKeys = {
 /** Reads a draft afresh when its preview opens under the authorized account. */
 export function useDataPageDraft(
   options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>,
-): UseQueryResult<DataPageDraftPreview> {
+): UseQueryResult<DataPageDraftPreview | null> {
   const { dataPageId, expectedAccountId } = options;
   const user = useCurrentUser();
+  const { t } = useLingui();
+  const loadErrorMessage = t`This page couldn't be loaded.`;
   const [, , result] = useQuery({
     queryKey: [
       ...dataPageDraftKeys.draft(dataPageId),
       expectedAccountId,
       "reader",
     ],
-    queryFn: ({ signal }) => {
-      return readDataPageDraftPreview({ ...options, signal });
+    queryFn: async ({ signal }) => {
+      try {
+        return await readDataPageDraftPreview({ ...options, signal });
+      } catch (error) {
+        if (signal.aborted) {
+          // TanStack has already canceled the query and discards this result.
+          return null;
+        }
+        Logger.error(error, { devMsg: "A draft preview could not be loaded" });
+        throw new Error(loadErrorMessage);
+      }
     },
     enabled: user?.id === expectedAccountId,
     staleTime: 0,
