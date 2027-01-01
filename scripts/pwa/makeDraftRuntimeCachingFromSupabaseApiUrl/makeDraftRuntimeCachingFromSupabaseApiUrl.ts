@@ -1,3 +1,4 @@
+import { DRAFT_CACHE_MAX_AGE_SECONDS } from "../../../shared/dataPages/draftCache.ts";
 import type { VitePWAOptions } from "vite-plugin-pwa";
 
 type RuntimeCaching = NonNullable<
@@ -88,7 +89,7 @@ export function makeDraftRuntimeCachingFromSupabaseApiUrl(
     handler: "NetworkFirst",
     options: {
       cacheName: "supabase-drafts",
-      expiration: { maxEntries: 100, maxAgeSeconds: 7 * 24 * 60 * 60 },
+      expiration: { maxEntries: 100, maxAgeSeconds: DRAFT_CACHE_MAX_AGE_SECONDS },
       plugins: [draftCachePlugin],
     },
   };

@@ -1,3 +1,4 @@
+import { DRAFT_CACHE_MAX_AGE_SECONDS } from "$/dataPages/draftCache";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -291,6 +292,8 @@ async function _getLocalDrafts({ context }: { context: Readonly<RequestContext> 
       if (select !== base && !preferred) { return undefined; }
       const response = await cache.match(key);
       if (!response) { return undefined; }
+      const date = response.headers.get("date");
+      if (date && Date.parse(date) < Date.now() - DRAFT_CACHE_MAX_AGE_SECONDS * 1000) { return undefined; }
       const body: unknown = response.ok ? await response.json().catch(() => undefined) : undefined;
       const row: unknown = Array.isArray(body) ? body[0] : body;
       const draft = row && typeof row === "object" && "document" in row && row.document != null && "revision" in row && typeof row.revision === "number"

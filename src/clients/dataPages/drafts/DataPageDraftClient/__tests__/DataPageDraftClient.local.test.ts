@@ -78,3 +78,14 @@ it("ignores non-document projections for a page", async () => {
   vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => [request], match: async () => new Response(JSON.stringify({ document: {}, revision: 5 })) }) });
   expect(await createTestClient().client.getLocalDrafts()).toEqual(new Map());
 });
+
+it.each([
+  ["expired", new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toUTCString(), false],
+  ["recent", new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toUTCString(), true],
+  ["missing", undefined, true],
+  ["invalid", "invalid", true],
+])("matches the draft cache freshness rule for a %s Date", async (_label, date, available) => {
+  const request = new Request(`https://example.test/data_pages__drafts?data_page_id=eq.${DATA_PAGE_ID}&__avandar_draft_account=${USER_ID}&select=${ENRICHED}`);
+  vi.stubGlobal("caches", { has: async () => true, open: async () => ({ keys: async () => [request], match: async () => new Response(JSON.stringify({ document: { local: true }, revision: 1 }), { headers: date ? { Date: date } : {} }) }) });
+  expect(await createTestClient().client.getLocalDrafts()).toEqual(available ? new Map([[DATA_PAGE_ID, { local: true }]]) : new Map());
+});
