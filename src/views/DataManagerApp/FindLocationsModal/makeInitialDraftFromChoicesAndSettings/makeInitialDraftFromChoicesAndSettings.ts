@@ -13,9 +13,9 @@ import type {
  * address-like columns are preselected by name, no country is chosen, and
  * the language follows the app's language.
  *
- * @param options.saved The saved settings, or `null` when none are saved.
- *   Settings that are still loading are not `null`: wait for them, or the
- *   draft replaces choices the person already made.
+ * @param options.saved The saved settings, or `undefined` when none are
+ *   saved. Do not pass `undefined` while they are still loading: wait for
+ *   them, or the draft replaces choices the person already made.
  */
 export function makeInitialDraftFromChoicesAndSettings(options: {
   choices: readonly DatasetColumn.T[];
