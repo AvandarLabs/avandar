@@ -1,5 +1,5 @@
-import { prop } from "@avandar/utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { getCanvasItemStackOrder } from "$/models/DataPage/getCanvasItemStackOrder";
 import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 
 /** Where an item sits in a canvas area, as the page stores it. */
@@ -21,9 +21,6 @@ export type CanvasNudgeKey =
 /** The smallest an item may get, so its handles stay reachable. */
 const MIN_ITEM_WIDTH_PX = 90;
 const MIN_ITEM_HEIGHT_PX = 48;
-
-/** Items whose tops are this close read as one line when stacked. */
-const STACK_BAND_PX = 32;
 
 const NUDGE_DELTAS: Record<CanvasNudgeKey, { x: number; y: number }> = {
   ArrowUp: { x: 0, y: -1 },
@@ -171,33 +168,6 @@ type NudgeOptions = Omit<ChangeBoxOptions, "delta"> & {
   stepPx: number;
 };
 
-/** Positions of the items, line by line, and from the start in each line. */
-function _getStackOrder(boxes: readonly CanvasItemBox[]): number[] {
-  const byTop = boxes
-    .map((box, index) => {
-      return { box, index };
-    })
-    .toSorted((first, second) => {
-      return first.box.y - second.box.y;
-    });
-  const lines: Array<typeof byTop> = [];
-  byTop.forEach((item) => {
-    const line = lines.at(-1);
-    if (line && item.box.y - line[0]!.box.y <= STACK_BAND_PX) {
-      line.push(item);
-      return;
-    }
-    lines.push([item]);
-  });
-  return lines.flatMap((line) => {
-    return line
-      .toSorted((first, second) => {
-        return first.box.x - second.box.x;
-      })
-      .map(prop("index"));
-  });
-}
-
 /**
  * Converts canvas area items between how the page stores them and where they
  * are on screen, and keeps every item inside its area. Dragging, arrow
@@ -234,5 +204,7 @@ export const CanvasGeometry = {
    * The order in which a narrow screen stacks items, as positions in `boxes`:
    * top to bottom, then from the start edge among items on about one line.
    */
-  getStackOrder: _getStackOrder,
+  getStackOrder: (boxes: readonly CanvasItemBox[]): number[] => {
+    return getCanvasItemStackOrder(boxes);
+  },
 };

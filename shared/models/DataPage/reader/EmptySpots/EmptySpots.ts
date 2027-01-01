@@ -65,11 +65,13 @@ function _getEmptySpots(document: Readonly<DataPageDocument.T>): EmptySpot[] {
     ...headerSpots.flatMap(([place, isEmpty]) => {
       return isEmpty ? [{ place }] : [];
     }),
-    ...DataPageDocument.getBlocks(document).flatMap((block): EmptySpot[] => {
-      return block.type !== "unknown" && _isEmptySpot(block)
-        ? [{ place: "block", blockId: block.id }]
-        : [];
-    }),
+    ...DataPageDocument.getBlocksInReadingOrder(document).flatMap(
+      (block): EmptySpot[] => {
+        return block.type !== "unknown" && _isEmptySpot(block)
+          ? [{ place: "block", blockId: block.id }]
+          : [];
+      },
+    ),
   ];
 }
 

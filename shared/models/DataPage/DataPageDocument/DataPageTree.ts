@@ -9,6 +9,7 @@ import {
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { getCanvasItemStackOrder } from "$/models/DataPage/getCanvasItemStackOrder.ts";
 import type {
   DataPageBlock,
   DataPageBlockList,
@@ -22,7 +23,12 @@ import type {
 
 const LEAF_BLOCK_TYPE = P.union(...DATA_PAGE_LEAF_BLOCK_TYPES, "unknown");
 
-function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
+type CanvasOrder = "paint" | "reading";
+
+function _getInnerBlocks(
+  block: DataPageBlock,
+  canvasOrder: CanvasOrder = "paint",
+): DataPageBlock[] {
   return match(block)
     .with({ type: "container" }, ({ blocks }) => {
       return blocks;
@@ -31,6 +37,11 @@ function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
       return columns.flatMap(prop("blocks"));
     })
     .with({ type: "canvas" }, ({ items }) => {
+      if (canvasOrder === "reading") {
+        return getCanvasItemStackOrder(items).flatMap((index) => {
+          return items[index]!.blocks;
+        });
+      }
       return items.flatMap(prop("blocks"));
     })
     .with({ type: LEAF_BLOCK_TYPE }, () => {
@@ -135,9 +146,13 @@ function _getBlockTreeStorageProblems(options: {
   });
 }
 
-function _getAllBlocks(blocks: readonly DataPageBlock[]): DataPageBlock[] {
+function _getAllBlocks(
+  blocks: readonly DataPageBlock[],
+  canvasOrder: CanvasOrder = "paint",
+): DataPageBlock[] {
   return blocks.flatMap((block) => {
-    return [block, ..._getAllBlocks(_getInnerBlocks(block))];
+    const children = _getInnerBlocks(block, canvasOrder);
+    return [block, ..._getAllBlocks(children, canvasOrder)];
   });
 }
 
@@ -396,7 +411,7 @@ export const DataPageTree = {
    */
   getBlockTreeStorageProblems: _getBlockTreeStorageProblems,
 
-  /** Blocks and everything inside them, each before what it holds. */
+  /** Blocks in paint order by default, each before what it holds. */
   getAllBlocks: _getAllBlocks,
 
   /** Lists of siblings and their parents, innermost lists first. */

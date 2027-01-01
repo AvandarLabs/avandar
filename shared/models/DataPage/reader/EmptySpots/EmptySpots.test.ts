@@ -105,6 +105,44 @@ describe("EmptySpots", () => {
     ]);
   });
 
+  it("lists canvas spots by line and logical start without changing paint order", () => {
+    const items = [
+      { id: "bottom", x: 0, y: 240 },
+      { id: "near-end", x: 600, y: 0 },
+      { id: "near-start", x: 0, y: 32 },
+      { id: "next-line", x: 0, y: 33 },
+    ].map(({ id, x, y }): DataPageDocument.CanvasItem => {
+      return {
+        id,
+        x,
+        y,
+        width: 600,
+        height: 100,
+        blocks: [{ type: "image", id: `image-${id}`, picture: null, alt: "" }],
+      };
+    });
+    const document = {
+      ...DataPageDocument.makeEmpty(),
+      header: { title: "Results" },
+      blocks: [{ type: "canvas", id: "canvas", height: 400, items }],
+    } satisfies DataPageDocument.T;
+    const before = structuredClone(document);
+
+    expect(EmptySpots.getAll(document)).toEqual([
+      { place: "block", blockId: "image-near-start" },
+      { place: "block", blockId: "image-near-end" },
+      { place: "block", blockId: "image-next-line" },
+      { place: "block", blockId: "image-bottom" },
+    ]);
+    expect(document).toEqual(before);
+    expect(DataPageDocument.getBlocks(document)).toEqual([
+      document.blocks[0],
+      ...items.flatMap(({ blocks }) => {
+        return blocks;
+      }),
+    ]);
+  });
+
   it("keeps treating a paragraph with text as filled while it has a hint", () => {
     expect(
       EmptySpots.isEmptySpot({

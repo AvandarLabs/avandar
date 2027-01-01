@@ -264,6 +264,16 @@ export const DataPageDocument = {
   },
 
   /**
+   * Enumerates blocks for ordered reader or author lists. Within a canvas,
+   * items follow their positions from top to bottom and from logical start.
+   */
+  getBlocksInReadingOrder: (
+    document: Readonly<DataPageDocumentT>,
+  ): DataPageBlock[] => {
+    return DataPageTree.getAllBlocks(document.blocks, "reading");
+  },
+
+  /**
    * Groups siblings so readers can find what belongs under a heading in
    * each column, canvas item, or container. Inner lists come first.
    */

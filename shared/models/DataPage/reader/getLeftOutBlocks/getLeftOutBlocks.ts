@@ -31,28 +31,27 @@ function _isSpacing(block: Readonly<Block>): boolean {
 }
 
 /**
- * The blocks under a heading, up to the next one of its level or higher. A
- * heading without text is a blank line to readers, so it ends nothing.
+ * The blocks under a heading, up to the next nonblank heading of the same or
+ * higher level.
  */
 function _getBlocksUnderHeading(
   options: Readonly<{
     blocks: readonly Block[];
     index: number;
-    leftOut: ReadonlySet<Block>;
   }>,
 ): readonly Block[] {
-  const { blocks, index, leftOut } = options;
+  const { blocks, index } = options;
   const heading = blocks[index];
   const following = blocks.slice(index + 1);
   if (heading?.type !== "heading") {
     return following;
   }
   const end = following.findIndex((block) => {
+    // An authored heading divides the sections even if its own section goes.
     return (
       block.type === "heading" &&
       block.level <= heading.level &&
-      !_isSpacing(block) &&
-      !leftOut.has(block)
+      !_isSpacing(block)
     );
   });
   return end === -1 ? following : following.slice(0, end);
@@ -112,9 +111,7 @@ export function getLeftOutBlocks(
       const index = blocks.length - 1 - reverseIndex;
       if (
         block.type === "heading" &&
-        isPointless(
-          getFindings(_getBlocksUnderHeading({ blocks, index, leftOut })),
-        )
+        isPointless(getFindings(_getBlocksUnderHeading({ blocks, index })))
       ) {
         leftOut.add(block);
       }

@@ -92,6 +92,18 @@ describe("makeReaderDocument", () => {
     ).toEqual([paragraph]);
   });
 
+  it.each([1, 2] as const)(
+    "an omitted level-one heading still ends the preceding level-%i section",
+    (level) => {
+      const intro = _paragraph("Intro");
+      const heading = _heading(level, "Summary");
+
+      expect(
+        _read([intro, heading, _heading(1, "Results"), _spot("spot")]),
+      ).toEqual([intro, heading]);
+    },
+  );
+
   it("a subheading does not end its heading's part", () => {
     const heading = _heading(1, "Results");
     const subheading = _heading(2, "Details");
