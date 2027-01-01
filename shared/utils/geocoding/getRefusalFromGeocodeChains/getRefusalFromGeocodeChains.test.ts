@@ -199,6 +199,18 @@ describe("getRefusalFromGeocodeChains", () => {
       chains: [_makeChain({ levels: [{ level: 0, text: " " }] })],
     },
     {
+      label: "a key holding a NUL character",
+      chains: [_makeChain({ addressKey: "li\0ma" })],
+    },
+    {
+      label: "an address text holding a NUL character",
+      chains: [_makeChain({ addressText: "Lima\0" })],
+    },
+    {
+      label: "a level text holding a NUL character",
+      chains: [_makeChain({ levels: [{ level: 0, text: "\0Lima" }] })],
+    },
+    {
       label: "an extra level field",
       chains: [
         _makeChain({ levels: [{ level: 0, text: "a", confidence: 1 }] }),

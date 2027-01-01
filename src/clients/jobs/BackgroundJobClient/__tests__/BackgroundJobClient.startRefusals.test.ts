@@ -52,6 +52,11 @@ describe("BackgroundJobClient.startGeocodeDataset refusals", () => {
       kind: "chains_invalid",
     },
     {
+      label: "a text holding a NUL character",
+      invalid: [chains[0]!, { ...chains[1]!, addressText: "a\0b" }],
+      kind: "chains_invalid",
+    },
+    {
       label: "10,001 chains",
       invalid: Array.from({ length: 10_001 }, (_unused, index) => {
         return { ...chains[0]!, addressKey: `key ${index}` };
