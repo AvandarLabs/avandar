@@ -3331,6 +3331,11 @@ msgstr "保持現狀繼續"
 msgid "Some rows look like their latitude and longitude are swapped."
 msgstr "部分資料列的緯度和經度似乎對調了。"
 
+#: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/AgreementFailureCallout.tsx
+msgid "The saved settings changed somewhere else while this page was open. "
+"Check what will be sent, then select Agree and preview again."
+msgstr "此頁面開啟期間，已儲存的設定在其他地方發生了變更。請檢查將要傳送的內容，然後再次選取「同意並預覽」。"
+
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "What are the distinct values of {groupByColumn} in {datasetName}?"
 msgstr "{datasetName} 中 {groupByColumn} 的不重複值有哪些？"
@@ -12599,10 +12604,6 @@ msgstr "WHERE 子句包含表單不支援的「{nodeType}」節點。"
 msgid "Dashboard published!"
 msgstr "儀表板已發佈！"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
-msgid "Examples from the first rows"
-msgstr "前幾列的範例"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list, kept as is"
 msgstr "不在清單中，維持原樣"
@@ -13713,6 +13714,10 @@ msgstr "翻譯來源值"
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "工作區名稱已成功保存。"
+
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
+msgid "Example addresses"
+msgstr "地址範例"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
 msgid "dataset name"

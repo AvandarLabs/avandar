@@ -3544,6 +3544,13 @@ msgid "Some rows look like their latitude and longitude are swapped."
 msgstr "Certaines lignes semblent avoir leur latitude et leur longitude "
 "inversées."
 
+#: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/AgreementFailureCallout.tsx
+msgid "The saved settings changed somewhere else while this page was open. "
+"Check what will be sent, then select Agree and preview again."
+msgstr "Les paramètres enregistrés ont changé ailleurs pendant que cette page "
+"était ouverte. Vérifiez ce qui sera envoyé, puis sélectionnez de "
+"nouveau Accepter et prévisualiser."
+
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "What are the distinct values of {groupByColumn} in {datasetName}?"
 msgstr "Quelles sont les valeurs distinctes de {groupByColumn} dans "
@@ -13407,10 +13414,6 @@ msgstr "La clause WHERE contient un nœud « {nodeType} » qui n’est pas pris 
 msgid "Dashboard published!"
 msgstr "Tableau de bord publié !"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
-msgid "Examples from the first rows"
-msgstr "Exemples tirés des premières lignes"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list, kept as is"
 msgstr "Absent de la liste, conservé tel quel"
@@ -14595,6 +14598,10 @@ msgstr "Traduire les valeurs sources"
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "Le nom de l'espace de travail a été enregistré avec succès."
+
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
+msgid "Example addresses"
+msgstr "Exemples d’adresses"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
 msgid "dataset name"

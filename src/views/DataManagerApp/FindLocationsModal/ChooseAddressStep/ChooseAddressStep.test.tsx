@@ -94,7 +94,7 @@ function _chosenColumnNames(): string[] {
 
 function _exampleTexts(): string[] {
   const list = screen.getByRole("list", {
-    name: "Examples from the first rows",
+    name: "Example addresses",
   });
   return within(list)
     .getAllByRole("listitem")

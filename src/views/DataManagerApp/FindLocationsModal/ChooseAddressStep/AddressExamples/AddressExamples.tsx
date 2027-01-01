@@ -36,11 +36,7 @@ export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
   }
   return (
     <Stack gap={4}>
-      <Text
-        id={labelId}
-        size="sm"
-        fw={500}
-      >{t`Examples from the first rows`}</Text>
+      <Text id={labelId} size="sm" fw={500}>{t`Example addresses`}</Text>
       {body}
     </Stack>
   );

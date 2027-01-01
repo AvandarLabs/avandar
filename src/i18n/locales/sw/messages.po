@@ -3498,6 +3498,13 @@ msgid "Some rows look like their latitude and longitude are swapped."
 msgstr "Baadhi ya safu zinaonekana kana kwamba latitudo na longitudo "
 "zimebadilishana."
 
+#: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/AgreementFailureCallout.tsx
+msgid "The saved settings changed somewhere else while this page was open. "
+"Check what will be sent, then select Agree and preview again."
+msgstr "Mipangilio iliyohifadhiwa ilibadilishwa mahali pengine wakati ukurasa "
+"huu ulikuwa wazi. Angalia kitakachotumwa, kisha uchague Kubali na "
+"uhakiki tena."
+
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "What are the distinct values of {groupByColumn} in {datasetName}?"
 msgstr "Ni thamani zipi za kipekee za {groupByColumn} katika {datasetName}?"
@@ -13217,10 +13224,6 @@ msgstr "Kifungu cha WHERE kina nodi ya \"{nodeType}\" ambayo fomu haiungi "
 msgid "Dashboard published!"
 msgstr "Dashibodi imechapishwa!"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
-msgid "Examples from the first rows"
-msgstr "Mifano kutoka safu mlalo za kwanza"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list, kept as is"
 msgstr "Haipo kwenye orodha, imeachwa kama ilivyo"
@@ -14389,6 +14392,10 @@ msgstr "Tafsiri thamani za chanzo"
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "Jina la eneo la kazi limehifadhiwa kwa mafanikio."
+
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
+msgid "Example addresses"
+msgstr "Mifano ya anwani"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
 msgid "dataset name"

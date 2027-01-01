@@ -4,7 +4,7 @@ import { EXAMPLE_ADDRESS_COUNT } from "@/views/DataManagerApp/FindLocationsModal
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-/** The first addresses the chosen columns make, read in the browser. */
+/** A few of the addresses the chosen columns make, read in the browser. */
 export type AddressExamplesState = {
   examples: readonly string[];
   isLoading: boolean;
@@ -12,8 +12,8 @@ export type AddressExamplesState = {
 };
 
 /**
- * Reads the first three addresses the chosen columns make, joined in the
- * chosen order, from the dataset in the browser. Nothing leaves the browser.
+ * Reads three of the addresses the chosen columns make, joined in the chosen
+ * order, from the dataset in the browser. Nothing leaves the browser.
  */
 export function useAddressExamples(
   addressColumnIds: readonly DatasetColumn.Id[],

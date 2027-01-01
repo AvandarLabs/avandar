@@ -3449,6 +3449,12 @@ msgstr "استمر كما هو"
 msgid "Some rows look like their latitude and longitude are swapped."
 msgstr "تبدو بعض الصفوف كما لو أن خط العرض وخط الطول متبادلان."
 
+#: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/AgreementFailureCallout.tsx
+msgid "The saved settings changed somewhere else while this page was open. "
+"Check what will be sent, then select Agree and preview again."
+msgstr "تغيّرت الإعدادات المحفوظة في مكان آخر أثناء فتح هذه الصفحة. تحقق مما "
+"سيتم إرساله، ثم اختر «موافقة ومعاينة» مرة أخرى."
+
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "What are the distinct values of {groupByColumn} in {datasetName}?"
 msgstr "ما القيم المميزة لـ {groupByColumn} في {datasetName}؟"
@@ -13043,10 +13049,6 @@ msgstr "تحتوي جملة WHERE على عقدة من النوع \"{nodeType}\"
 msgid "Dashboard published!"
 msgstr "تم نشر اللوحة!"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
-msgid "Examples from the first rows"
-msgstr "أمثلة من الصفوف الأولى"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list, kept as is"
 msgstr "ليس في القائمة، وتم الإبقاء عليه كما هو"
@@ -14207,6 +14209,10 @@ msgstr "ترجمة قيم المصدر"
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "The workspace name was saved successfully."
 msgstr "تم حفظ اسم مساحة العمل بنجاح."
+
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples.tsx
+msgid "Example addresses"
+msgstr "أمثلة على العناوين"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
 msgid "dataset name"
