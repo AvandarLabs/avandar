@@ -8,6 +8,7 @@ import {
   getParquetBlobFromStagingFiles,
   registerCsvFile,
 } from "@/clients/DuckDbClient/duckDbFileRegistry";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { getDuckDbLoadOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { getLoadedDuckDbTableShape } from "@/clients/DuckDbClient/duckDbTableIntrospection";
 import { Logger } from "@/utils/Logger";
@@ -18,7 +19,7 @@ import type {
   CsvParseAttemptState,
 } from "@/clients/DuckDbClient/csvParse/csvSniff";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import type { DuckDbLoadCsvResult } from "@/clients/DuckDbClient/DuckDbClient.types";
+import type { DuckDbLoadCsvResult, DuckDbLoadParquetResult } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
 type BaseDuckDbLoadCsvOptions = CsvDialectHints & {
@@ -34,6 +35,7 @@ export type DuckDbLoadCsvOptions =
   | (BaseDuckDbLoadCsvOptions & { fileText: string });
 
 type CsvLoadResultOptions = CsvParseAttemptState & {
+  parquet: DuckDbLoadParquetResult;
   signal?: AbortSignal;
   client: DuckDbClientOperations;
   datasetDuckDbLease: DatasetDuckDbLease;
@@ -50,20 +52,15 @@ function _getCsvParseUserHintsFromLoadOptions(
 async function _getCsvLoadResult(
   options: Readonly<CsvLoadResultOptions>,
 ): Promise<DuckDbLoadCsvResult> {
-  const { client } = options;
-  options.signal?.throwIfAborted();
-  await client.loadParquet({
-    ...(options.signal ? { signal: options.signal } : {}),
-    tableName: options.tableName,
-    blob: options.parquetData,
-    datasetDuckDbLease: options.datasetDuckDbLease,
-  });
-  const { columns: tableColumns, rowCount: csvRowCount } =
-    await getLoadedDuckDbTableShape({
-      client,
-      tableName: options.tableName,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-    });
+  const { client, parquet } = options;
+  // The Parquet loader just inspected this view under the same lease.
+  const { columns: tableColumns, rowCount: csvRowCount } = options.signal
+    ? { columns: parquet.columns, rowCount: parquet.numRows }
+    : await getLoadedDuckDbTableShape({
+        client,
+        tableName: options.tableName,
+        datasetDuckDbLease: options.datasetDuckDbLease,
+      });
   if (csvRowCount === 0) {
     throw new Error(
       "CSV load produced zero rows. The file may use quotes or column types that differ from the sniff sample.",
@@ -107,6 +104,8 @@ export async function loadCsvIntoDuckDb(
   const csvStagingFile = `${options.tableName}__loadCsv_src`;
   const parquetStagingFile = `${options.tableName}__loadCsv_pq`;
   const conn = await client.connect();
+  let parquetLoaded = false;
+  let result: DuckDbLoadCsvResult;
   try {
     signal?.throwIfAborted();
     await client.dropTableViewAndFile({
@@ -149,8 +148,18 @@ export async function loadCsvIntoDuckDb(
       }
       throw error;
     }
-    return await _getCsvLoadResult({
+    signal?.throwIfAborted();
+    const parquet = await client.loadParquet({
+      ...(signal ? { signal } : {}),
+      tableName: options.tableName,
+      blob: parquetData,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+    });
+    parquetLoaded = true;
+    signal?.throwIfAborted();
+    result = await _getCsvLoadResult({
       ...parseState,
+      parquet,
       signal,
       client,
       datasetDuckDbLease: options.datasetDuckDbLease,
@@ -158,6 +167,23 @@ export async function loadCsvIntoDuckDb(
       tableName: options.tableName,
     });
   } finally {
-    await client.closeConnection(conn);
+    try {
+      await client.closeConnection(conn);
+    } finally {
+      // A successful nested load has made the table readable. Cancellation
+      // can still arrive before the CSV connection finishes closing.
+      if (parquetLoaded && signal?.aborted) {
+        try {
+          await client.dropTableViewAndFile({
+            tableOrViewName: options.tableName,
+            datasetDuckDbLease: options.datasetDuckDbLease,
+          });
+        } finally {
+          DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(options.tableName);
+        }
+      }
+    }
   }
+  signal?.throwIfAborted();
+  return result;
 }
