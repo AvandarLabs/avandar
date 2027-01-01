@@ -373,7 +373,7 @@ test("a saved draft opened offline shows descriptions for uncached pictures", as
       const content = page.getByLabel("Page content");
       expect(await readReplayedDraftSelects()).toEqual([
         "data_page_id",
-        "data_page_id,document,revision,updated_at,updated_by",
+        "data_page_id,document,revision,updated_at,updated_by,data_pages(page_type)",
       ]);
       await expect(
         content.getByRole("img", { name: alt, exact: true }),
@@ -508,6 +508,7 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, co
   await page.evaluate((encoded) => {
     const button = document.createElement("button");
     button.textContent = "Copy test picture";
+    Object.assign(button.style, { position: "fixed", top: "16px", right: "16px", zIndex: "2147483647" });
     document.body.append(button);
     button.addEventListener("click", () => {
       const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
@@ -515,8 +516,15 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, co
       (window as typeof window & { copiedPicture: Promise<void> }).copiedPicture = navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
     });
   }, logo.buffer.toString("base64"));
-  await page.getByRole("button", { name: "Copy test picture" }).click();
-  await page.evaluate(() => (window as typeof window & { copiedPicture: Promise<void> }).copiedPicture);
+  await test.step("Write the picture to the clipboard", async () => {
+    await page.getByRole("button", { name: "Copy test picture" }).click();
+    await page.evaluate(() => Promise.race([
+      (window as typeof window & { copiedPicture: Promise<void> }).copiedPicture,
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("Writing the test picture to the clipboard timed out")), 5000);
+      }),
+    ]));
+  });
   await page.getByRole("button", { name: "Copy test picture" }).evaluate((element) => element.remove());
   await page.getByRole("button", { name: "Page setup" }).click();
   await page.getByRole("switch", { name: "Logo", exact: true }).check();
