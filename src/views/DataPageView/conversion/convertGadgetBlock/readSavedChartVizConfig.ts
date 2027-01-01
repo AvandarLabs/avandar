@@ -136,15 +136,17 @@ export function readSavedChartVizConfig(
   if (typeof vizType !== "string") {
     return undefined;
   }
-  let schema: z.ZodType | undefined;
-  if (vizType === "plugin") {
-    schema = isIdKeyed ? AvaPluginVizConfigSchema : UiPluginVizConfigSchema;
-  } else if (Object.hasOwn(BUILT_IN_SCHEMAS, vizType)) {
-    schema = BUILT_IN_SCHEMAS[vizType as keyof typeof BUILT_IN_SCHEMAS];
-  }
+  const schema: z.ZodType | undefined =
+    vizType === "plugin"
+      ? isIdKeyed
+        ? AvaPluginVizConfigSchema
+        : UiPluginVizConfigSchema
+      : Object.hasOwn(BUILT_IN_SCHEMAS, vizType)
+        ? BUILT_IN_SCHEMAS[vizType as keyof typeof BUILT_IN_SCHEMAS]
+        : undefined;
 
   // Keep all saved fields and omit the undefined keys JSON cannot store.
   return schema?.safeParse(value).success
-    ? (JSON.parse(JSON.stringify(value)) as Json)
+    ? JSON.parse(JSON.stringify(value))
     : undefined;
 }

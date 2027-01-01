@@ -97,9 +97,10 @@ describe("getChartFilterEffects", () => {
     expect(effects.getEffect({ columnName: "county" })).toEqual({
       type: "none",
     });
-    expect(
-      effects.getEffect({ columnId: "m" as QueryColumn.Id }),
-    ).toMatchObject({ type: "field", target: { columnName: "month" } });
+    expect(effects.getEffect({ columnId: "m" })).toMatchObject({
+      type: "field",
+      target: { columnName: "month" },
+    });
   });
 
   it("prefers exact names before considering case-insensitive ones", () => {

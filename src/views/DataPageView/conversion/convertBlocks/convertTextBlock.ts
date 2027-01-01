@@ -12,7 +12,7 @@ export function readNonBlankBlockText(value: unknown): string | undefined {
 }
 
 /** Converts plain Puck text using normal whitespace. */
-export function makeBlockTextContent(
+export function makeBlockTextContentFromPuckText(
   value: unknown,
 ): DataPageDocument.Inline[] {
   if (typeof value !== "string") {
@@ -33,7 +33,7 @@ function _convertList(options: {
   }
   const items = props.items.flatMap((item: unknown) => {
     return isPlainObject(item)
-      ? [{ content: makeBlockTextContent(item.text) }]
+      ? [{ content: makeBlockTextContentFromPuckText(item.text) }]
       : [];
   });
   if (items.length === 0) {
@@ -58,21 +58,20 @@ function _convertAlignedText({
   const { align, level, text } = props;
   const base = {
     id: getId(),
-    content: makeBlockTextContent(text),
+    content: makeBlockTextContentFromPuckText(text),
     ...(align === "right"
       ? { align: "end" as const }
       : align === "center"
         ? { align: "center" as const }
         : {}),
   };
-  if (block.type === "ParagraphBlock") {
-    return { ...base, type: "paragraph" };
-  }
-  return {
-    ...base,
-    type: "heading",
-    level: level === 1 || level === 3 || level === 4 ? level : 2,
-  };
+  return block.type === "ParagraphBlock"
+    ? { ...base, type: "paragraph" }
+    : {
+        ...base,
+        type: "heading",
+        level: level === 1 || level === 3 || level === 4 ? level : 2,
+      };
 }
 
 function _convertImage({
@@ -124,7 +123,7 @@ export function convertTextBlock(
       return {
         type: "quote",
         id: getId(),
-        content: makeBlockTextContent(props.quote),
+        content: makeBlockTextContentFromPuckText(props.quote),
         ...(cite === undefined ? {} : { cite }),
       };
     }

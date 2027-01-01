@@ -2,14 +2,14 @@
 import { assert, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { compareWithOldReaders } from "../compareWithOldReaders";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
 import {
   DATASET_ID,
   makeChart,
   makeColumns,
   makeConfig,
   makeFilter,
-} from "../fixtures/makeAvaPageConfigs";
+} from "./makeAvaPageConfigs";
 
 const RIGHT_DATASET_ID = "00000000-0000-4000-8000-000000000002";
 const LEFT_SQL = `SELECT county FROM "${DATASET_ID}"`;
@@ -40,7 +40,11 @@ it.for([undefined, 1, 2, 3, 4, 5])(
       ],
     });
     const fields = COLUMN_FIELDS;
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
     expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
 
@@ -99,7 +103,11 @@ it("compares local filters against their own chart's dataset", () => {
     ],
   });
   const fields = COLUMN_FIELDS;
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
 
@@ -149,7 +157,11 @@ it("keeps visible chart occurrences distinct from a detached chart with the same
     ...COLUMN_FIELDS,
     datasets: { ...COLUMN_FIELDS.datasets, [detachedDataset]: ["county"] },
   };
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
 
@@ -206,7 +218,11 @@ it.for(["content first", "zones first"])(
       },
       caseTypes: {},
     };
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
     expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
 
@@ -298,7 +314,11 @@ it.for([
       ],
     });
     const fields = { datasets: {}, caseTypes: {} };
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
 
     expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
@@ -320,7 +340,11 @@ it.for([
       version: 5,
       content: [makeChart({ version: 0, rawSql: before })],
     });
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
     const document = DataPageDocument.mapBlocks(result.document, (block) => {
       return block.type === "gadget" && block.id === "chart"

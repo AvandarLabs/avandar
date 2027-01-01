@@ -1,7 +1,7 @@
 /** Checks that converted chart settings bind to the columns DuckDB returns. */
 
 import { expect } from "vitest";
-import { makeChart, makeFilter } from "../fixtures/makeAvaPageConfigs";
+import { makeChart, makeFilter } from "./makeAvaPageConfigs";
 import {
   A,
   FIELDS,

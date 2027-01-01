@@ -1,10 +1,6 @@
 import { assert, expect } from "vitest";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
-import {
-  makeChart,
-  makeConfig,
-  makeFilter,
-} from "../fixtures/makeAvaPageConfigs";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
+import { makeChart, makeConfig, makeFilter } from "./makeAvaPageConfigs";
 import {
   A,
   FIELDS,
@@ -240,7 +236,11 @@ it('reports a page filter on the uncertain result name max("month")', () => {
       makeFilter({ columnName: 'max("month")', defaultValue: "7" }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields: FIELDS });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields: FIELDS,
+  });
   assert(result.status === "converted");
   expect(result.changes).toContainEqual(
     expect.objectContaining({ kind: "numbers_may_change" }),

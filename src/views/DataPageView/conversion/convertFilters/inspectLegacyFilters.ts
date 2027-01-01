@@ -1,24 +1,19 @@
 import { isPlainObject } from "@avandar/utils";
 import { getChartFilterEffects } from "../getChartFilterEffects/getChartFilterEffects";
-import {
-  describeLegacyFilter,
-  getLegacyFilterValues,
-  readLegacyFilter,
-} from "./legacyFilterValues";
-import { getFilterFieldKey } from "./mergeFiltersOnFields";
-import { reportUnverifiedResult } from "./reportFilterChanges";
+import { FieldFilterMerges } from "./FieldFilterMerges";
+import { FilterChangeReports } from "./FilterChangeReports";
+import { LegacyFilterValues } from "./LegacyFilterValues";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { FilterEffect } from "../getChartFilterEffects/getChartFilterEffects";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
+import type { FilterCandidate } from "./FieldFilterMerges";
 import type {
   LegacyChartInput,
   FieldEffect,
   ChartFilters,
 } from "./filterConversionTypes";
-import type { DatasetField, LegacyFilter } from "./legacyFilterValues";
-import type { FilterCandidate } from "./mergeFiltersOnFields";
+import type { DatasetField, LegacyFilter } from "./LegacyFilterValues";
 import type { Props as DataVizPBlockProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 
 /** Identifies a legacy filter in conversion reports. */
@@ -56,12 +51,17 @@ export function readPageFilters({
 }>): LegacyFilter[] {
   const registered = new Map<string, LegacyFilter>();
   filterBlocks.forEach(({ props }) => {
-    const blockId = props.id;
+    const { id: blockId, columnName } = props;
     const filter =
       typeof props.filterId === "string" &&
-      typeof props.columnName === "string" &&
-      props.columnName
-        ? readLegacyFilter(props, blockId, props.columnName, "page")
+      typeof columnName === "string" &&
+      columnName
+        ? LegacyFilterValues.readLegacyFilter(
+            props,
+            blockId,
+            columnName,
+            "page",
+          )
         : undefined;
     if (!filter) {
       changes.push({
@@ -100,13 +100,13 @@ function _makeComputedRecorder({
     filter,
     name,
   }: Readonly<{ filter: LegacyFilter; name: string }>): void {
-    if (getLegacyFilterValues(filter).length) {
+    if (LegacyFilterValues.getLegacyFilterValues(filter).length) {
       fixed.push({ ...filter, record: { ...filter.record, columnName: name } });
       changes.push({
         blockId,
         kind: "filter_kept_in_query",
         filterRef: filterRef(filter),
-        detail: `The chart will keep ${describeLegacyFilter(filter)} in its query.`,
+        detail: `The chart will keep ${LegacyFilterValues.describeLegacyFilter(filter)} in its query.`,
       });
     } else {
       changes.push({
@@ -157,8 +157,12 @@ function _inspectPageFilters({
       effects.isResultNameUncertain(reference)
     ) {
       unverifiedPageFilters.add(filter);
-      if (getLegacyFilterValues(filter).length) {
-        reportUnverifiedResult({ blockId: block.id, filter, changes });
+      if (LegacyFilterValues.getLegacyFilterValues(filter).length) {
+        FilterChangeReports.reportUnverifiedResult({
+          blockId: block.id,
+          filter,
+          changes,
+        });
       }
     }
   });
@@ -166,18 +170,13 @@ function _inspectPageFilters({
   return { pageEffects, unverifiedPageFilters };
 }
 
-function _getLocalReference({
-  local,
-  columnBindingVersion,
-}: Readonly<{
-  local: unknown;
-  columnBindingVersion: number;
-}>):
-  | Parameters<FilterInspectionContext["effects"]["getEffect"]>[0]
-  | undefined {
+function _getLocalReference(
+  local: unknown,
+  columnBindingVersion: number,
+): Parameters<FilterInspectionContext["effects"]["getEffect"]>[0] | undefined {
   return isPlainObject(local)
     ? typeof local.columnId === "string" && columnBindingVersion === 1
-      ? { columnId: local.columnId as QueryColumn.Id }
+      ? { columnId: local.columnId }
       : typeof local.columnName === "string" && local.columnName
         ? { columnName: local.columnName }
         : undefined
@@ -217,10 +216,14 @@ function _reportRemovedLocalFilter({
   const { block, effects, changes } = context;
   if (
     filter &&
-    getLegacyFilterValues(filter).length &&
+    LegacyFilterValues.getLegacyFilterValues(filter).length &&
     effects.isResultNameUncertain(reference)
   ) {
-    reportUnverifiedResult({ blockId: block.id, filter, changes });
+    FilterChangeReports.reportUnverifiedResult({
+      blockId: block.id,
+      filter,
+      changes,
+    });
   }
   changes.push({
     blockId: block.id,
@@ -270,23 +273,19 @@ function _reportRemovedListFilter({
   return false;
 }
 
-function _inspectLocalFilter({
-  context,
-  local,
-  index,
-  ownEffects,
-}: Readonly<{
-  context: FilterInspectionContext;
-  local: unknown;
-  index: number;
-  ownEffects: Map<LegacyFilter, FieldEffect>;
-}>): void {
+function _inspectLocalFilter(
+  options: Readonly<{
+    context: FilterInspectionContext;
+    local: unknown;
+    index: number;
+    ownEffects: Map<LegacyFilter, FieldEffect>;
+  }>,
+): void {
+  const { context, local, index, ownEffects } = options;
   const { props, block, effects, addComputed } = context;
-  const localRef = _getLocalFilterRef({ local, blockId: block.id, index });
-  const reference = _getLocalReference({
-    local,
-    columnBindingVersion: props.columnBindingVersion,
-  });
+  const blockId = block.id;
+  const localRef = _getLocalFilterRef({ local, blockId, index });
+  const reference = _getLocalReference(local, props.columnBindingVersion);
   if (!reference) {
     _reportMissingLocalReference({ context, localRef });
     return;
@@ -294,15 +293,17 @@ function _inspectLocalFilter({
   const columnName =
     effects.getResultName(reference) ??
     ("columnName" in reference ? (reference.columnName ?? "") : "");
-  const filter = readLegacyFilter(local, block.id, columnName, "local");
+  const filter = LegacyFilterValues.readLegacyFilter(
+    local,
+    blockId,
+    columnName,
+    "local",
+  );
   if (filter) {
     filter.index = index;
-  }
-  if (
-    filter &&
-    _reportRemovedListFilter({ context, filter, localRef, reference })
-  ) {
-    return;
+    if (_reportRemovedListFilter({ context, filter, localRef, reference })) {
+      return;
+    }
   }
   const effect = effects.getEffect(reference);
   if (!filter || effect.type === "none") {
@@ -377,7 +378,8 @@ export function getPageCandidates({
     charts.forEach(({ pageEffects }) => {
       const effect = pageEffects.get(filter);
       if (effect?.type === "field") {
-        targets.set(getFilterFieldKey(effect.target), effect.target);
+        const key = FieldFilterMerges.getFilterFieldKey(effect.target);
+        targets.set(key, effect.target);
       }
     });
     if (targets.size) {

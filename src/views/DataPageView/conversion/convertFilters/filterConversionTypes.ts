@@ -3,8 +3,8 @@ import type {
   getChartFilterEffects,
   FilterEffect,
 } from "../getChartFilterEffects/getChartFilterEffects";
-import type { DatasetField, LegacyFilter } from "./legacyFilterValues";
-import type { FilterCandidate } from "./mergeFiltersOnFields";
+import type { FilterCandidate } from "./FieldFilterMerges";
+import type { DatasetField, LegacyFilter } from "./LegacyFilterValues";
 import type { Props as DataVizPBlockProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 
 /** A chart and its saved inputs for `convertFilters` to compare. */

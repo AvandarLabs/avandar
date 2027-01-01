@@ -1,10 +1,6 @@
-import { isDefined, isPlainObject } from "@avandar/utils";
+import { isDefined, isPlainObject, propEq } from "@avandar/utils";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
-import {
-  findChartColumnByName,
-  getChartSqlIdentifier,
-  getPlainChartColumnName,
-} from "./chartFilterSql";
+import { ChartFilterSql } from "./ChartFilterSql";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 
@@ -64,8 +60,11 @@ function _getRelation(
   if (!isPlainObject(relation)) {
     return { name: undefined, projections: undefined };
   }
-  const table = getChartSqlIdentifier(relation.table)?.toLowerCase();
-  const name = getChartSqlIdentifier(relation.as)?.toLowerCase() ?? table;
+  const table = ChartFilterSql.getChartSqlIdentifier(
+    relation.table,
+  )?.toLowerCase();
+  const name =
+    ChartFilterSql.getChartSqlIdentifier(relation.as)?.toLowerCase() ?? table;
   if (isPlainObject(relation.expr) && isPlainObject(relation.expr.ast)) {
     return {
       name,
@@ -112,7 +111,7 @@ function _getComputedResultName(expression: unknown): string | undefined {
     !expression.over &&
     !expression.filter &&
     isPlainObject(expression.args) &&
-    getPlainChartColumnName(expression.args.expr) === "*"
+    ChartFilterSql.getPlainChartColumnName(expression.args.expr) === "*"
   ) {
     return "count_star()";
   }
@@ -149,14 +148,12 @@ function _readProjection({
     if (!isPlainObject(item)) {
       return [];
     }
-    const field = getPlainChartColumnName(item.expr);
+    const field = ChartFilterSql.getPlainChartColumnName(item.expr);
     const qualifier = isPlainObject(item.expr)
-      ? getChartSqlIdentifier(item.expr.table)?.toLowerCase()
+      ? ChartFilterSql.getChartSqlIdentifier(item.expr.table)?.toLowerCase()
       : undefined;
     const candidates = qualifier
-      ? relations.filter(({ name }) => {
-          return name === qualifier;
-        })
+      ? relations.filter(propEq("name", qualifier))
       : relations;
     const columns = candidates.flatMap((relation) => {
       return relation.projections?.columns ?? [];
@@ -170,14 +167,16 @@ function _readProjection({
       return columns;
     }
     const name =
-      getChartSqlIdentifier(item.as) ??
+      ChartFilterSql.getChartSqlIdentifier(item.as) ??
       field ??
       _getComputedResultName(item.expr);
     if (name === undefined) {
       return [undefined];
     }
     const target =
-      field && findChartColumnByName(columns.filter(isDefined), field)?.target;
+      field &&
+      ChartFilterSql.findChartColumnByName(columns.filter(isDefined), field)
+        ?.target;
     return [target ? { name, target } : { name }];
   });
   return { columns: projections, knownWidth };
@@ -198,7 +197,8 @@ function _readChartCtes({
       if (!isPlainObject(entry) || !isPlainObject(entry.stmt)) {
         return;
       }
-      const name = getChartSqlIdentifier(entry.name)?.toLowerCase();
+      const identifier = ChartFilterSql.getChartSqlIdentifier(entry.name);
+      const name = identifier?.toLowerCase();
       if (!name) {
         return;
       }
@@ -218,14 +218,13 @@ function _readChartCtes({
       const knownWidth = projections?.knownWidth;
       const columns = projections?.columns.map((projection, index) => {
         const alias = knownWidth
-          ? getPlainChartColumnName(aliases[index])
+          ? ChartFilterSql.getPlainChartColumnName(aliases[index])
           : undefined;
         return alias ? { ...projection, name: alias } : projection;
       });
-      ctes.set(
-        name,
-        projections && columns ? { ...projections, columns } : projections,
-      );
+      const aliased =
+        projections && columns ? { ...projections, columns } : projections;
+      ctes.set(name, aliased);
     });
   }
   return ctes;

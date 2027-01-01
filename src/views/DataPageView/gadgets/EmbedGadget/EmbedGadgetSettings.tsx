@@ -7,11 +7,15 @@ import type { ReactNode } from "react";
 
 type Props = { settings: Settings; onChange: (settings: Settings) => void };
 /** Edits an embedded block and its title display. */
-export function EmbedGadgetSettings(props: Readonly<Props>): ReactNode {
+export function EmbedGadgetSettings({
+  settings,
+  onChange,
+  ...rest
+}: Readonly<Props>): ReactNode {
   const { showTitleControl } = useContext(GadgetSettingsContext);
   return (
     <Stack gap="sm">
-      <EmbedAddress {...props} />
+      <EmbedAddress {...rest} settings={settings} onChange={onChange} />
       {showTitleControl}
     </Stack>
   );

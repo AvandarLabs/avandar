@@ -1,24 +1,14 @@
-import {
-  getHiddenBlockChanges,
-  getVisibleLayoutChildren,
-} from "./readBlockLayout";
-import type { BlockLayout, ColumnSlot } from "./readBlockLayout";
-
-export {
-  getBlockLayout,
-  getVisibleLayoutChildren,
-  getHiddenBlockChanges,
-} from "./readBlockLayout";
-
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import {
-  makeBlockTextContent,
+  makeBlockTextContentFromPuckText,
   readNonBlankBlockText,
 } from "./convertTextBlock";
+import { LegacyBlockLayout } from "./LegacyBlockLayout";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
+import type { BlockLayout, ColumnSlot } from "./LegacyBlockLayout";
 
-type ConvertLayoutOptions = Readonly<{
+type ConvertLayoutOptions = {
   block: GenericBlock;
   layout: BlockLayout;
   isInsideColumn: boolean;
@@ -29,7 +19,7 @@ type ConvertLayoutOptions = Readonly<{
     isInsideColumn: boolean;
   }) => DataPageDocument.Block[];
   changes: ConversionChange[];
-}>;
+};
 
 function _reportContainerSpacing({
   block,
@@ -108,9 +98,11 @@ function _makeContainer({
 }
 
 function _convertContainer(
-  options: ConvertLayoutOptions & {
-    layout: Extract<BlockLayout, { kind: "container" }>;
-  },
+  options: Readonly<
+    ConvertLayoutOptions & {
+      layout: Extract<BlockLayout, { kind: "container" }>;
+    }
+  >,
 ): DataPageDocument.ContainerBlock[] {
   const {
     block,
@@ -125,7 +117,7 @@ function _convertContainer(
   const isCallout = block.type === "CalloutBlock";
   const title =
     block.type === "Section" ? undefined : readNonBlankBlockText(props.title);
-  const body = isCallout ? makeBlockTextContent(props.body) : [];
+  const body = isCallout ? makeBlockTextContentFromPuckText(props.body) : [];
   const blocks = isCallout
     ? []
     : convertChildren({ content: layout.content, isInsideColumn });
@@ -222,7 +214,7 @@ function _reportRowChanges({
   hasColumns,
   keepsRows,
 }: Readonly<{
-  options: RowConversionOptions;
+  options: Readonly<RowConversionOptions>;
   id: string;
   hasColumns: boolean;
   keepsRows: boolean;
@@ -293,7 +285,9 @@ function _createRows({
   });
 }
 
-function _convertRows(options: RowConversionOptions): DataPageDocument.Block[] {
+function _convertRows(
+  options: Readonly<RowConversionOptions>,
+): DataPageDocument.Block[] {
   const {
     block,
     layout,
@@ -305,7 +299,7 @@ function _convertRows(options: RowConversionOptions): DataPageDocument.Block[] {
   } = options;
   layout.hidden.forEach(({ label, content }) => {
     changes.push(
-      ...getHiddenBlockChanges({
+      ...LegacyBlockLayout.getHiddenBlockChanges({
         content,
         detail: `The block was in ${label}, a slot the page did not show.`,
       }),
@@ -320,7 +314,7 @@ function _convertRows(options: RowConversionOptions): DataPageDocument.Block[] {
   _reportRowChanges({ options, id, hasColumns, keepsRows });
   if (!keepsRows) {
     return convertChildren({
-      content: getVisibleLayoutChildren(layout),
+      content: LegacyBlockLayout.getVisibleLayoutChildren(layout),
       isInsideColumn,
     });
   }
@@ -330,7 +324,7 @@ function _convertRows(options: RowConversionOptions): DataPageDocument.Block[] {
 
 /** Converts layout slots, stacking nested rows inside columns. */
 export function convertLayoutBlock(
-  options: ConvertLayoutOptions,
+  options: Readonly<ConvertLayoutOptions>,
 ): DataPageDocument.Block[] {
   const { layout } = options;
   return layout.kind === "container"

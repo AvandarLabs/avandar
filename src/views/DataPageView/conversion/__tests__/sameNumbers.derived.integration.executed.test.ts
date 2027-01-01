@@ -3,12 +3,8 @@
 import { assert, expect } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { applyDataPageFiltersToSql } from "@/views/DataPagesApp/DataPageFilterStateManager/applyDataPageFiltersToSql/applyDataPageFiltersToSql";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
-import {
-  makeChart,
-  makeConfig,
-  makeFilter,
-} from "../fixtures/makeAvaPageConfigs";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
+import { makeChart, makeConfig, makeFilter } from "./makeAvaPageConfigs";
 import {
   A,
   B,
@@ -93,21 +89,14 @@ async function _makeFilteredConfig({
   });
 }
 
-async function _readChart({
-  connection,
-  sql,
-  columnName,
-  start,
-  bound,
-}: Readonly<ReadChartOptions>) {
-  const config = await _makeFilteredConfig({
-    connection,
-    sql,
-    columnName,
-    start,
-    bound,
+async function _readChart(options: Readonly<ReadChartOptions>) {
+  const { connection } = options;
+  const config = await _makeFilteredConfig(options);
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields: FIELDS,
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields: FIELDS });
   assert(result.status === "converted");
   const { document, changes } = result;
   const [block] = DataPageDocument.getGadgetBlocks(document);

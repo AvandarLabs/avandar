@@ -2,12 +2,7 @@ import { isPlainObject, traverse } from "@avandar/utils";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { getFunctionNameFromAstNode } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlAstReaders";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
-import {
-  findChartColumnByName,
-  getChartSqlIdentifier,
-  getPlainChartColumnName,
-  readChartSelect,
-} from "../getChartFilterEffects/chartFilterSql";
+import { ChartFilterSql } from "../getChartFilterEffects/ChartFilterSql";
 
 const GROUPING_SETS = new Set(["cube", "grouping sets", "rollup"]);
 
@@ -58,7 +53,7 @@ function _keepsGroups({
     if (isPlainObject(node) && node.type === "number") {
       return node.value === selected.index + 1;
     }
-    const name = getPlainChartColumnName(node)?.toLowerCase();
+    const name = ChartFilterSql.getPlainChartColumnName(node)?.toLowerCase();
     return (
       name === selected.field.toLowerCase() ||
       name === selected.name.toLowerCase()
@@ -77,7 +72,7 @@ export function isSameAsFilteringResult({
   if (!GadgetSql.canFilterSourceRows(sql)) {
     return true;
   }
-  const ast = readChartSelect(sql);
+  const ast = ChartFilterSql.readChartSelect(sql);
   if (
     !ast ||
     !_canPushFilterIntoSelect(ast) ||
@@ -100,11 +95,11 @@ export function isSameAsFilteringResult({
     if (!isPlainObject(column)) {
       return [];
     }
-    const field = getPlainChartColumnName(column.expr);
-    const name = getChartSqlIdentifier(column.as) ?? field;
+    const field = ChartFilterSql.getPlainChartColumnName(column.expr);
+    const name = ChartFilterSql.getChartSqlIdentifier(column.as) ?? field;
     return name === undefined ? [] : [{ name, field, index }];
   });
-  const selected = findChartColumnByName(entries, columnName);
+  const selected = ChartFilterSql.findChartColumnByName(entries, columnName);
   if (!selected?.field || selected.field === "*") {
     return false;
   }

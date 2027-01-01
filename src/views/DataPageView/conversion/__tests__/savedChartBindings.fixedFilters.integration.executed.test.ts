@@ -4,7 +4,7 @@ import { normalizeSqlForSubquery } from "@avandar/utils/sql";
 import { expect } from "vitest";
 import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import { convertFilters } from "../convertFilters/convertFilters";
-import { makeChart, makeFilter } from "../fixtures/makeAvaPageConfigs";
+import { makeChart, makeFilter } from "./makeAvaPageConfigs";
 import {
   A,
   FIELDS,

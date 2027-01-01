@@ -22,7 +22,7 @@ export function EmbedGadgetWidget({
       loading="lazy"
       sandbox="allow-scripts allow-presentation"
       allow="fullscreen"
-      className={css.frame}
+      className={css.embedGadgetWidgetFrame}
     />
   );
 }

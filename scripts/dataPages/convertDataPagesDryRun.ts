@@ -5,15 +5,9 @@ import { isPlainObject, traverse } from "@avandar/utils";
 import { z } from "zod";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { compareWithOldReaders } from "@/views/DataPageView/conversion/compareWithOldReaders";
-import { convertAvaPageConfig } from "@/views/DataPageView/conversion/convertAvaPageConfig";
 import { makeConversionReport } from "@/views/DataPageView/conversion/makeConversionReport";
-import {
-  REPORT_COLLISION,
-  REPORT_NAME,
-  assertUntrackedReport,
-  locateReportFolder,
-  writePrivateReport,
-} from "./writeConversionReport";
+import { makeConversionResultFromAvaPageConfig } from "@/views/DataPageView/conversion/makeConversionResultFromAvaPageConfig";
+import { ConversionReportFiles } from "./ConversionReportFiles";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChangeKind } from "@/views/DataPageView/conversion/ConversionChange.types";
 import type { ConvertedPage } from "@/views/DataPageView/conversion/makeConversionReport";
@@ -132,14 +126,13 @@ function _getConvertedBlockCounts(
   );
 }
 
-function _convertPage({
-  page,
-  fields,
-}: Readonly<{
-  page: Readonly<ExportedPage>;
-  fields: SourceFields;
-}>): ConvertedPage {
-  const { config, id, name, visibility } = page;
+function _convertPage(
+  options: Readonly<{ page: Readonly<ExportedPage>; fields: SourceFields }>,
+): ConvertedPage {
+  const {
+    page: { config, id, name, visibility },
+    fields,
+  } = options;
   const initial: ConvertedPage = {
     id,
     name,
@@ -154,7 +147,11 @@ function _convertPage({
 
   try {
     initial.blocksBefore = _getRawBlockCounts(config);
-    const result = convertAvaPageConfig({ config, name, fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name,
+      fields,
+    });
     if (result.status === "failed") {
       return { ...initial, failure: result.detail };
     }
@@ -169,10 +166,8 @@ function _convertPage({
     const blocksAfter = _getConvertedBlockCounts(document);
     return { ...initial, outcome, blocksAfter, mismatches, changes };
   } catch (error: unknown) {
-    return {
-      ...initial,
-      failure: error instanceof Error ? error.message : String(error),
-    };
+    const failure = error instanceof Error ? error.message : String(error);
+    return { ...initial, failure };
   }
 }
 
@@ -185,12 +180,13 @@ async function _readExport(
     const contents = await file.readFile("utf8");
     const invalidExport =
       "Could not read this page export. Make a fresh export with exportDataPages.sql.";
-    let json: unknown;
-    try {
-      json = JSON.parse(contents);
-    } catch {
-      throw new Error(invalidExport);
-    }
+    const json: unknown = (() => {
+      try {
+        return JSON.parse(contents);
+      } catch {
+        throw new Error(invalidExport);
+      }
+    })();
     const result = ExportSchema.safeParse(json);
     if (!result.success) {
       throw new Error(invalidExport);
@@ -230,15 +226,14 @@ export async function runDryRun(
   summary: { converted: number; failed: number; mismatches: number };
 }> {
   const { fromFile, outFolder = dirname(fromFile) } = options;
-  const { existingFolder, outputFolder } = await locateReportFolder(
-    resolve(outFolder),
-  );
-  const reportPath = join(outputFolder, REPORT_NAME);
+  const { existingFolder, outputFolder } =
+    await ConversionReportFiles.locateReportFolder(resolve(outFolder));
+  const reportPath = join(outputFolder, ConversionReportFiles.REPORT_NAME);
   const inputPath = await realpath(fromFile);
   if (inputPath === reportPath) {
-    throw new Error(REPORT_COLLISION);
+    throw new Error(ConversionReportFiles.REPORT_COLLISION);
   }
-  assertUntrackedReport({ existingFolder, reportPath });
+  ConversionReportFiles.assertUntrackedReport({ existingFolder, reportPath });
   const {
     input,
     data: { pages, datasetColumns },
@@ -250,7 +245,7 @@ export async function runDryRun(
   const { failed, mismatches } = _getConversionCounts(convertedPages);
 
   await mkdir(outputFolder, { recursive: true });
-  await writePrivateReport({
+  await ConversionReportFiles.writePrivateReport({
     reportPath,
     contents: makeConversionReport(convertedPages, new Date()),
     input,

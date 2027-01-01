@@ -1,6 +1,6 @@
 /** Conversion of saved page headers and appearance. */
 import { describe, expect, it } from "vitest";
-import { ROOT } from "../fixtures/makeAvaPageConfigs";
+import { ROOT } from "../__tests__/makeAvaPageConfigs";
 import { convertHeaderAndStyle } from "./convertHeaderAndStyle";
 
 describe("convertHeaderAndStyle", () => {

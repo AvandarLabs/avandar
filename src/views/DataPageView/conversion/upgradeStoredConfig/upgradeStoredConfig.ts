@@ -18,9 +18,9 @@ type StoredPage = AvaPageGenericData & {
 
 type LegacyChartVersion = 0 | 1 | 2;
 
-type NestedUpgradeContext = Readonly<{
+type NestedUpgradeContext = {
   changes: ConversionChange[];
-}>;
+};
 
 function _isBlockArray(value: unknown): value is GenericBlock[] {
   return (
@@ -163,7 +163,7 @@ function _restoreAndReportFilters(
   options: Readonly<{
     block: GenericBlock;
     saved: GenericBlock;
-    context: NestedUpgradeContext;
+    context: Readonly<NestedUpgradeContext>;
   }>,
 ): GenericBlock {
   const { block, saved, context } = options;
@@ -187,7 +187,7 @@ function _upgradeNestedChart(
   options: Readonly<{
     block: GenericBlock;
     saved: GenericBlock;
-    context: NestedUpgradeContext;
+    context: Readonly<NestedUpgradeContext>;
   }>,
 ): GenericBlock {
   const { block, saved, context } = options;
@@ -236,7 +236,7 @@ function _upgradeNestedBlocks(
   options: Readonly<{
     blocks: readonly GenericBlock[];
     savedBlocks: readonly GenericBlock[];
-    context: NestedUpgradeContext;
+    context: Readonly<NestedUpgradeContext>;
   }>,
 ): GenericBlock[] {
   const { blocks, savedBlocks, context } = options;
@@ -254,7 +254,7 @@ function _upgradeSlots<Block extends GenericBlock>(
   options: Readonly<{
     block: Block;
     saved: GenericBlock;
-    context: NestedUpgradeContext;
+    context: Readonly<NestedUpgradeContext>;
   }>,
 ): Block {
   const { block, saved, context } = options;

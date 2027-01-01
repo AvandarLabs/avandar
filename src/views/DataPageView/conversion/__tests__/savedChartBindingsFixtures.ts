@@ -2,8 +2,8 @@ import { assert } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { bindChartColumns } from "../../gadgets/ChartGadget/bindChartColumns/bindChartColumns";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
-import { makeConfig, UI_BAR } from "../fixtures/makeAvaPageConfigs";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
+import { makeConfig, UI_BAR } from "./makeAvaPageConfigs";
 import { FIELDS, discoverResultColumns } from "./sameNumbersFixtures";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
@@ -39,7 +39,7 @@ export async function saveBar({
 }
 
 type ConvertedChart = Extract<
-  ReturnType<typeof convertAvaPageConfig>,
+  ReturnType<typeof makeConversionResultFromAvaPageConfig>,
   { status: "converted" }
 > & {
   block: DataPageDocument.GadgetBlock;
@@ -59,7 +59,11 @@ export function convertSavedChart({
   fields?: SourceFields;
 }>): ConvertedChart {
   const config = makeConfig({ version: 5, content });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   const [block] = DataPageDocument.getGadgetBlocks(result.document);
   assert(block);

@@ -2,13 +2,12 @@ import { prop, isDefined } from "@avandar/utils";
 import { normalizeSqlForSubquery } from "@avandar/utils/sql";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import { readMatchedChartColumns } from "../chartBindingConversion";
+import { ChartBindingConversion } from "../ChartBindingConversion";
 import { isSameAsFilteringResult } from "../isSameAsFilteringResult/isSameAsFilteringResult";
-import { findChartColumnByName, readChartSelect } from "./chartFilterSql";
+import { ChartFilterSql } from "./ChartFilterSql";
 import { getChartProjections, getDatasetColumns } from "./readChartProjections";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings";
 import type { Projection } from "./readChartProjections";
 import type { Props as DataVizPBlockProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
@@ -25,7 +24,7 @@ export type FilterEffect =
   | { type: "field"; target: DatasetField; keepsNumbers: boolean }
   | { type: "computed" };
 
-type ColumnReference = { columnName: string } | { columnId: QueryColumn.Id };
+type ColumnReference = { columnName: string } | { columnId: string };
 
 const NONE = { type: "none" } as const;
 const COMPUTED = { type: "computed" } as const;
@@ -151,7 +150,7 @@ function _reconcileResultColumns({
   // registry. A missing match is conclusive only if every name is known.
   const matched =
     registry && saved?.length
-      ? readMatchedChartColumns({
+      ? ChartBindingConversion.readMatchedChartColumns({
           sql,
           fields,
           registry: { ...registry, columns: saved },
@@ -168,7 +167,9 @@ function _readProjectionEvidence({
   sql,
   fields,
 }: Readonly<{ sql: string; fields: SourceFields }>) {
-  const ast = readChartSelect(GadgetSql.splitLastStatement(sql).lastStatement);
+  const ast = ChartFilterSql.readChartSelect(
+    GadgetSql.splitLastStatement(sql).lastStatement,
+  );
   const projections = ast && getChartProjections({ ast, fields });
   const projectedColumns = projections?.columns.filter(isDefined) ?? [];
   const completeProjection =
@@ -206,10 +207,9 @@ function _makeResultReaders({
       });
       return matches?.length === 1 ? matches[0] : undefined;
     }
-    return findChartColumnByName<Projection | QueryResult.Column>(
-      resultColumns,
-      reference.columnName,
-    );
+    return ChartFilterSql.findChartColumnByName<
+      Projection | QueryResult.Column
+    >(resultColumns, reference.columnName);
   }
 
   function getResultName(reference: ColumnReference): string | undefined {
@@ -299,10 +299,13 @@ function _getEffect({
   if (name === undefined || !sql.trim()) {
     return NONE;
   }
-  const projection = findChartColumnByName(projectedColumns, name);
+  const projection = ChartFilterSql.findChartColumnByName(
+    projectedColumns,
+    name,
+  );
   const target = projection
     ? projection.target
-    : findChartColumnByName(sourceColumns, name)?.target;
+    : ChartFilterSql.findChartColumnByName(sourceColumns, name)?.target;
   if (
     target &&
     (!knownName || canFilterSourceRows || target.columnName === name)
@@ -314,16 +317,6 @@ function _getEffect({
     };
   }
   return knownName ? COMPUTED : NONE;
-}
-
-function _isListResult(
-  column: Projection | QueryResult.Column | undefined,
-): boolean {
-  return (
-    column !== undefined &&
-    "dataType" in column &&
-    QueryResult.isListColumn(column)
-  );
 }
 
 /**
@@ -344,7 +337,12 @@ export function getChartFilterEffects({
       complete,
     },
     isListResult: (reference) => {
-      return _isListResult(getResultColumn(reference));
+      const column = getResultColumn(reference);
+      return (
+        column !== undefined &&
+        "dataType" in column &&
+        QueryResult.isListColumn(column)
+      );
     },
     getResultName,
     isResultNameUncertain: (reference) => {

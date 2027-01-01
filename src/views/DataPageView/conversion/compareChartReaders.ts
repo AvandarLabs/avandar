@@ -1,4 +1,4 @@
-import { isPlainObject } from "@avandar/utils";
+import { isPlainObject, prop } from "@avandar/utils";
 import { analyzeDataPageCharts } from "@/clients/dataPages/analyzeDataPageCharts/analyzeDataPageCharts";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataVizNode } from "@/clients/dataPages/findDataPageTile/findDataPageTile";
@@ -189,11 +189,7 @@ export function compareChartReaders({
   emptiedChartIds,
   suppressed,
 }: Readonly<CompareChartReadersOptions>): string[] {
-  const usedCharts = new Set(
-    mappings.map(({ id }) => {
-      return id;
-    }),
-  );
+  const usedCharts = new Set(mappings.map(prop("id")));
   const mismatches: string[] = [];
   mappings.forEach((mapping, index) => {
     _compareChart({

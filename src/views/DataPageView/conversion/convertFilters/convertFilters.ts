@@ -1,12 +1,13 @@
+import { prop } from "@avandar/utils";
 import { getChartChange } from "./convertChartFilters";
+import { FilterChangeReports } from "./FilterChangeReports";
 import {
   readPageFilters,
   inspectChart,
   getPageCandidates,
 } from "./inspectLegacyFilters";
-import { makeFilterFromLegacy } from "./legacyFilterValues";
-import { mergePageCandidates, reportPageMerge } from "./mergeLegacyFilters";
-import { reportTextPattern } from "./reportFilterChanges";
+import { LegacyFilterMerges } from "./LegacyFilterMerges";
+import { LegacyFilterValues } from "./LegacyFilterValues";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChange } from "../ConversionChange.types";
@@ -19,16 +20,19 @@ function _makePageFilters({
   page,
   changes,
 }: Readonly<{
-  page: ReturnType<typeof mergePageCandidates>["page"];
+  page: ReturnType<typeof LegacyFilterMerges.mergePageCandidates>["page"];
   changes: ConversionChange[];
 }>) {
   return page.map((candidate) => {
-    const filter = makeFilterFromLegacy(candidate);
+    const filter = LegacyFilterValues.makeFilterFromLegacy(candidate);
     changes.push({
       kind: "filter_moved",
       detail: `“${filter.label}” moved to the page's filter bar.`,
     });
-    reportTextPattern({ filter: candidate.filter, changes });
+    FilterChangeReports.reportTextPattern({
+      filter: candidate.filter,
+      changes,
+    });
     return filter;
   });
 }
@@ -36,11 +40,7 @@ function _makePageFilters({
 function _getUsedFilterIds(
   filters: ReturnType<typeof _makePageFilters>,
 ): Set<string> {
-  const usedIds = new Set(
-    filters.map(({ id }) => {
-      return id;
-    }),
-  );
+  const usedIds = new Set(filters.map(prop("id")));
   return usedIds;
 }
 
@@ -71,7 +71,7 @@ export function convertFilters({
     charts: chartFilters,
     changes,
   });
-  const { page, pageMerges } = mergePageCandidates({
+  const { page, pageMerges } = LegacyFilterMerges.mergePageCandidates({
     candidates,
     charts: chartFilters,
     changes,
@@ -85,9 +85,6 @@ export function convertFilters({
       chartChanges.set(chart.input.block.id, change);
     }
   });
-  return {
-    filters,
-    chartChanges,
-    changes: [...changes, ...pageMerges.map(reportPageMerge)],
-  };
+  const mergeChanges = pageMerges.map(LegacyFilterMerges.reportPageMerge);
+  return { filters, chartChanges, changes: [...changes, ...mergeChanges] };
 }

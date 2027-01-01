@@ -84,7 +84,7 @@ function _convertStyle({
 
 /**
  * Converts saved root props to a page header and style for
- * `convertAvaPageConfig`.
+ * `makeConversionResultFromAvaPageConfig`.
  * Returns any header text or layout changes for the dry run.
  */
 export function convertHeaderAndStyle(

@@ -1,5 +1,5 @@
-import { isPlainObject, traverse } from "@avandar/utils";
-import { readLegacyFilter } from "./convertFilters/legacyFilterValues";
+import { isPlainObject, propEq, traverse } from "@avandar/utils";
+import { LegacyFilterValues } from "./convertFilters/LegacyFilterValues";
 import { getChartFilterEffects } from "./getChartFilterEffects/getChartFilterEffects";
 import { reportMissingFilterTargets } from "./reportMissingFilterTargets";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -88,7 +88,7 @@ function _getLocalTarget({
     const reference =
       chartProps.columnBindingVersion === 1 &&
       typeof props.columnId === "string"
-        ? { columnId: props.columnId as never }
+        ? { columnId: props.columnId }
         : name
           ? { columnName: name }
           : undefined;
@@ -138,7 +138,12 @@ function _getPageTargets({
         ) {
           return [];
         }
-        const legacy = readLegacyFilter(props, ref.ownerId, name, "page");
+        const legacy = LegacyFilterValues.readLegacyFilter(
+          props,
+          ref.ownerId,
+          name,
+          "page",
+        );
         if (!legacy) {
           return [];
         }
@@ -194,12 +199,8 @@ function _findConvertedFilter({
   const filters =
     ref.scope === "page"
       ? document.filters
-      : (charts.find((chart) => {
-          return chart.id === mappedOwner;
-        })?.ownFilters ?? []);
-  const filter = filters.find((item) => {
-    return item.id === convertedId;
-  });
+      : (charts.find(propEq("id", mappedOwner))?.ownFilters ?? []);
+  const filter = filters.find(propEq("id", convertedId));
   return { filter, related };
 }
 

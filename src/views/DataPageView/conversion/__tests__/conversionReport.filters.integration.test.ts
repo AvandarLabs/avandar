@@ -1,13 +1,13 @@
 /** Comparisons and reports for converted pages in the Node runtime. */
 import { assert, expect, it } from "vitest";
 import { compareWithOldReaders } from "../compareWithOldReaders";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
 import {
   DATASET_ID,
   makeChart,
   makeConfig,
   makeFilter,
-} from "../fixtures/makeAvaPageConfigs";
+} from "./makeAvaPageConfigs";
 
 it("compares saved local IDs through their result binding and aliases", () => {
   const sql = `SELECT county AS area FROM "${DATASET_ID}"`;
@@ -32,7 +32,7 @@ it("compares saved local IDs through their result binding and aliases", () => {
     ],
   });
   const config = makeConfig({ version: 5, content: [chart] });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: { [DATASET_ID]: ["county"] }, caseTypes: {} },
@@ -62,7 +62,7 @@ it("uses explicit identity for removed filters and renamed chart IDs", () => {
       makeChart({ id: "same", version: 0 }),
     ],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: {}, caseTypes: {} },
@@ -110,7 +110,11 @@ it("detects a changed alias target with the source fields", () => {
     datasets: { [DATASET_ID]: ["county", "other"] },
     caseTypes: {},
   };
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
   const document = {
@@ -148,7 +152,11 @@ it("names invalid SQL when another chart is blank on both pages", () => {
     ],
   });
   const fields = { datasets: {}, caseTypes: {} };
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   const document = {
     ...result.document,
@@ -216,7 +224,11 @@ it("credits only merged targets when a partially merged page filter is deleted",
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(
     result.document.filters.find((filter) => {
@@ -264,7 +276,11 @@ it("credits a complete merge when the losing filter has no remaining control", (
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(
     result.document.filters.map((filter) => {

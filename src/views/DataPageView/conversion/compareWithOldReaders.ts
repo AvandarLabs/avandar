@@ -5,10 +5,7 @@ import { collectDataVizNodes } from "@/clients/dataPages/findDataPageTile/findDa
 import { compareChartReaders } from "./compareChartReaders";
 import { compareFilterReaders } from "./compareFilterReaders";
 import { compareMapReaders } from "./compareMapReaders";
-import {
-  getBlockLayout,
-  getVisibleLayoutChildren,
-} from "./convertBlocks/convertLayoutBlock";
+import { LegacyBlockLayout } from "./convertBlocks/LegacyBlockLayout";
 import { upgradeStoredConfig } from "./upgradeStoredConfig/upgradeStoredConfig";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChange } from "./ConversionChange.types";
@@ -33,9 +30,9 @@ function _getVisibility({
       return;
     }
     visible.set(value.props, { type: value.type, id: value.props.id });
-    const layout = getBlockLayout(value as GenericBlock);
+    const layout = LegacyBlockLayout.getBlockLayout(value as GenericBlock);
     if (layout) {
-      getVisibleLayoutChildren(layout).forEach(visit);
+      LegacyBlockLayout.getVisibleLayoutChildren(layout).forEach(visit);
     }
   };
   if (isPlainObject(config) && Array.isArray(config.content)) {

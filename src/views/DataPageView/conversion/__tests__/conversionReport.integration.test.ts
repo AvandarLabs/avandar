@@ -1,7 +1,8 @@
 /** Comparisons and reports for converted pages in the Node runtime. */
 import { assert, expect, it } from "vitest";
 import { compareWithOldReaders } from "../compareWithOldReaders";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
+import { makeConversionReport } from "../makeConversionReport";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
 import {
   DATASET_ID,
   makeChart,
@@ -10,12 +11,11 @@ import {
   makeFilter,
   makeMap,
   makeOldPage,
-} from "../fixtures/makeAvaPageConfigs";
-import { makeConversionReport } from "../makeConversionReport";
+} from "./makeAvaPageConfigs";
 
 it("compares an upgraded V0 page and reports a removed chart and dataset", () => {
   const config = makeOldPage(undefined);
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: { [DATASET_ID]: ["month", "cases"] }, caseTypes: {} },
@@ -96,7 +96,7 @@ it("attributes hidden charts and their datasets to the hidden block", () => {
       makeColumns({ col1: [], col2: [], col3: [makeChart({ id: "hidden" })] }),
     ],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: {}, caseTypes: {} },
@@ -116,7 +116,7 @@ it("keeps comparing other charts when a query is not analyzable", () => {
       makeChart({ id: "good" }),
     ],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: {}, caseTypes: {} },
@@ -147,7 +147,7 @@ it("compares map IDs and filter fields, respecting reported losses", () => {
       makeChart({ version: 0, rawSql: `SELECT county FROM "${DATASET_ID}"` }),
     ],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: { [DATASET_ID]: ["county"] }, caseTypes: {} },
@@ -173,7 +173,7 @@ it("compares datasets per chart even when another chart retains the old dataset"
     version: 5,
     content: [makeChart({ id: "one" }), makeChart({ id: "two" })],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: {}, caseTypes: {} },
@@ -224,7 +224,7 @@ it("does not let another chart's own filter hide a missing local filter", () => 
       }),
     ],
   });
-  const result = convertAvaPageConfig({
+  const result = makeConversionResultFromAvaPageConfig({
     config,
     name: "Page",
     fields: { datasets: { [DATASET_ID]: ["county"] }, caseTypes: {} },

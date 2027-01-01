@@ -1,13 +1,13 @@
 /** Comparisons for page filters sharing a saved ID. */
 import { assert, expect, it } from "vitest";
 import { compareWithOldReaders } from "../compareWithOldReaders";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
 import {
   DATASET_ID,
   makeChart,
   makeConfig,
   makeFilter,
-} from "../fixtures/makeAvaPageConfigs";
+} from "./makeAvaPageConfigs";
 
 it("honors a superseded filter removal while checking the surviving same-ID filter", () => {
   const fields = {
@@ -34,7 +34,11 @@ it("honors a superseded filter removal while checking the surviving same-ID filt
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
   expect(

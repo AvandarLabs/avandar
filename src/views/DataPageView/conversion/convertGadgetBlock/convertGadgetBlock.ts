@@ -14,11 +14,7 @@ import {
   getTableRowsFromText,
 } from "@/views/DataPagesApp/AvaPage/utils/legacyBlockContent/legacyBlockContent";
 import { emptyChartSettings } from "../../gadgets/ChartGadget/chartQuestionHelpers/chartQuestionHelpers";
-import {
-  getChartBindingLoss,
-  getChartReaderSqlKey,
-  readMatchedChartColumns,
-} from "../chartBindingConversion";
+import { ChartBindingConversion } from "../ChartBindingConversion";
 import { readNonBlankBlockText } from "../convertBlocks/convertTextBlock";
 import { readSavedChartVizConfig } from "./readSavedChartVizConfig";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -28,7 +24,7 @@ import type { Json } from "$/types/database.types";
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
 
-type BlockProps = Readonly<GenericBlock["props"]>;
+type BlockProps = GenericBlock["props"];
 
 type GadgetConversion = {
   block: DataPageDocument.GadgetBlock | undefined;
@@ -42,7 +38,7 @@ type IdColumns = Extract<
 >;
 
 type ReadChartColumnsOptions = {
-  props: BlockProps;
+  props: Readonly<BlockProps>;
   sql: string;
   query: ChartQuery;
   id: string;
@@ -90,15 +86,10 @@ type ReadIdKeyedChartColumnsOptions = {
   fields: SourceFields | undefined;
 };
 
-function _readIdKeyedChartColumns({
-  columnBindings,
-  vizConfig,
-  table,
-  query,
-  sql,
-  id,
-  fields,
-}: Readonly<ReadIdKeyedChartColumnsOptions>) {
+function _readIdKeyedChartColumns(
+  options: Readonly<ReadIdKeyedChartColumnsOptions>,
+) {
+  const { columnBindings, vizConfig, table, query, sql, id, fields } = options;
   const savedRegistry =
     isPlainObject(columnBindings) && DataPageJson.isJsonValue(columnBindings)
       ? (columnBindings as Record<string, Json | undefined>)
@@ -123,7 +114,11 @@ function _readIdKeyedChartColumns({
       isUnreadable: vizConfig === undefined,
       bindingChanges: current
         ? []
-        : getChartBindingLoss({ blockId: id, before, after: matched }),
+        : ChartBindingConversion.getChartBindingLoss({
+            blockId: id,
+            before,
+            after: matched,
+          }),
     };
   }
   return {
@@ -143,15 +138,18 @@ function _getCurrentChartRegistry({
   fields: SourceFields | undefined;
 }>) {
   const legacySqlKey = normalizeSqlForSubquery(sql);
-  const sqlKey = getChartReaderSqlKey(sql);
+  const sqlKey = ChartBindingConversion.getChartReaderSqlKey(sql);
   const current =
     legacySqlKey !== "" &&
     (before.registry.sqlKey === legacySqlKey ||
       before.registry.sqlKey === sqlKey);
   const matched = current
     ? before.registry.columns
-    : readMatchedChartColumns({ registry: before.registry, sql, fields })
-        .columns;
+    : ChartBindingConversion.readMatchedChartColumns({
+        registry: before.registry,
+        sql,
+        fields,
+      }).columns;
   const registry = current
     ? { ...before.registry, sqlKey }
     : {
@@ -187,7 +185,7 @@ function _getChartChanges({
 }
 
 function _convertChart(options: {
-  props: BlockProps;
+  props: Readonly<BlockProps>;
   id: string;
   fields: SourceFields | undefined;
 }): GadgetConversion {
@@ -237,7 +235,7 @@ function _clearChartQuery(
   chart: Omit<DataPageDocument.GadgetBlock, "settings">,
 ): GadgetConversion {
   // Store the same empty settings the editor uses, with unset keys omitted.
-  const settings = JSON.parse(JSON.stringify(emptyChartSettings)) as Json;
+  const settings: Json = JSON.parse(JSON.stringify(emptyChartSettings));
   return {
     block: { ...chart, settings },
     changes: [
@@ -252,7 +250,7 @@ function _clearChartQuery(
 }
 
 function _convertMap(options: {
-  props: BlockProps;
+  props: Readonly<BlockProps>;
   id: string;
 }): GadgetConversion {
   const { props, id } = options;
@@ -282,7 +280,7 @@ function _convertMap(options: {
 }
 
 function _convertEmbed(options: {
-  props: BlockProps;
+  props: Readonly<BlockProps>;
   id: string;
 }): GadgetConversion {
   const { props, id } = options;
@@ -317,7 +315,7 @@ function _convertEmbed(options: {
 }
 
 function _convertTable(options: {
-  props: BlockProps;
+  props: Readonly<BlockProps>;
   getId: () => string;
 }): GadgetConversion {
   const { props, getId } = options;

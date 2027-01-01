@@ -1,35 +1,23 @@
+import { prop, propEq } from "@avandar/utils";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { doesSqlShowShares } from "$/models/DataPage/filters/doesSqlShowShares/doesSqlShowShares";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
 import { isSameAsFilteringResult } from "../isSameAsFilteringResult/isSameAsFilteringResult";
-import {
-  describeChangedTargets,
-  getAdditionalTargets,
-  scopeAppliesToField,
-} from "./comparePageFilterTargets";
-import { getFixedQuery, getScopeBlock, getBlockSql } from "./convertChartQuery";
+import { ChartFilterQuery } from "./ChartFilterQuery";
+import { FieldFilterMerges } from "./FieldFilterMerges";
+import { FilterChangeReports } from "./FilterChangeReports";
 import { isSubscribed } from "./inspectLegacyFilters";
-import {
-  describeLegacyFilter,
-  dropsStartingPredicate,
-  getLegacyFilterValues,
-  makeFilterFromLegacy,
-} from "./legacyFilterValues";
-import { getFilterFieldKey } from "./mergeFiltersOnFields";
-import { getChartOwnFilters } from "./mergeLegacyFilters";
-import {
-  reportChartTextRisks,
-  reportUnverifiedResult,
-  numbersMayChange,
-} from "./reportFilterChanges";
+import { LegacyFilterMerges } from "./LegacyFilterMerges";
+import { LegacyFilterValues } from "./LegacyFilterValues";
+import { PageFilterTargets } from "./PageFilterTargets";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChange } from "../ConversionChange.types";
+import type { FilterCandidate } from "./FieldFilterMerges";
 import type {
   ChartChange,
   FieldEffect,
   ChartFilters,
 } from "./filterConversionTypes";
-import type { FilterCandidate } from "./mergeFiltersOnFields";
 
 type GetChartChangeOptions = {
   chart: ChartFilters;
@@ -45,16 +33,19 @@ function _prepareChart({
   changes,
 }: Readonly<Pick<GetChartChangeOptions, "chart" | "usedIds" | "changes">>) {
   const { block } = chart.input;
-  const fixed = getFixedQuery({
+  const fixed = ChartFilterQuery.getFixedQuery({
     block,
     fixed: chart.fixed,
     changes,
   });
   const changed = { ...block, ...fixed };
-  const sql = getBlockSql(changed);
+  const sql = ChartFilterQuery.getBlockSql(changed);
   const canFilterSourceRows = GadgetSql.canFilterSourceRows(sql);
   const resultNames = canFilterSourceRows ? undefined : chart.resultNames.names;
-  const scopeBlock = getScopeBlock({ block: changed, names: resultNames });
+  const scopeBlock = ChartFilterQuery.getScopeBlock({
+    block: changed,
+    names: resultNames,
+  });
   const sourceIds = GadgetSql.getSources(sql).datasetIds;
 
   function keepsNumbers(effect: FieldEffect): boolean {
@@ -66,7 +57,7 @@ function _prepareChart({
     );
   }
 
-  const ownCandidates = getChartOwnFilters({
+  const ownCandidates = LegacyFilterMerges.getChartOwnFilters({
     chart,
     usedIds,
     changes,
@@ -80,9 +71,7 @@ function _prepareChart({
     sourceIds,
     keepsNumbers,
     ownCandidates,
-    ownFilters: ownCandidates.map(({ stored }) => {
-      return stored;
-    }),
+    ownFilters: ownCandidates.map(prop("stored")),
   };
 }
 
@@ -103,14 +92,15 @@ function _readPageFilter({
   setup,
 }: Readonly<Omit<PageFilterCheck, "changes" | "except">>) {
   const { scopeBlock, ownFilters, ownCandidates, canFilterSourceRows } = setup;
-  const filter = makeFilterFromLegacy(candidate);
+  const filter = LegacyFilterValues.makeFilterFromLegacy(candidate);
   const old = chart.pageEffects.get(candidate.filter);
   const oldTarget =
     old?.type === "field" &&
     filter.targets.some((target) => {
       return (
         "datasetId" in target &&
-        getFilterFieldKey(old.target) === getFilterFieldKey(target)
+        FieldFilterMerges.getFilterFieldKey(old.target) ===
+          FieldFilterMerges.getFilterFieldKey(target)
       );
     })
       ? old
@@ -127,14 +117,13 @@ function _readPageFilter({
       return stored.targets.some((target) => {
         return (
           "datasetId" in target &&
-          getFilterFieldKey(target) === getFilterFieldKey(oldTarget.target)
+          FieldFilterMerges.getFilterFieldKey(target) ===
+            FieldFilterMerges.getFilterFieldKey(oldTarget.target)
         );
       });
     });
   const overridden =
-    scope.skipped.some(({ reason }) => {
-      return reason === "own_filter";
-    }) ||
+    scope.skipped.some(propEq("reason", "own_filter")) ||
     (!canFilterSourceRows &&
       !chart.resultNames.complete &&
       Boolean(ownOnOldField));
@@ -143,31 +132,27 @@ function _readPageFilter({
 
 type PageFilterEvidence = ReturnType<typeof _readPageFilter>;
 
-function _reportOwnFilterOverride({
-  check,
-  evidence,
-}: Readonly<{
-  check: PageFilterCheck;
-  evidence: PageFilterEvidence;
-}>): void {
-  const {
-    candidate,
-    chart,
-    changes,
-    setup: { ownCandidates },
-  } = check;
+function _reportOwnFilterOverride(
+  options: Readonly<{
+    check: PageFilterCheck;
+    evidence: PageFilterEvidence;
+  }>,
+): void {
+  const { check, evidence } = options;
+  const { candidate, chart, changes, setup } = check;
   const { filter, ownOnOldField } = evidence;
   const blockId = chart.input.block.id;
   const own =
     ownOnOldField ||
-    ownCandidates.find(({ stored }) => {
+    setup.ownCandidates.find(({ stored }) => {
       return stored.targets.some((target) => {
         return (
           "datasetId" in target &&
           filter.targets.some((applied) => {
             return (
               "datasetId" in applied &&
-              getFilterFieldKey(applied) === getFilterFieldKey(target)
+              FieldFilterMerges.getFilterFieldKey(applied) ===
+                FieldFilterMerges.getFilterFieldKey(target)
             );
           })
         );
@@ -178,10 +163,17 @@ function _reportOwnFilterOverride({
     changes.push({
       blockId,
       kind: "filter_own_wins",
-      detail: `The chart's own filter (${describeLegacyFilter(winner)}) takes precedence over ${describeLegacyFilter(candidate.filter)}.`,
+      detail: `The chart's own filter (${LegacyFilterValues.describeLegacyFilter(winner)}) takes precedence over ${LegacyFilterValues.describeLegacyFilter(candidate.filter)}.`,
     });
-    if (!ownOnOldField || dropsStartingPredicate(candidate.filter, winner)) {
-      numbersMayChange({ blockId, filter: candidate.filter, changes });
+    if (
+      !ownOnOldField ||
+      LegacyFilterValues.dropsStartingPredicate(candidate.filter, winner)
+    ) {
+      FilterChangeReports.numbersMayChange({
+        blockId,
+        filter: candidate.filter,
+        changes,
+      });
     }
   }
 }
@@ -210,22 +202,19 @@ function _mayReachUnverifiedAlias({
   );
 }
 
-function _checkUnknownTarget({
-  check,
-  evidence,
-}: Readonly<{
-  check: PageFilterCheck;
-  evidence: PageFilterEvidence;
-}>): void {
-  const {
-    candidate,
-    chart,
-    changes,
-    except,
-    setup: { canFilterSourceRows, sourceIds },
-  } = check;
+function _checkUnknownTarget(
+  options: Readonly<{
+    check: PageFilterCheck;
+    evidence: PageFilterEvidence;
+  }>,
+): void {
+  const { check, evidence } = options;
+  const { candidate, chart, changes, except, setup } = check;
+  const { canFilterSourceRows, sourceIds } = setup;
   const { filter, scope } = evidence;
   const blockId = chart.input.block.id;
+  const { filter: legacyFilter } = candidate;
+  const report = { blockId, filter: legacyFilter, changes };
   const mayReachUnverifiedAlias = _mayReachUnverifiedAlias({
     chart,
     candidate,
@@ -234,13 +223,9 @@ function _checkUnknownTarget({
   });
   if (chart.unverifiedPageFilters.has(candidate.filter)) {
     if (scope.applied.length || mayReachUnverifiedAlias) {
-      reportChartTextRisks({ blockId, filter: candidate.filter, changes });
-      if (!getLegacyFilterValues(candidate.filter).length) {
-        reportUnverifiedResult({
-          blockId,
-          filter: candidate.filter,
-          changes,
-        });
+      FilterChangeReports.reportChartTextRisks(report);
+      if (!LegacyFilterValues.getLegacyFilterValues(candidate.filter).length) {
+        FilterChangeReports.reportUnverifiedResult(report);
       }
     }
   } else if (scope.applied.length) {
@@ -251,8 +236,8 @@ function _checkUnknownTarget({
       detail: `“${filter.label}” is turned off for this chart because it did not filter the result.`,
     });
   } else if (mayReachUnverifiedAlias) {
-    reportUnverifiedResult({ blockId, filter: candidate.filter, changes });
-    reportChartTextRisks({ blockId, filter: candidate.filter, changes });
+    FilterChangeReports.reportUnverifiedResult(report);
+    FilterChangeReports.reportChartTextRisks(report);
   }
 }
 
@@ -268,11 +253,13 @@ function _checkKnownTarget(
   const { canFilterSourceRows, sourceIds, keepsNumbers } = setup;
   const { filter, scope } = evidence;
   const blockId = chart.input.block.id;
-  const expected = getFilterFieldKey(oldTarget.target);
+  const report = { blockId, filter: candidate.filter, changes };
+  const expected = FieldFilterMerges.getFilterFieldKey(oldTarget.target);
   const hasKnownScope = canFilterSourceRows || chart.resultNames.complete;
   const missingTarget =
-    hasKnownScope && !scopeAppliesToField({ scope, expected });
-  const additionalTargets = getAdditionalTargets({
+    hasKnownScope &&
+    !PageFilterTargets.scopeAppliesToField({ scope, expected });
+  const additionalTargets = PageFilterTargets.getAdditionalTargets({
     hasKnownScope,
     scope,
     candidate,
@@ -280,7 +267,7 @@ function _checkKnownTarget(
     expected,
   });
   if (missingTarget || additionalTargets.length) {
-    const differences = describeChangedTargets({
+    const differences = PageFilterTargets.describeChangedTargets({
       additionalTargets,
       missingTarget,
       oldTarget,
@@ -292,10 +279,10 @@ function _checkKnownTarget(
       detail: `“${filter.label}” may change this chart's numbers. ${differences.join(" ")}`,
     });
   } else if (!keepsNumbers(oldTarget)) {
-    numbersMayChange({ blockId, filter: candidate.filter, changes });
+    FilterChangeReports.numbersMayChange(report);
   }
   if (scope.applied.length || !missingTarget) {
-    reportChartTextRisks({ blockId, filter: candidate.filter, changes });
+    FilterChangeReports.reportChartTextRisks(report);
   }
 }
 

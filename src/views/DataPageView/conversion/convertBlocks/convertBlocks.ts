@@ -1,10 +1,7 @@
 import { convertGadgetBlock } from "../convertGadgetBlock/convertGadgetBlock";
-import {
-  convertLayoutBlock,
-  getBlockLayout,
-  getVisibleLayoutChildren,
-} from "./convertLayoutBlock";
+import { convertLayoutBlock } from "./convertLayoutBlock";
 import { convertTextBlock } from "./convertTextBlock";
+import { LegacyBlockLayout } from "./LegacyBlockLayout";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { ConversionChange } from "../ConversionChange.types";
@@ -24,9 +21,12 @@ function _collectSavedIds({
     if (block.type !== "Filter") {
       savedIds.add(block.props.id);
     }
-    const layout = getBlockLayout(block);
+    const layout = LegacyBlockLayout.getBlockLayout(block);
     if (layout) {
-      _collectSavedIds({ content: getVisibleLayoutChildren(layout), savedIds });
+      _collectSavedIds({
+        content: LegacyBlockLayout.getVisibleLayoutChildren(layout),
+        savedIds,
+      });
     }
   });
 }
@@ -105,7 +105,7 @@ function _makeChildConverter({
     isInsideColumn: boolean;
   }>): DataPageDocument.Block[] {
     return children.flatMap((block): DataPageDocument.Block[] => {
-      const layout = getBlockLayout(block);
+      const layout = LegacyBlockLayout.getBlockLayout(block);
       const getId = () => {
         return claimId({
           preferred: block.props.id,

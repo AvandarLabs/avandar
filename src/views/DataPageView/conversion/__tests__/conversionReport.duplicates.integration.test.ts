@@ -2,7 +2,8 @@
 import { assert, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { compareWithOldReaders } from "../compareWithOldReaders";
-import { convertAvaPageConfig } from "../convertAvaPageConfig";
+import { makeConversionReport } from "../makeConversionReport";
+import { makeConversionResultFromAvaPageConfig } from "../makeConversionResultFromAvaPageConfig";
 import {
   DATASET_ID,
   MAP,
@@ -13,8 +14,7 @@ import {
   makeMap,
   makeParagraph,
   makeSidebarLayout,
-} from "../fixtures/makeAvaPageConfigs";
-import { makeConversionReport } from "../makeConversionReport";
+} from "./makeAvaPageConfigs";
 
 it("distinguishes hidden and visible charts that share an ID", () => {
   const otherId = "00000000-0000-4000-8000-000000000099";
@@ -44,7 +44,11 @@ it("distinguishes hidden and visible charts that share an ID", () => {
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
   const changedId = "00000000-0000-4000-8000-000000000088";
@@ -113,7 +117,11 @@ it("names each chart affected by a page filter's text pattern", () => {
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   const page = {
     id: "1",
@@ -149,7 +157,11 @@ it("distinguishes hidden and visible maps that share an ID", () => {
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
   expect(
@@ -200,7 +212,11 @@ it("matches duplicate IDs in the converter's visible reading order", () => {
       }),
     ],
   });
-  const result = convertAvaPageConfig({ config, name: "Page", fields });
+  const result = makeConversionResultFromAvaPageConfig({
+    config,
+    name: "Page",
+    fields,
+  });
   assert(result.status === "converted");
   expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
   const document = DataPageDocument.filterBlocks(result.document, (block) => {
@@ -227,7 +243,11 @@ it.each(["chart", "map"] as const)(
       content: first === "chart" ? [chart, map] : [map, chart],
     });
     const fields = { datasets: {}, caseTypes: {} };
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
 
     expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
@@ -289,7 +309,11 @@ it.each(["chart", "paragraph"] as const)(
       content: first === "chart" ? [chart, paragraph] : [paragraph, chart],
     });
     const fields = { datasets: { [DATASET_ID]: ["county"] }, caseTypes: {} };
-    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    const result = makeConversionResultFromAvaPageConfig({
+      config,
+      name: "Page",
+      fields,
+    });
     assert(result.status === "converted");
 
     expect(compareWithOldReaders({ config, fields, ...result })).toEqual([]);
