@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 /** How grouped point results page, drill in, and get discarded. */
+import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
 import { act } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import {
   changePage,
   getPages,
@@ -11,6 +14,8 @@ import {
   renderStackedLayers,
 } from "./useGisApp.stackedPoints.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 
 type Stack = ReturnType<typeof renderStackedLayers>;
 
@@ -72,6 +77,121 @@ function _renameOwnerOfOpenRow() {
   });
   return stack;
 }
+
+function _makeDataset(): Dataset.T {
+  return Model.make("Dataset", { id: uuid<Dataset.Id>() }) as Dataset.T;
+}
+
+function _setSourceOfB(
+  options: Readonly<{
+    stack: Stack;
+    dataSource: QueryDataSource.T | undefined;
+  }>,
+): void {
+  const { stack, dataSource } = options;
+  _setLayers({
+    stack,
+    getLayers: (layers) => {
+      return layers.map((layer) => {
+        return layer.id === stack.b.id
+          ? MapLayerUpdates.withDataSource({ layer, dataSource })
+          : layer;
+      });
+    },
+  });
+}
+
+/** Gives layer B a data source, then clicks and opens one of its rows. */
+function _openRowOfSourcedB() {
+  const stack = renderStackedLayers();
+  const dataSource = _makeDataset();
+  _setSourceOfB({ stack, dataSource });
+  stack.click(stack.hitA(0), [stack.hitB(0)]);
+  const openRow = (): void => {
+    act(() => {
+      stack.result.current.pointResults?.onView({
+        layerId: stack.b.id,
+        feature: stack.hitB(0).feature,
+      });
+    });
+  };
+  return { ...stack, dataSource, openRow };
+}
+
+describe("useGisApp grouped results after a data source change", () => {
+  it("closes the list when an owner's source is replaced", () => {
+    const stack = _openRowOfSourcedB();
+
+    _setSourceOfB({ stack, dataSource: _makeDataset() });
+
+    expect(stack.result.current.isInspectorOpen).toBe(false);
+    expect(stack.result.current.pointResults).toBeUndefined();
+  });
+
+  it("closes an opened row when its owner's source is replaced", () => {
+    const stack = _openRowOfSourcedB();
+    stack.openRow();
+
+    _setSourceOfB({ stack, dataSource: _makeDataset() });
+
+    expect(stack.result.current.isInspectorOpen).toBe(false);
+    expect(stack.result.current.selectedFeature).toBeUndefined();
+  });
+
+  it("closes the inspector when an owner's source is cleared", () => {
+    const stack = _openRowOfSourcedB();
+
+    _setSourceOfB({ stack, dataSource: undefined });
+
+    expect(stack.result.current.isInspectorOpen).toBe(false);
+  });
+
+  it("stays closed when the original source is restored", () => {
+    const stack = _openRowOfSourcedB();
+    _setSourceOfB({ stack, dataSource: _makeDataset() });
+
+    _setSourceOfB({ stack, dataSource: stack.dataSource });
+
+    expect(stack.result.current.isInspectorOpen).toBe(false);
+  });
+
+  it.each([
+    {
+      change: "renamed",
+      edit: (layer: MapLayer.T): MapLayer.T => {
+        return { ...layer, name: "Schools" };
+      },
+    },
+    {
+      change: "given another popup",
+      edit: (layer: MapLayer.T): MapLayer.T => {
+        return { ...layer, popup: { columnIds: [], action: undefined } };
+      },
+    },
+    {
+      change: "pointed at the same source again",
+      edit: (layer: MapLayer.T): MapLayer.T => {
+        return MapLayerUpdates.withDataSource({
+          layer,
+          dataSource: { ...layer.source.dataSource! },
+        });
+      },
+    },
+  ])("stays open when an owner is $change", ({ edit }) => {
+    const stack = _openRowOfSourcedB();
+
+    _setLayers({
+      stack,
+      getLayers: (layers) => {
+        return layers.map((layer) => {
+          return layer.id === stack.b.id ? edit(layer) : layer;
+        });
+      },
+    });
+
+    expect(stack.result.current.pointResults?.groups).toHaveLength(2);
+  });
+});
 
 describe("useGisApp grouped point results", () => {
   it("pages one group without moving the other", () => {

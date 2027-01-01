@@ -100,7 +100,10 @@ function _getPointGroups(
     group.features.push(feature);
   });
   return Array.from(groups, ([layerId, { features }]) => {
-    return { layerId, features };
+    const owner = options.layers.find((layer) => {
+      return layer.id === layerId;
+    });
+    return { layerId, dataSource: owner?.source.dataSource, features };
   });
 }
 

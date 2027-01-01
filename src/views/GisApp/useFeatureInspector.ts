@@ -6,6 +6,8 @@ import type { Dispatch, SetStateAction } from "react";
 /** One layer's rows under a click, as handed over by the map click routing. */
 export type PointGroup = {
   layerId: MapLayer.Id;
+  /** The layer's data source when the rows were clicked. */
+  dataSource: MapLayer.T["source"]["dataSource"];
   features: GeoJSON.Feature[];
 };
 
@@ -72,7 +74,7 @@ function _getSelectedFeature(
 
 /**
  * Pairs each group with its owner's current settings, leaving out any group
- * whose owner is no longer a layer.
+ * whose owner is no longer a layer or now reads another data source.
  */
 function _getOwnedGroups(
   options: Readonly<{
@@ -80,9 +82,12 @@ function _getOwnedGroups(
     layersById: ReadonlyMap<MapLayer.Id, MapLayer.T>;
   }>,
 ): PointResults["groups"] {
-  return options.groups.flatMap(({ layerId, features, page }) => {
+  return options.groups.flatMap(({ layerId, dataSource, features, page }) => {
     const layer = options.layersById.get(layerId);
-    return layer ? [{ layer, features, page }] : [];
+    const source = layer?.source.dataSource;
+    const isOwner =
+      source?.__type === dataSource?.__type && source?.id === dataSource?.id;
+    return layer && isOwner ? [{ layer, features, page }] : [];
   });
 }
 
