@@ -9017,10 +9017,6 @@ msgstr "Exporter le mappage"
 msgid "Source value"
 msgstr "Valeur source"
 
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a logo"
-#~ msgstr "Ajouter un logo"
-
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "Par exemple, années"
@@ -15310,10 +15306,6 @@ msgstr "Couleurs et libellés"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
 msgstr "Rôle pour le nouveau partage"
-
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a cover picture"
-#~ msgstr "Ajouter une image de couverture"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "

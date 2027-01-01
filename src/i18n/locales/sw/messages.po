@@ -8897,10 +8897,6 @@ msgstr "Hamisha ulinganifu"
 msgid "Source value"
 msgstr "Thamani ya chanzo"
 
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a logo"
-#~ msgstr "Ongeza nembo"
-
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "Kwa mfano, miaka"
@@ -15108,10 +15104,6 @@ msgstr "Rangi na lebo"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
 msgstr "Jukumu la kushiriki mpya"
-
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a cover picture"
-#~ msgstr "Ongeza picha ya jalada"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "

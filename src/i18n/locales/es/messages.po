@@ -8936,10 +8936,6 @@ msgstr "Exportar asignación"
 msgid "Source value"
 msgstr "Valor de origen"
 
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a logo"
-#~ msgstr "Añadir un logotipo"
-
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "For example, years"
 msgstr "Por ejemplo, años"
@@ -15182,10 +15178,6 @@ msgstr "Colores y etiquetas"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
 msgstr "Rol para nuevo compartir"
-
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPicture.tsx
-#~ msgid "Add a cover picture"
-#~ msgstr "Añadir una imagen de portada"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table has more rows than Avandar can import at once. Try a smaller "
