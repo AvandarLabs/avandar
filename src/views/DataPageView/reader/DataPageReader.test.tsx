@@ -7,7 +7,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { DATA_PAGE_CONTAINER_SURFACES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants";
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
-import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import canvasClasses from "../blocks/CanvasBlock.module.css";
 import rowClasses from "../blocks/RowBlock.module.css";
 import { makeStubDataSource } from "../gadgets/data/makeStubDataSource.testUtils";
@@ -279,6 +279,46 @@ function _renderReader(
     },
   );
 }
+
+it("opens the matching block inside the reader even when another page has the same id", ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("CSS", { escape: (value: string) => value });
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const other = document.createElement("div");
+  other.setAttribute("data-tile-id", "target");
+  document.body.appendChild(other);
+  onTestFinished(() => other.remove());
+  const otherScroll = vi.spyOn(other, "scrollIntoView");
+  const { container } = _renderReader([makeParagraph("Target", "target")], { tileId: "target" });
+  const target = container.querySelector<HTMLElement>('[data-tile-id="target"]')!;
+  const targetScroll = vi.spyOn(target, "scrollIntoView");
+  act(() => vi.advanceTimersByTime(50));
+  expect(targetScroll).toHaveBeenCalledWith(expect.objectContaining({ block: "start" }));
+  expect(document.activeElement).toBe(target);
+  expect(otherScroll).not.toHaveBeenCalled();
+});
+
+it("does not scroll to a block left out of the reader even if another page has its id", ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("CSS", { escape: (value: string) => value });
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const other = document.createElement("div");
+  other.setAttribute("data-tile-id", "missing");
+  document.body.appendChild(other);
+  onTestFinished(() => other.remove());
+  const scroll = vi.spyOn(other, "scrollIntoView");
+  _renderReader([{ type: "paragraph", id: "missing", content: [], hint: "Write here" }], { tileId: "missing" });
+  act(() => vi.advanceTimersByTime(2100));
+  expect(screen.getByRole("article", { name: "Weekly update" })).toBeInTheDocument();
+  expect(scroll).not.toHaveBeenCalled();
+  expect(document.activeElement).not.toBe(other);
+});
 
 it("draws every readable block once with its id", () => {
   const page = makeFullDataPage({ gadget: READY_NUMBER });

@@ -9,6 +9,13 @@
   syntax: "*";
 }
 
+.page [data-tile-id] {
+  scroll-margin-top: calc(
+    var(--data-page-sticky-offset, 0px) +
+      var(--data-page-filter-bar-height, 0px) + 24px
+  );
+}
+
 .title {
   margin-block: 0;
 }

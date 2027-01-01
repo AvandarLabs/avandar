@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { RefObject } from "react";
 import classes from "./useHighlightTile.module.css";
 
 /** How long a linked tile stays highlighted, fade included. */
@@ -16,12 +17,13 @@ function _waitForElement(options: {
   selector: string;
   maxWaitMs: number;
   onFound: (element: HTMLElement) => void;
+  root?: RefObject<HTMLElement | null>;
 }): () => void {
-  const { selector, maxWaitMs, onFound } = options;
+  const { selector, maxWaitMs, onFound, root } = options;
   const startedAt = Date.now();
   let frameId = 0;
   const check = (): void => {
-    const element = document.querySelector<HTMLElement>(selector);
+    const element = (root === undefined ? document : root.current)?.querySelector<HTMLElement>(selector);
     if (element) {
       onFound(element);
     } else if (Date.now() - startedAt < maxWaitMs) {
@@ -41,7 +43,11 @@ function _waitForElement(options: {
  * so it waits briefly for the tile to appear. An unknown or absent id does
  * nothing.
  */
-export function useHighlightTile(tileId: string | undefined): void {
+export function useHighlightTile(
+  tileId: string | undefined,
+  options?: { place?: "center" | "top"; root?: RefObject<HTMLElement | null> },
+): void {
+  const { place = "center", root } = options ?? {};
   useEffect(() => {
     if (!tileId) {
       return undefined;
@@ -52,27 +58,35 @@ export function useHighlightTile(tileId: string | undefined): void {
     const stopWaiting = _waitForElement({
       selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
       maxWaitMs: MAX_WAIT_MS,
+      root,
       onFound: (tile) => {
         const prefersReducedMotion = window.matchMedia(
           "(prefers-reduced-motion: reduce)",
         ).matches;
         tile.scrollIntoView({
-          block: "center",
+          block: place === "top" ? "start" : "center",
           behavior: prefersReducedMotion ? "auto" : "smooth",
         });
+        if (place === "top") {
+          if (!tile.hasAttribute("tabindex")) {
+            tile.setAttribute("tabindex", "-1");
+          }
+          tile.focus({ preventScroll: true });
+          tile.classList.add(classes.top!);
+        }
         // The CSS fades the highlight out. This drops it afterwards, which
         // is all that happens under reduced motion.
         tile.classList.add(highlightedClass);
         highlightedTile = tile;
         timerId = window.setTimeout(() => {
-          tile.classList.remove(highlightedClass);
+          tile.classList.remove(highlightedClass, classes.top!);
         }, HIGHLIGHT_DURATION_MS);
       },
     });
     return () => {
       stopWaiting();
       window.clearTimeout(timerId);
-      highlightedTile?.classList.remove(highlightedClass);
+      highlightedTile?.classList.remove(highlightedClass, classes.top!);
     };
-  }, [tileId]);
+  }, [tileId, place, root]);
 }

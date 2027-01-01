@@ -1,6 +1,6 @@
 import { useElementSize } from "@mantine/hooks";
 import cx from "clsx";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
@@ -11,6 +11,7 @@ import classes from "./Reader.module.css";
 import { ReaderContext } from "./ReaderContext";
 import { ReaderFilterBar } from "./ReaderFilterBar";
 import { ReaderHeader } from "./ReaderHeader";
+import { useHighlightTile } from "./useHighlightTile/useHighlightTile";
 import type { Reader } from "./ReaderContext";
 import type { ReactNode } from "react";
 
@@ -29,10 +30,13 @@ export function DataPageReader({
   mode,
   choices,
   onChoicesChange,
+  tileId,
   notice,
   footer,
 }: Readonly<Props>): ReactNode {
   const titleId = useId();
+  const articleRef = useRef<HTMLElement>(null);
+  useHighlightTile(tileId, { place: "top", root: articleRef });
   const { ref: pageRef, width: pageWidth } = useElementSize<HTMLElement>();
   const { blocks, header, filters, style, gadgets, start } = useMemo(() => {
     const readerDocument = makeReaderDocument(document);
@@ -62,7 +66,14 @@ export function DataPageReader({
   return (
     <ReaderContext.Provider value={reader}>
       {notice}
-      <article ref={pageRef} className={classes.page} aria-labelledby={titleId}>
+      <article
+        ref={(element) => {
+          articleRef.current = element;
+          pageRef(element);
+        }}
+        className={classes.page}
+        aria-labelledby={titleId}
+      >
         <DataPageFrame style={style}>
           <ReaderHeader header={header} titleId={titleId} />
           <ReaderFilterBar

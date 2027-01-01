@@ -5,7 +5,7 @@ import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerVie
 import { DataPageLoadErrorState } from "@/views/DataPagesApp/DataPageViewerView/DataPageLoadErrorState";
 import { DataPageLoadingState } from "@/views/DataPagesApp/DataPageViewerView/DataPageLoadingState";
 import { DataPagePreviewBanner } from "@/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewBanner";
-import { useHighlightTile } from "@/views/DataPagesApp/DataPageViewerView/useHighlightTile";
+import { useHighlightTile } from "@/views/DataPageView/reader/useHighlightTile/useHighlightTile";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { getAvaPageMetadataFromDataPage } from "@/views/DataPagesApp/AvaPage/utils/getAvaPageMetadataFromDataPage/getAvaPageMetadataFromDataPage";
 import type { upgradeAvaPageData } from "@/views/DataPagesApp/AvaPage/utils/upgradeAvaPageData";

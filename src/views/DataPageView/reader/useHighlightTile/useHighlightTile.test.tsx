@@ -56,6 +56,34 @@ describe("useHighlightTile", () => {
     expect(tile).not.toHaveClass(classes.highlighted!);
   });
 
+  it("puts a linked block at the top and moves the focus there", () => {
+    const tile = addTile("chart-1");
+    const scrollIntoView = vi.spyOn(tile, "scrollIntoView");
+    const focus = vi.spyOn(tile, "focus");
+    renderHook(() => {
+      useHighlightTile("chart-1", { place: "top" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "start" }));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(tile);
+  });
+
+  it("preserves an existing tab index when focusing a linked block", () => {
+    const tile = addTile("chart-1");
+    tile.setAttribute("tabindex", "0");
+    renderHook(() => {
+      useHighlightTile("chart-1", { place: "top" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(tile).toHaveAttribute("tabindex", "0");
+    expect(document.activeElement).toBe(tile);
+  });
+
   it("waits for a tile that renders after the page", () => {
     renderHook(() => {
       useHighlightTile("DataViz-1");
