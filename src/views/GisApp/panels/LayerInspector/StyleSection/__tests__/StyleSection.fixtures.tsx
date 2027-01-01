@@ -88,6 +88,17 @@ vi.mock(
   },
 );
 
+vi.mock(
+  "@/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch",
+  () => {
+    return {
+      SpreadStackedPointsSwitch: () => {
+        return <div data-testid="spread-stacked-points-switch" />;
+      },
+    };
+  },
+);
+
 vi.mock("@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates", () => {
   return createStyleSectionMapLayerUpdatesMock(queryColumn.id);
 });

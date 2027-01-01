@@ -1,14 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, ColorInput } from "@mantine/core";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { InspectorSection } from "@/views/GisApp/panels/LayerInspector/InspectorSection/InspectorSection";
 import { CircleRadiusControl } from "@/views/GisApp/panels/LayerInspector/StyleSection/CircleRadiusControl";
 import { ClusterControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/ClusterControls";
 import { HeatmapControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapControls";
 import { ProportionalSymbolControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalSymbolControls";
+import { SpreadStackedPointsSwitch } from "@/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch";
 import { StrokeControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/StrokeControls";
 import { SymbologyTypeControl } from "@/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
@@ -111,6 +112,12 @@ export function StyleSection({
         </Button>
       ) : null}
       {_getStyleTypeControls({ layer, symbology, onLayerChange })}
+      {MapLayer.canSpreadStackedPoints(layer) ? (
+        <SpreadStackedPointsSwitch
+          layer={layer}
+          onLayerChange={onLayerChange}
+        />
+      ) : null}
       {symbology.type !== "heatmap" ? (
         <StrokeControls
           stroke={symbology.stroke}
