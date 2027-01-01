@@ -11,7 +11,7 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { render, screen } from "@/test-utils";
 import { GisAppFeatureDrawer } from "@/views/GisApp/GisAppFeatureDrawer";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
@@ -85,7 +85,7 @@ type DrawerOptions = Readonly<{
 async function _openDrawer(options: DrawerOptions): Promise<AvaMapConfig.T> {
   const { content, hasLocationSettings = true } = options;
   const layer = _createClinicLayer(options.columnIds);
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const matchColumn = createTextQueryColumn("location_match", datasetId)
     .baseColumn as DatasetColumn.T;
   const mapConfig = { ...AvaMapConfig.makeEmpty(), layers: [layer] };

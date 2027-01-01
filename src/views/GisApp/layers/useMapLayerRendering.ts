@@ -7,7 +7,7 @@ import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayer
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { useAvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import { useMapLayersData } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
-import { useRenderedMapConfigs } from "@/views/GisApp/layers/useRenderedMapConfigs/useRenderedMapConfigs";
+import { useRenderedMapConfigs } from "@/views/GisApp/layers/useRenderedMapConfigs";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";

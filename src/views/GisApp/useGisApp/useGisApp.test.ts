@@ -11,7 +11,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { PLACES_COLUMNS } from "@/clients/places/places.constants";
 import { act, renderHook, TestProviders } from "@/test-utils";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
@@ -320,7 +320,7 @@ describe("useGisApp layers", () => {
 
   it("loads location_match for a located dataset but never saves it or the spread default", async () => {
     const layer = createQueryableLayer();
-    const datasetId = getLayerSourceDatasetId(layer)!;
+    const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
     const matchColumn = createTextQueryColumn("location_match", datasetId)
       .baseColumn as DatasetColumn.T;
     placesState.datasetColumns = [matchColumn];

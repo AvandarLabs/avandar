@@ -19,7 +19,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { act, cleanup, renderHook, waitFor } from "@/test-utils";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { useLocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/useLocatedDatasets/useLocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
@@ -59,7 +59,7 @@ function _createListedPopupLayer(
  * until `verifyRead` answers the authorized read.
  */
 function _drawMapWithSeededSettings(layer: MapLayer.T) {
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const settings = makeLocationSettingsForTest({ datasetId });
   const read = createDeferred<DatasetGeocodingBinding.T>();
   harness.getBindingMock.mockReturnValue(read.promise);

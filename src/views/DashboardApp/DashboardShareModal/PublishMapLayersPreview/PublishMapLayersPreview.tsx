@@ -18,7 +18,7 @@ type PublishMapPreview = {
   hasMaps: boolean;
   snapshots: Awaited<ReturnType<typeof prepareMapSnapshots>>;
   isLoading: boolean;
-  error: Error | null;
+  error: Error | undefined;
 };
 
 function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
@@ -40,7 +40,7 @@ function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
     hasMaps: mapIds.length > 0,
     snapshots: snapshots ?? [],
     isLoading,
-    error: query.error,
+    error: query.error ?? undefined,
   };
 }
 

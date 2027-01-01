@@ -7,8 +7,9 @@ import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInput
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
+import { Logger } from "@/utils/Logger";
 import { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { MapSourceHydration } from "@/views/GisApp/useGisApp/MapSourceHydration/MapSourceHydration";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -214,7 +215,7 @@ async function _readLocatedDatasets(
   const visibleDatasetIds = new Set(inputs.datasets.map(prop("id")));
   const located = await getLocatedDatasetsFromLayers({
     layers: inputs.config.layers.filter((layer) => {
-      const datasetId = getLayerSourceDatasetId(layer);
+      const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer);
       return datasetId !== undefined && visibleDatasetIds.has(datasetId);
     }),
     workspaceId: avaMap.workspaceId,
@@ -237,6 +238,9 @@ async function _resolveLocatedMapQueryInputs({
     avaMap,
     inputs,
   }).catch((cause: unknown) => {
+    Logger.error(cause, {
+      devMsg: "Reading location settings for map publication failed",
+    });
     // The fix is in the data's location settings or the connection, not in
     // the map's layers, which is where `MapPublishInputError` sends people.
     throw Object.assign(new IncompleteLocationSourcesError(), { cause });

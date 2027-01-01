@@ -10,11 +10,11 @@ import { renderHook } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { useAvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
+import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import {
   makeReadyQueryState,
   POLYGON_COLLECTION,
-} from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender.fixtures";
-import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+} from "./useAvaMapRender.fixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 /**

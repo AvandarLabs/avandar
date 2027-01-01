@@ -2,11 +2,10 @@ import { Model } from "@avandar/models";
 import { propEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 
 /**
  * A dataset's `location_match` column wrapped as a query column, for a layer
@@ -83,7 +82,7 @@ function _withLocatedLayerDefaults(
   }>,
 ): MapLayer.T {
   const { layer, datasetColumns } = options;
-  const datasetId = getLayerSourceDatasetId(layer);
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer);
   const matchColumnId = datasetId
     ? options.locatedDatasets.get(datasetId)
     : undefined;

@@ -17,7 +17,7 @@ import {
   createTextQueryColumn,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { act, renderHook, TestProviders } from "@/test-utils";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import {
   CLINIC_ROWS,
   LEGEND_EDITS,
@@ -129,7 +129,7 @@ const { useLiveMapViewerState } =
 const JITTER_SALT = "map-salt";
 /** Gives the dataset a layer draws the location settings of a geocoded one. */
 function _mockLocationSettings(layer: MapLayer.T): void {
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const { baseColumn } = createTextQueryColumn("location_match", datasetId);
   mocks.datasetColumns = [baseColumn];
   mocks.locatedDatasets = new Map([[datasetId, baseColumn.id]]);
@@ -268,7 +268,7 @@ describe("the legend of an edited places layer", () => {
   it.each(LEGEND_EDITS)(
     "is saved after $edit",
     async ({ layer, update, expectedLegend }) => {
-      const datasetId = getLayerSourceDatasetId(layer)!;
+      const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
       mocks.datasetColumns = [
         createTextQueryColumn("place_id", datasetId).baseColumn,
       ];

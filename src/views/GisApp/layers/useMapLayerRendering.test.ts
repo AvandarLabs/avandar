@@ -7,7 +7,7 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { PLACES_COLUMNS } from "@/clients/places/places.constants";
 import { renderHook, TestProviders } from "@/test-utils";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import { createPlacesLayer } from "@/views/GisApp/places/createPlacesLayer/createPlacesLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -194,7 +194,7 @@ function _createMatchColumn(datasetId: Dataset.Id): DatasetColumn.T {
 function _createLocatedMapConfig(
   layer: MapLayer.T = createQueryableLayer(),
 ): AvaMapConfig.T {
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const matchColumn = _createMatchColumn(datasetId);
   placesState.datasetColumns = [matchColumn];
   locatedState.locatedDatasets = new Map([[datasetId, matchColumn.id]]);

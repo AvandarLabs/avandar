@@ -76,13 +76,13 @@ function _withSpreadPointLayer(
   };
 }
 
-type WithSpreadStackedPointsOptions = Readonly<{
+type WithSpreadStackedPointsOptions = {
   layer: MapLayer.T;
   spec: MapSpec;
   featureCollection: GeoJSON.FeatureCollection;
   paintsAsClusters: boolean;
   isAggregated: boolean;
-}>;
+};
 
 /**
  * Fans out a layer's stacked points in its map spec when the layer asks for
@@ -101,7 +101,7 @@ type WithSpreadStackedPointsOptions = Readonly<{
  * @returns The spec, with stacked points fanned out when they should be.
  */
 export function withSpreadStackedPoints(
-  options: WithSpreadStackedPointsOptions,
+  options: Readonly<WithSpreadStackedPointsOptions>,
 ): MapSpec {
   const { layer, spec, featureCollection } = options;
   const markRadiusPx = _getDrawnMarkRadiusPx(layer.symbology);

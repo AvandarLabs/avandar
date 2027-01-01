@@ -1,16 +1,13 @@
+import { isNonNullish, propEq } from "@avandar/utils";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
-import {
-  getSourceDatasetIdsFromLayers,
-  makeLocatedDatasetsFromBindings,
-} from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 
 /**
  * Names one sign-in, so the same user signing in again is a new owner.
@@ -85,7 +82,9 @@ export function useLocatedDatasets(
 ): LocatedDatasets {
   const { layers, workspaceId } = options;
   const canRead = useCanReadLocationSettings();
-  const datasetIds = canRead ? getSourceDatasetIdsFromLayers(layers) : [];
+  const datasetIds = canRead
+    ? LocatedDatasets.getSourceDatasetIdsFromLayers(layers)
+    : [];
   useLocationScopeChanges({ workspaceId, datasetIds });
   const queries = datasetIds.map((datasetId) => {
     return CatalogReads.getGeocodingBindingQuery(datasetId);
@@ -98,10 +97,10 @@ export function useLocatedDatasets(
       ? undefined
       : queries[index]?.select(result.data);
   });
-  const locatedDatasets = makeLocatedDatasetsFromBindings(
-    verifiedBindings.filter((binding) => {
-      return binding?.workspaceId === workspaceId;
-    }),
+  const locatedDatasets = LocatedDatasets.fromBindings(
+    verifiedBindings
+      .filter(isNonNullish)
+      .filter(propEq("workspaceId", workspaceId)),
   );
   const entriesSignature = JSON.stringify(
     Array.from(locatedDatasets.entries()),

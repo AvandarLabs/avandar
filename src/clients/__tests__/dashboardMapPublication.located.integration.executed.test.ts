@@ -4,6 +4,7 @@
  */
 
 import "fake-indexeddb/auto";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import {
   afterAll,
@@ -104,11 +105,9 @@ const ALL_FIELDS_MAP: AvaMap.T = {
 };
 
 /** The catalog ids that must never reach a public map file. */
-const LOCATED_CATALOG_COLUMN_IDS = COLUMNS.filter(({ datasetId }) => {
-  return datasetId === LOCATED_DATASET_ID;
-}).map(({ id }) => {
-  return id;
-});
+const LOCATED_CATALOG_COLUMN_IDS = COLUMNS.filter(
+  propEq("datasetId", LOCATED_DATASET_ID),
+).map(prop("id"));
 
 /**
  * Reads every column of the virtual dataset as a live view does, which keeps
@@ -119,9 +118,7 @@ async function _readVirtualLongitudes(): Promise<unknown[]> {
     rawSql: `SELECT * FROM "${VIRTUAL_DATASET_ID}"`,
     workspaceId: LOCATED_WORKSPACE_ID,
   });
-  return data.map((row) => {
-    return row.longitude;
-  });
+  return data.map(prop("longitude"));
 }
 
 describe("publishing maps of a located dataset", () => {
@@ -188,9 +185,7 @@ describe("publishing maps of a located dataset", () => {
       return { ...publication, popup: "lists one field", map: LOCATED_MAP };
     }),
     // A limited policy refuses a popup that shows every field.
-    ...PUBLICATIONS.filter(({ policy }) => {
-      return policy === "default";
-    }).map((publication) => {
+    ...PUBLICATIONS.filter(propEq("policy", "default")).map((publication) => {
       return {
         ...publication,
         popup: "shows every field",
@@ -217,11 +212,7 @@ describe("publishing maps of a located dataset", () => {
   );
 
   // A limited policy that lists the gone column refuses the page itself.
-  it.each(
-    POLICIES.filter(({ policy }) => {
-      return policy === "default";
-    }),
-  )(
+  it.each(POLICIES.filter(propEq("policy", "default")))(
     "publishes a page whose only located layer is hidden and lost an address column under the $policy policy",
     async ({ settings }) => {
       const hiddenMap: AvaMap.T = {
@@ -233,9 +224,7 @@ describe("publishing maps of a located dataset", () => {
       };
       mocks.map.mockResolvedValue(hiddenMap);
       mocks.columns.mockResolvedValue(
-        COLUMNS.filter(({ id }) => {
-          return id !== LOCATED_STREET_COLUMN_ID;
-        }),
+        COLUMNS.filter(propNotEq("id", LOCATED_STREET_COLUMN_ID)),
       );
       await withLocatedDuckDb(async () => {
         await publishPage({ settings, maps: [hiddenMap] });
@@ -260,9 +249,7 @@ describe("publishing maps of a located dataset", () => {
         expect(layer!.spreadsStackedPoints).toBe(true);
         expect(
           snapshot!.layers[0]!.featureCollection.features.map(
-            ({ properties }) => {
-              return properties;
-            },
+            prop("properties"),
           ),
         ).toEqual([{}, {}]);
         expect(_clickFirstPublishedPoint(snapshot!)?.rows).toEqual([]);

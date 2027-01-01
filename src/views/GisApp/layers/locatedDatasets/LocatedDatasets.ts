@@ -1,5 +1,5 @@
 import { Model } from "@avandar/models";
-import { isDefined, isNonNullish } from "@avandar/utils";
+import { isDefined } from "@avandar/utils";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -16,7 +16,7 @@ export type LocatedDatasets = ReadonlyMap<Dataset.Id, DatasetColumn.Id>;
  * The dataset a layer reads, or `undefined` when its source is not one. Use
  * it to look a layer up among the located datasets.
  */
-export function getLayerSourceDatasetId(
+function _getSourceDatasetIdFromLayer(
   layer: MapLayer.T,
 ): Dataset.Id | undefined {
   const source = layer.source.dataSource;
@@ -26,30 +26,30 @@ export function getLayerSourceDatasetId(
 }
 
 /**
- * Each dataset the layers read, once, in an order that does not depend on
- * the order of the layers. Use it to read location settings per dataset.
+ * Connects map layers to verified location settings so readers can resolve
+ * drawing defaults and show how a point's address matched.
  */
-export function getSourceDatasetIdsFromLayers(
-  layers: readonly MapLayer.T[],
-): Dataset.Id[] {
-  return Array.from(
-    new Set(layers.map(getLayerSourceDatasetId).filter(isDefined)),
-  ).toSorted((leftId, rightId) => {
-    return leftId.localeCompare(rightId);
-  });
-}
+export const LocatedDatasets = {
+  /** Gets the source dataset ID when the layer reads a dataset. */
+  getSourceDatasetIdFromLayer: _getSourceDatasetIdFromLayer,
 
-/**
- * The located datasets among verified location settings. `null` (no settings)
- * and `undefined` (not verified) both count as not located. Only pass
- * settings that an authorized read has just verified.
- */
-export function makeLocatedDatasetsFromBindings(
-  bindings: ReadonlyArray<DatasetGeocodingBinding.T | null | undefined>,
-): Map<Dataset.Id, DatasetColumn.Id> {
-  return new Map(
-    bindings.filter(isNonNullish).map((binding) => {
-      return [binding.datasetId, binding.matchColumnId] as const;
-    }),
-  );
-}
+  /** Lists each dataset once, sorted by ID, for location settings reads. */
+  getSourceDatasetIdsFromLayers(layers: readonly MapLayer.T[]): Dataset.Id[] {
+    return Array.from(
+      new Set(layers.map(_getSourceDatasetIdFromLayer).filter(isDefined)),
+    ).toSorted((leftId, rightId) => {
+      return leftId.localeCompare(rightId);
+    });
+  },
+
+  /** Indexes bindings that an authorized read has verified. */
+  fromBindings(
+    bindings: readonly DatasetGeocodingBinding.T[],
+  ): LocatedDatasets {
+    return new Map(
+      bindings.map((binding) => {
+        return [binding.datasetId, binding.matchColumnId] as const;
+      }),
+    );
+  },
+};

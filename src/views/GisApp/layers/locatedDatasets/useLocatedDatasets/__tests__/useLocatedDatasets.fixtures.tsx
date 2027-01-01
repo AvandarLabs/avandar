@@ -7,7 +7,7 @@ import {
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { act, renderHook } from "@/test-utils";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { useLocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/useLocatedDatasets/useLocatedDatasets";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -16,7 +16,6 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import type { CatalogQuery } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import type { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { ReactNode } from "react";
 
 /** A layer whose dataset has location settings that own `matchColumnId`. */
@@ -35,7 +34,7 @@ export function createLocatedSource(): LocatedSource {
 
 /** The dataset a test layer reads. Every test layer has one. */
 export function getSourceId(layer: MapLayer.T): Dataset.Id {
-  return getLayerSourceDatasetId(layer)!;
+  return LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
 }
 
 /** The location settings saved for a source's dataset. */

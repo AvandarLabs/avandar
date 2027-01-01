@@ -7,7 +7,8 @@ import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsL
 import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
-import { makeLocatedDatasetsFromBindings } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { Logger } from "@/utils/Logger";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
@@ -65,7 +66,7 @@ function _makeLocatedRead(
   const bindings = [...(options.bindings ?? [])];
   return {
     bindings,
-    locatedDatasets: makeLocatedDatasetsFromBindings(bindings),
+    locatedDatasets: LocatedDatasets.fromBindings(bindings),
     assertSourcesCurrent: options.assertSourcesCurrent ?? vi.fn(),
   };
 }
@@ -202,7 +203,8 @@ describe("MapQueryInputsLoader", () => {
       expect(resolved.assertLocationSourcesCurrent).toThrow(changed);
     });
 
-    it("reports incomplete locations when location settings cannot be read", async () => {
+    it("logs the original cause and reports incomplete locations when settings cannot be read", async () => {
+      using logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
       const cause = new LocationReadScopeError("dataset-epoch-mismatch");
       getLocatedDatasetsMock.mockRejectedValue(cause);
 
@@ -210,6 +212,9 @@ describe("MapQueryInputsLoader", () => {
 
       await expect(load).rejects.toBeInstanceOf(IncompleteLocationSourcesError);
       await expect(load).rejects.toMatchObject({ cause });
+      expect(logError).toHaveBeenCalledExactlyOnceWith(cause, {
+        devMsg: "Reading location settings for map publication failed",
+      });
     });
 
     it("refuses a match column that the workspace metadata does not list", async () => {

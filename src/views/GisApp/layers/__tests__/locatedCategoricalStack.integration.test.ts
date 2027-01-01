@@ -12,7 +12,7 @@ import {
   createTextQueryColumn,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { createLayerGeometryCache } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { makeLayerRender } from "@/views/GisApp/layers/useAvaMapRender/makeLayerRender";
@@ -67,7 +67,7 @@ function _createLocatedClinicConfig(
   };
   const matchColumn = createTextQueryColumn(
     "location_match",
-    getLayerSourceDatasetId(layer),
+    LocatedDatasets.getSourceDatasetIdFromLayer(layer),
   ).baseColumn as DatasetColumn.T;
   return withLocatedDatasetDefaults({
     mapConfig: { ...AvaMapConfig.makeEmpty(), layers: [layer] },

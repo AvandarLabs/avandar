@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Switch } from "@mantine/core";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { useLocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/useLocatedDatasets/useLocatedDatasets";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
@@ -25,7 +25,7 @@ export function SpreadStackedPointsSwitch({
     layers: [layer],
     workspaceId: workspace.id,
   });
-  const datasetId = getLayerSourceDatasetId(layer);
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer);
   const isDatasetLocated =
     datasetId !== undefined && locatedDatasets.has(datasetId);
   return (

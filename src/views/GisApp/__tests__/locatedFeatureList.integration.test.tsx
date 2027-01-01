@@ -14,7 +14,7 @@ import { getFeatureListQueryColumns } from "@/clients/maps/MapLayerFeatureList/g
 import { createTextQueryColumn } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { GisAppFeatureDrawer } from "@/views/GisApp/GisAppFeatureDrawer";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -130,7 +130,7 @@ function _createClinicMap(columnIds: PopupColumnIds): {
     source: { ...base.source, queryColumns: [NAME_COLUMN, RISK_COLUMN] },
     popup: { columnIds, action: undefined },
   };
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const matchColumn = createTextQueryColumn("location_match", datasetId)
     .baseColumn as DatasetColumn.T;
   const mapConfig = { ...AvaMapConfig.makeEmpty(), layers: [layer] };

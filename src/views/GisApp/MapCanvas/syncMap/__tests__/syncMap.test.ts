@@ -7,7 +7,7 @@ import {
   createSpec,
   emptyCollection,
   emptySpec,
-} from "@/views/GisApp/MapCanvas/syncMap/syncMap.fixtures";
+} from "./syncMap.fixtures";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
 
 describe("syncMap", () => {

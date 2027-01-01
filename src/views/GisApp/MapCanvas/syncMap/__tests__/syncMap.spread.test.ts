@@ -5,11 +5,7 @@ import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFrom
 import { makeMapSpecFromLayerSpecs } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeMapSpecFromLayerSpecs";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { syncMap } from "@/views/GisApp/MapCanvas/syncMap/syncMap";
-import {
-  asMapLibreMap,
-  createFakeMap,
-  emptySpec,
-} from "@/views/GisApp/MapCanvas/syncMap/syncMap.fixtures";
+import { asMapLibreMap, createFakeMap, emptySpec } from "./syncMap.fixtures";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
 
 /** Two rows at the Empire State Building, a public landmark. */

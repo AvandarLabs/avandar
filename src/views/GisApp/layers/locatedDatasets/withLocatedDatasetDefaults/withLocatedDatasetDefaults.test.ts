@@ -1,11 +1,12 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
-import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -34,7 +35,7 @@ function _createMatchColumn(datasetId: Dataset.Id): DatasetColumn.T {
 
 /** Draws `layer` with its dataset counted as located. */
 function _drawLocated(layer: MapLayer.T): AvaMapConfig.T {
-  const datasetId = getLayerSourceDatasetId(layer)!;
+  const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
   const matchColumn = _createMatchColumn(datasetId);
   return withLocatedDatasetDefaults({
     mapConfig: { ...AvaMapConfig.makeEmpty(), layers: [layer] },
@@ -154,7 +155,7 @@ describe("withLocatedDatasetDefaults", () => {
     "reuses a location_match column the layer already queries when its popup $popup",
     ({ isListed }) => {
       const base = createQueryableLayer();
-      const datasetId = getLayerSourceDatasetId(base)!;
+      const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(base)!;
       const matchColumn = _createMatchColumn(datasetId);
       const queriedMatchColumn = QueryColumn.makeFromDatasetColumn(matchColumn);
       const latitudeColumnId = base.source.queryColumns[0]!.id;
@@ -197,7 +198,7 @@ describe("withLocatedDatasetDefaults", () => {
     "keeps a ring labelled by the hydrated location_match column when its source's popup $popup",
     ({ isAll }) => {
       const base = createQueryableLayer();
-      const datasetId = getLayerSourceDatasetId(base)!;
+      const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(base)!;
       const matchColumn = _createMatchColumn(datasetId);
       const hydrated = QueryColumn.makeFromDatasetColumn(matchColumn);
       const source: MapLayer.T = {
@@ -233,11 +234,7 @@ describe("withLocatedDatasetDefaults", () => {
       const matchColumns = queried!.source.queryColumns.filter((column) => {
         return column.baseColumn.id === matchColumn.id;
       });
-      expect(
-        matchColumns.map(({ id }) => {
-          return id;
-        }),
-      ).toEqual([hydrated.id]);
+      expect(matchColumns.map(prop("id"))).toEqual([hydrated.id]);
     },
   );
 
@@ -262,7 +259,7 @@ describe("withLocatedDatasetDefaults", () => {
       minCellCount: 5,
       minGeoLevel: "admin2",
     });
-    const datasetId = getLayerSourceDatasetId(layer)!;
+    const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer)!;
     const matchColumn = _createMatchColumn(datasetId);
     const mapConfig = { ...AvaMapConfig.makeEmpty(), layers: [layer] };
 

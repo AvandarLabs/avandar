@@ -2,17 +2,13 @@ import { isNonNullish, prop, promiseMap } from "@avandar/utils";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { assertLocationSnapshotsCurrent } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
-import {
-  getSourceDatasetIdsFromLayers,
-  makeLocatedDatasetsFromBindings,
-} from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { GeocodingBindingReadWithProof } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 
 /** One dataset's settings with the access and proof they were read under. */
 type VerifiedSource = GeocodingBindingReadWithProof &
@@ -73,7 +69,7 @@ export async function getLocatedDatasetsFromLayers(
 ): Promise<LocatedDatasetsRead> {
   const { layers, workspaceId } = options;
   const sources = await promiseMap(
-    getSourceDatasetIdsFromLayers(layers),
+    LocatedDatasets.getSourceDatasetIdsFromLayers(layers),
     (datasetId) => {
       return _readVerifiedSource({ workspaceId, datasetId });
     },
@@ -85,7 +81,7 @@ export async function getLocatedDatasetsFromLayers(
   const bindings = sources.map(prop("binding")).filter(isNonNullish);
   return {
     bindings,
-    locatedDatasets: makeLocatedDatasetsFromBindings(bindings),
+    locatedDatasets: LocatedDatasets.fromBindings(bindings),
     assertSourcesCurrent,
   };
 }

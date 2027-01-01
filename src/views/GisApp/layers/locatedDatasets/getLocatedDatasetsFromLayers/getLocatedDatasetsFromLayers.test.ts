@@ -18,7 +18,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 import { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
-import { getSourceDatasetIdsFromLayers } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -55,7 +55,8 @@ function _createTwoSources(): {
   secondId: Dataset.Id;
 } {
   const layers = [createQueryableLayer(), createQueryableLayer()];
-  const [firstId, secondId] = getSourceDatasetIdsFromLayers(layers);
+  const [firstId, secondId] =
+    LocatedDatasets.getSourceDatasetIdsFromLayers(layers);
   return { layers, firstId: firstId!, secondId: secondId! };
 }
 
