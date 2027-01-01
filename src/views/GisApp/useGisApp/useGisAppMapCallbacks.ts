@@ -2,11 +2,11 @@ import { useCallback } from "react";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type {
   MapFeatureClickHandler,
   PointHit,
 } from "@/views/GisApp/MapCanvas/useLatestMapValues";
-import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { useAvaMapEditor } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type {
   PointGroup,
@@ -121,12 +121,12 @@ function _selectLayerFromClick(
   options.setSelectedAnnotationFeatureId(undefined);
   options.setSelectedLayerId(layerId);
   const groups =
-    feature.geometry.type === "Point" ?
-      _getPointGroups({
-        layers,
-        hits: [{ feature, renderedLayerId }, ...additionalPoints],
-      })
-    : [];
+    feature.geometry.type === "Point"
+      ? _getPointGroups({
+          layers,
+          hits: [{ feature, renderedLayerId }, ...additionalPoints],
+        })
+      : [];
   const rowCount = groups.reduce((count, group) => {
     return count + group.features.length;
   }, 0);

@@ -1,8 +1,8 @@
 import { Stack } from "@mantine/core";
+import { PointResultsGroup } from "@/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup";
 import type { PlaceFeatureActionHandlers } from "@/views/GisApp/places/PlaceTool.types";
 import type { PointResults } from "@/views/GisApp/useFeatureInspector";
 import type { ReactNode } from "react";
-import { PointResultsGroup } from "@/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup";
 
 type Props = {
   results: PointResults;

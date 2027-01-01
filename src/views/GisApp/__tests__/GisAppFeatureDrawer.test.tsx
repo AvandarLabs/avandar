@@ -10,10 +10,18 @@ vi.mock("maplibre-gl", () => {
   return { Map: vi.fn(), NavigationControl: vi.fn() };
 });
 vi.mock("@/views/GisApp/GisAppExportSurfaces", () => {
-  return { GisAppExportSurfaces: () => null };
+  return {
+    GisAppExportSurfaces: () => {
+      return null;
+    },
+  };
 });
 vi.mock("@/views/GisApp/GisAppFeatureListDrawer", () => {
-  return { GisAppFeatureListDrawer: () => null };
+  return {
+    GisAppFeatureListDrawer: () => {
+      return null;
+    },
+  };
 });
 
 const { GisAppFeatureDrawer } =
@@ -37,6 +45,7 @@ describe("GisAppFeatureDrawer", () => {
     const requests = _makeLayer("Requests");
     const schools = _makeLayer("Schools");
     const app = {
+      ...({} as GisAppState),
       isInspectorOpen: true,
       selectedFeature: {
         type: "Feature",
@@ -54,7 +63,7 @@ describe("GisAppFeatureDrawer", () => {
       mapInstance: {
         mapRef: { current: undefined },
       } as GisAppState["mapInstance"],
-    } satisfies Partial<GisAppState> as GisAppState;
+    } satisfies GisAppState;
 
     render(
       <GisAppFeatureDrawer
@@ -63,15 +72,18 @@ describe("GisAppFeatureDrawer", () => {
         isFeatureListOpen={false}
         isExportOpen={false}
         setIsExportOpen={vi.fn()}
-        placeActions={undefined}
+        placeActions={{
+          placesDatasetIds: new Set(),
+          onEdit: vi.fn(),
+          onMove: vi.fn(),
+          onDelete: vi.fn(),
+        }}
       />,
     );
 
     expect(
       screen.getByRole("link", { name: "Open in Schools" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Open in Requests" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in Requests" })).toBeNull();
   });
 });

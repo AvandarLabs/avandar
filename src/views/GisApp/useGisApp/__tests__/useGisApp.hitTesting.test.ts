@@ -5,8 +5,8 @@ import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { renderHook, TestProviders } from "@/test-utils";
-import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createAvaMap, gisAppMocks, useGisApp } from "./useGisApp.fixtures";
 
 describe("useGisApp canvas hit testing", () => {
@@ -14,9 +14,9 @@ describe("useGisApp canvas hit testing", () => {
     const layer: MapLayer.T = {
       ...MapLayer.makeEmpty("Cases"),
       geoBinding: {
-        type: "latLng",
-        latitudeColumnId: uuid(),
-        longitudeColumnId: uuid(),
+        type: "latLngColumns",
+        latitude: uuid(),
+        longitude: uuid(),
       },
     };
     const queryStates = new Map([

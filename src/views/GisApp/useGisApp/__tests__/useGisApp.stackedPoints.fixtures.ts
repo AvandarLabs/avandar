@@ -43,16 +43,31 @@ function _makeHitters(
   };
 }
 
+type Stack = {
+  result: { current: ReturnType<typeof useGisApp> };
+  a: MapLayer.T;
+  b: MapLayer.T;
+  hitA: (id?: number) => PointHit;
+  hitB: (id?: number) => PointHit;
+  click: (first: PointHit, rest?: readonly PointHit[]) => void;
+};
+
+type PagedStack = Stack & {
+  clickStack: () => void;
+  lastRowOfB: PointHit["feature"];
+};
+
 /** Two point layers, saved in the opposite order to the one they are hit in. */
 export function renderStackedLayers(
   symbologyOfA?: Extract<
     MapLayer.T["symbology"],
     { type: "proportionalSymbol" }
   >,
-) {
+): Stack {
   const emptyA = MapLayer.makeEmpty("A");
-  const a: MapLayer.T =
-    symbologyOfA ? { ...emptyA, symbology: symbologyOfA } : emptyA;
+  const a: MapLayer.T = symbologyOfA
+    ? { ...emptyA, symbology: symbologyOfA }
+    : emptyA;
   const b = MapLayer.makeEmpty("B");
   const avaMap = createAvaMap({
     ...AvaMapConfig.makeEmpty(),
@@ -76,10 +91,10 @@ export function renderStackedLayers(
   return { result, a, b, ..._makeHitters({ a, b }), click };
 }
 
-type Stack = ReturnType<typeof renderStackedLayers>;
-
 /** The row ids listed under each owner, in display order. */
-export function getGroupedIds(stack: Readonly<Stack>) {
+export function getGroupedIds(
+  stack: Readonly<Stack>,
+): Array<Array<MapLayer.Id | Array<string | number | undefined>>> | undefined {
   return stack.result.current.pointResults?.groups.map((group) => {
     return [
       group.layer.id,
@@ -91,7 +106,7 @@ export function getGroupedIds(stack: Readonly<Stack>) {
 }
 
 /** Each group's current page, in display order. */
-export function getPages(stack: Readonly<Stack>) {
+export function getPages(stack: Readonly<Stack>): number[] | undefined {
   return stack.result.current.pointResults?.groups.map((group) => {
     return group.page;
   });
@@ -118,7 +133,7 @@ function _makeRows(
 }
 
 /** Clicks 51 A rows stacked on 52 B rows, enough for two pages each. */
-export function renderPagedStack() {
+export function renderPagedStack(): PagedStack {
   const stack = renderStackedLayers();
   const rowsA = _makeRows({ count: 51, hit: stack.hitA });
   const rowsB = _makeRows({ count: 52, hit: stack.hitB });
@@ -131,7 +146,7 @@ export function renderPagedStack() {
 }
 
 /** Opens B's last row after moving both groups to page 2. */
-export function openLastRowOfB() {
+export function openLastRowOfB(): PagedStack {
   const stack = renderPagedStack();
   changePage({ stack, layer: stack.b, page: 2 });
   changePage({ stack, layer: stack.a, page: 2 });

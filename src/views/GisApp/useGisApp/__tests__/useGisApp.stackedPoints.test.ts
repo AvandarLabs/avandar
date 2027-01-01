@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /** How a click on stacked points is grouped by owning layer. */
 import { describe, expect, it } from "vitest";
-import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { valueColumnId } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { makeTextAnnotationFeature } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import {
   getGroupedIds,

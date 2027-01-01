@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
 import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { getEditorInteractiveLayerIds } from "@/views/GisApp/useGisApp/getEditorInteractiveLayerIds/getEditorInteractiveLayerIds";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
 
@@ -42,18 +42,29 @@ function _getIds({
 
 describe("getEditorInteractiveLayerIds", () => {
   it("includes the drawn lone-point ID once for an interactive Circle owner", () => {
-    expect(_getIds({ interactiveLayerIds: [base, annotation] })).toEqual([base, annotation, lone]);
-    expect(_getIds({ interactiveLayerIds: [base, lone] })).toEqual([base, lone]);
+    expect(_getIds({ interactiveLayerIds: [base, annotation] })).toEqual([
+      base,
+      annotation,
+      lone,
+    ]);
+    expect(_getIds({ interactiveLayerIds: [base, lone] })).toEqual([
+      base,
+      lone,
+    ]);
   });
 
   it("adds no lone-point ID when the owner is not interactive", () => {
-    expect(_getIds({ interactiveLayerIds: [annotation] })).toEqual([annotation]);
+    expect(_getIds({ interactiveLayerIds: [annotation] })).toEqual([
+      annotation,
+    ]);
   });
 
   it("adds no lone-point ID when the spec does not draw it", () => {
-    expect(_getIds({
-      interactiveLayerIds: [base],
-      spec: { sources: {}, layers: [] },
-    })).toEqual([base]);
+    expect(
+      _getIds({
+        interactiveLayerIds: [base],
+        spec: { sources: {}, layers: [] },
+      }),
+    ).toEqual([base]);
   });
 });

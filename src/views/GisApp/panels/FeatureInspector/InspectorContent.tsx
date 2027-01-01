@@ -13,11 +13,11 @@ import { PointResultsTables } from "@/views/GisApp/panels/FeatureInspector/Point
 import { useSeenCategoryValueNames } from "@/views/GisApp/panels/FeatureInspector/useSeenCategoryValueNames";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
+import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type {
   PlaceFeatureActionHandlers,
   PlaceFeatureTarget,
 } from "@/views/GisApp/places/PlaceTool.types";
-import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
 import type { PointResults } from "@/views/GisApp/useFeatureInspector";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ReactNode, RefObject } from "react";

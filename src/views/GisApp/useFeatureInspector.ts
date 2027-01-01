@@ -87,7 +87,7 @@ function _getOwnedGroups(
 }
 
 /** The page and row actions of the grouped tables. */
-function _usePointActions(
+function usePointActions(
   setSelection: SetSelection,
 ): Pick<PointResults, "onPageChange" | "onView"> {
   const onPageChange = useCallback<PointResults["onPageChange"]>(
@@ -118,7 +118,7 @@ function _usePointActions(
 }
 
 /** Resolves the grouped selection against the layers' current settings. */
-function _usePointResults(
+function usePointResults(
   options: Readonly<{
     layers: readonly MapLayer.T[];
     selection: InspectorSelection;
@@ -126,7 +126,7 @@ function _usePointResults(
   }>,
 ): Pick<FeatureInspectorState, "pointResults" | "pointDetailLayer"> {
   const { layers, selection, setSelection } = options;
-  const actions = _usePointActions(setSelection);
+  const actions = usePointActions(setSelection);
   const layersById = useMemo(() => {
     return new Map(
       layers.map((layer) => {
@@ -149,57 +149,70 @@ function _usePointResults(
   }
   return {
     pointResults: { groups, ...actions },
-    pointDetailLayer:
-      selection.detail ? layersById.get(selection.detail.layerId) : undefined,
+    pointDetailLayer: selection.detail
+      ? layersById.get(selection.detail.layerId)
+      : undefined,
   };
 }
 
 /** The actions that replace the drawer's selection with a new click. */
-function _useOpenActions(
+function useOpenActions(
   setSelection: SetSelection,
 ): Pick<
   FeatureInspectorState,
   "onFeatureClick" | "onClusterClick" | "onPointGroupsClick"
 > {
-  const onFeatureClick = useCallback((feature: GeoJSON.Feature) => {
-    setSelection({ type: "direct", feature });
-  }, [setSelection]);
+  const onFeatureClick = useCallback(
+    (feature: GeoJSON.Feature) => {
+      setSelection({ type: "direct", feature });
+    },
+    [setSelection],
+  );
 
-  const onClusterClick = useCallback((cluster: ClusterSelection) => {
-    setSelection({ type: "cluster", cluster });
-  }, [setSelection]);
+  const onClusterClick = useCallback(
+    (cluster: ClusterSelection) => {
+      setSelection({ type: "cluster", cluster });
+    },
+    [setSelection],
+  );
 
-  const onPointGroupsClick = useCallback((groups: readonly PointGroup[]) => {
-    setSelection({
-      type: "points",
-      groups: groups.map((group) => {
-        return { ...group, page: 1 };
-      }),
-    });
-  }, [setSelection]);
+  const onPointGroupsClick = useCallback(
+    (groups: readonly PointGroup[]) => {
+      setSelection({
+        type: "points",
+        groups: groups.map((group) => {
+          return { ...group, page: 1 };
+        }),
+      });
+    },
+    [setSelection],
+  );
 
   return { onFeatureClick, onClusterClick, onPointGroupsClick };
 }
 
 /** The actions that move within, or close, the drawer's selection. */
-function _useNavigationActions(
+function useNavigationActions(
   setSelection: SetSelection,
 ): Pick<
   FeatureInspectorState,
   "onRowClick" | "onBackToTable" | "closeInspector"
 > {
-  const onRowClick = useCallback((feature: GeoJSON.Feature) => {
-    setSelection((current) => {
-      return current.type === "cluster" ?
-          { ...current, detail: feature }
-        : current;
-    });
-  }, [setSelection]);
+  const onRowClick = useCallback(
+    (feature: GeoJSON.Feature) => {
+      setSelection((current) => {
+        return current.type === "cluster"
+          ? { ...current, detail: feature }
+          : current;
+      });
+    },
+    [setSelection],
+  );
 
   const onBackToTable = useCallback(() => {
     setSelection((current) => {
-      return current.type === "cluster" || current.type === "points" ?
-          { ...current, detail: undefined }
+      return current.type === "cluster" || current.type === "points"
+        ? { ...current, detail: undefined }
         : CLOSED_SELECTION;
     });
   }, [setSelection]);
@@ -226,9 +239,9 @@ export function useFeatureInspector(
 ): FeatureInspectorState {
   const [selection, setSelection] =
     useState<InspectorSelection>(CLOSED_SELECTION);
-  const pointState = _usePointResults({ layers, selection, setSelection });
-  const openActions = _useOpenActions(setSelection);
-  const navigationActions = _useNavigationActions(setSelection);
+  const pointState = usePointResults({ layers, selection, setSelection });
+  const openActions = useOpenActions(setSelection);
+  const navigationActions = useNavigationActions(setSelection);
 
   return {
     selectedFeature: _getSelectedFeature(selection),

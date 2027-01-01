@@ -1,14 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
-import type { ReactNode } from "react";
 import { InspectorContent } from "@/views/GisApp/panels/FeatureInspector/InspectorContent";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
-import type { PointResults } from "@/views/GisApp/useFeatureInspector";
 import type { PlaceFeatureActionHandlers } from "@/views/GisApp/places/PlaceTool.types";
+import type { PointResults } from "@/views/GisApp/useFeatureInspector";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 const FEATURE_DRAWER_REGION_ID = "gis-feature-drawer-region";
 const FEATURE_DRAWER_TITLE_ID = "gis-feature-drawer-title";

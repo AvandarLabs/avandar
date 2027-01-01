@@ -131,8 +131,10 @@ vi.mock("@/views/GisApp/layers/useMapLayersData/useMapLayersData", () => {
   };
 });
 
+/** Hook under test, loaded after its dependencies are mocked. */
 export const { useGisApp } = await import("@/views/GisApp/useGisApp/useGisApp");
 
+/** Workspace shared by the GIS app fixtures. */
 export const WORKSPACE_ID = uuid<Workspace.Id>();
 
 /** An unsaved-looking map with the given config. */
@@ -154,4 +156,3 @@ export function createAvaMap(
     config,
   });
 }
-

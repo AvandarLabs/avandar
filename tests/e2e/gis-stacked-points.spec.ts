@@ -61,10 +61,10 @@ const SCENARIOS: readonly Scenario[] = [
  * The site IDs of the layer symbols drawn under the scenario's coordinate,
  * counting only symbols painted in the scenario's style.
  */
-async function _getSitesUnderCoordinate(
-  page: Page,
-  scenario: Scenario,
-): Promise<string[]> {
+async function _getSitesUnderCoordinate({
+  page,
+  scenario,
+}: Readonly<{ page: Page; scenario: Scenario }>): Promise<string[]> {
   return page.evaluate(({ coordinate, zoom, style }) => {
     const map = window.__avandarE2EMap;
     if (!map || !map.loaded() || map.getZoom() !== zoom) {
@@ -94,14 +94,17 @@ async function _getSitesUnderCoordinate(
 }
 
 /** Frames the fixture and clicks the canvas once its symbols are drawn. */
-async function _clickStack(page: Page, scenario: Scenario): Promise<void> {
+async function _clickStack({
+  page,
+  scenario,
+}: Readonly<{ page: Page; scenario: Scenario }>): Promise<void> {
   await page.evaluate(({ zoom }) => {
     window.__avandarE2EMap?.jumpTo({ center: [10, 10], zoom });
   }, scenario);
   await expect
     .poll(
       async () => {
-        return _getSitesUnderCoordinate(page, scenario);
+        return _getSitesUnderCoordinate({ page, scenario });
       },
       { timeout: LONG_WAIT },
     )
@@ -120,10 +123,13 @@ async function _clickStack(page: Page, scenario: Scenario): Promise<void> {
 }
 
 /** Switches the open layer to a style and waits for its controls. */
-async function _applyStyle(
-  inspector: Locator,
-  style: "Cluster" | "Sized",
-): Promise<void> {
+async function _applyStyle({
+  inspector,
+  style,
+}: Readonly<{
+  inspector: Locator;
+  style: "Cluster" | "Sized";
+}>): Promise<void> {
   await inspector.getByRole("button", { name: style, exact: true }).click();
   if (style === "Cluster") {
     await expect(
@@ -147,10 +153,10 @@ async function _applyStyle(
 }
 
 /** Adds the fixture as a layer of the open map, in the scenario's style. */
-async function _addStackedLayer(
-  page: Page,
-  scenario: Scenario,
-): Promise<void> {
+async function _addStackedLayer({
+  page,
+  scenario,
+}: Readonly<{ page: Page; scenario: Scenario }>): Promise<void> {
   await page.getByRole("link", { name: "Maps" }).click();
   await page
     .getByRole("link", { name: `Open the map ${scenario.mapName}` })
@@ -169,15 +175,15 @@ async function _addStackedLayer(
     timeout: LONG_WAIT,
   });
   if (scenario.style) {
-    await _applyStyle(inspector, scenario.style);
+    await _applyStyle({ inspector, style: scenario.style });
   }
 }
 
 /** Opens every listed row and returns to the list from each. */
-async function _expectEveryRowToOpen(
-  page: Page,
-  sites: readonly string[],
-): Promise<void> {
+async function _expectEveryRowToOpen({
+  page,
+  sites,
+}: Readonly<{ page: Page; sites: readonly string[] }>): Promise<void> {
   const results = page.getByRole("region", {
     name: `Points here (${sites.length})`,
   });
@@ -232,9 +238,9 @@ SCENARIOS.forEach((scenario) => {
         filePath: CSV_PATH,
         expectedRowCount: 3,
       });
-      await _addStackedLayer(page, scenario);
-      await _clickStack(page, scenario);
-      await _expectEveryRowToOpen(page, scenario.sites);
+      await _addStackedLayer({ page, scenario });
+      await _clickStack({ page, scenario });
+      await _expectEveryRowToOpen({ page, sites: scenario.sites });
     } finally {
       await deleteMapsByIds({ admin, mapIds: mapId ? [mapId] : [] });
       if (datasetId) {

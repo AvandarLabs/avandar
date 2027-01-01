@@ -289,9 +289,7 @@ function _makePlacesLayer(datasetId: Dataset.Id): MapLayer.T {
   };
 }
 
-function _makePoint(
-  properties: Record<string, unknown>,
-): GeoJSON.Feature {
+function _makePoint(properties: Record<string, unknown>): GeoJSON.Feature {
   return {
     type: "Feature",
     properties,

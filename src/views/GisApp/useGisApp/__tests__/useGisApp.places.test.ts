@@ -14,9 +14,9 @@ import {
   useGisApp,
   WORKSPACE_ID,
 } from "./useGisApp.fixtures";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 
