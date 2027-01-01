@@ -139,6 +139,36 @@ describe("useLocatedDatasets verified settings", () => {
     expect(result.current.size).toBe(0);
   });
 
+  it("finds a dataset whose first settings are saved while the map is open", async () => {
+    const source = createLocatedSource();
+    const datasetId = getSourceId(source.layer);
+    saveLocationSettings({ harness, sources: [] });
+    const { result } = renderLocatedDatasets({
+      harness,
+      layers: [source.layer],
+    });
+    await waitFor(() => {
+      expect(
+        harness.queryClient.getQueryData(
+          DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({ datasetId }),
+        ),
+      ).toBeNull();
+    });
+    await flushReads();
+    expect(result.current.size).toBe(0);
+
+    saveLocationSettings({ harness, sources: [source] });
+    await act(async () => {
+      await harness.queryClient.invalidateQueries({
+        queryKey: [DatasetGeocodingBindingClient.getClientName()],
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.get(datasetId)).toBe(source.matchColumnId);
+    });
+  });
+
   it("does not count settings that a failed read still holds", async () => {
     const source = createLocatedSource();
     const { layer } = source;

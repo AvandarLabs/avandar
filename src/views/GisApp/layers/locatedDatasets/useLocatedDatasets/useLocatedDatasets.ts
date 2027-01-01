@@ -67,12 +67,15 @@ function useLocationScopeChanges(
  * Which of the layers' datasets have location settings in `workspaceId`,
  * each mapped to its `location_match` column. A dataset counts only while an
  * authorized read of its settings is verified: settings that are missing,
- * loading, failed, or revoked leave it out. With nobody signed in, as on a
- * public page, nothing is read and the map is empty.
+ * loading, failed, or revoked leave it out.
  *
- * Use it wherever a layer's spread default is drawn or shown, for example
- * with `withLocatedDatasetDefaults`. The map keeps its identity until its
- * entries change, so it can be a memo dependency.
+ * Use it on workspace surfaces that draw or show a layer's spread default,
+ * for example with `withLocatedDatasetDefaults`. The map keeps its identity
+ * until its entries change, so it can be a memo dependency.
+ *
+ * Public viewers must not call it. It reads the private catalog for any
+ * signed-in user, including one who is looking at a public page. Draw those
+ * from the choices stored in the published snapshot.
  */
 export function useLocatedDatasets(
   options: Readonly<{
