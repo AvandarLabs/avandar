@@ -7,6 +7,7 @@ import {
 import {
   DataPageDocument,
   DataPageDraftClient,
+  draftFixtureState,
   mocks,
   openSavedPage,
   OTHER_ACCOUNT_ID,
@@ -84,5 +85,34 @@ it("uses the draft grant for a desktop mirror, including reopening after a grant
     cleanup();
     delete document.documentElement.dataset.avaPlatform;
     db.close();
+  }
+});
+
+it("shows the notice for mixed saved page results", async () => {
+  document.documentElement.dataset.avaPlatform = "desktop";
+  try {
+    const pageDocument = DataPageDocument.makeEmpty();
+    pageDocument.header.title = "Meals";
+    pageDocument.blocks = [
+      {
+        type: "paragraph",
+        id: "paragraph",
+        content: [{ type: "text", text: "Saved paragraph" }],
+      },
+    ];
+    draftFixtureState.documentJson = pageDocument;
+    vi.mocked(DataPageDraftClient.isCreatedLocally).mockResolvedValue(false);
+    vi.mocked(DataPageDraftClient.hasDraft).mockResolvedValue(true);
+    serverDraftAccess.rpc
+      .mockResolvedValueOnce(false)
+      .mockRejectedValueOnce(new Error("Connection unavailable"));
+    await openSavedPage();
+    await screen.findByText("You need access");
+    expect(screen.queryByDisplayValue("Meals")).toBeNull();
+    expect(screen.queryByText("Saved paragraph")).toBeNull();
+    expect(mocks.session).toBeUndefined();
+  } finally {
+    cleanup();
+    delete document.documentElement.dataset.avaPlatform;
   }
 });

@@ -10,6 +10,15 @@ import type { Session } from "@supabase/supabase-js";
 
 type EditorAccess = boolean | "draft-denied";
 
+type LivePermission =
+  | { kind: "checked"; allowed: boolean }
+  | { kind: "unavailable"; error: unknown };
+
+type DraftAccessOptions = {
+  accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
+  assertCurrentAccount: (session: Session | undefined) => void;
+};
+
 async function _canUseOfflineDraft(
   options: Readonly<{
     accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
@@ -38,37 +47,76 @@ async function _canUseOfflineDraft(
 }
 
 async function _readLivePermission(
-  options: Readonly<{ dataPageId: DataPage.Id; mirroredDraft: boolean }>,
-): Promise<
-  | { kind: "checked"; allowed: boolean }
-  | { kind: "unavailable"; error: unknown }
-> {
-  const { dataPageId, mirroredDraft } = options;
+  options: Readonly<{
+    dataPageId: DataPage.Id;
+    mirroredDraft: boolean;
+    rememberLateResult: () => Promise<void>;
+    keepWatchingUntil: (completed: Promise<unknown>) => void;
+  }>,
+): Promise<LivePermission> {
+  const { dataPageId, mirroredDraft, rememberLateResult, keepWatchingUntil } =
+    options;
   try {
-    let allowed = await UserClient.canAccessResource({
+    const allowed = await UserClient.canAccessResource({
       resourceType: "data_page",
       resourceId: dataPageId,
       minRole: "editor",
     });
-    if (allowed && mirroredDraft) {
-      const server = createServerApiClient();
-      const args = { p_data_page_id: dataPageId };
-      const [mayReadPage, hasDraftGrant] = await Promise.all([
-        server.rpc<boolean>("util__auth_user_may_select_data_page", args),
-        server.rpc<boolean>("data_pages__auth_user_has_draft_grant", args),
-      ]);
-      allowed = mayReadPage === true && hasDraftGrant === true;
+    if (!allowed || !mirroredDraft) {
+      return { kind: "checked", allowed };
     }
-    return { kind: "checked", allowed };
+    const server = createServerApiClient();
+    const args = { p_data_page_id: dataPageId };
+    const { promise, resolve } = Promise.withResolvers<LivePermission>();
+    let remaining = 2;
+    let failure: LivePermission | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let finished = false;
+    let timedOut = false;
+    const finish = (outcome: LivePermission) => {
+      finished = true;
+      clearTimeout(timer);
+      resolve(outcome);
+    };
+    const checks = [
+      "util__auth_user_may_select_data_page",
+      "data_pages__auth_user_has_draft_grant",
+    ].map(async (name) => {
+      let outcome: LivePermission;
+      try {
+        const answer = await server.rpc<boolean>(name, args);
+        outcome = { kind: "checked", allowed: answer === true };
+      } catch (error) {
+        outcome = { kind: "unavailable", error };
+      }
+      const denied = outcome.kind === "checked" && !outcome.allowed;
+      if (finished) {
+        if (timedOut && denied) {
+          await rememberLateResult();
+        }
+        return;
+      }
+      if (denied) {
+        finish(outcome);
+        return;
+      }
+      remaining -= 1;
+      if (remaining === 0) {
+        finish(failure ?? outcome);
+      } else if (outcome.kind === "unavailable") {
+        failure = outcome;
+        timer = setTimeout(() => {
+          timedOut = true;
+          keepWatchingUntil(Promise.allSettled(checks));
+          finish(outcome);
+        }, 4_000);
+      }
+    });
+    return promise;
   } catch (error) {
     return { kind: "unavailable", error };
   }
 }
-
-type DraftAccessOptions = {
-  accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
-  assertCurrentAccount: (session: Session | undefined) => void;
-};
 
 async function _checkLocalCreation(
   options: Readonly<DraftAccessOptions>,
@@ -103,9 +151,13 @@ async function _wasDraftCreatedHere(
 }
 
 async function _checkDraftAccess(
-  options: Readonly<DraftAccessOptions>,
+  options: Readonly<
+    DraftAccessOptions & {
+      keepWatchingUntil: (completed: Promise<unknown>) => void;
+    }
+  >,
 ): Promise<EditorAccess> {
-  const { accountPage, assertCurrentAccount } = options;
+  const { accountPage, assertCurrentAccount, keepWatchingUntil } = options;
   const { dataPageId } = accountPage;
   const observedDenial = DataPageAccessDenials.capture(accountPage);
   const desktop = isDesktop();
@@ -119,6 +171,15 @@ async function _checkDraftAccess(
   const permission = await _readLivePermission({
     dataPageId,
     mirroredDraft: isLocalDraft,
+    keepWatchingUntil,
+    rememberLateResult: async () => {
+      try {
+        assertCurrentAccount(await AuthClient.getCurrentSession());
+      } catch {
+        return;
+      }
+      DataPageAccessDenials.record(accountPage);
+    },
   });
   assertCurrentAccount(await AuthClient.getCurrentSession());
   if (permission.kind === "unavailable") {
@@ -158,6 +219,8 @@ export async function canEditSavedDataPage(
   let hasObservedSession = false;
   let hasCapturedAccount = false;
   let accountChanged = false;
+  let watchUntil: Promise<unknown> | undefined;
+  let stopWatchingLateCheck: (() => void) | undefined;
   const subscription = AuthClient.onAuthStateChange((event, session) => {
     const nextAccountId = session?.user.id;
     if (
@@ -166,6 +229,7 @@ export async function canEditSavedDataPage(
       (hasObservedSession && observedAccountId !== nextAccountId)
     ) {
       accountChanged = true;
+      stopWatchingLateCheck?.();
     }
     hasObservedSession = true;
     observedAccountId = nextAccountId;
@@ -192,8 +256,22 @@ export async function canEditSavedDataPage(
       }
     };
 
-    return await _checkDraftAccess({ accountPage, assertCurrentAccount });
+    return await _checkDraftAccess({
+      accountPage,
+      assertCurrentAccount,
+      keepWatchingUntil: (completed) => {
+        watchUntil = completed;
+      },
+    });
   } finally {
-    subscription.unsubscribe();
+    if (watchUntil === undefined || accountChanged) {
+      subscription.unsubscribe();
+    } else {
+      stopWatchingLateCheck = () => {
+        subscription.unsubscribe();
+        stopWatchingLateCheck = undefined;
+      };
+      void watchUntil.then(stopWatchingLateCheck, stopWatchingLateCheck);
+    }
   }
 }
