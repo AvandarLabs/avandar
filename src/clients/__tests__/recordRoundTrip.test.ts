@@ -4,7 +4,7 @@
  * value that comes back changed would look like an edit by somebody else.
  */
 import { createModelCrudClient } from "@avandar/clients";
-import { bindCrud } from "@avandar/sync";
+import { bindCrud, isUpdatable } from "@avandar/sync";
 import {
   isPlainObject,
   makeObjectFromEntries,
@@ -183,15 +183,7 @@ function _makeStoredRow({
 
 /** Nothing is ever compared with a record that nobody can edit or delete. */
 function _canBeChanged(table: CatalogTable): boolean {
-  return (
-    table.deletable === true ||
-    table.columns.some((column) => {
-      return (
-        column.writePolicy === "update_only" ||
-        column.writePolicy.endsWith("_updatable")
-      );
-    })
-  );
+  return table.deletable === true || table.columns.some(isUpdatable);
 }
 
 /** Drops empty names, because the server takes them for missing ones. */

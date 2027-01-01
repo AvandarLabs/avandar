@@ -15,6 +15,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `makeUpdateChange`, `makeDeleteChange` | Build the change of a row that a person saw, with the seen values that the server compares. |
 | `createConflictActions` | Create `getRecord`, `restore`, `copyAsNew` and `getRefusedActions` for the tables of a catalog. `getRecord` reads the record of a kept version. `restore` takes that record as `from` and saves one kept value as a new edit, so a value that the person did not see is kept in turn. `copyAsNew` saves a record that the server proved to be deleted under a new ID, for the tables in `copyableTables`. Neither brings back a publication or a link. Both are ordinary saves, and each call is one click. `getRefusedActions` says whether a person can copy a record of a refused edit, apply their text to it again, or correct the edit that creates it. |
 | `getDraftFromKeptRecord` | Turn a kept version of a whole deleted record into a draft for `copyAsNew`. |
+| `isUpdatable` | Say whether a person can change a column of the catalog on a row that exists. |
 | `watchTables` | Call a function whenever one of some tables may hold different rows. Returns a function that stops it. |
 | `refreshTables` | Tell the watchers of the changed tables to refresh. Pass it to `SyncHost.observe`. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |

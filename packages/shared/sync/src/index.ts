@@ -72,6 +72,7 @@ export type {
   SchemaForeignKey,
   SchemaRelation,
 } from "@sync/src/register/register.types.ts";
+export { isUpdatable } from "@sync/src/register/writePolicy.ts";
 export { generateTables } from "@sync/src/generateTables.ts";
 export { standardCases } from "@sync/src/standardCases.ts";
 export type {
