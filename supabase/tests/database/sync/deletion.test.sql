@@ -247,9 +247,14 @@ begin
 end;
 $$;
 
-/** The reason a person gets when they save an edit to a missing record. */
+/**
+ * Why a record is missing, as the public function answers it to a person. It
+ * asks with a delete, which every table accepts: that counts as done for a
+ * record with proof of its deletion, and is refused for any other.
+ */
 create function pg_temp.reason_for (p_name text, p_table text, p_key uuid) returns text language sql as $$
-  select pg_temp.apply_as(p_name, jsonb_build_object('table', p_table, 'key', p_key, 'kind', 'delete')) ->> 'reason';
+  select case when reply ->> 'status' = 'accepted' then 'deleted' else reply ->> 'reason' end
+  from pg_temp.apply_as(p_name, jsonb_build_object('table', p_table, 'key', p_key, 'kind', 'delete')) reply;
 $$;
 
 /** Deletes a record through the public function and requires success. */
@@ -701,21 +706,21 @@ savepoint scenario;
 select pg_temp.remember('dataset', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
 select pg_temp.remember('other id', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
 select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0, "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   'a proved deletion names the refused change');
 create temporary table receipts as select pg_temp.receipt_of('dataset') as before;
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0, "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   format('repeat %s with nothing changed gets the same answer', n)) from generate_series(1, 3) n;
 
 savepoint repeat;
 delete from public.workspace_memberships where user_id = 'd7000005-0000-4000-8000-000000000005';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the person lost access is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'the repeat leaves the receipt as it was');
 rollback to savepoint repeat;
 
 delete from private.sync_deletion_evidence;
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the proof was erased is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'erased proof does not change the receipt either');
 rollback to savepoint repeat;
@@ -725,7 +730,7 @@ delete from public.subscriptions where workspace_id = 'd7100001-0000-4000-8000-0
 set local session_replication_role = origin;
 delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-8000-000000000001';
 delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the workspace was removed is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'removing the workspace does not change the receipt');
 rollback to savepoint repeat;
@@ -739,7 +744,7 @@ rollback to savepoint repeat;
 
 -- A receipt without a position cannot say which record it means.
 update private.sync_receipts set refused_change = null where user_id = 'd7000005-0000-4000-8000-000000000005';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable"}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   'a receipt without a position answers unavailable');
 rollback to savepoint repeat;
 
@@ -748,13 +753,13 @@ select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reaso
   'different bytes under the same id are refused before any proof is checked');
 rollback to savepoint repeat;
 
-select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a person without access gets unavailable');
 insert into public.user_group_memberships (user_group_id, user_id, created_at)
 values ('d7400001-0000-4000-8000-000000000001', 'd7000007-0000-4000-8000-000000000007', now() - interval '1 day');
 select is(pg_temp.reason_for('no-role', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted',
   'the same person now has proof for a new request');
-select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a stored unavailable never becomes deleted');
 rollback to savepoint scenario;
 
@@ -774,14 +779,16 @@ select pg_temp.remember('three', jsonb_build_array(
   pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002'),
   pg_temp.edit('maps', 'd7600001-0000-4000-8000-000000000001')));
 select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
-select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "deleted", "change": 1}'::jsonb,
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "deleted", "change": 1,
+  "missing": [{"change": 1, "reason": "deleted"}, {"change": 2, "reason": "unavailable"}]}'::jsonb,
   'the answer names the second of three changes');
 select is((select name from public.maps where id = 'd7600002-0000-4000-8000-000000000002'), 'Shared', 'nothing before the refused change is written');
 -- The first record is deleted later and stays provable. The second does not.
 select pg_temp.delete_as('owner', 'maps', 'd7600002-0000-4000-8000-000000000002');
 delete from private.sync_deletion_evidence where table_id = 'datasets';
 select is(pg_temp.reason_for('single-share', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'the first record has proof of its own');
-select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "unavailable", "change": 1}'::jsonb,
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "unavailable", "change": 1,
+  "missing": [{"change": 0, "reason": "deleted"}, {"change": 1, "reason": "unavailable"}, {"change": 2, "reason": "unavailable"}]}'::jsonb,
   'proof of another record in the save does not answer for the refused one');
 rollback to savepoint scenario;
 
@@ -910,9 +917,10 @@ from synced where key is not null and table_id <> 'workspaces' order by table_id
 savepoint scenario;
 select pg_temp.delete_as('viewer', 'comment_reactions', id) from seeded where name = 'reaction';
 select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000001');
+select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
 select is_empty(
   $q$select jsonb_path_query(facts, '$.** ? (@.type() == "object").keyvalue().key') #>> '{}' as key from private.sync_deletion_evidence
-    except select unnest(array['resource', 'datasets', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
+    except select unnest(array['resource', 'datasets', 'layout_id', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
       'is_public', 'is_draft', 'shares', 'principal_type', 'principal_id', 'role', 'requires_app_access'])$q$,
   'proof names only ids, flags and roles');
 update private.sync_deletion_evidence set deleted_at = deleted_at - interval '10 years';
@@ -1051,7 +1059,7 @@ from scopes where position > 1 order by position;
 select is(
   pg_temp.kept_version('owner', 'd7100001-0000-4000-8000-000000000001', jsonb_build_object('table', 'individuals', 'key', id,
     'kind', 'delete', 'from', '{"name": "Older"}'::jsonb)) - 'versions',
-  '{"answer": "accepted", "workspaces": ["First"], "without first": 0, "without second": 1}'::jsonb,
+  '{"answer": "accepted", "workspaces": ["First"], "without first": 0, "without second": 3}'::jsonb,
   'every part of a deleted case is kept with its workspace')
 from seeded where name = 'case';
 rollback to savepoint scenario;

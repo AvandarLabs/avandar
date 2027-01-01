@@ -417,6 +417,13 @@ of each role group, once per deletion, and `p_past` carries what the person was
 then. Their own role group counts only if they got it before the deletion.
 `public.sync_apply` asks again when the same request is repeated.
 
+The same proof decides who reads the kept versions of a deleted record: the
+person who deleted it, and each earlier writer who could still read it just
+before. Kept child records also follow their own read rule, so a kept crosswalk
+mapping stays hidden from someone who lost the datasets of its layout.
+`private.sync_read_scope` names everything a read rule takes from a record.
+Extend it when a rule starts to depend on something new.
+
 The SELECT policies on `datasets` and on the tables under it that follow
 dataset access have two forms, which must accept the same rows. Normally they
 ask the access rule about each row. While `sync.reads_in_bulk` is `on`, which

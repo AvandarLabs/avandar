@@ -232,6 +232,7 @@ for (const onlyIfUnchanged of [true, false]) {
             status: "refused",
             reason: "unavailable",
             change: 0,
+            missing: [{ change: 0, reason: "unavailable" }],
           });
         },
         { connection: caller, isolation: REPEATABLE_READ },

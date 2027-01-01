@@ -1,7 +1,8 @@
 /**
  * Applies a catalog-checked batch once with the caller's ordinary privileges.
  * Receipts hold settlement metadata. Accepted replays read current rows.
- * A replay refused as `deleted` asks for proof again and stores nothing.
+ * A replay refused for a missing record asks for proof again and stores
+ * nothing.
  * Transient failures escape and roll back the claim and any writes.
  *
  * The whole operation works from one snapshot, so a save never removes
@@ -11,10 +12,16 @@
  * save meets this one, Postgres raises `40001`. Nothing is stored, and the same
  * bytes may be sent again.
  *
+ * The last save to arrive wins. A value it replaces is kept when the save did
+ * not name it in `from`. A name that is empty in a JSON value counts as
+ * missing, so `{"a": null}` equals `{}`.
+ *
  * @param p_request Contract, operationId, workspaceId, changes and requires.
  * @returns Status, operationId, a safe refusal reason or current readable rows.
  *   `change` is the position in `changes`, from 0, of the change refused as
- *   `deleted` or `unavailable`.
+ *   `deleted` or `unavailable`. `missing` then names every record that is
+ *   missing from the caller's view, each with a reason of its own. `message`
+ *   and `hint` are the texts of a database rule, in the first answer only.
  */
 create or replace function public.sync_apply (p_request jsonb) returns jsonb language plpgsql security invoker
 set
@@ -31,7 +38,14 @@ declare
   v_claim jsonb;
   v_done boolean;
   v_reason text;
+  v_answer text;
+  v_named text;
+  v_missing jsonb := '[]';
+  v_message text;
+  v_hint text;
+  v_applying boolean := false;
   v_position integer;
+  v_index integer;
   v_change jsonb;
   v_requirement jsonb;
   v_changes jsonb := '[]';
@@ -58,16 +72,19 @@ declare
   v_insert_values text;
   v_count bigint;
   v_previous uuid;
+  v_authors uuid[];
   v_replay boolean;
   v_strict boolean;
   v_has_workspace boolean;
   v_workspace_required boolean;
   v_children jsonb;
   v_child jsonb;
+  v_child_rel oid;
   v_child_rows jsonb;
   v_child_digest text;
   v_child_changed boolean;
-  v_child_snapshots jsonb;
+  v_child_links text[];
+  v_cascade record;
   -- Only receives the empty reply of the deletion hook, whose caller check
   -- requires a direct assignment.
   v_hook_result text;
@@ -99,20 +116,20 @@ begin
   if v_replay and v_claim->>'status'='refused' then
     v_reason := v_claim->>'reason';
     v_position := (v_claim->>'change')::integer;
-    if v_reason='deleted' then
-      -- The digest matches, so this is the change that was refused.
-      v_change := p_request->'changes'->v_position;
-      v_reason := 'unavailable';
-      if to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-        v_reason := private.sync_missing_reason(v_change->>'table',(v_change->>'key')::uuid);
-      end if;
-    end if;
-    return jsonb_strip_nulls(jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason,'change',v_position));
   elsif v_replay and v_claim->>'status'<>'accepted' then
     raise exception 'Operation is already in progress in this transaction' using errcode='55000';
   end if;
 
+  <<attempt>>
   begin
+    -- The digest matches, so these are the changes that were refused. Their
+    -- form was checked then, and only the missing records are judged again.
+    if v_reason is not null then
+      if v_reason in ('deleted','unavailable') then
+        v_workspace := (p_request->>'workspaceId')::uuid;
+      end if;
+      exit attempt;
+    end if;
     if octet_length(p_request::text)>4194304 then
       raise exception using errcode='AV001',message='oversized_input';
     end if;
@@ -276,10 +293,14 @@ begin
           into v_current using v_key;
         execute format('select to_jsonb(r) from (select %s from jsonb_populate_record(null::public.%I,$1)) r',v_projection,v_table)
           into v_from using v_requirement->'from';
-        if v_current is null or v_current<>v_from then raise exception using errcode='AV001',message='changed'; end if;
+        if v_current is null or exists(select 1 from jsonb_object_keys(v_from) k
+          where jsonb_strip_nulls(v_current->k) is distinct from jsonb_strip_nulls(v_from->k)) then
+          raise exception using errcode='AV001',message='changed';
+        end if;
       end loop;
     end if;
 
+    v_applying := not v_replay;
     for v_change,v_position in select value,ordinality-1 from jsonb_array_elements(v_changes) with ordinality where not v_replay loop
       v_table := v_change->>'table'; v_key := (v_change->>'key')::uuid;
       v_pk := v_change->>'pk'; v_rel := (v_change->>'rel')::oid;
@@ -300,11 +321,14 @@ begin
         if v_kind='update' then v_data := v_data-v_pk; end if;
       end if;
       if v_kind in ('update','delete') and v_current is null then
-        v_reason := 'unavailable';
-        if to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
-          v_reason := private.sync_missing_reason(v_table,v_key);
+        -- Deleting what is already deleted is done, also when an earlier
+        -- change of this request removed it.
+        if v_kind='delete' and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
+          v_answer := private.sync_missing_reason(v_table,v_key);
+          continue when v_answer='deleted';
         end if;
-        raise exception using errcode='AV001',message=case when v_reason='deleted' then 'deleted' else 'unavailable' end;
+        -- The reason is found below, once the refusal has undone everything.
+        raise exception using errcode='AV001',message='missing';
       end if;
       if v_kind='insert' and v_current is not null then raise exception using errcode='AV001',message='conflict'; end if;
       v_from := coalesce(v_change->'from','{}'::jsonb);
@@ -313,39 +337,55 @@ begin
         execute format('select to_jsonb(r) from (select %s from jsonb_populate_record(null::public.%I,$1)) r',v_columns,v_table) into v_from using v_from;
       end if;
       v_strict := coalesce((v_change->>'onlyIfUnchanged')::boolean,false);
-      if v_strict and (v_from='{}'::jsonb or v_current is distinct from v_from) then
+      -- Only the columns the caller named are compared, so a column that was
+      -- added since does not refuse a save that was waiting.
+      if v_strict and (v_from='{}'::jsonb or exists(select 1 from jsonb_object_keys(v_from) k
+        where jsonb_strip_nulls(v_current->k) is distinct from jsonb_strip_nulls(v_from->k))) then
         raise exception using errcode='AV001',message='changed';
       end if;
       v_child_changed := false;
-      v_child_snapshots := '{}'::jsonb;
+      v_child_links := '{}';
       v_children := coalesce(v_change->'children','[]'::jsonb);
       if jsonb_typeof(v_children)<>'array' then raise exception using errcode='AV001',message='invalid_children'; end if;
       for v_child in select value from jsonb_array_elements(v_children) loop
-        if jsonb_typeof(v_child)<>'object' or not v_child ?& array['table','column','digest']
-          or v_child-array['table','column','digest']<>'{}'::jsonb
+        if jsonb_typeof(v_child)<>'object' or not v_child ?& array['table','column','columns','digest']
+          or v_child-array['table','column','columns','digest']<>'{}'::jsonb
+          or jsonb_typeof(v_child->'table')<>'string' or jsonb_typeof(v_child->'column')<>'string'
+          or jsonb_typeof(v_child->'columns')<>'array'
           or jsonb_typeof(v_child->'digest')<>'string'
           or v_child->>'digest' !~ '^[a-f0-9]{64}$'
-          or v_child_snapshots ? (v_child->>'table') then
+          or format('%I.%I',v_child->>'table',v_child->>'column')=any(v_child_links) then
           raise exception using errcode='AV001',message='invalid_children';
         end if;
-        if not exists(select 1 from pg_catalog.pg_constraint c
-          join pg_catalog.pg_attribute a on a.attrelid=c.conrelid and a.attnum=c.conkey[1]
-          join pg_catalog.pg_class t on t.oid=c.conrelid join pg_catalog.pg_namespace n on n.oid=t.relnamespace
-          where c.contype='f' and c.confrelid=v_rel and array_length(c.conkey,1)=1
-            and n.nspname='public' and t.relname=v_child->>'table' and a.attname=v_child->>'column') then
+        v_child_links := v_child_links || format('%I.%I',v_child->>'table',v_child->>'column');
+        -- One column of a foreign key must hold this record's key. The other
+        -- columns of that foreign key only repeat values of the same record.
+        select t.oid into v_child_rel from pg_catalog.pg_class t
+          join pg_catalog.pg_namespace n on n.oid=t.relnamespace
+          where n.nspname='public' and t.relname=v_child->>'table' and exists(
+            select 1 from pg_catalog.pg_constraint c
+            cross join lateral unnest(c.conkey,c.confkey) k(child_no,parent_no)
+            join pg_catalog.pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.child_no
+            join pg_catalog.pg_attribute p on p.attrelid=c.confrelid and p.attnum=k.parent_no
+            where c.contype='f' and c.conrelid=t.oid and c.confrelid=v_rel
+              and a.attname=v_child->>'column' and p.attname=v_pk
+              and has_column_privilege(t.oid,a.attnum,'SELECT'));
+        select string_agg(format('t.%I',a.attname),',' order by a.attnum),count(*) into v_columns,v_count
+          from pg_catalog.pg_attribute a where a.attrelid=v_child_rel and a.attnum>0 and not a.attisdropped
+            and v_child->'columns' ? a.attname::text and has_column_privilege(v_child_rel,a.attnum,'SELECT');
+        if v_child_rel is null or v_count=0 or v_count<>jsonb_array_length(v_child->'columns') then
           raise exception using errcode='AV001',message='invalid_children';
         end if;
         -- Locks can be narrower than reads when the child has different
         -- update and select policies. Compare the caller's full read. The
         -- cascade raises 40001 for any child that changed or arrived later.
-        if has_any_column_privilege(format('public.%I',v_child->>'table'),'UPDATE') then
+        if has_any_column_privilege(v_child_rel,'UPDATE') then
           execute format('select 1 from public.%I where %I=$1 order by ctid for update',
             v_child->>'table',v_child->>'column') using v_key;
         end if;
-        execute format('select coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)::text collate "C"),''[]''::jsonb)
-                        from public.%I r where %I=$1',v_child->>'table',v_child->>'column')
-          into v_child_rows using v_key;
-        v_child_snapshots := v_child_snapshots || jsonb_build_object(v_child->>'table',v_child_rows);
+        execute format('select coalesce(jsonb_agg(r.body order by r.body::text collate "C"),''[]''::jsonb)
+          from (select to_jsonb(listed) as body from public.%I t cross join lateral (select %s) listed where t.%I=$1) r',
+          v_child->>'table',v_columns,v_child->>'column') into v_child_rows using v_key;
         v_child_digest := encode(sha256(convert_to(v_child_rows::text,'UTF8')),'hex');
         if v_child->>'digest' is distinct from v_child_digest then
           v_child_changed := true;
@@ -356,18 +396,55 @@ begin
         if not has_table_privilege(v_rel,'DELETE') then
           raise exception using errcode='AV001',message='forbidden';
         end if;
-        select k into v_field from jsonb_object_keys(v_from) k
-        where v_current->k is distinct from v_from->k order by k collate "C" limit 1;
-        if v_child_changed or v_field is not null then
-          -- A conflict on any part keeps the parent and all of its children
-          -- together, including children whose own digest still matched.
-          for v_child in select value from jsonb_array_elements(v_children) loop
-            v_done := private.sync_replaced_versions__record(
-              v_workspace,v_table,v_key,'children:'||(v_child->>'table'),
-              v_child_snapshots->(v_child->>'table'),null,v_operation);
+        -- Everyone whose value the caller did not see keeps the record. When
+        -- only child records changed, it is kept without an author.
+        v_authors := '{}';
+        for v_field in select k from jsonb_object_keys(v_from) k
+          where jsonb_strip_nulls(v_current->k) is distinct from jsonb_strip_nulls(v_from->k)
+          order by k collate "C"
+        loop
+          v_previous := private.sync_last_writers__get(v_table,v_key,v_field);
+          if array_position(v_authors,v_previous) is null then
+            v_authors := array_append(v_authors,v_previous);
+          end if;
+        end loop;
+        if v_child_changed and cardinality(v_authors)=0 then v_authors := array[null::uuid]; end if;
+        if cardinality(v_authors)>0 then
+          -- The record and all direct child records are kept together,
+          -- including those the request did not name or whose digest matched.
+          for v_cascade in
+            select t.relname as child,t.oid as rel,string_agg(fk.matches,' or ' order by fk.oid) as matches
+            from (
+              select c.oid,c.conrelid,
+                '('||string_agg(format('t.%I=p.%I',a.attname,b.attname),' and ')||')' as matches,
+                bool_and(has_column_privilege(c.conrelid,a.attnum,'SELECT')) as readable
+              from pg_catalog.pg_constraint c
+              cross join lateral unnest(c.conkey,c.confkey) k(child_no,parent_no)
+              join pg_catalog.pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.child_no
+              join pg_catalog.pg_attribute b on b.attrelid=c.confrelid and b.attnum=k.parent_no
+              where c.contype='f' and c.confdeltype='c' and c.confrelid=v_rel
+              group by c.oid,c.conrelid
+            ) fk
+            join pg_catalog.pg_class t on t.oid=fk.conrelid
+            join pg_catalog.pg_namespace n on n.oid=t.relnamespace
+            where n.nspname='public' and t.relkind in ('r','p') and fk.readable
+            group by t.relname,t.oid order by t.relname collate "C"
+          loop
+            select string_agg(format('t.%I',attname),',' order by attnum) into v_columns
+              from pg_catalog.pg_attribute where attrelid=v_cascade.rel and attnum>0 and not attisdropped
+                and has_column_privilege(v_cascade.rel,attnum,'SELECT');
+            execute format('select coalesce(jsonb_agg(r.body order by r.body::text collate "C"),''[]''::jsonb)
+              from (select to_jsonb(kept) as body from jsonb_populate_record(null::public.%I,$1) p
+                join public.%I t on %s cross join lateral (select %s) kept) r',
+              v_table,v_cascade.child,v_cascade.matches,v_columns) into v_child_rows using v_current;
+            if v_child_rows<>'[]'::jsonb then
+              v_done := private.sync_replaced_versions__record_children(
+                v_workspace,v_table,v_key,v_cascade.child,v_child_rows,v_operation);
+            end if;
           end loop;
-          v_previous := private.sync_last_writers__get(v_table,v_key,coalesce(v_field,v_pk));
-          v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,'$row',v_current,v_previous,v_operation);
+          foreach v_previous in array v_authors loop
+            v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,'$row',v_current,v_previous,v_operation);
+          end loop;
         end if;
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
           v_hook_result := private.sync_before_delete(v_table,v_key);
@@ -421,12 +498,14 @@ begin
       if v_kind<>'delete' then
         -- A trigger can keep the stored value, for example the time of a first
         -- review. Only a value that really changed has a new writer, and only
-        -- that value was replaced.
+        -- that value was replaced. A value that already equals the requested
+        -- one is no conflict, whoever wrote it.
         execute v_read_sql into v_read using v_key,v_workspace;
         for v_field in select k from jsonb_object_keys(v_data) k order by k collate "C" loop
-          if v_kind='insert' or v_read->v_field is distinct from v_current->v_field then
+          if v_kind='insert' or jsonb_strip_nulls(v_read->v_field) is distinct from jsonb_strip_nulls(v_current->v_field) then
             v_previous := private.sync_last_writers__record(v_table,v_key,v_field,v_operation);
-            if v_kind='update' and v_from ? v_field and v_current->v_field is distinct from v_from->v_field then
+            if v_kind='update' and v_from ? v_field
+              and jsonb_strip_nulls(v_current->v_field) is distinct from jsonb_strip_nulls(v_from->v_field) then
               v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,v_field,v_current->v_field,v_previous,v_operation);
             end if;
           end if;
@@ -452,21 +531,58 @@ begin
     end loop;
   exception
     when sqlstate 'AV001' then get stacked diagnostics v_reason=message_text;
-    when insufficient_privilege then v_reason := 'forbidden';
-    when unique_violation then v_reason := 'conflict';
-    when foreign_key_violation then v_reason := 'invalid_reference';
-    when check_violation or raise_exception then v_reason := 'constraint_violation';
-    when not_null_violation or invalid_parameter_value or invalid_text_representation or numeric_value_out_of_range
+    when insufficient_privilege or unique_violation or foreign_key_violation or check_violation or raise_exception
+      or not_null_violation or invalid_parameter_value or invalid_text_representation or numeric_value_out_of_range
       or invalid_datetime_format or datetime_field_overflow or invalid_time_zone_displacement_value
-      or string_data_right_truncation or string_data_length_mismatch then v_reason := 'invalid_data';
+      or string_data_right_truncation or string_data_length_mismatch then
+      v_reason := case sqlstate
+        when '42501' then 'forbidden'
+        when '23505' then 'conflict'
+        when '23503' then 'invalid_reference'
+        when '23514' then 'constraint_violation'
+        when 'P0001' then 'constraint_violation'
+        else 'invalid_data' end;
+      -- The same two texts an ordinary write returns. The detail can hold
+      -- values of other records, so it is never read here.
+      if v_applying then
+        get stacked diagnostics v_message=message_text,v_hint=pg_exception_hint;
+      end if;
   end;
-  if v_replay then
+  if v_replay and v_claim->>'status'='accepted' then
     return jsonb_build_object('operationId',v_operation,'status','accepted','rows',case when v_reason is null then v_rows else '{}'::jsonb end);
   end if;
-  if v_reason is null or v_reason not in ('deleted','unavailable') then v_position := null; end if;
-  v_done := private.sync_receipts__settle(v_operation,v_digest,case when v_reason is null then 'accepted' else 'refused' end,v_reason,v_position);
+
+  -- Judged after the refusal undid every change, so a record that only an
+  -- earlier change of this request removed is there again and not missing.
+  if v_reason in ('missing','deleted','unavailable') then
+    for v_change,v_index in select value,ordinality-1 from jsonb_array_elements(p_request->'changes') with ordinality loop
+      continue when v_change->>'kind' not in ('update','delete')
+        or private.sync_record__visible(v_change->>'table',(v_change->>'key')::uuid,v_workspace);
+      v_answer := 'unavailable';
+      -- A change once answered `unavailable` never becomes `deleted`.
+      if not (v_replay and v_reason='unavailable' and v_index is not distinct from v_position)
+        and to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
+        v_answer := private.sync_missing_reason(v_change->>'table',(v_change->>'key')::uuid);
+      end if;
+      v_missing := v_missing || jsonb_build_array(jsonb_build_object('change',v_index,'reason',v_answer));
+      if v_index=v_position then v_named := v_answer; end if;
+    end loop;
+    v_reason := case v_reason
+      -- The request edits a record that it removes or hides itself.
+      when 'missing' then coalesce(v_named,'invalid_changes')
+      when 'deleted' then coalesce(v_named,'unavailable')
+      else v_reason end;
+  end if;
+  if v_reason is null or v_reason not in ('deleted','unavailable') then
+    v_position := null;
+    v_missing := '[]';
+  end if;
+  if not v_replay then
+    v_done := private.sync_receipts__settle(v_operation,v_digest,case when v_reason is null then 'accepted' else 'refused' end,v_reason,v_position);
+  end if;
   if v_reason is not null then
-    return jsonb_strip_nulls(jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason,'change',v_position));
+    return jsonb_strip_nulls(jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason,'change',v_position,
+      'missing',nullif(v_missing,'[]'::jsonb),'message',v_message,'hint',nullif(v_hint,'')));
   end if;
   return jsonb_build_object('operationId',v_operation,'status','accepted','rows',v_rows);
 end;

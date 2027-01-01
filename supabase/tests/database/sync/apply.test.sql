@@ -81,13 +81,13 @@ set local role authenticated;
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100004-0000-4000-8000-000000000004","kind":"delete","from":{"label":"upsert-edited"}}]')->>'status','accepted','delete uses the ordinary DELETE grant');
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100004-0000-4000-8000-000000000004","kind":"update","from":{"label":"upsert-edited"},"data":{"label":"missing"}}]')->>'reason','unavailable','missing rows have no unproved deletion claim');
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"insert","data":{"label":"parent"}},{"table":"sync_apply_probe","key":"d2100007-0000-4000-8000-000000000007","kind":"insert","data":{"label":"child","parent_id":"d2100006-0000-4000-8000-000000000006"}}]')->>'status','accepted','bulk insert preserves typed parent references');
-select is(pg_temp.apply_probe(jsonb_set('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"delete","onlyIfUnchanged":true,"children":[{"table":"sync_apply_probe","column":"parent_id","digest":"0000000000000000000000000000000000000000000000000000000000000000"}]}]'::jsonb,
+select is(pg_temp.apply_probe(jsonb_set('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"delete","onlyIfUnchanged":true,"children":[{"table":"sync_apply_probe","column":"parent_id","columns":["id","label"],"digest":"0000000000000000000000000000000000000000000000000000000000000000"}]}]'::jsonb,
  '{0,from}',(select to_jsonb(p) from public.sync_apply_probe p where id='d2100006-0000-4000-8000-000000000006')))->>'reason','changed','strict deletion checks child digest');
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"update","from":{"label":"parent"},"data":{"label":"newer parent"}}]')->>'status','accepted','a newer parent edit reaches the server');
-select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"delete","from":{"label":"parent"},"children":[{"table":"sync_apply_probe","column":"parent_id","digest":"0000000000000000000000000000000000000000000000000000000000000000"}]}]')->>'status','accepted','a stale deletion removes the parent and its children atomically');
+select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100006-0000-4000-8000-000000000006","kind":"delete","from":{"label":"parent"},"children":[{"table":"sync_apply_probe","column":"parent_id","columns":["id","label"],"digest":"0000000000000000000000000000000000000000000000000000000000000000"}]}]')->>'status','accepted','a stale deletion removes the parent and its children atomically');
 reset role;
 select is((select value->>'label' from public.sync_replaced_versions where row_id='d2100006-0000-4000-8000-000000000006' and field_name='$row'),'newer parent','deletion retains the changed parent with its children');
-select is((select value->0->>'label' from public.sync_replaced_versions where row_id='d2100006-0000-4000-8000-000000000006' and field_name='children:sync_apply_probe'),'child','deletion retains changed children together');
+select is((select value->0->>'label' from public.sync_replaced_versions where row_id='d2100006-0000-4000-8000-000000000006' and field_name='children:sync_apply_probe:0'),'child','deletion retains changed children together');
 set local role authenticated;
 select is(pg_temp.apply_probe(jsonb_build_array(jsonb_build_object('table','sync_apply_probe',
  'key','d2100001-0000-4000-8000-000000000001','kind','update','onlyIfUnchanged',true,
@@ -221,13 +221,13 @@ select is(pg_temp.apply_probe('[
 select is(pg_temp.apply_probe(jsonb_build_array(jsonb_build_object(
  'table','sync_apply_probe','kind','delete','key','d2100030-0000-4000-8000-000000000030',
  'from','{"label":"old-parent"}'::jsonb,'children',jsonb_build_array(jsonb_build_object(
-   'table','sync_apply_probe','column','parent_id','digest',
-    (select encode(sha256(convert_to(jsonb_build_array(to_jsonb(p))::text,'UTF8')),'hex')
+   'table','sync_apply_probe','column','parent_id','columns','["id","label"]'::jsonb,'digest',
+    (select encode(sha256(convert_to(jsonb_build_array(jsonb_build_object('id',p.id,'label',p.label))::text,'UTF8')),'hex')
      from public.sync_apply_probe p where id='d2100031-0000-4000-8000-000000000031')
  )))))->>'status','accepted','an edited parent is deleted even when the child digest matches');
 reset role;
 select is((select value->0->>'label' from public.sync_replaced_versions where row_id='d2100030-0000-4000-8000-000000000030'
- and field_name='children:sync_apply_probe'),'stable-child','a delete conflict preserves even unchanged children with their parent');
+ and field_name='children:sync_apply_probe:0'),'stable-child','a delete conflict preserves even unchanged children with their parent');
 
 -- Removing an involved account erases the content and its operation receipts.
 delete from auth.users where id='d2000002-0000-4000-8000-000000000002';

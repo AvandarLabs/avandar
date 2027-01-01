@@ -29,16 +29,66 @@
     "children"
   ],
   "kinds": ["insert", "update", "delete", "upsert"],
-  "refusal": { "change": "position from 0, for deleted and unavailable" },
+  "refusal": {
+    "change": "position from 0, for deleted and unavailable",
+    "missing": "optional, for deleted and unavailable. Every record missing from the caller's view as {change, reason}, each with its own proof. Worked out anew for every answer",
+    "message": "optional, the message of a database rule. First answer only, never the detail",
+    "hint": "optional, the hint of a database rule. First answer only"
+  },
   "requires": {
     "table": "public relation",
     "key": "UUID",
     "from": "typed observed fields"
   },
   "children": {
-    "table": "public child relation",
-    "column": "single foreign key column",
-    "digest": "SHA-256 of JSONB array text, sorted by row JSONB text with C collation"
+    "table": "public child relation, once for each of its columns that holds this key",
+    "column": "foreign key column that holds the record's primary key, also in a key of several columns",
+    "columns": "readable columns the digest covers, usually the key and the change time",
+    "digest": "SHA-256 of the UTF-8 text",
+    "text": "JSONB array text of the listed columns, sorted by row JSONB text with C collation. Times are UTC without trailing zeros",
+    "examples": [
+      {
+        "name": "keys and change times, sorted by text",
+        "columns": ["id", "updated_at"],
+        "rows": [
+          {
+            "id": "0b000000-0000-4000-8000-00000000000a",
+            "updated_at": "2026-12-31T10:00:00.120000+00:00"
+          },
+          {
+            "id": "0a000000-0000-4000-8000-00000000000b",
+            "updated_at": "2026-12-31T10:00:00.000000+00:00"
+          },
+          {
+            "id": "0c000000-0000-4000-8000-00000000000c",
+            "updated_at": "2026-12-31T10:00:00.123456+00:00"
+          }
+        ],
+        "text": "[{\"id\": \"0a000000-0000-4000-8000-00000000000b\", \"updated_at\": \"2026-12-31T10:00:00+00:00\"}, {\"id\": \"0b000000-0000-4000-8000-00000000000a\", \"updated_at\": \"2026-12-31T10:00:00.12+00:00\"}, {\"id\": \"0c000000-0000-4000-8000-00000000000c\", \"updated_at\": \"2026-12-31T10:00:00.123456+00:00\"}]",
+        "digest": "5b838c1a63984779d38e8d46bd95b75f1dad77b92e6b98c0ee95d7850f822c5c"
+      },
+      {
+        "name": "keys only",
+        "columns": ["id"],
+        "rows": [
+          {
+            "id": "0b000000-0000-4000-8000-00000000000a"
+          },
+          {
+            "id": "0a000000-0000-4000-8000-00000000000b"
+          }
+        ],
+        "text": "[{\"id\": \"0a000000-0000-4000-8000-00000000000b\"}, {\"id\": \"0b000000-0000-4000-8000-00000000000a\"}]",
+        "digest": "38c3ad9bce0dd81c071f79477bc5c91be3ebb3b34f092c797d2b4549f93bbd1b"
+      },
+      {
+        "name": "no child records",
+        "columns": ["id", "updated_at"],
+        "rows": [],
+        "text": "[]",
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ]
   },
   "hooks": [
     {
@@ -51,6 +101,17 @@
       "returns": "text",
       "allowed": ["deleted", "unavailable"],
       "missing": "unavailable"
+    },
+    {
+      "signature": "private.sync_read_scope(text,jsonb)",
+      "returns": "text",
+      "missing": "all child records of one table share their readers"
+    },
+    {
+      "signature": "private.sync_deleted_access(text,uuid)",
+      "returns": "text",
+      "allowed": ["previous_writer", "reader", null],
+      "missing": "kept versions of deleted records stay hidden"
     }
   ],
   "receiptContext": {
@@ -65,5 +126,10 @@
     "41.sync_receipts.sql",
     "70.sync_pull.sql",
     "70.sync_apply.sql"
-  ]
+  ],
+  "comparison": "onlyIfUnchanged compares the columns named in from. A JSON name that is null equals a missing one",
+  "keptVersions": {
+    "$row": "a deleted record, once for each author of a value the delete did not know",
+    "children:<table>:<part>": "its direct child records, once for each author, in parts of about 1 MiB from 0"
+  }
 }

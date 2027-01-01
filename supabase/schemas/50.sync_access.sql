@@ -1,7 +1,7 @@
 /**
- * Avandar's side of sync: who may read each synced record, and the two hooks
- * `public.sync_apply` calls when a record is deleted or missing. The sync
- * functions themselves name no Avandar table, role or rule.
+ * Avandar's side of sync: who may read each synced record, and the hooks the
+ * sync functions call when a record is deleted or missing. The sync functions
+ * themselves name no Avandar table, role or rule.
  *
  * The rules repeat what the SELECT policies decide, for any person rather than
  * only the signed-in one. `deletion.test.sql` compares the two for every table
@@ -210,6 +210,35 @@ $$;
 
 revoke
 execute on function private.sync_access__dataset_ids (text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Groups child records that the same people may read. Kept child records are
+ * stored apart for each group, because the group decides as a whole who reads
+ * them. It names everything that the read rules take from a record.
+ */
+create or replace function private.sync_read_scope (p_table_id text, p_row jsonb) returns text language sql stable
+set
+  search_path = '' as $$
+  select jsonb_build_array(
+    private.sync_access__owner_id (p_row),
+    case private.sync_access__rule (p_table_id)
+      when 'resource' then to_jsonb(p_row ->> 'id')
+      when 'layout' then to_jsonb(coalesce(p_row ->> 'layout_id', p_row ->> 'id'))
+      else (
+        select jsonb_agg(d.id order by d.id)
+        from unnest(private.sync_access__dataset_ids (p_table_id, p_row)) d (id)
+      )
+    end
+  )::text;
+$$;
+
+revoke
+execute on function private.sync_read_scope (text, jsonb)
 from
   public,
   anon,
@@ -430,7 +459,8 @@ from
  * They must belong to the workspace now and have joined before the deletion.
  * The past answer uses the roles stored with the deletion, and only when the
  * person got their role group before it. A record that followed a dataset also
- * needs one that is open to them today, or was at its own deletion.
+ * needs one that is open to them today, or was at its own deletion. A layout
+ * that still exists answers for today with the datasets it holds now.
  */
 create or replace function private.sync_deletion_evidence__allows (
   p_user_id uuid,
@@ -445,8 +475,10 @@ declare
   v_past jsonb := '{"past": {}}';
   v_facts jsonb;
   v_has_datasets boolean;
+  v_has_datasets_now boolean;
   v_was_open boolean;
   v_is_open boolean;
+  v_dataset_ids uuid[];
 begin
   select e.*
   into v_proof
@@ -512,6 +544,27 @@ begin
     left join private.sync_deletion_evidence gone on
       gone.table_id = 'datasets' and
       gone.row_id = (d ->> 'id')::uuid;
+    v_has_datasets_now := v_has_datasets;
+    if exists (
+      select 1
+      from public.crosswalks__layouts l
+      where l.id = (v_proof.facts ->> 'layout_id')::uuid
+    ) then
+      v_dataset_ids := private.sync_access__dataset_ids (
+        'crosswalks__layouts',
+        jsonb_build_object('id', v_proof.facts ->> 'layout_id')
+      );
+      v_has_datasets_now := cardinality(v_dataset_ids) > 0;
+      v_is_open := exists (
+        select 1
+        from unnest(v_dataset_ids) d (id)
+        where private.sync_access__dataset_allows (
+          p_user_id,
+          p_table_id,
+          private.util__resource_access_facts ('dataset', d.id)
+        )
+      );
+    end if;
   end if;
 
   return private.sync_access__allows (
@@ -519,7 +572,7 @@ begin
     v_has_datasets, v_was_open, v_past -> 'past'
   ) and private.sync_access__allows (
     p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
-    v_has_datasets, v_is_open
+    v_has_datasets_now, v_is_open
   );
 end;
 $$;
@@ -636,6 +689,11 @@ begin
                 from deciding
                 where deciding.id = any (r.dataset_ids)
               )
+            )
+            else '{}'::jsonb
+          end || case when private.sync_access__rule ($1) = 'layout'
+            then jsonb_build_object(
+              'layout_id', coalesce(r.body ->> 'layout_id', r.body ->> 'id')
             )
             else '{}'::jsonb
           end,
@@ -835,6 +893,135 @@ from
 grant
 execute on function private.sync_missing_reason (text, uuid) to authenticated;
 
+/**
+ * What the proof of a deleted record lets the signed-in person read of its
+ * kept versions.
+ *
+ * @returns `previous_writer` when they wrote a replaced value and could still
+ *   read the record just before it was deleted, `reader` for anybody else the
+ *   proof allows, and null for everybody else and for a record that exists.
+ */
+create or replace function private.sync_deleted_access (table_id text, row_id uuid) returns text language plpgsql stable security definer
+set
+  search_path = '' as $$
+declare
+  v_stack text;
+  v_key name := private.sync_access__key_column (table_id);
+  v_exists boolean;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb,uuid\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted'
+      using errcode = '42501';
+  end if;
+  if v_key is null or private.sync_access__rule (table_id) is null then
+    return null;
+  end if;
+  execute format(
+    'select exists (select 1 from public.%I where %I = $1)', table_id, v_key
+  )
+  into v_exists
+  using row_id;
+  if v_exists or not private.sync_deletion_evidence__allows (
+    auth.uid (), table_id, row_id
+  ) then
+    return null;
+  end if;
+  return (
+    select case when auth.uid () = any (e.previous_writer_ids)
+      then 'previous_writer' else 'reader' end
+    from private.sync_deletion_evidence e
+    where
+      e.table_id = sync_deleted_access.table_id and
+      e.row_id = sync_deleted_access.row_id
+  );
+end;
+$$;
+
+revoke
+execute on function private.sync_deleted_access (text, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+-- A policy expression runs as the caller, so `authenticated` needs EXECUTE.
+grant
+execute on function private.sync_deleted_access (text, uuid) to authenticated;
+
+/**
+ * Erases the kept versions of records whose proof of deletion was erased.
+ * Nobody may read them without it, so their content must not stay either. A
+ * part of child records goes with the proof of its first record, because one
+ * part never mixes records of different people.
+ */
+create or replace function private.sync_deletion_evidence__erase_versions () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  delete from public.sync_replaced_versions v
+  using erased e
+  where v.table_id = e.table_id and v.row_id = e.row_id;
+
+  delete from public.sync_replaced_versions v
+  using (
+    select
+      k.id,
+      c.table_id,
+      (k.value -> 0 ->> private.sync_access__key_column (c.table_id))::uuid as row_id
+    from public.sync_replaced_versions k
+    cross join lateral (select split_part(k.field_name, ':', 2) as table_id) c
+    where
+      k.field_name like 'children:%' and
+      k.workspace_id in (select e.workspace_id from erased e)
+  ) part
+  inner join erased e on e.table_id = part.table_id and e.row_id = part.row_id
+  where v.id = part.id;
+  return null;
+end;
+$$;
+
+revoke
+execute on function private.sync_deletion_evidence__erase_versions ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__sync_deletion_evidence__erase_versions
+after delete on private.sync_deletion_evidence referencing old table as erased for each statement
+execute function private.sync_deletion_evidence__erase_versions ();
+
+/** Erases the kept versions of a comment once its author deletes it. */
+create or replace function private.sync_replaced_versions__erase_comment () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  delete from public.sync_replaced_versions v
+  where v.table_id = 'comments' and v.row_id = new.id;
+  return null;
+end;
+$$;
+
+revoke
+execute on function private.sync_replaced_versions__erase_comment ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__comments__erase_replaced_versions
+after update on public.comments for each row when (
+  old.deleted_at is null and
+  new.deleted_at is not null
+)
+execute function private.sync_replaced_versions__erase_comment ();
+
 -- Kept versions go with their workspace.
 alter table public.sync_replaced_versions
 add constraint sync_replaced_versions__workspace_id_fkey foreign key (workspace_id) references public.workspaces (id) on update cascade on delete cascade;
@@ -848,7 +1035,8 @@ create index sync_replaced_versions__workspace on public.sync_replaced_versions 
  * The record is read at the moment its version is stored: after an edit and
  * before a delete. A record that an edit moves to another workspace therefore
  * leaves its version with the new one. A version whose record cannot be found
- * keeps the workspace it was given.
+ * keeps the workspace it was given. A deleted comment keeps no version, also
+ * when the save that deletes it replaces a newer text.
  */
 create or replace function private.sync_replaced_versions__set_workspace () returns trigger language plpgsql security definer
 set
@@ -863,6 +1051,9 @@ begin
   )
   into v_row
   using new.row_id;
+  if new.table_id = 'comments' and v_row ->> 'deleted_at' is not null then
+    return null;
+  end if;
   if v_row is not null then
     new.workspace_id := private.sync_access__workspace_id (new.table_id, v_row);
   end if;
