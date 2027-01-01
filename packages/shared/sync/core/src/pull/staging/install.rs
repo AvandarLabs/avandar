@@ -6,8 +6,9 @@ use rusqlite::Transaction;
 
 use super::{HeldRows, clear};
 use crate::catalog::{Catalog, TableSpec};
+use crate::conflicts::load_accepted_records;
 use crate::store::{
-    BaseRow, ChangeEvent, Row, SyncError, bump_state_change_seq, delete_row,
+    BaseRow, ChangeEvent, RecordKey, Row, SyncError, bump_state_change_seq, delete_row,
     in_flight_operation_id, insert_full_row, is_downloaded, load_base_row, load_row_by_pk,
     mark_base_row_missing, parse_uuid, release_blocked, replay_operations, store_base_row,
 };
@@ -45,6 +46,7 @@ pub(in crate::pull) fn install(
         )?;
     }
 
+    let accepted = load_accepted_records(tx, catalog, accepted_seqs)?;
     let mut settled = retire_operations(tx, accepted_seqs)?;
     let edited = edited_keys(tx)?;
     let mut changed: BTreeSet<String> = BTreeSet::new();
@@ -55,6 +57,7 @@ pub(in crate::pull) fn install(
             catalog,
             table,
             edited: edited.get(&table.name),
+            accepted: &accepted,
         };
         if install.run(settled)? {
             changed.insert(table.name.clone());
@@ -176,6 +179,8 @@ struct TableInstall<'a> {
     catalog: &'a Catalog,
     table: &'a TableSpec,
     edited: Option<&'a BTreeSet<String>>,
+    /// Edited records as the edits that this pull retires left them.
+    accepted: &'a BTreeMap<RecordKey, Row>,
 }
 
 impl TableInstall<'_> {
@@ -231,7 +236,13 @@ impl TableInstall<'_> {
         }
         match row {
             Some(_) => store_base_row(self.tx, self.table, key, row)?,
-            None => mark_base_row_missing(self.tx, self.table, key, before.as_ref())?,
+            None => {
+                let record = RecordKey {
+                    table: self.table.name.clone(),
+                    key: key_text.to_owned(),
+                };
+                mark_base_row_missing(self.tx, self.table, key, self.accepted.get(&record))?;
+            }
         }
         replay_operations(self.tx, self.catalog, self.table, key)?;
         Ok(load_row_by_pk(self.tx, self.table, key)? != before)

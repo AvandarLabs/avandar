@@ -146,7 +146,9 @@ async function _runConflict({
   };
   const rows = { [table.name]: [later], sync_replaced_versions: [kept] };
   expect((await controls.snapshot(rows)).error).toBeNull();
-  await controls.conflicts.restore(kept.id);
+  const shown = await controls.conflicts.getRecord(kept.id);
+  expect(shown).toEqual(later);
+  await controls.conflicts.restore({ versionId: kept.id, from: shown! });
   expect(await api.getById({ id })).toEqual({ ...later, [field]: "West" });
   const restored = await controls.accept();
   expect(

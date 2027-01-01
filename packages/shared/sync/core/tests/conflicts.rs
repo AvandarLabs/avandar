@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use sync_core::store::{MissingReason, MissingRecord, RefusedDraft, Resolution};
 use sync_core::{
-    Catalog, Change, Core, DeliveryError, Operation, OperationRecord, OperationState, Read, Route,
-    Row, SyncError, Transport, pull, send_next,
+    Catalog, Change, ChangeKind, Core, DeliveryError, Operation, OperationRecord, OperationState,
+    Read, Route, Row, SyncError, Transport, pull, send_next,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -161,6 +161,14 @@ impl Computer {
         self.core().submit(edit).expect("save").operation_id
     }
 
+    /// Answers the next edit that the server stored it.
+    fn accept_next(&mut self) {
+        let server = Answers(
+            |request: &Value| json!({"operationId": request["operationId"], "status": "accepted", "rows": {}}),
+        );
+        send_next(self.core(), &server).expect("settle the edit");
+    }
+
     /// Answers the next edit with a refusal that has these extra fields.
     fn refuse_next(&mut self, reason: &str, more: &Value) {
         let server = Answers(|request: &Value| {
@@ -217,6 +225,7 @@ fn an_ordinary_refusal_keeps_the_text_without_a_copy() {
             computer.drafts(edit),
             [RefusedDraft {
                 change: 0,
+                kind: ChangeKind::Update,
                 table: "books".to_owned(),
                 key: BOOK.to_string(),
                 data: object(json!({"title": "New title"})),
@@ -314,16 +323,22 @@ fn a_child_record_is_not_deleted_because_its_parent_is() {
 }
 
 #[test]
-fn the_reason_counts_for_the_refused_change_if_the_answer_lists_none() {
-    let mut computer = Computer::with_books();
-    let edit = computer.save(vec![rename(BOOK, "First"), rename(OTHER_BOOK, "Second")]);
-    computer.refuse_next("deleted", &json!({"change": 1}));
-    let offered: Vec<_> = computer
-        .drafts(edit)
-        .iter()
-        .map(|draft| (draft.change, draft.deleted_record.is_some()))
-        .collect();
-    assert_eq!(offered, [(0, false), (1, true)]);
+fn the_text_stays_when_the_person_can_still_read_the_record_but_not_change_it() {
+    // The server lists every record that it did not find. Without a list, the
+    // person still sees all of them.
+    for reason in ["unavailable", "deleted"] {
+        let mut computer = Computer::with_books();
+        let edit = computer.save(vec![rename(BOOK, "New title")]);
+        computer.refuse_next(reason, &json!({"change": 0}));
+        computer.restart();
+        assert_eq!(computer.operation(edit).missing, [], "{reason}");
+        let drafts = computer.drafts(edit);
+        assert_eq!(drafts.len(), 1, "{reason}");
+        assert_eq!(drafts[0].data, object(json!({"title": "New title"})));
+        assert_eq!(drafts[0].deleted_record, None);
+        let books = computer.core().read(Read::table("books")).expect("read");
+        assert_eq!(books.len(), 3, "the record is still shown");
+    }
 }
 
 #[test]
@@ -367,10 +382,7 @@ fn a_record_created_here_can_be_copied_after_somebody_deleted_it() {
         let mut computer = Computer::with_books();
         let data = object(json!({"title": "Mine", "author": "Ana"}));
         computer.save(vec![Change::insert("books", new_book, data)]);
-        let accept = Answers(
-            |request: &Value| json!({"operationId": request["operationId"], "status": "accepted", "rows": {}}),
-        );
-        send_next(computer.core(), &accept).expect("settle the create");
+        computer.accept_next();
         let title = edit_book(
             new_book,
             json!({"title": "Edited"}),
@@ -385,6 +397,68 @@ fn a_record_created_here_can_be_copied_after_somebody_deleted_it() {
         assert_eq!(copy["title"], json!("Edited"), "{is_pulled_first}");
         assert_eq!(copy["author"], json!("Ana"), "{is_pulled_first}");
     }
+}
+
+#[test]
+fn a_copy_of_a_record_that_no_pull_brought_leaves_out_an_undone_edit() {
+    let new_book = id(13);
+    let mut computer = Computer::with_books();
+    let data = object(json!({"title": "Mine", "author": "Ana"}));
+    computer.save(vec![Change::insert("books", new_book, data)]);
+    computer.accept_next();
+    let title = edit_book(
+        new_book,
+        json!({"title": "Edited"}),
+        json!({"title": "Mine"}),
+    );
+    let edit = computer.save(vec![title]);
+    let author = edit_book(
+        new_book,
+        json!({"author": "Undone"}),
+        json!({"author": "Ana"}),
+    );
+    let undone = computer.save(vec![author]);
+    computer.download(&[], &[]);
+    computer.core().undo(undone, &[]).expect("undo");
+    computer.refuse_next_as_deleted();
+
+    let mut expected = book(new_book, "Edited");
+    expected["author"] = json!("Ana");
+    assert_eq!(copy_of(&computer.drafts(edit)[0]), expected);
+}
+
+#[test]
+fn a_copy_holds_an_edit_that_the_server_accepted_before_the_deletion() {
+    for is_gone_first in [true, false] {
+        let mut computer = Computer::with_books();
+        computer.save(vec![rename(BOOK, "Accepted")]);
+        computer.accept_next();
+        let author = edit_book(BOOK, json!({"author": "Ana"}), json!({"author": "Ben"}));
+        let edit = computer.save(vec![author]);
+        if is_gone_first {
+            computer.download(&[], &[("books", BOOK)]);
+            computer.restart();
+        }
+        computer.refuse_next_as_deleted();
+
+        let mut expected = book(BOOK, "Accepted");
+        expected["author"] = json!("Ana");
+        let drafts = computer.drafts(edit);
+        assert_eq!(copy_of(&drafts[0]), expected, "{is_gone_first}");
+    }
+}
+
+#[test]
+fn a_draft_says_whether_the_edit_creates_the_record() {
+    let mut computer = Computer::with_books();
+    let data = object(json!({"title": "Mine", "author": "Ana"}));
+    let create = Change::insert("books", id(13), data.clone());
+    let edit = computer.save(vec![create, rename(BOOK, "New title")]);
+    computer.refuse_next("forbidden", &json!({}));
+    let drafts = json!(computer.drafts(edit));
+    assert_eq!(drafts[0]["kind"], "insert");
+    assert_eq!(drafts[0]["data"]["title"], "Mine");
+    assert_eq!(drafts[1]["kind"], "update");
 }
 
 #[test]

@@ -11,7 +11,7 @@ use std::time::Instant;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::conflicts::{MissingReason, MissingRecord};
+use crate::conflicts::MissingRecord;
 use crate::ports::{DeliveryError, Route, Transport};
 use crate::store::{ClaimedOperation, Core, Row, SyncError};
 
@@ -45,7 +45,9 @@ pub struct ApplyResponse {
     #[serde(default)]
     pub change: Option<u32>,
     /// Every record of the operation that the server did not find for this
-    /// person, when it refused the operation for one of them.
+    /// person, when it refused the operation for one of them. The reason alone
+    /// says nothing about a record: `unavailable` without this list means that
+    /// the person still sees the record, but may not change it.
     #[serde(default)]
     pub missing: Vec<MissingRecord>,
     /// Message of the database rule that refused the operation. Only the first
@@ -109,22 +111,10 @@ pub(crate) struct Refusal {
 
 impl Refusal {
     fn from_reply(reply: ApplyResponse) -> Self {
-        let reason = reply.reason.unwrap_or_else(|| "refused".to_owned());
-        let mut missing = reply.missing;
-        if missing.is_empty() {
-            // The reason is the answer about the refused change.
-            let reason = match reason.as_str() {
-                "deleted" => Some(MissingReason::Deleted),
-                "unavailable" => Some(MissingReason::Unavailable),
-                _ => None,
-            };
-            let named = reply.change.zip(reason);
-            missing.extend(named.map(|(change, reason)| MissingRecord { change, reason }));
-        }
         Self {
-            reason,
+            reason: reply.reason.unwrap_or_else(|| "refused".to_owned()),
             change: reply.change,
-            missing,
+            missing: reply.missing,
             message: reply.message,
             hint: reply.hint,
         }

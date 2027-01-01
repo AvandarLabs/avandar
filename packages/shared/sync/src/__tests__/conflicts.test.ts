@@ -1,4 +1,9 @@
-import { beginIntention, makeObjectFromEntries, prop } from "@avandar/utils";
+import {
+  beginIntention,
+  makeObjectFromEntries,
+  prop,
+  propEq,
+} from "@avandar/utils";
 import { discoverStandardClients } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import { StandardCasesHost } from "@sync/src/__tests__/StandardCasesHost.ts";
 import {
@@ -6,10 +11,8 @@ import {
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
-import {
-  getDraftFromKeptRecord,
-  getRefusedActions,
-} from "@sync/src/conflicts.ts";
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
+import { getDraftFromKeptRecord } from "@sync/src/conflicts.ts";
 import {
   afterAll,
   afterEach,
@@ -156,11 +159,31 @@ describe("a refused edit", () => {
   ): Promise<RefusedAction[]> => {
     const drafts = await _refuse({ labels: [_makeLabel()], reply });
     expect(drafts.map(prop("data"))).toEqual([{ text: "Mine 0" }]);
-    return drafts.flatMap(getRefusedActions);
+    return drafts.flatMap(host.conflicts.getRefusedActions);
   };
 
   it("An ordinary refusal keeps text without a copy action", async () => {
     expect(await refusedActions()).not.toContain("saveAsCopy");
+  });
+
+  it("keeps the text of a record that the person can read but not change", async () => {
+    expect(await refusedActions({ reason: "unavailable", change: 0 })).toEqual([
+      "applyAgain",
+    ]);
+  });
+
+  it("offers a correction of a create, because there is no record to update", async () => {
+    expect((await host.snapshot()).error).toBeNull();
+    const row = await host.seed(
+      catalog.tables.find(propEq("name", "chart_labels"))!,
+    );
+    const { operationId } = (await host.operations())[0]!;
+    await host.send({ operationId, status: "refused", reason: "conflict" });
+    const drafts = await host.refusedDrafts(operationId);
+    expect(drafts).toMatchObject([
+      { kind: "insert", key: row.id, data: { text: "North" } },
+    ]);
+    expect(drafts.flatMap(host.conflicts.getRefusedActions)).toEqual(["correct"]);
   });
 
   it("offers a copy when the server proved the deletion", async () => {
@@ -186,7 +209,7 @@ describe("a refused edit", () => {
         missing: [{ change: 0, reason: "deleted" }],
       },
     });
-    expect(drafts.map(getRefusedActions)).toEqual([
+    expect(drafts.map(host.conflicts.getRefusedActions)).toEqual([
       ["saveAsCopy"],
       ["applyAgain"],
     ]);
@@ -286,6 +309,20 @@ describe("copyAsNew", () => {
     expect(await _waitingChanges()).toEqual([]);
   });
 
+  it("refuses a deleted record of a table that is not on the list", async () => {
+    const [draft] = await _refuse({
+      labels: [_makeLabel()],
+      reply: deletedReply,
+    });
+    expect(draft!.deletedRecord).not.toBeNull();
+    const conflicts = host.makeConflicts({ copyableTables: ["chart_folders"] });
+    expect(conflicts.getRefusedActions(draft!)).toEqual([]);
+    await expect(
+      conflicts.copyAsNew({ ...draft!, intention: beginIntention() }),
+    ).rejects.toMatchObject({ code: "unsupported_operation" });
+    expect(await _waitingChanges()).toEqual([]);
+  });
+
   it("copies a kept record only when its version names the deletion", async () => {
     const label = _makeLabel();
     const kept = _makeVersion(label, {
@@ -330,10 +367,19 @@ describe("restore", () => {
     return { label, versionId: String(version.id) };
   }
 
-  it("saves the kept value as a new edit of the record as it is now", async () => {
+  it("names the value that the person saw and keeps a later one findable", async () => {
     const { label, versionId } = await _keep();
-    await host.conflicts.restore(versionId);
-    expect(await _readLabel(label)).toEqual({ ...label, text: "Kept" });
+    const shown = (await host.conflicts.getRecord(versionId))!;
+    expect(shown).toEqual(label);
+    const later = { ...label, text: "Later", slug: "later" };
+    await host.snapshot({
+      chart_labels: [later],
+      sync_replaced_versions: [_makeVersion(label, { id: versionId })],
+    });
+
+    await host.conflicts.restore({ versionId, from: shown });
+
+    expect(await _readLabel(label)).toEqual({ ...later, text: "Kept" });
     expect(await _waitingChanges()).toEqual([
       {
         table: "chart_labels",
@@ -359,22 +405,49 @@ describe("restore", () => {
     ["a table that is not there", { table_id: "constructor" }],
   ])("refuses %s", async (_name, overrides) => {
     const { label, versionId } = await _keep(overrides);
-    await expect(host.conflicts.restore(versionId)).rejects.toMatchObject({
-      code: "unsupported_operation",
-    });
+    await expect(
+      host.conflicts.restore({ versionId, from: label }),
+    ).rejects.toMatchObject({ code: "unsupported_operation" });
     expect(await _readLabel(label)).toEqual(label);
     expect(await _waitingChanges()).toEqual([]);
   });
 
-  it("refuses a version or a record that the person cannot see", async () => {
+  it("refuses another record than the one of the version", async () => {
+    const { versionId } = await _keep();
     await expect(
-      host.conflicts.restore(crypto.randomUUID()),
-    ).rejects.toMatchObject({ code: "invalid_input" });
-    const version = _makeVersion(_makeLabel());
-    await host.snapshot({ sync_replaced_versions: [version] });
-    await expect(
-      host.conflicts.restore(String(version.id)),
+      host.conflicts.restore({ versionId, from: _makeLabel() }),
     ).rejects.toMatchObject({ code: "invalid_input" });
     expect(await _waitingChanges()).toEqual([]);
+  });
+
+  it("refuses a version that the person cannot read", async () => {
+    await expect(
+      host.conflicts.restore({
+        versionId: crypto.randomUUID(),
+        from: _makeLabel(),
+      }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+    expect(await _waitingChanges()).toEqual([]);
+  });
+
+  it("sends nothing if the record is gone at the click", async () => {
+    const { label, versionId } = await _keep();
+    const from = (await host.conflicts.getRecord(versionId))!;
+    await host.snapshot({
+      sync_replaced_versions: [_makeVersion(label, { id: versionId })],
+    });
+    expect(await host.conflicts.getRecord(versionId)).toBeUndefined();
+    await expect(
+      host.conflicts.restore({ versionId, from }),
+    ).rejects.toBeInstanceOf(SyncBindError);
+    expect(await _waitingChanges()).toEqual([]);
+  });
+
+  it("shows no record for a version that is not there or names a deletion", async () => {
+    expect(
+      await host.conflicts.getRecord(crypto.randomUUID()),
+    ).toBeUndefined();
+    const { versionId } = await _keep({ deletion_id: DELETION_ID });
+    expect(await host.conflicts.getRecord(versionId)).toBeUndefined();
   });
 });

@@ -45,6 +45,7 @@ const RecordedOperations = z.array(
 const RefusedDrafts = z.array(
   z.object({
     change: z.number(),
+    kind: z.enum(["insert", "update"]),
     table: z.string(),
     key: z.string(),
     data: z.record(z.string(), z.unknown()),
@@ -156,7 +157,10 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     overrides: Partial<ConflictActionsConfig> = {},
   ): ConflictActions => {
     return createConflictActions({
-      tables: catalog.tables,
+      getTables: async () => {
+        return catalog.tables;
+      },
+      copyableTables: ["chart_labels"],
       getRows: client,
       getPublicationColumns: () => {
         return ["slug"];

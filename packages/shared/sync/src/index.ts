@@ -29,7 +29,6 @@ export type {
 export {
   createConflictActions,
   getDraftFromKeptRecord,
-  getRefusedActions,
   makeDeleteChange,
   makeUpdateChange,
 } from "@sync/src/conflicts.ts";

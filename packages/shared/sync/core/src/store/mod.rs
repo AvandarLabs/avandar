@@ -2082,20 +2082,20 @@ pub(crate) fn store_base_row(
 
 /// Records that the server has no readable row under local edits any more. Its last
 /// version stays as long as these edits do, because a copy needs it if the server
-/// proves that the record was deleted. `shown` takes its place for a record that no
-/// pull has brought.
+/// proves that the record was deleted. `accepted` takes its place if the server
+/// accepted edits since the pull that brought it.
 pub(crate) fn mark_base_row_missing(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
     key: Uuid,
-    shown: Option<&Row>,
+    accepted: Option<&Row>,
 ) -> Result<(), SyncError> {
-    let shown_json = shown.map(serde_json::to_string).transpose()?;
+    let accepted_json = accepted.map(serde_json::to_string).transpose()?;
     tx.execute(
         "INSERT INTO base_rows (table_name, row_key, existed, row_json) VALUES (?1, ?2, 0, ?3)
          ON CONFLICT (table_name, row_key) DO UPDATE
-           SET existed = 0, row_json = coalesce(row_json, excluded.row_json)",
-        (table_spec.name.as_str(), key.to_string(), shown_json),
+           SET existed = 0, row_json = coalesce(excluded.row_json, row_json)",
+        (table_spec.name.as_str(), key.to_string(), accepted_json),
     )?;
     Ok(())
 }

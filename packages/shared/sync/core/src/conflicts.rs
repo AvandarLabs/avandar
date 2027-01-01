@@ -404,6 +404,9 @@ pub struct MissingRecord {
 pub struct RefusedDraft {
     /// Position of the change in the edit, from 0.
     pub change: u32,
+    /// Whether the edit creates the record or changes it. One that it creates does
+    /// not exist, so its text needs a correction of the refused edit.
+    pub kind: ChangeKind,
     /// Catalog table name.
     pub table: String,
     /// Key of the record that the edit changes or creates.
@@ -465,6 +468,7 @@ impl Core {
             }
             drafts.push(RefusedDraft {
                 change: index,
+                kind: change.kind,
                 table: change.table,
                 key: change.key,
                 data: change.data,
@@ -476,6 +480,73 @@ impl Core {
         }
         Ok(drafts)
     }
+}
+
+/// Returns `row` with one more change of the same record. `build_new` completes the
+/// values of an insert.
+fn with_change(
+    row: Option<Row>,
+    change: WireChange<Row>,
+    build_new: impl FnOnce(&Row) -> Row,
+) -> Row {
+    match row {
+        Some(mut row) => {
+            row.extend(change.data);
+            row
+        }
+        None if change.kind == ChangeKind::Insert => build_new(&change.data),
+        None => change.data,
+    }
+}
+
+/// Returns the records of accepted edits as the server stored them, where a later
+/// edit still covers the record. `seqs` are in the order of the line.
+///
+/// Call it before the accepted edits leave the line. A pull that does not bring
+/// such a record says nothing about these values, and a copy needs them if the
+/// server later proves that the record was deleted.
+pub(crate) fn load_accepted_records(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    seqs: &[i64],
+) -> Result<BTreeMap<RecordKey, Row>, SyncError> {
+    let mut covered = tx.prepare_cached(
+        "SELECT k.table_name, k.row_key, o.submitted_at FROM operation_keys k
+         JOIN operations o ON o.seq = k.operation_seq
+         WHERE k.operation_seq = ?1 AND o.state = 'accepted' AND k.change_kind <> 'delete'
+           AND EXISTS (SELECT 1 FROM operation_keys l JOIN operations later ON later.seq = l.operation_seq
+             WHERE l.table_name = k.table_name AND l.row_key = k.row_key AND later.seq > k.operation_seq
+               AND later.state IN ('accepted', 'waiting'))",
+    )?;
+    let mut records = BTreeMap::<RecordKey, Row>::new();
+    for &seq in seqs {
+        let found = covered
+            .query_map([seq], |row| {
+                let (table, key) = (row.get(0)?, row.get(1)?);
+                Ok((RecordKey { table, key }, row.get(2)?))
+            })?
+            .collect::<Result<BTreeMap<RecordKey, String>, _>>()?;
+        if found.is_empty() {
+            continue;
+        }
+        for change in load_request(tx, seq)?.changes {
+            let record = record_of(&change);
+            let Some(submitted_at) = found.get(&record) else {
+                continue;
+            };
+            let table_spec = catalog.require_table(&record.table)?;
+            let key = parse_uuid("row_key", &record.key)?;
+            let known = match records.remove(&record) {
+                Some(row) => Some(row),
+                None => load_last_server_row(tx, table_spec, key)?,
+            };
+            let row = with_change(known, change, |data| {
+                build_local_insert_row(table_spec, catalog, key, data, submitted_at)
+            });
+            records.insert(record, row);
+        }
+    }
+    Ok(records)
 }
 
 /// Stores what a copy needs of each record that the server proved deleted for the
@@ -533,15 +604,10 @@ fn build_deleted_record(
             if record_of(&change) != *record {
                 continue;
             }
-            if let Some(row) = &mut deleted {
-                row.extend(change.data);
-            } else if change.kind == ChangeKind::Insert {
-                let data = &change.data;
-                let row = build_local_insert_row(table_spec, catalog, key, data, &submitted_at);
-                deleted = Some(row);
-            } else {
-                deleted = Some(change.data);
-            }
+            let row = with_change(deleted, change, |data| {
+                build_local_insert_row(table_spec, catalog, key, data, &submitted_at)
+            });
+            deleted = Some(row);
         }
     }
     Ok(deleted.unwrap_or_default())
