@@ -3,6 +3,7 @@
 //! Catalog-driven local-first sync core.
 
 pub mod catalog;
+mod conflicts;
 pub mod local_records;
 pub mod ports;
 pub mod pull;

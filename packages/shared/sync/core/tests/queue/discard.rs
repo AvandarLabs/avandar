@@ -30,6 +30,67 @@ fn a_discard_removes_what_the_person_saw_and_nothing_else() {
     assert_eq!(send_all(&mut core), [other]);
 }
 
+fn server_with_note() -> SavedRows {
+    let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": "on the server"});
+    SavedRows::holding(&[("notes", note)])
+}
+
+#[test]
+fn the_edit_behind_an_undone_or_discarded_one_names_the_value_before_it() {
+    for is_refused in [false, true] {
+        for has_restart in [false, true] {
+            let (mut core, computer) = downloaded_core();
+            let first = save(&mut core, change_title("on the server", "first"));
+            let second = save(&mut core, change_title("first", "second"));
+            let third = save(&mut core, change_title("second", "third"));
+            if is_refused {
+                refuse_next(&mut core, "constraint_violation");
+                discard(&mut core, first, &[]).expect("discard");
+            } else {
+                core.undo(first, &[]).expect("undo");
+            }
+            if has_restart {
+                drop(core);
+                core = computer.open();
+            }
+
+            let from = |edit| sent_change(&core, edit)["from"]["title"].clone();
+            assert_eq!([second, third].map(from), ["on the server", "second"]);
+            assert!(server_with_note().take_all(&mut core).is_empty());
+        }
+    }
+}
+
+#[test]
+fn a_value_that_somebody_saved_since_the_refusal_stays_in_a_later_edit() {
+    let (mut core, _computer) = downloaded_core();
+    let first = save(&mut core, change_title("on the server", "first"));
+    refuse_next(&mut core, "constraint_violation");
+    // A colleague chose the same title.
+    download_title(&mut core, "first");
+    let second = save(&mut core, change_title("first", "second"));
+
+    discard(&mut core, first, &[]).expect("discard");
+
+    assert_eq!(sent_change(&core, second)["from"]["title"], "first");
+}
+
+#[test]
+fn a_discarded_hidden_edit_changes_what_hidden_edits_name_and_nothing_else() {
+    let change_text = |from: &str, text: &str| {
+        let change = Change::update("comments", COMMENT, object(json!({"body_text": text})));
+        edit(change.with_from(object(json!({"body_text": from}))))
+    };
+    let (mut core, _computer) = core_with_refused_comment_and_blocked_reaction();
+    let second = save(&mut core, change_text("Called the family", "second"));
+    let third = save(&mut core, change_text("second", "third"));
+
+    discard(&mut core, second, &[]).expect("discard");
+
+    let from = sent_change(&core, third)["from"]["body_text"].clone();
+    assert_eq!(from, "Called the family");
+}
+
 #[test]
 fn a_blocked_edit_can_be_discarded_alone_with_its_own_dependents() {
     let (mut core, _computer) = core_with_refused_comment_and_blocked_reaction();
@@ -96,7 +157,8 @@ fn an_edit_that_outlived_one_refused_create_still_waits_for_another() {
 
 #[test]
 fn an_edit_that_moves_keeps_its_failures() {
-    let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
+    let (mut core, _computer) = core_with_refused_comment_and_blocked_reaction();
+    let released = save(&mut core, edit_reaction("love"));
     let failing = save(&mut core, edit_title(NOTE, "failing"));
     let mut now = Instant::now();
     let mut fail = |core: &mut Core| {
@@ -121,9 +183,9 @@ fn an_edit_that_moves_keeps_its_failures() {
     );
     let wait = next_send_at(&core);
 
-    discard(&mut core, REFUSED, &[REACTION_OPERATION]).expect("discard");
+    download_reaction(&mut core);
 
-    assert_eq!(line(&core), [older, failing]);
+    assert_eq!(line(&core)[2..], [released, failing]);
     assert_eq!(failures(&core), before);
     assert_eq!(next_send_at(&core), wait);
 }

@@ -260,6 +260,7 @@ function _makeTable(context: TableContext): CatalogTable {
     );
   }
   const columns = _tableColumns({ spec, relation, scope, facts });
+  const { changeTimeColumn } = relation;
   return {
     name: relation.name,
     modelName: spec.modelName,
@@ -278,6 +279,10 @@ function _makeTable(context: TableContext): CatalogTable {
     scope,
     writable: columns.some(propNotEq("writePolicy", "read_only")),
     deletable: relation.grants.delete,
+    changeTimeColumn:
+      changeTimeColumn !== null && spec.parsers.dbKeys.includes(changeTimeColumn)
+        ? changeTimeColumn
+        : null,
     standard: spec.queries === undefined && spec.mutations === undefined,
   };
 }

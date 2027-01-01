@@ -52,6 +52,76 @@ async function _runEdit({
     data: { [field]: "South" },
   });
 }
+async function _runDelete({
+  api,
+  id,
+  controls,
+  table,
+}: CaseContext): Promise<void> {
+  await controls.accept();
+  await controls.accept();
+  const from = (await api.getById({ id }))!;
+  const change = { table: table.name, key: id, kind: "delete", from } as const;
+  const refused = await controls.save(change);
+  expect(await api.getById({ id })).toBeUndefined();
+  await controls.command({ kind: "restart" });
+  expect(await api.getById({ id })).toBeUndefined();
+
+  const refusal = await controls.send({
+    operationId: refused,
+    status: "refused",
+    reason: "forbidden",
+  });
+  expect(refusal.error).toBeNull();
+  expect(
+    JSON.parse(Buffer.from(refusal.requests[0]!.bytes).toString()).changes,
+  ).toEqual([expect.objectContaining(change)]);
+  expect(await api.getById({ id })).toEqual(from);
+
+  await controls.save(change);
+  await controls.accept();
+  expect((await controls.operations()).map(prop("state"))).toEqual([
+    "accepted",
+    "accepted",
+    "refused",
+    "accepted",
+  ]);
+  expect(await api.getById({ id })).toBeUndefined();
+  expect((await controls.snapshot()).error).toBeNull();
+  expect(await api.getById({ id })).toBeUndefined();
+}
+async function _runConflict({
+  api,
+  row,
+  id,
+  controls,
+  table,
+  field,
+}: CaseContext): Promise<void> {
+  await controls.accept();
+  await controls.accept();
+  const change = {
+    table: table.name,
+    key: id,
+    kind: "update",
+    data: { [field]: "West" },
+    from: { [field]: "South" },
+  } as const;
+  await controls.save(change);
+  const lost = await controls.send({ unknown: true });
+  expect(
+    JSON.parse(Buffer.from(lost.requests[0]!.bytes).toString()).changes,
+  ).toEqual([change]);
+  await controls.command({ kind: "restart" });
+  const retry = await controls.accept();
+  expect(retry.requests[0]!.bytes).toEqual(lost.requests[0]!.bytes);
+
+  const later = { ...row, [field]: "East" };
+  expect(
+    (await controls.snapshot({ [table.name]: [later] })).error,
+  ).toBeNull();
+  expect(await api.getById({ id })).toEqual(later);
+}
 async function _runRestart({
   api,
   row,
@@ -138,6 +208,9 @@ async function _runNamedCase({
     edit: () => {
       return _runEdit(context);
     },
+    delete: () => {
+      return _runDelete(context);
+    },
     restart: () => {
       return _runRestart(context);
     },
@@ -147,8 +220,9 @@ async function _runNamedCase({
     refuse: () => {
       return _runRefuse(context);
     },
-    delete: unavailable,
-    conflict: unavailable,
+    conflict: () => {
+      return _runConflict(context);
+    },
     lostAccess: unavailable,
   } satisfies Record<typeof name, () => Promise<void>>;
   if (!Object.hasOwn(handlers, name)) {

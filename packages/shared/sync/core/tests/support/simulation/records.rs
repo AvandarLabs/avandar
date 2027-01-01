@@ -129,6 +129,7 @@ pub fn describe_changes(changes: &[Change]) -> String {
         let kind = match change.kind {
             ChangeKind::Insert => "create",
             ChangeKind::Update => "edit",
+            ChangeKind::Delete => "delete",
         };
         let values = change.data.iter().map(|(column, value)| {
             let value = value.as_str().map_or_else(

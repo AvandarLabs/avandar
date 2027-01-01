@@ -3,10 +3,6 @@ import { DatabaseSync } from "node:sqlite";
 import { objectKeys, prop, propEq, propIsDefined } from "@avandar/utils";
 import { discoverStandardClients } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import { StandardCasesHost } from "@sync/src/__tests__/StandardCasesHost.ts";
-import {
-  TEST_WORKSPACE_ID,
-  TEST_COMMENT_ID,
-} from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { generateTables } from "@sync/src/generateTables.ts";
 import { standardCases } from "@sync/src/standardCases.ts";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -150,9 +146,11 @@ it("one edited row remains after replay", async () => {
 const runnable = {
   create: "keeps the inserted row and sends its change",
   edit: "keeps the edited row and sends its update",
+  delete: "hides the deleted row, sends its delete once and shows it if refused",
   restart: "restores the edited row and queue after restart",
   repeat: "retries identical bytes and retains one edited row",
   refuse: "shows and sends the later edit of a refused row before other work",
+  conflict: "sends the values that an edit replaces and shows the later value",
 } satisfies Partial<Record<ClientCaseName, string>>;
 ["chart_folders", "chart_labels"].forEach((table) => {
   objectKeys(runnable).forEach((name) => {
@@ -196,11 +194,7 @@ it("a client-only addition is discovered and runs its generated create case", as
 it("write facts omit forbidden cases and pending cases have no runnable function", () => {
   const cases = standardCases(forward);
   const pending = cases.filter(propIsDefined("pending"));
-  expect([...new Set(pending.map(prop("name")))]).toEqual([
-    "delete",
-    "conflict",
-    "lostAccess",
-  ]);
+  expect([...new Set(pending.map(prop("name")))]).toEqual(["lostAccess"]);
   pending.forEach((test) => {
     expect(test.pending).toMatch(/not available/);
     expect(test).not.toHaveProperty("run");
@@ -245,8 +239,6 @@ it("write facts omit forbidden cases and pending cases have no runnable function
   ).toBe(false);
 });
 
-it.todo("delete: local delete operations are not available");
-it.todo("conflict: retaining both changed versions is not available");
 it.todo("lostAccess: verified access-loss purging is not available");
 
 it("production adapters are explicitly unavailable instead of passing unimplemented cases", async () => {
@@ -273,52 +265,6 @@ it("production adapters are explicitly unavailable instead of passing unimplemen
       .map(prop("name"))
       .join(", ")}).`,
   );
-});
-
-it("the core rejects a delete change until deletion is available", async () => {
-  const host = await StandardCasesHost.open(forward);
-  try {
-    await expect(
-      host.command({
-        kind: "request",
-        request: {
-          operationId: crypto.randomUUID(),
-          workspaceId: TEST_WORKSPACE_ID,
-          changes: [
-            {
-              table: "chart_labels",
-              key: TEST_COMMENT_ID,
-              kind: "delete",
-              data: {},
-            },
-          ],
-        },
-      }),
-    ).rejects.toThrow(/unknown variant `delete`/);
-  } finally {
-    await host.close();
-  }
-});
-
-it("laterServerValue: a complete pull replaces an accepted edit with the server value", async () => {
-  const host = await StandardCasesHost.open(forward);
-  try {
-    const row = await host.seed(
-      forward.tables.find(propEq("name", "chart_labels"))!,
-    );
-    const api = host.client("chart_labels");
-    await api.update({ id: String(row.id), data: { text: "South" } });
-    await host.accept();
-    await host.accept();
-    expect(
-      (await host.snapshot({ chart_labels: [{ ...row, text: "East" }] })).error,
-    ).toBeNull();
-    expect(await api.getById({ id: String(row.id) })).toMatchObject({
-      text: "East",
-    });
-  } finally {
-    await host.close();
-  }
 });
 
 it("rowMissingFromPull: the missing row is hidden while its waiting edit stays stored", async () => {

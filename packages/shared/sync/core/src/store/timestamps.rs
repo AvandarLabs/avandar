@@ -186,6 +186,17 @@ pub(super) fn format_rfc3339_utc_micros(epoch_micros: i128) -> Result<String, Sy
     ))
 }
 
+/// Writes a time as Postgres writes it in JSON: in UTC and without zeros at the
+/// end. Returns `None` for anything but an RFC 3339 time.
+pub(crate) fn format_like_postgres(time: &str) -> Option<String> {
+    let (seconds, nanos) = parse_rfc3339_utc_nanos(time)?;
+    let micros = i128::from(seconds) * 1_000_000 + i128::from(nanos / 1_000);
+    let formatted = format_rfc3339_utc_micros(micros).ok()?;
+    let digits = formatted.strip_suffix("+00:00")?;
+    let digits = digits.trim_end_matches('0').trim_end_matches('.');
+    Some(format!("{digits}+00:00"))
+}
+
 fn parse_ascii_u32(slice: &[u8]) -> Option<u32> {
     let mut acc = 0u32;
     for &b in slice {

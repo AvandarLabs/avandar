@@ -14,6 +14,7 @@ use super::{
     Catalog, ChangeEvent, Core, OperationRecord, OperationState, SyncError, ValidatedChange,
     ValidatedOperation, bump_state_change_seq, is_downloaded,
 };
+use crate::conflicts::{Readers, withdraw_values};
 use crate::ports::{DeliveryError, HostStatus};
 use crate::send::Outcome;
 
@@ -26,9 +27,9 @@ pub(super) const SELECT_OPERATIONS: &str = "
 
 /// A record, named as the queue stores it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct RecordKey {
-    pub(super) table: String,
-    pub(super) key: String,
+pub(crate) struct RecordKey {
+    pub(crate) table: String,
+    pub(crate) key: String,
 }
 
 /// An operation whose state in the store is `sending`. [`claim_next_operation`]
@@ -309,13 +310,14 @@ fn insert_operation_references(
 }
 
 /// Takes the changes of a refused operation, and of all that depend on it, off
-/// the visible rows.
+/// the visible rows. Edits that stay there start from the values before these.
 fn revert_refused(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     refused_seq: i64,
 ) -> Result<ChangeEvent, SyncError> {
     let mut hidden = load_changed_records(tx, refused_seq)?;
+    let mut blocked_seqs = Vec::new();
     for seq in find_dependents(tx, catalog, &BTreeSet::from([refused_seq]))? {
         let num_blocked = tx.execute(
             "UPDATE operations
@@ -324,9 +326,14 @@ fn revert_refused(
             [refused_seq, seq],
         )?;
         if num_blocked > 0 {
+            blocked_seqs.push(seq);
             hidden.extend(load_changed_records(tx, seq)?);
         }
     }
+    for seq in blocked_seqs.into_iter().rev() {
+        withdraw_values(tx, seq, Readers::Shown, &BTreeSet::new())?;
+    }
+    withdraw_values(tx, refused_seq, Readers::All, &BTreeSet::new())?;
     show_remaining_edits(tx, catalog, &hidden)?;
     record_change(tx, &hidden)
 }

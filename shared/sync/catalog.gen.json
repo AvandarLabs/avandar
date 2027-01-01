@@ -176,6 +176,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": null,
       "standard": false
     },
     {
@@ -304,6 +305,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -395,6 +397,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -525,6 +528,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -675,6 +679,7 @@
       },
       "writable": true,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -845,6 +850,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -965,6 +971,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -1103,6 +1110,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -1293,6 +1301,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -1424,6 +1433,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -1535,6 +1545,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": null,
       "standard": true
     },
     {
@@ -1665,6 +1676,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -1832,6 +1844,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -2065,6 +2078,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -2160,6 +2174,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -2639,6 +2654,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -2767,6 +2783,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -2920,6 +2937,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -3033,6 +3051,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -3184,6 +3203,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -3320,6 +3340,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -3521,6 +3542,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -3771,6 +3793,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -3935,6 +3958,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -4123,6 +4147,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -4302,6 +4327,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -4438,6 +4464,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -4548,6 +4575,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -4721,6 +4749,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -4860,6 +4889,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -4989,6 +5019,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -5144,6 +5175,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -5297,6 +5329,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": true
     },
     {
@@ -5459,6 +5492,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -5580,6 +5614,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": null,
       "standard": true
     },
     {
@@ -5769,6 +5804,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -5907,6 +5943,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -6120,6 +6157,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": null,
       "standard": false
     },
     {
@@ -6294,6 +6332,7 @@
       },
       "writable": false,
       "deletable": false,
+      "changeTimeColumn": "updated_at",
       "standard": false
     },
     {
@@ -6384,6 +6423,7 @@
       },
       "writable": true,
       "deletable": true,
+      "changeTimeColumn": "updated_at",
       "standard": false
     }
   ],

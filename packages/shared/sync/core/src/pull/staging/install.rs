@@ -9,10 +9,19 @@ use crate::catalog::{Catalog, TableSpec};
 use crate::store::{
     BaseRow, ChangeEvent, Row, SyncError, bump_state_change_seq, delete_row,
     in_flight_operation_id, insert_full_row, is_downloaded, load_base_row, load_row_by_pk,
-    parse_uuid, replay_operations, store_base_row,
+    parse_uuid, release_blocked, replay_operations, store_base_row,
 };
 
-/// Makes the staged comparison visible and returns the change to announce.
+/// What the caller must tell others after the commit.
+pub(in crate::pull) struct Installed {
+    /// The change to announce.
+    pub(in crate::pull) event: Option<ChangeEvent>,
+    /// New place of each operation that moved in the line, by its old one.
+    pub(in crate::pull) new_seqs: BTreeMap<i64, i64>,
+}
+
+/// Makes the staged comparison visible, and lets the edits wait again that were
+/// blocked for a record which it brings.
 ///
 /// Work is proportional to the rows that changed. Rows without a server
 /// change or a settled edit are neither read nor written.
@@ -21,7 +30,7 @@ pub(in crate::pull) fn install(
     catalog: &Catalog,
     held: &HeldRows,
     accepted_seqs: &[i64],
-) -> Result<Option<ChangeEvent>, SyncError> {
+) -> Result<Installed, SyncError> {
     if let Some(operation_id) = in_flight_operation_id(tx)? {
         return Err(SyncError::UnknownOperationInFlight { operation_id });
     }
@@ -53,6 +62,8 @@ pub(in crate::pull) fn install(
     }
     record_installed_versions(tx)?;
     clear(tx)?;
+    let released = release_blocked(tx, catalog)?;
+    changed.extend(released.tables);
 
     let is_first = finish_state(tx, held)?;
     if is_first {
@@ -60,13 +71,18 @@ pub(in crate::pull) fn install(
         // workspace holds no rows.
         changed.extend(catalog.tables.iter().map(|table| table.name.clone()));
     }
-    if changed.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(ChangeEvent {
-        seq: bump_state_change_seq(tx)?,
-        tables: changed.into_iter().collect(),
-    }))
+    let event = if changed.is_empty() {
+        None
+    } else {
+        Some(ChangeEvent {
+            seq: bump_state_change_seq(tx)?,
+            tables: changed.into_iter().collect(),
+        })
+    };
+    Ok(Installed {
+        event,
+        new_seqs: released.new_seqs,
+    })
 }
 
 /// Moves the staged versions into the installed ones and drops the base rows

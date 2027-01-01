@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use serde_json::json;
 use sync_core::DeliveryError;
-use sync_core::OperationState::{Accepted, Refused};
+use sync_core::OperationState::{Accepted, Blocked, Refused};
 use sync_core::send::{next_send_at, retry_now};
 use uuid::Uuid;
 
@@ -336,9 +336,13 @@ impl World {
         self.note(index, "stores the answer to its pull");
         let computer = &mut self.computers[index];
         let pull = computer.pull.take().expect("an open pull");
+        let num_blocked = computer.line.ids_in(&[Blocked]).len();
         let is_complete = computer.install(pull)?;
         if is_complete {
             self.trace.count(Event::PullInstalled);
+            if computer.line.ids_in(&[Blocked]).len() < num_blocked {
+                self.trace.count(Event::PullReleasesAnEdit);
+            }
         } else if computer.pull.is_none() {
             self.trace.count(Event::PullMeetsUnknownDelivery);
         }

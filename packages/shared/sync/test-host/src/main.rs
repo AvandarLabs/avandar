@@ -957,6 +957,7 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::EmptyUpdate => "update must include at least one writable column",
         SyncError::UnknownTable { .. } => "unknown catalog table",
         SyncError::TableNotWritable { .. } => "table is not writable",
+        SyncError::TableNotDeletable { .. } => "table does not allow deletes",
         SyncError::UnknownColumn { .. } => "unknown catalog column",
         SyncError::ColumnNotWritable { .. } => "column is not writable",
         SyncError::MissingRequiredColumn { .. } => "missing required column",

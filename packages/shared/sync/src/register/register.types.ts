@@ -28,6 +28,11 @@ export type SchemaRelation = {
     update: string[];
     delete: boolean;
   };
+  /**
+   * Column that a trigger sets to the time of every update. It is null for a
+   * table without that trigger, even if a column looks like a change time.
+   */
+  changeTimeColumn: string | null;
 };
 /** Checked-in schema metadata consumed by catalog collection. */
 export type SchemaFacts = {
@@ -86,6 +91,8 @@ export type CatalogTable = {
   scope: CatalogScope;
   writable: boolean;
   deletable: boolean;
+  /** Column that holds the time of the last change, if the client reads one. */
+  changeTimeColumn: string | null;
   standard: boolean;
 };
 /** Canonical client contracts consumed by local schema generators. */

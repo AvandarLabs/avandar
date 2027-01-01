@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde_json::Value;
 
 use super::overlay::{is_on_server, is_visible};
@@ -43,7 +43,8 @@ pub(super) fn find_references(
 }
 
 /// Returns the oldest refused operation without which one of these records does
-/// not exist. A record that reads show exists without any refused one.
+/// not exist. A record that reads show exists without any refused one, and one
+/// that a later delete removes is missing for that reason.
 pub(super) fn find_blocker(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -55,7 +56,13 @@ pub(super) fn find_blocker(
          FROM operation_keys k
          JOIN operations o ON o.seq = k.operation_seq
          WHERE k.table_name = ?1 AND k.row_key = ?2 AND k.change_kind = 'insert'
-           AND o.state IN ('refused', 'blocked')",
+           AND o.state IN ('refused', 'blocked')
+           AND NOT EXISTS (
+             SELECT 1 FROM operation_keys removal
+             JOIN operations later ON later.seq = removal.operation_seq
+             WHERE removal.table_name = k.table_name AND removal.row_key = k.row_key
+               AND removal.change_kind = 'delete' AND later.seq > o.seq
+               AND later.state IN ('waiting', 'sending', 'accepted'))",
     )?;
     let mut blocker: Option<i64> = None;
     for record in find_changed_records(changes).union(references) {
@@ -110,9 +117,7 @@ pub(super) fn load_changed_records(
     )
 }
 
-/// Records that do not exist without an operation: it creates them, the server
-/// has none, and no other create was accepted or comes first. A create further
-/// down the line is sent too late for the edits before it.
+/// Records that an operation creates and that do not exist without it.
 fn load_missing_records(
     conn: &Connection,
     catalog: &Catalog,
@@ -120,24 +125,45 @@ fn load_missing_records(
 ) -> Result<BTreeSet<RecordKey>, SyncError> {
     let created = load_records(
         conn,
-        "SELECT k.table_name, k.row_key FROM operation_keys k
-         WHERE k.operation_seq = ?1 AND k.change_kind = 'insert'
-           AND NOT EXISTS (
-             SELECT 1 FROM operation_keys other
-             JOIN operations o ON o.seq = other.operation_seq
-             WHERE other.table_name = k.table_name AND other.row_key = k.row_key
-               AND other.change_kind = 'insert'
-               AND (o.state = 'accepted'
-                 OR (o.state IN ('sending', 'waiting') AND o.seq < k.operation_seq)))",
+        "SELECT table_name, row_key FROM operation_keys
+         WHERE operation_seq = ?1 AND change_kind = 'insert'",
         seq,
     )?;
     let mut missing = BTreeSet::new();
     for record in created {
-        if !is_on_server(conn, catalog, &record)? {
+        if !exists_without(conn, catalog, &record, seq)? {
             missing.insert(record);
         }
     }
     Ok(missing)
+}
+
+/// Returns whether a record exists, whatever happens to the operation that creates
+/// it: that one or another was accepted, an earlier one creates it too, or the
+/// server has it and no earlier one deletes it. A create further down the line is
+/// sent too late for the edits before it.
+fn exists_without(
+    conn: &Connection,
+    catalog: &Catalog,
+    record: &RecordKey,
+    seq: i64,
+) -> Result<bool, SyncError> {
+    let mut statement = conn.prepare_cached(
+        "SELECT k.change_kind FROM operation_keys k
+         JOIN operations o ON o.seq = k.operation_seq
+         WHERE k.table_name = ?1 AND k.row_key = ?2
+           AND (k.change_kind = 'insert' AND o.state = 'accepted'
+             OR k.change_kind IN ('insert', 'delete') AND o.seq < ?3
+               AND o.state IN ('sending', 'accepted', 'waiting'))
+         ORDER BY o.seq DESC, k.change_index DESC LIMIT 1",
+    )?;
+    let last_kind: Option<String> = statement
+        .query_row((&record.table, &record.key, seq), |row| row.get(0))
+        .optional()?;
+    last_kind.map_or_else(
+        || is_on_server(conn, catalog, record),
+        |kind| Ok(kind == "insert"),
+    )
 }
 
 /// Records that an operation creates, edits or refers to.

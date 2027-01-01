@@ -11,6 +11,9 @@ import type {
 
 type ItemContext = { item: string; atoms: string[]; table: SchemaRelation };
 const TARGET = '(?:"?(\\w+)"?\\.)?"?(\\w+)"?';
+// The shared trigger function, which writes the time of an update to this column.
+const CHANGE_TIME_FUNCTION = "util__set_updated_at";
+const CHANGE_TIME_COLUMN = "updated_at";
 
 function _list(group: string): string[] {
   return group
@@ -167,6 +170,7 @@ function _table({
     uniqueKeys: [],
     foreignKeys: [],
     grants: { select: [], insert: [], update: [], delete: false },
+    changeTimeColumn: null,
   };
   const { text, atoms } = maskSql(body.slice(1, -1));
   text.split(",").forEach((raw) => {
@@ -264,6 +268,25 @@ function _readAlter({
   }
 }
 
+function _readTrigger({
+  text,
+  facts,
+}: {
+  text: string;
+  facts: SchemaFacts;
+}): void {
+  const trigger = new RegExp(
+    `^create (?:or replace )?trigger \\S+ before .*?\\bupdate\\b.*? on ${TARGET} .*\\bexecute (?:function|procedure) (?:public\\.)?${CHANGE_TIME_FUNCTION}\\b`,
+    "i",
+  ).exec(text);
+  const table = facts.tables.find((entry) => {
+    return entry.name === trigger?.[2];
+  });
+  if (table && (!trigger?.[1] || trigger[1] === "public")) {
+    table.changeTimeColumn = CHANGE_TIME_COLUMN;
+  }
+}
+
 function _columnsGranted({
   table,
   access,
@@ -328,6 +351,7 @@ export function readSchemaFacts(schemaFiles: readonly string[]): SchemaFacts {
   statements.forEach((sql) => {
     const { text, atoms } = maskSql(sql);
     _readAlter({ text, atoms, facts });
+    _readTrigger({ text, facts });
     if (/^(?:grant|revoke) /i.test(text)) {
       applySchemaGrant({ text, atoms, facts, grants });
     }

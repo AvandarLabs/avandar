@@ -115,7 +115,6 @@ impl World {
     pub(super) fn fix_edit(&mut self, index: usize, refused: Uuid) -> Result<bool, Violation> {
         let line = &self.computers[index].line;
         let mut changes = line.get(refused).changes.clone();
-        let has_released = line.first_released(refused).is_some();
         let known = if self.rule == Rule::CorrectionUsesALaterRecord {
             line.records_behind_correction(refused)
         } else {
@@ -138,9 +137,6 @@ impl World {
         } else {
             Event::ImpossibleCorrection
         });
-        if is_fixed && has_released {
-            self.trace.count(Event::CorrectionReleasesAnEdit);
-        }
         Ok(is_fixed)
     }
 
@@ -164,15 +160,11 @@ impl World {
     ) -> Step {
         self.note(index, &format!("discards {}", number(edit)));
         let computer = &mut self.computers[index];
-        let has_released = computer.line.first_released(edit).is_some();
         if !computer.discard(edit, seen, is_current)? {
             self.trace.count(Event::OutdatedList);
             return Ok(());
         }
         self.trace.count(Event::Discard);
-        if has_released {
-            self.trace.count(Event::DiscardReleasesAnEdit);
-        }
         Ok(())
     }
 

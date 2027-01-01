@@ -34,8 +34,6 @@ export type ClientCase = {
 );
 
 const PENDING: Partial<Record<ClientCaseName, string>> = {
-  delete: "Local delete operations are not available.",
-  conflict: "Retaining both changed versions is not available.",
   lostAccess: "Verified access-loss purging is not available.",
 };
 

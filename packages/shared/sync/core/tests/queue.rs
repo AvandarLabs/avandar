@@ -2,6 +2,8 @@
 
 #[path = "queue/account.rs"]
 mod account;
+#[path = "queue/deletes.rs"]
+mod deletes;
 #[path = "queue/discard.rs"]
 mod discard;
 #[path = "queue/file_wait.rs"]
@@ -10,6 +12,8 @@ mod file_wait;
 mod order;
 #[path = "queue/repair.rs"]
 mod repair;
+#[path = "queue/saved_rows.rs"]
+mod saved_rows;
 #[path = "queue/settle.rs"]
 mod settle;
 #[path = "queue/waits.rs"]
@@ -21,6 +25,7 @@ use std::time::{Duration, Instant};
 
 use OperationState::{Blocked, Refused};
 use rusqlite::Connection;
+use saved_rows::SavedRows;
 use serde_json::{Value, json};
 use sync_core::SyncError;
 use sync_core::send::{SendAttempt, claim};
@@ -132,6 +137,25 @@ fn edit_individual(key: Uuid) -> Operation {
 
 fn edit_title(key: Uuid, title: &str) -> Operation {
     update("notes", key, json!({"title": title}))
+}
+
+/// An edit of a title that the person saw as `from`.
+fn change_title(from: &str, title: &str) -> Operation {
+    let change = Change::update("notes", NOTE, object(json!({"title": title})));
+    edit(change.with_from(object(json!({"title": from}))))
+}
+
+fn edit(change: Change) -> Operation {
+    Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![change])
+}
+
+/// The only change of a saved edit, as it will be sent.
+fn sent_change(core: &Core, edit: Uuid) -> Value {
+    let operations = core.operations().expect("operations");
+    let saved = operations.iter().find(|saved| saved.operation_id == edit);
+    let bytes = &saved.expect("an edit in the line").request_bytes;
+    let request: Value = serde_json::from_slice(bytes).expect("request JSON");
+    request["changes"][0].clone()
 }
 
 /// One computer's store file, reopened as often as a test needs.
@@ -397,19 +421,22 @@ fn core_with_a_reaction_behind_two_refused_creates() -> (Core, Computer, Uuid) {
 }
 
 /// A reaction on a refused comment, and an edit of the reaction. Somebody else has
-/// created the same reaction since, so this edit does not need the comment any
-/// more. Returns the ID of that edit.
+/// created the same reaction since, so this edit waits again. Returns its ID.
 fn core_with_an_edit_that_outlived_its_blocker() -> (Core, Computer, Uuid) {
     let (mut core, computer) = core_with_refused_comment_and_blocked_reaction();
     let edit = save(&mut core, edit_reaction("love"));
+    download_reaction(&mut core);
+    assert_eq!(states(&core), [Refused, Blocked, OperationState::Waiting]);
+    assert_eq!(dependents(&core, REFUSED), [REACTION_OPERATION]);
+    (core, computer, edit)
+}
+
+fn download_reaction(core: &mut Core) {
     let reaction = json!({"id": REACTION, "workspace_id": WORKSPACE, "comment_id": null,
         "kind": "on the server"});
     let changes = json!({"comment_reactions": [{"key": REACTION, "version": "1",
         "row": reaction}]});
-    download(&mut core, &changes);
-    assert_eq!(states(&core), [Refused, Blocked, Blocked]);
-    assert_eq!(dependents(&core, REFUSED), [REACTION_OPERATION]);
-    (core, computer, edit)
+    download(core, &changes);
 }
 
 fn edit_reaction(kind: &str) -> Operation {

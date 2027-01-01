@@ -131,6 +131,27 @@ pub enum TableScope {
     Account { account: bool },
 }
 
+/// What happens to a row when the row that it refers to is deleted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OnDelete {
+    /// The row is deleted too.
+    #[serde(rename = "cascade")]
+    Cascade,
+    /// The referring columns become null.
+    #[serde(rename = "set null")]
+    SetNull,
+    /// The referring columns get their default.
+    #[serde(rename = "set default")]
+    SetDefault,
+    /// The delete fails.
+    #[serde(rename = "restrict")]
+    Restrict,
+    /// The delete fails unless the same transaction removes the reference.
+    #[default]
+    #[serde(rename = "no action")]
+    NoAction,
+}
+
 /// Columns of one table that hold the key of a row in another.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -143,6 +164,9 @@ pub struct ForeignKeySpec {
     pub table: String,
     /// Columns of the other table that they refer to.
     pub references: Vec<String>,
+    /// What happens to a referring row when the other one is deleted.
+    #[serde(default)]
+    pub on_delete: OnDelete,
 }
 
 /// Table definition supplied by the host catalog.
@@ -158,8 +182,11 @@ pub struct TableSpec {
     pub workspace_column: Option<String>,
     /// Whether local writes are permitted on this table.
     pub writable: bool,
-    /// Server delete grant recorded in the catalog. The core currently rejects local deletes.
+    /// Whether local deletes are permitted on this table.
     pub deletable: bool,
+    /// Column that the server sets to the time of every update, if there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_time_column: Option<String>,
     /// Declared account, direct-workspace or inherited-workspace scope.
     pub scope: TableScope,
     /// Ordered column definitions.
@@ -280,14 +307,38 @@ impl Catalog {
         &'a self,
         table: &'a TableSpec,
     ) -> impl Iterator<Item = (&'a str, &'a TableSpec)> {
-        table.foreign_keys.iter().filter_map(|key| {
-            let target = self.table(&key.table).filter(|_| key.schema == "public")?;
-            let position = key
-                .references
-                .iter()
-                .position(|column| *column == target.primary_key)?;
-            Some((key.columns.get(position)?.as_str(), target))
+        table
+            .foreign_keys
+            .iter()
+            .filter_map(|key| self.row_reference(key))
+    }
+
+    /// Returns each column by which rows of another table are deleted with a row of
+    /// `parent`, with that table. Two keys can share a column.
+    pub(crate) fn child_links<'a>(
+        &'a self,
+        parent: &'a TableSpec,
+    ) -> impl Iterator<Item = (&'a TableSpec, &'a str)> {
+        self.tables.iter().flat_map(|child| {
+            let keys = child.foreign_keys.iter();
+            let cascading = keys.filter(|key| key.on_delete == OnDelete::Cascade);
+            let links = cascading
+                .filter_map(|key| self.row_reference(key))
+                .filter(|(_, target)| target.name == parent.name);
+            let columns: BTreeSet<_> = links.map(|(column, _)| column).collect();
+            columns.into_iter().map(move |column| (child, column))
         })
+    }
+
+    /// Returns the column of a key that holds the primary key of a row in this
+    /// catalog, with the table of that row.
+    fn row_reference<'a>(&'a self, key: &'a ForeignKeySpec) -> Option<(&'a str, &'a TableSpec)> {
+        let target = self.table(&key.table).filter(|_| key.schema == "public")?;
+        let position = key
+            .references
+            .iter()
+            .position(|column| *column == target.primary_key)?;
+        Some((key.columns.get(position)?.as_str(), target))
     }
 
     /// Looks up a table specification by name.

@@ -1,6 +1,7 @@
 //! Reads the operations of the queue as they are stored.
 
 use rusqlite::{Connection, OptionalExtension, Params};
+use serde::Serialize;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use uuid::Uuid;
 
@@ -8,7 +9,7 @@ use super::queue::SELECT_OPERATIONS;
 use super::{OperationRecord, OperationState, SyncError, WireApplyRequest};
 
 /// Decodes the stored request of an operation, which was valid when it was saved.
-pub(super) fn decode_request<Data: DeserializeOwned>(
+pub(crate) fn decode_request<Data: DeserializeOwned>(
     seq: i64,
     request_bytes: &[u8],
 ) -> Result<WireApplyRequest<Data>, SyncError> {
@@ -21,6 +22,14 @@ pub(super) fn decode_request<Data: DeserializeOwned>(
             error.column()
         ),
     })
+}
+
+/// Encodes a request with its names in a fixed order, so that the same request has
+/// the same bytes.
+pub(crate) fn encode_request(
+    request: &WireApplyRequest<impl Serialize>,
+) -> Result<Vec<u8>, SyncError> {
+    Ok(serde_json::to_vec(&serde_json::to_value(request)?)?)
 }
 
 /// Loads the operation that a condition on [`SELECT_OPERATIONS`] selects.

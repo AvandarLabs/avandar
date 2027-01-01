@@ -64,7 +64,7 @@ pub enum Check {
     /// No pull is installed while the server may have an edit without saying so.
     PullWaitsForAnUnknownDelivery,
     /// Edits are sent in the order of the line. Only edits that wait for a file are
-    /// passed, and only the edits that `Line::take_out` returns move.
+    /// passed, and only the edits that `Line::take_released` returns move.
     OrderHolds,
     /// No edit is sent before the record that it needs.
     RecordComesFirst,
@@ -106,12 +106,9 @@ pub enum Event {
     ImpossibleUndo,
     Discard,
     OutdatedList,
-    /// A correction lets an edit wait again that does not depend on it, because a
-    /// pull had brought its record.
-    CorrectionReleasesAnEdit,
-    /// A discard does the same.
-    DiscardReleasesAnEdit,
     PullInstalled,
+    /// A pull brings the record that a blocked edit needs.
+    PullReleasesAnEdit,
     PullMeetsUnknownDelivery,
     OutdatedPull,
     WebEdit,
@@ -123,7 +120,7 @@ pub enum Event {
 }
 
 impl Event {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 26] = [
         Self::BlockedSave,
         Self::SaveWaitsForFile,
         Self::Repeat,
@@ -142,8 +139,7 @@ impl Event {
         Self::ImpossibleUndo,
         Self::Discard,
         Self::OutdatedList,
-        Self::CorrectionReleasesAnEdit,
-        Self::DiscardReleasesAnEdit,
+        Self::PullReleasesAnEdit,
         Self::PullInstalled,
         Self::PullMeetsUnknownDelivery,
         Self::OutdatedPull,

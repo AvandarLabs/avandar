@@ -107,6 +107,7 @@ impl Server {
                 ChangeKind::Insert if exists => return Err("conflict"),
                 ChangeKind::Update if !exists => return Err("unavailable"),
                 ChangeKind::Insert | ChangeKind::Update => apply_change(&mut rows, change),
+                ChangeKind::Delete => unreachable!("no schedule deletes offline"),
             }
         }
         let references = referenced_records(changes);

@@ -56,6 +56,36 @@ it("retains the now() expression and cascading composite foreign key", () => {
   expect(table?.grants.update).toEqual([]);
 });
 
+it("names the change time of a table only if the shared trigger writes it", () => {
+  const withTrigger = (name: string, trigger: string): string => {
+    return `create table public.${name} (id uuid primary key, updated_at timestamptz not null default now()); ${trigger}`;
+  };
+  const { tables } = readSchemaFacts([
+    withTrigger(
+      "labels",
+      `create trigger tr__labels__set_updated_at before
+       update on public.labels for each row
+       execute function public.util__set_updated_at ();`,
+    ),
+    withTrigger(
+      "folders",
+      `create trigger tr__folders__set_folder_time before insert or update on public.folders for each row execute function public.folders__set_time ();`,
+    ),
+    withTrigger("plans", ""),
+    "create table public.links (id uuid primary key);",
+  ]);
+  expect(
+    tables.map(({ name, changeTimeColumn }) => {
+      return [name, changeTimeColumn];
+    }),
+  ).toEqual([
+    ["folders", null],
+    ["labels", "updated_at"],
+    ["links", null],
+    ["plans", null],
+  ]);
+});
+
 it("applies revocations after table and column grants", () => {
   const [table] = readSchemaFacts([
     `create table public.labels (id uuid primary key, label text); grant select, insert, update on public.labels to authenticated; revoke update on public.labels from authenticated; grant update (label) on public.labels to authenticated;`,

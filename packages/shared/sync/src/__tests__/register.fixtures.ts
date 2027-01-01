@@ -48,6 +48,7 @@ export const facts: SchemaFacts = {
         update: ["id", "workspace_id", "label"],
         delete: true,
       },
+      changeTimeColumn: null,
     },
   ],
   views: [],

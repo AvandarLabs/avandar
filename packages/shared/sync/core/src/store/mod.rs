@@ -18,6 +18,7 @@ pub use crate::catalog::{
     Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableScope, TableSpec,
 };
 use crate::catalog::{validate_and_normalize_catalog, validate_store_scope};
+use crate::conflicts::{ChildDigest, digest_children, store_request};
 use crate::ports::{DeliveryError, Host, HostStatus};
 use crate::pull::staging;
 use crate::send::scheduler::SendLine;
@@ -35,10 +36,13 @@ mod timestamps;
 use dependencies::find_changed_records;
 pub(crate) use overlay::replay_operations;
 use overlay::{load_rows_of_blocked, show_hidden_edits, show_remaining_edits};
-pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
+pub(crate) use queue::{ClaimedOperation, RecordKey, in_flight_operation_id};
 use queue::{enqueue, record_change};
 pub use repair::Resolution;
+pub(crate) use repair::release_blocked;
 use stored::load_operation_by_id;
+pub(crate) use stored::{decode_request, encode_request};
+pub(crate) use timestamps::format_like_postgres;
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
@@ -56,6 +60,8 @@ pub enum ChangeKind {
     Insert,
     /// Patches writable columns on an existing row.
     Update,
+    /// Removes an existing row. The server removes its child rows with it.
+    Delete,
 }
 
 impl ChangeKind {
@@ -63,6 +69,7 @@ impl ChangeKind {
         match self {
             Self::Insert => "insert",
             Self::Update => "update",
+            Self::Delete => "delete",
         }
     }
 }
@@ -78,8 +85,19 @@ pub struct Change {
     pub key: String,
     /// Mutation kind.
     pub kind: ChangeKind,
-    /// Column values supplied by the caller.
+    /// Column values supplied by the caller. A delete has none.
+    #[serde(default)]
     pub data: Row,
+    /// Column values that the person saw before an update or a delete. The server
+    /// keeps a value that it replaces if it is another one than named here.
+    ///
+    /// A delete names every column of the row. The core leaves out the time of the
+    /// last change, which an earlier edit of the same person changes too.
+    #[serde(default, skip_serializing_if = "Row::is_empty")]
+    pub from: Row,
+    /// Whether the server refuses the change if a value in `from` has changed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_unchanged: bool,
 }
 
 impl Change {
@@ -91,6 +109,8 @@ impl Change {
             key: key.to_string(),
             kind: ChangeKind::Insert,
             data,
+            from: Row::new(),
+            only_if_unchanged: false,
         }
     }
 
@@ -102,7 +122,36 @@ impl Change {
             key: key.to_string(),
             kind: ChangeKind::Update,
             data,
+            from: Row::new(),
+            only_if_unchanged: false,
         }
+    }
+
+    /// Builds a delete of the row that the person saw as `from`.
+    #[must_use]
+    pub fn delete(table: impl Into<String>, key: Uuid, from: Row) -> Self {
+        Self {
+            table: table.into(),
+            key: key.to_string(),
+            kind: ChangeKind::Delete,
+            data: Row::new(),
+            from,
+            only_if_unchanged: false,
+        }
+    }
+
+    /// Names the values that the person saw before this update.
+    #[must_use]
+    pub fn with_from(mut self, from: Row) -> Self {
+        self.from = from;
+        self
+    }
+
+    /// Makes the server refuse the change if a value in `from` has changed.
+    #[must_use]
+    pub const fn only_if_unchanged(mut self) -> Self {
+        self.only_if_unchanged = true;
+        self
     }
 }
 
@@ -161,7 +210,7 @@ impl OperationState {
         }
     }
 
-    fn parse(raw: &str) -> Result<Self, SyncError> {
+    pub(crate) fn parse(raw: &str) -> Result<Self, SyncError> {
         match raw {
             "waiting" => Ok(Self::Waiting),
             "sending" => Ok(Self::Sending),
@@ -420,6 +469,12 @@ pub enum SyncError {
         /// Read-only table name.
         table: String,
     },
+    /// Rows of the target table cannot be deleted.
+    #[error("table does not allow deletes: {table}")]
+    TableNotDeletable {
+        /// Table name.
+        table: String,
+    },
     /// Referenced column is not declared on the table.
     #[error("unknown column {table}.{column}")]
     UnknownColumn {
@@ -474,7 +529,7 @@ pub enum SyncError {
         /// Existing key.
         key: Uuid,
     },
-    /// Update targeted a missing row.
+    /// Update or delete targeted a missing row.
     #[error("row not found: {table}({key})")]
     RowNotFound {
         /// Table name.
@@ -625,6 +680,13 @@ pub(crate) struct WireChange<Data> {
     pub(crate) key: String,
     pub(crate) kind: ChangeKind,
     pub(crate) data: Data,
+    #[serde(default, skip_serializing_if = "Row::is_empty")]
+    pub(crate) from: Row,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) only_if_unchanged: bool,
+    /// Child records that a delete removes too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) children: Vec<ChildDigest>,
 }
 
 struct ValidatedChange {
@@ -632,6 +694,9 @@ struct ValidatedChange {
     key: Uuid,
     kind: ChangeKind,
     data: Row,
+    from: Row,
+    only_if_unchanged: bool,
+    children: Vec<ChildDigest>,
 }
 
 /// An operation for the store that checked it.
@@ -639,6 +704,56 @@ struct ValidatedOperation {
     operation_id: Uuid,
     changes: Vec<ValidatedChange>,
     request_bytes: Vec<u8>,
+}
+
+impl ValidatedOperation {
+    fn new(
+        catalog: &Catalog,
+        operation_id: Uuid,
+        changes: Vec<ValidatedChange>,
+    ) -> Result<Self, SyncError> {
+        let mut operation = Self {
+            operation_id,
+            changes,
+            request_bytes: Vec::new(),
+        };
+        operation.write_request(catalog)?;
+        Ok(operation)
+    }
+
+    /// Makes the request bytes say what the changes are now.
+    fn write_request(&mut self, catalog: &Catalog) -> Result<(), SyncError> {
+        let changes = self.changes.iter().map(|change| WireChange {
+            table: change.table.clone(),
+            key: change.key.to_string(),
+            kind: change.kind,
+            data: &change.data,
+            from: change.from.clone(),
+            only_if_unchanged: change.only_if_unchanged,
+            children: change.children.clone(),
+        });
+        self.request_bytes = encode_request(&WireApplyRequest {
+            contract: catalog.contract,
+            workspace_id: catalog.workspace_id.map(|id| id.to_string()),
+            operation_id: self.operation_id.to_string(),
+            changes: changes.collect(),
+        })?;
+        Ok(())
+    }
+
+    /// Returns whether a saved operation makes the same changes. What both say
+    /// about the state before them does not count, because the core corrects that
+    /// while the saved one waits.
+    fn is_repeat_of(&self, saved: &OperationRecord) -> Result<bool, SyncError> {
+        let saved = decode_request::<Row>(saved.seq, &saved.request_bytes)?;
+        let is_same = |(new, saved): (&ValidatedChange, &WireChange<Row>)| {
+            (&new.table, &new.key.to_string(), new.kind) == (&saved.table, &saved.key, saved.kind)
+                && new.data == saved.data
+                && new.only_if_unchanged == saved.only_if_unchanged
+        };
+        Ok(self.changes.len() == saved.changes.len()
+            && self.changes.iter().zip(&saved.changes).all(is_same))
+    }
 }
 
 /// What a new save left at the end of the line.
@@ -745,12 +860,12 @@ impl Core {
     }
 
     fn save(&mut self, op: Operation, waits_for_file: bool) -> Result<Receipt, SyncError> {
-        let validated = validate_operation(&self.catalog, op)?;
+        let mut validated = validate_operation(&self.catalog, op)?;
 
         let (tx, catalog) = self.write_transaction()?;
 
         if let Some(existing) = load_operation_by_id(&tx, validated.operation_id)? {
-            if existing.request_bytes != validated.request_bytes {
+            if !validated.is_repeat_of(&existing)? {
                 return Err(SyncError::OperationIdReused {
                     operation_id: validated.operation_id,
                 });
@@ -771,7 +886,7 @@ impl Core {
             });
         }
 
-        let saved = save_operation(&tx, catalog, &validated, waits_for_file)?;
+        let saved = save_operation(&tx, catalog, &mut validated, waits_for_file)?;
         let event = record_change(&tx, &find_changed_records(&validated.changes))?;
         tx.commit()?;
         self.send_line.note_free_space();
@@ -1052,7 +1167,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             change_index INTEGER NOT NULL,
             table_name TEXT NOT NULL,
             row_key TEXT NOT NULL,
-            change_kind TEXT NOT NULL CHECK (change_kind IN ('insert', 'update')),
+            change_kind TEXT NOT NULL CHECK (change_kind IN ('insert', 'update', 'delete')),
             PRIMARY KEY (operation_seq, change_index)
         ) STRICT;
 
@@ -1175,10 +1290,15 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
             .ok_or(SyncError::UnknownTable {
                 table: change.table,
             })?;
-        if !table_spec.writable {
-            return Err(SyncError::TableNotWritable {
-                table: table_spec.name.clone(),
-            });
+        let table = || table_spec.name.clone();
+        match change.kind {
+            ChangeKind::Delete if !table_spec.deletable => {
+                return Err(SyncError::TableNotDeletable { table: table() });
+            }
+            ChangeKind::Insert | ChangeKind::Update if !table_spec.writable => {
+                return Err(SyncError::TableNotWritable { table: table() });
+            }
+            ChangeKind::Insert | ChangeKind::Update | ChangeKind::Delete => {}
         }
 
         let key = parse_uuid("key", &change.key)?;
@@ -1195,31 +1315,57 @@ fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOpera
             key,
             kind: change.kind,
             data: normalized_data,
+            from: validate_seen_values(table_spec, change.kind, &change.from)?,
+            only_if_unchanged: change.only_if_unchanged,
+            children: Vec::new(),
         });
     }
+    ValidatedOperation::new(catalog, operation_id, validated_changes)
+}
 
-    let wire_request = WireApplyRequest {
-        contract: catalog.contract,
-        workspace_id: catalog.workspace_id.map(|id| id.to_string()),
-        operation_id: operation_id.to_string(),
-        changes: validated_changes
-            .iter()
-            .map(|change| WireChange {
-                table: change.table.clone(),
-                key: change.key.to_string(),
-                kind: change.kind,
-                data: &change.data,
-            })
-            .collect(),
-    };
-    let canonical_value = serde_json::to_value(&wire_request)?;
-    let request_bytes = serde_json::to_vec(&canonical_value)?;
-
-    Ok(ValidatedOperation {
-        operation_id,
-        changes: validated_changes,
-        request_bytes,
-    })
+/// Checks the values that the person saw before a change. A create has none, and
+/// a delete must name all of them except the time of the last change.
+fn validate_seen_values(
+    table_spec: &TableSpec,
+    kind: ChangeKind,
+    from: &Row,
+) -> Result<Row, SyncError> {
+    let mut seen = Row::new();
+    if kind == ChangeKind::Insert {
+        return Ok(seen);
+    }
+    for (name, value) in from {
+        let col_spec = table_spec
+            .column(name)
+            .ok_or_else(|| SyncError::UnknownColumn {
+                table: table_spec.name.clone(),
+                column: name.clone(),
+            })?;
+        // A record that is still waiting shows no value where the server fills one
+        // in, also in a column that cannot be empty there.
+        let value = if value.is_null() {
+            Value::Null
+        } else {
+            validate_and_normalize_value(&table_spec.name, col_spec, value, ValueOrigin::Server)?
+        };
+        seen.insert(name.clone(), value);
+    }
+    if kind == ChangeKind::Delete {
+        let change_time = table_spec.change_time_column.as_ref();
+        if let Some(name) = change_time {
+            seen.remove(name);
+        }
+        let mut columns = table_spec.columns.iter().map(|col| &col.name);
+        if let Some(missing) =
+            columns.find(|name| Some(*name) != change_time && !seen.contains_key(*name))
+        {
+            return Err(SyncError::MissingRequiredColumn {
+                table: table_spec.name.clone(),
+                column: missing.clone(),
+            });
+        }
+    }
+    Ok(seen)
 }
 
 /// Refuses an operation for another workspace than the one of the store. An
@@ -1271,6 +1417,7 @@ fn validate_change_data(
         let writable = match kind {
             ChangeKind::Insert => col_spec.write_policy.is_writable_on_insert(),
             ChangeKind::Update => col_spec.write_policy.is_writable_on_update(),
+            ChangeKind::Delete => false,
         };
         if !writable {
             return Err(SyncError::ColumnNotWritable {
@@ -1893,7 +2040,7 @@ pub(crate) fn store_base_row(
 fn save_operation(
     tx: &Transaction<'_>,
     catalog: &Catalog,
-    operation: &ValidatedOperation,
+    operation: &mut ValidatedOperation,
     waits_for_file: bool,
 ) -> Result<SavedOperation, SyncError> {
     ensure_records_are_new(tx, catalog, &operation.changes)?;
@@ -1905,10 +2052,22 @@ fn save_operation(
         // It can edit records that reads do not show.
         show_hidden_edits(tx, catalog, &records, seq - 1)?;
     }
-    for change in &operation.changes {
+    for change in &mut operation.changes {
         let table_spec = catalog.require_table(&change.table)?;
         snapshot_base_row_if_absent(tx, table_spec, change.key)?;
+        if change.kind == ChangeKind::Delete {
+            // The server compares after the changes before this one, too.
+            change.children = digest_children(tx, catalog, table_spec, change.key)?;
+        }
         apply_new_change(tx, table_spec, catalog, change, &submitted_at)?;
+    }
+    if operation
+        .changes
+        .iter()
+        .any(|change| !change.children.is_empty())
+    {
+        operation.write_request(catalog)?;
+        store_request(tx, seq, &operation.request_bytes)?;
     }
     let rows = load_rows_for_changes(tx, catalog, &operation.changes)?;
     if is_blocked {
@@ -1950,7 +2109,7 @@ fn apply_new_change(
     change: &ValidatedChange,
     submitted_at: &str,
 ) -> Result<(), SyncError> {
-    if change.kind == ChangeKind::Update && load_row_by_pk(tx, table_spec, change.key)?.is_none() {
+    if change.kind != ChangeKind::Insert && load_row_by_pk(tx, table_spec, change.key)?.is_none() {
         return Err(SyncError::RowNotFound {
             table: table_spec.name.clone(),
             key: change.key,
@@ -1992,6 +2151,8 @@ fn apply_overlay_change(
             }
             update_partial_row(tx, table_spec, key, data)
         }
+        // Its child rows stay until the next pull, which brings their removal.
+        ChangeKind::Delete => delete_row(tx, table_spec, key),
     }
 }
 
@@ -2219,6 +2380,7 @@ mod tests {
                     column: "workspace_id".to_owned(),
                 },
                 deletable: false,
+                change_time_column: None,
                 writable: true,
                 foreign_keys: Vec::new(),
                 columns: vec![

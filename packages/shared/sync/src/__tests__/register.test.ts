@@ -202,6 +202,29 @@ it("accepts an explicit reason for excluding the constructor column", () => {
   ]);
 });
 
+it("names the change time of a table only if the parser reads that column", () => {
+  const schema = structuredClone(facts);
+  const table = schema.tables[0]!;
+  table.changeTimeColumn = "updated_at";
+  table.columns.push({
+    name: "updated_at",
+    type: "timestamptz",
+    nullable: false,
+  });
+  table.grants.select.push("updated_at");
+  register({
+    ...spec,
+    parsers: { dbKeys: [...parsers.dbKeys, "updated_at"] },
+  });
+  expect(collect(schema).tables[0]?.changeTimeColumn).toBe("updated_at");
+  resetRegistrations();
+  register({
+    ...spec,
+    serverOnly: { columns: { updated_at: "Provider metadata" } },
+  });
+  expect(collect(schema).tables[0]?.changeTimeColumn).toBeNull();
+});
+
 it("rejects unknown parser keys and unreadable columns", () => {
   register({ ...spec, parsers: { dbKeys: [...parsers.dbKeys, "missing"] } });
   expect(() => {
