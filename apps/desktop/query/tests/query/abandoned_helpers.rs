@@ -7,7 +7,7 @@ use super::*;
 fn a_helper_ends_itself_when_its_broker_lets_a_run_go_on() {
     let scratch = tempfile::tempdir().unwrap();
     let limits = run_time(Duration::from_millis(100));
-    let mut helper = open_helper(&scratch, limits, None);
+    let mut helper = common::open_helper(scratch.path(), Vec::new(), limits, None);
     let pipes = &mut helper.pipes;
     let start = Request::Start {
         run: 1,

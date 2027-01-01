@@ -5,6 +5,7 @@
 mod common;
 
 use std::{
+    collections::BTreeSet,
     env, fs,
     path::{Path, PathBuf},
     process::{Command, Output},
@@ -102,19 +103,45 @@ fn built_library(folder: &Path) -> PathBuf {
     library
 }
 
-#[test]
-fn the_broker_alone_does_not_depend_on_duckdb() {
-    let tree = |features: &[&str]| {
-        let mut command = cargo();
-        command
-            .args(["tree", "--locked", "--prefix", "none", "--manifest-path"])
-            .arg(Path::new(PACKAGE).join("Cargo.toml"))
-            .args(features);
-        text(command.output().unwrap())
-    };
+/// The names of the crates that a package needs on any system, itself included.
+fn crates_of(manifest: &str, features: &[&str]) -> BTreeSet<String> {
+    let mut command = cargo();
+    command
+        .args(["tree", "--locked", "--prefix", "none", "--target", "all"])
+        .args(["--edges", "normal,build", "--manifest-path"])
+        .arg(Path::new(PACKAGE).join(manifest))
+        .args(features);
+    text(command.output().unwrap())
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .map(str::to_owned)
+        .collect()
+}
 
-    assert!(tree(&[]).contains("libduckdb-sys"));
-    assert!(!tree(&["--no-default-features"]).contains("duckdb"));
+#[test]
+fn the_broker_alone_depends_on_nothing_that_reads_a_file() {
+    const READERS: [&str; 6] = [
+        "arrow",
+        "calamine",
+        "duckdb",
+        "encoding_rs",
+        "libduckdb-sys",
+        "zip",
+    ];
+    let library = "Cargo.toml";
+    let host = "tests/fixtures/broker_host/Cargo.toml";
+
+    let with_helper = crates_of(library, &[]);
+    assert!(READERS.iter().all(|reader| with_helper.contains(*reader)));
+    for (manifest, features) in [(library, ["--no-default-features"].as_slice()), (host, &[])] {
+        let crates = crates_of(manifest, features);
+        assert!(crates.contains("avandar-query"), "{manifest}");
+        let readers: Vec<_> = READERS
+            .iter()
+            .filter(|reader| crates.contains(**reader))
+            .collect();
+        assert!(readers.is_empty(), "{manifest} needs {readers:?}");
+    }
 }
 
 #[test]

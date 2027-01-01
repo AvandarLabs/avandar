@@ -162,7 +162,8 @@ fn a_moment_falls_on_the_local_day_of_the_session() {
         (None, "2026-01-05 00:00:00Z", "2026-01-05"),
     ] {
         let scratch = tempfile::tempdir().unwrap();
-        let mut helper = open_helper(&scratch, Limits::default(), time_zone);
+        let mut helper =
+            common::open_helper(scratch.path(), Vec::new(), Limits::default(), time_zone);
         let start = Request::Start {
             run: 1,
             sql: format!("SELECT '{moment}'::TIMESTAMPTZ::DATE::VARCHAR"),

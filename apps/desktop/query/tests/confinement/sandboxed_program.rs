@@ -133,6 +133,25 @@ fn attempt(mut input: impl BufRead, mut output: impl Write) {
             let second_name = Path::new(target).with_file_name("scratch").join("hard");
             fs::hard_link(target, &second_name).and_then(|()| fs::remove_file(second_name))
         }
+        #[cfg(target_os = "macos")]
+        "clone" => {
+            let clone = Path::new(target).with_file_name("scratch").join("clone");
+            fs::copy(target, &clone).and_then(|_| fs::remove_file(clone))
+        }
+        #[cfg(target_os = "macos")]
+        "set-flag" => {
+            use nix::{sys::stat::FileFlag, unistd::chflags};
+
+            chflags(target, FileFlag::UF_IMMUTABLE)
+                .and_then(|()| chflags(target, FileFlag::empty()))
+                .map_err(Into::into)
+        }
+        #[cfg(unix)]
+        "set-mode" => {
+            use std::os::unix::fs::PermissionsExt;
+
+            fs::set_permissions(target, fs::Permissions::from_mode(0o600))
+        }
         "start" => Command::new(target).stdin(Stdio::null()).status().map(drop),
         #[cfg(unix)]
         "socket" => std::os::unix::net::UnixStream::connect(target).map(drop),

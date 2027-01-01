@@ -15,6 +15,8 @@ pub struct Engine {
     connection: Connection,
     /// The settings when the session started.
     settings: Vec<Setting>,
+    scratch: PathBuf,
+    limits: Limits,
 }
 
 /// A setting's name, and its value if it has one.
@@ -35,6 +37,8 @@ impl Engine {
         let mut engine = Self {
             connection,
             settings: Vec::new(),
+            scratch: scratch.to_path_buf(),
+            limits,
         };
         // Listing extensions reads their folder, which the lock forbids.
         let extensions: String = engine
@@ -97,6 +101,21 @@ impl Engine {
             .map_err(|_| QueryError::EngineUnavailable)
     }
 
+    /// Returns the database of the session, for the statements of an import.
+    pub const fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    /// Returns the folder that the session can write to.
+    pub fn scratch(&self) -> &Path {
+        &self.scratch
+    }
+
+    /// Returns the limits that the session was opened with.
+    pub const fn limits(&self) -> Limits {
+        self.limits
+    }
+
     /// Returns a function that stops the statement which is running, if any.
     pub fn interrupter(&self) -> impl Fn() + Send + 'static {
         let handle = self.connection.interrupt_handle();
@@ -108,7 +127,6 @@ impl Engine {
     pub fn run(
         &self,
         sql: &str,
-        result_limit: u64,
         mut deliver: impl FnMut(Vec<u8>) -> Result<(), QueryError>,
     ) -> Result<(), QueryError> {
         let mut statement = self.connection.prepare(sql).map_err(failure)?;
@@ -124,7 +142,7 @@ impl Engine {
         let mut page = pages.next()?.map_or_else(|| pages.encode(&[]), Ok)?;
         loop {
             result_bytes += page.len() as u64;
-            if result_bytes > result_limit {
+            if result_bytes > self.limits.result_bytes {
                 return Err(QueryError::ResultLimit);
             }
             deliver(page)?;
@@ -202,16 +220,27 @@ fn encode(schema: &SchemaRef, batches: &[RecordBatch]) -> Result<Vec<u8>, QueryE
 
 /// Says which limit a statement passed, if any. The engine's message can name a
 /// path or repeat the statement, so it goes no further.
-fn failure(error: duckdb::Error) -> QueryError {
-    let duckdb::Error::DuckDBFailure(_, Some(message)) = error else {
-        return QueryError::StatementFailed;
-    };
-    if !message.starts_with("Out of Memory Error") {
-        QueryError::StatementFailed
-    } else if message.contains("max_temp_directory_size") {
-        QueryError::ScratchLimit
-    } else {
-        QueryError::MemoryLimit
+pub fn failure(error: duckdb::Error) -> QueryError {
+    limit_or_failure(error, |message| message.starts_with("Out of Memory Error"))
+}
+
+/// Does the same as [`failure`] for an error of an appender. Its message does
+/// not name the kind of the error, but one about a limit advises to raise the
+/// memory limit.
+pub fn append_failure(error: duckdb::Error) -> QueryError {
+    limit_or_failure(error, |message| message.contains("SET memory_limit"))
+}
+
+fn limit_or_failure(error: duckdb::Error, is_about_limit: impl Fn(&str) -> bool) -> QueryError {
+    match error {
+        duckdb::Error::DuckDBFailure(_, Some(message)) if is_about_limit(&message) => {
+            if message.contains("max_temp_directory_size") {
+                QueryError::ScratchLimit
+            } else {
+                QueryError::MemoryLimit
+            }
+        }
+        _ => QueryError::StatementFailed,
     }
 }
 
@@ -235,6 +264,30 @@ fn configured(scratch: &Path, limits: Limits) -> duckdb::Result<Config> {
         .threads(limits.threads.into())
 }
 
-fn literal(text: &str) -> String {
+/// Quotes `text` as a string of a SQL statement.
+pub fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_that_an_appender_refuses_for_another_reason_passes_no_limit() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch("CREATE TABLE filled (id BIGINT NOT NULL)")
+            .unwrap();
+        let mut appender = connection.appender("filled").unwrap();
+
+        let result = appender
+            .append_row([None::<i64>])
+            .and_then(|()| appender.flush());
+
+        assert_eq!(
+            result.map_err(append_failure),
+            Err(QueryError::StatementFailed)
+        );
+    }
 }

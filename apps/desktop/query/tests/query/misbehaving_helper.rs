@@ -1,17 +1,19 @@
 //! Proves how the broker treats a helper that does not follow the rules.
 
 use avandar_query::{
-    MAX_TEXT_BYTES,
-    wire::{MAX_MESSAGE_BYTES, send_reply},
+    Details, MAX_TEXT_BYTES,
+    wire::{Imported, MAX_MESSAGE_BYTES, send_reply},
 };
 
 use super::*;
 
 /// What a program that is not the real helper does, in order. It then ends.
-enum Step {
+pub enum Step {
     /// Reads one request and ends early if the broker has gone.
     Receive,
     Send(Vec<u8>),
+    /// Runs statements in C, in the scratch folder.
+    Run(&'static str),
     /// Waits a moment and ends early if a request arrives.
     ExpectNoRequest,
     /// Does nothing until the broker ends it or the test program is gone, even
@@ -21,7 +23,7 @@ enum Step {
 
 impl Fixture {
     /// A broker whose helper takes `steps`, from the first one in each session.
-    fn with_steps(steps: &[Step]) -> Self {
+    pub fn with_steps(steps: &[Step]) -> Self {
         let root = tempfile::tempdir().unwrap();
         let helper = build_helper(root.path(), steps);
         Self::with_helper(root, &helper)
@@ -61,8 +63,12 @@ impl Fixture {
 }
 
 /// The program that [`build_helper`] completes with its steps.
-const HELPER_SOURCE: &str = r"#include <poll.h>
+const HELPER_SOURCE: &str = r"#include <fcntl.h>
+#include <poll.h>
 #include <stdlib.h>
+#include <sys/acl.h>
+#include <sys/attr.h>
+#include <sys/stat.h>
 #include <unistd.h>
 static void take(unsigned char *b, unsigned n) {
   while (n) { long c = read(0, b, n); if (c <= 0) exit(1); b += c; n -= c; }
@@ -90,6 +96,7 @@ fn build_helper(folder: &Path, steps: &[Step]) -> PathBuf {
                 let length = bytes.len();
                 format!("{{ unsigned char b[] = {{{list}}}; write(1, b, {length}); }}")
             }
+            Step::Run(statements) => format!("{{ {statements} }}"),
             Step::ExpectNoRequest => "expect_no_request();".to_owned(),
             // It does not end when its input closes, so a test can tell that the
             // broker ended it. An orphan's parent is process 1.
@@ -114,7 +121,7 @@ fn bytes_of(reply: &Reply) -> Vec<u8> {
     bytes
 }
 
-fn sent(reply: &Reply) -> Step {
+pub fn sent(reply: &Reply) -> Step {
     Step::Send(bytes_of(reply))
 }
 
@@ -190,6 +197,15 @@ fn a_reply_that_is_out_of_order_closes_the_session() {
         Reply::Ready,
         Reply::Refused(QueryError::EngineUnavailable),
         page_of(2, "of another run"),
+        // Nobody asked for an import.
+        Reply::Imported {
+            run: 1,
+            outcome: Ok(Imported {
+                columns: Vec::new(),
+                rows: 1,
+                details: Details::Parquet,
+            }),
+        },
         done(0),
         Reply::Ended {
             run: 2,

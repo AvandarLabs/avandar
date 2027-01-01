@@ -22,6 +22,11 @@ const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 /// the second rule, so it names them. A program can still read its own process
 /// details, which the system's logging needs. Paths arrive as parameters, so a
 /// folder name is never read as part of a rule.
+///
+/// The app deletes the scratch folder. So everything in it keeps the mode it
+/// was made with and has no access list and no flag, whichever operation or
+/// system call asks for one. That includes a clone, which has the flags of its
+/// original.
 const PROFILE: &str = r#"(version 1)
 (deny default)
 (deny process-info* file-map-executable iokit-get-properties nvram*)
@@ -36,6 +41,11 @@ const PROFILE: &str = r#"(version 1)
 (allow file-read* file-write-data (literal "/dev/null"))
 (allow sysctl-read (sysctl-name-prefix "hw."))
 (allow file-read* file-write* (subpath (param "SCRATCH")))
+(deny file-write-acl file-write-flags file-write-mode (subpath (param "SCRATCH")))
+(deny file-clone)
+(deny syscall-unix (syscall-number
+  SYS_mkdir_extended SYS_mkfifo_extended SYS_open_extended
+  SYS_fsetattrlist SYS_setattrlist SYS_setattrlistat))
 "#;
 
 /// Lets an Intel helper run translated on Apple silicon.

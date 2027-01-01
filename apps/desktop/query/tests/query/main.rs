@@ -4,6 +4,8 @@
 mod abandoned_helpers;
 #[path = "../common/mod.rs"]
 mod common;
+#[cfg(target_os = "macos")]
+mod leftovers;
 mod limits;
 #[cfg(target_os = "macos")]
 mod memory_use;
@@ -16,8 +18,6 @@ mod values;
 
 #[cfg(unix)]
 use std::process::{Command, Stdio};
-#[cfg(target_os = "macos")]
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -34,12 +34,11 @@ use arrow::{
 use avandar_query::{
     ApprovedFile, ArrowPage, Broker, HelperProgram, Limits, MAX_PAGE_BYTES, MAX_WAITING,
     QueryError, QueryId, SessionId,
-    sandbox::{self, Access, Confined},
     wire::{Reply, Request, receive_reply, send},
 };
-use common::{approve, batches, request, scope, sql_literal_from_path};
-#[cfg(target_os = "macos")]
-use libproc::libproc::pid_rusage::{RUsageInfoV0, pidrusage};
+#[cfg(unix)]
+use common::helpers_in;
+use common::{approve, batches, request, scope, sql_literal_from_path, wait_until};
 use tempfile::TempDir;
 
 const HELPER: &str = env!("CARGO_BIN_EXE_avandar-query-helper");
@@ -117,31 +116,6 @@ fn crash_helper_in(scratch: &Path) {
         .args(["-KILL", &helpers[0]])
         .status();
     assert!(killed.unwrap().success());
-}
-
-/// The process IDs of the helpers that run in `folder` or below it. Each runs in
-/// its scratch folder.
-#[cfg(unix)]
-fn helpers_in(folder: &Path) -> Vec<String> {
-    let folder = fs::canonicalize(folder).unwrap();
-    let user = nix::unistd::Uid::current().to_string();
-    let listing = Command::new("/usr/sbin/lsof")
-        .args(["-w", "-a", "-u", &user, "-d", "cwd", "-Fpn"])
-        .output()
-        .unwrap();
-    let listing = String::from_utf8_lossy(&listing.stdout).into_owned();
-    let mut helpers = Vec::new();
-    let mut process = "";
-    listing.lines().for_each(|line| {
-        if let Some(id) = line.strip_prefix('p') {
-            process = id;
-        } else if let Some(path) = line.strip_prefix('n')
-            && Path::new(path).starts_with(&folder)
-        {
-            helpers.push(process.to_owned());
-        }
-    });
-    helpers
 }
 
 #[derive(Clone, Copy)]
@@ -262,14 +236,6 @@ fn assert_only_this_session_ends(
     }
 }
 
-fn wait_until(what: &str, is_true: impl Fn() -> bool) {
-    let started = Instant::now();
-    while !is_true() {
-        assert!(started.elapsed() < Duration::from_secs(60), "{what}");
-        thread::sleep(Duration::from_millis(5));
-    }
-}
-
 /// Waits until a session that has ended has deleted what it wrote.
 fn wait_until_deleted(path: &Path) {
     wait_until("the files of the session stayed", || !path.exists());
@@ -277,25 +243,4 @@ fn wait_until_deleted(path: &Path) {
 
 fn holds_spilled_data(scratch: &Path) -> bool {
     fs::read_dir(scratch).is_ok_and(|mut entries| entries.next().is_some())
-}
-
-/// Starts a helper that works in `scratch` and opens its session, so a test can
-/// take the place of the broker.
-fn open_helper(scratch: &TempDir, limits: Limits, time_zone: Option<&str>) -> Confined {
-    let access = Access {
-        files: Vec::new(),
-        scratch: fs::canonicalize(scratch.path()).unwrap(),
-    };
-    let program = HelperProgram::new(HELPER).unwrap();
-    let mut helper = sandbox::launch(&program, &[], &access, limits.helper_memory_bytes).unwrap();
-    let open = Request::Open {
-        files: access.files,
-        scratch: access.scratch,
-        limits,
-        time_zone: time_zone.map(str::to_owned),
-    };
-    send(&mut helper.pipes.input, &open).unwrap();
-    let opened = receive_reply(&mut helper.pipes.output);
-    assert!(matches!(opened, Ok(Reply::Ready)));
-    helper
 }

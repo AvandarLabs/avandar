@@ -1,10 +1,11 @@
-//! Runs one session's statements in a process that can use only what that
-//! session needs and read the operating system's own files.
+//! Runs one session's statements or its import in a process that can use only
+//! what that session needs and read the operating system's own files.
 
 mod engine;
+mod reader;
 
 use std::{
-    io::{self, Read, Write},
+    io::{self, ErrorKind, Read, Write},
     process::{self, ExitCode},
     sync::{
         Arc, Condvar, Mutex, MutexGuard, PoisonError,
@@ -15,8 +16,8 @@ use std::{
 };
 
 use avandar_query::{
-    Limits, QueryError, sandbox,
-    wire::{Reply, Request, receive, send_reply},
+    ImportError, QueryError, sandbox,
+    wire::{ImportTask, Imported, Reply, Request, receive, send_reply},
 };
 use engine::Engine;
 
@@ -37,7 +38,7 @@ fn main() -> ExitCode {
 
 fn serve() -> io::Result<()> {
     let (mut input, mut output) = sandbox::take_pipes()?;
-    let (engine, limits) = match open(receive(&mut input)?) {
+    let engine = match open(receive(&mut input)?) {
         Ok(opened) => opened,
         Err(error) => {
             send_reply(&mut output, &Reply::Refused(error))?;
@@ -56,29 +57,39 @@ fn serve() -> io::Result<()> {
         move || read_requests(input, &watch, &sender)
     })?;
     send_reply(&mut output, &Reply::Ready)?;
-    run_requests(&engine, limits, &watch, &requests, &mut output)
+    run_requests(&engine, &watch, &requests, &mut output)
 }
 
-/// Runs one statement after the other until the broker stops asking, or until
-/// the session cannot go on.
+/// What a run does.
+enum Work {
+    Query(String),
+    Import(ImportTask),
+}
+
+/// Does one run after the other until the broker stops asking, or until the
+/// session cannot go on.
 fn run_requests(
     engine: &Engine,
-    limits: Limits,
     watch: &Watch,
     requests: &Receiver<Request>,
     output: &mut impl Write,
 ) -> io::Result<()> {
     while let Ok(request) = requests.recv() {
-        let (run, sql) = match request {
-            Request::Start { run, sql } => (run, sql),
+        let (run, work) = match request {
+            Request::Start { run, sql } => (run, Work::Query(sql)),
+            Request::Import { run, job } => (run, Work::Import(job)),
             // The run ended before this request arrived.
             Request::Cancel { .. } => continue,
             Request::Open { .. } | Request::Next { .. } => break,
         };
-        watch.begin(run, Instant::now() + limits.run_time + OVERTIME);
-        let result = engine.run(&sql, limits.result_bytes, |page| {
-            deliver(run, page, requests, output)
-        });
+        watch.begin(run, Instant::now() + engine.limits().run_time + OVERTIME);
+        let result = match work {
+            Work::Query(sql) => engine.run(&sql, |page| deliver(run, page, requests, output)),
+            Work::Import(task) => {
+                let outcome = reader::import(engine, &task, &|| watch.is_cancelled(run));
+                report(run, outcome, output)
+            }
+        };
         let result = if watch.stop_interrupts() {
             Err(QueryError::Cancelled)
         } else {
@@ -96,7 +107,7 @@ fn run_requests(
     Ok(())
 }
 
-fn open(request: Request) -> Result<(Engine, Limits), QueryError> {
+fn open(request: Request) -> Result<Engine, QueryError> {
     sandbox::confirm()?;
     let Request::Open {
         files,
@@ -107,8 +118,25 @@ fn open(request: Request) -> Result<(Engine, Limits), QueryError> {
     else {
         return Err(QueryError::EngineUnavailable);
     };
-    let engine = Engine::open(&files, &scratch, limits, time_zone.as_deref())?;
-    Ok((engine, limits))
+    Engine::open(&files, &scratch, limits, time_zone.as_deref())
+}
+
+/// Sends what an import found. A file whose columns take more than one message
+/// is not one that anybody can work with.
+fn report(
+    run: u64,
+    outcome: Result<Imported, ImportError>,
+    output: &mut impl Write,
+) -> Result<(), QueryError> {
+    let sent = match send_reply(output, &Reply::Imported { run, outcome }) {
+        // Nothing of a message that is too long was written.
+        Err(error) if error.kind() == ErrorKind::InvalidInput => {
+            let outcome = Err(ImportError::BrokenFile);
+            send_reply(output, &Reply::Imported { run, outcome })
+        }
+        sent => sent,
+    };
+    sent.map_err(|_| QueryError::HelperStopped)
 }
 
 /// Sends a page and waits until the broker asks for the next one.
@@ -124,6 +152,7 @@ fn deliver(
         Ok(
             Request::Open { .. }
             | Request::Start { .. }
+            | Request::Import { .. }
             | Request::Next { .. }
             | Request::Cancel { .. },
         )
@@ -183,6 +212,10 @@ impl Watch {
     fn cancel(&self, run: u64) {
         self.state().cancelled = run;
         self.changed.notify_all();
+    }
+
+    fn is_cancelled(&self, run: u64) -> bool {
+        self.state().cancelled == run
     }
 
     /// Returns whether the current run was cancelled.

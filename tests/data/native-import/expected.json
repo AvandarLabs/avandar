@@ -1,0 +1,3600 @@
+{
+  "csv": [
+    {
+      "name": "california-covid-sample",
+      "file": "tests/data/california-covid-sample/california-covid-sample.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["Province_State", "VARCHAR"],
+            ["Admin2", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long_", "DOUBLE"],
+            ["date", "BIGINT"],
+            ["daily_new_cases", "BIGINT"]
+          ],
+          "rowCount": 14700,
+          "rowsSha256": "8333b2bbfc3f032253b13ec565d886af0bb74540126488f1edce4fc87b73a0f2"
+        }
+      }
+    },
+    {
+      "name": "global-deaths-late-quotes",
+      "file": "tests/data/global-deaths-late-quotes/global-deaths-late-quotes.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["Country/Region", "VARCHAR"],
+            ["Province/State", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long", "DOUBLE"],
+            ["date", "DATE"],
+            ["daily_new_deaths", "BIGINT"]
+          ],
+          "rowCount": 601,
+          "rowsSha256": "b9c7843683b4707fbcb6b5ceb1a21203250717c19ecb1950241ba7b0dab20088"
+        }
+      }
+    },
+    {
+      "name": "global-deaths-quote-sample",
+      "file": "tests/data/global-deaths-quote-sample/global-deaths-quote-sample.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["Country/Region", "VARCHAR"],
+            ["Province/State", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long", "DOUBLE"],
+            ["date", "DATE"],
+            ["daily_new_deaths", "BIGINT"]
+          ],
+          "rowCount": 9,
+          "rows": [
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-22", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-23", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-24", "0"],
+            ["Afghanistan", null, "33.93911", "67.709953", "2020-01-25", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-22", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-23", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-24", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-25", "0"],
+            ["Korea, North", null, "40.3399", "127.5101", "2020-01-26", "0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "global-deaths-sniff-misses-quotes",
+      "file": "tests/data/global-deaths-sniff-misses-quotes/global-deaths-sniff-misses-quotes.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["Afghanistan", "VARCHAR"],
+            ["column1", "VARCHAR"],
+            ["33.93911", "DOUBLE"],
+            ["67.709953", "DOUBLE"],
+            ["2020-01-22", "VARCHAR"],
+            ["0", "VARCHAR"],
+            ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "VARCHAR"]
+          ],
+          "rowCount": 499,
+          "rowsSha256": "d60223919d6e92895ae5d886985bc984198ccbc79d55ce1b0c2f0460a7838448"
+        }
+      }
+    },
+    {
+      "name": "geometry-formats",
+      "file": "tests/data/gis/geometry-formats.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["wkt", "VARCHAR"],
+            ["wkb_hex", "VARCHAR"],
+            ["wkb_prefixed", "VARCHAR"],
+            ["geojson", "VARCHAR"],
+            ["value", "BIGINT"],
+            ["category", "VARCHAR"]
+          ],
+          "rowCount": 4,
+          "rows": [
+            [
+              "1",
+              "POINT (0.5 0.5)",
+              "0101000000000000000000E03F000000000000E03F",
+              "0x0101000000000000000000E03F000000000000E03F",
+              "{\"type\":\"Point\",\"coordinates\":[0.5,0.5]}",
+              "10",
+              "A"
+            ],
+            [
+              "2",
+              "LINESTRING (0 0, 1 1)",
+              "01020000000200000000000000000000000000000000000000000000000000F03F000000000000F03F",
+              "0x01020000000200000000000000000000000000000000000000000000000000F03F000000000000F03F",
+              "{\"type\":\"LineString\",\"coordinates\":[[0,0],[1,1]]}",
+              "20",
+              "B"
+            ],
+            [
+              "3",
+              "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+              "0103000000010000000500000000000000000000000000000000000000000000000000F03F0000000000000000000000000000F03F000000000000F03F0000000000000000000000000000F03F00000000000000000000000000000000",
+              "0x0103000000010000000500000000000000000000000000000000000000000000000000F03F0000000000000000000000000000F03F000000000000F03F0000000000000000000000000000F03F00000000000000000000000000000000",
+              "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}",
+              "30",
+              "A"
+            ],
+            [
+              "4",
+              "NOT GEOMETRY",
+              "not-wkb",
+              "0xnot-wkb",
+              "{\"type\":\"Polygon\",\"coordinates\":[]}",
+              "40",
+              "C"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dated-points",
+      "file": "tests/data/gis/dated-points.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["site_id", "VARCHAR"],
+            ["observed_at", "DATE"],
+            ["cases", "BIGINT"],
+            ["longitude", "DOUBLE"],
+            ["latitude", "DOUBLE"]
+          ],
+          "rowCount": 9,
+          "rows": [
+            ["S1", "2026-01-01", "10", "10.0", "10.0"],
+            ["S2", "2026-01-02", "20", "10.01", "10.0"],
+            ["S3", "2026-01-03", "30", "10.0", "10.01"],
+            ["S4", "2026-01-04", "40", "10.01", "10.01"],
+            ["S5", "2026-01-05", "50", "10.005", "10.005"],
+            ["S6", "2026-01-06", "60", "10.005", "10.0"],
+            ["S7", "2026-01-07", "70", "10.0", "10.005"],
+            ["S8", "2026-01-08", "80", "10.002", "10.002"],
+            ["S9", "2026-01-15", "90", "11.0", "10.0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "case-line-list",
+      "file": "tests/data/case-line-list/case-line-list.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["case_id", "VARCHAR"],
+            ["onset_date", "DATE"],
+            ["district", "VARCHAR"]
+          ],
+          "rowCount": 30,
+          "rows": [
+            ["C001", "2024-01-01", "Ilala"],
+            ["C002", "2024-01-02", "Ilala"],
+            ["C003", "2024-01-03", "Kinondoni"],
+            ["C004", "2024-01-04", "Ilala"],
+            ["C005", "2024-01-05", "Temeke"],
+            ["C006", "2024-01-06", "Kinondoni"],
+            ["C007", "2024-01-07", "Ilala"],
+            ["C008", "2024-01-08", "Ilala"],
+            ["C009", "2024-01-08", "Kinondoni"],
+            ["C010", "2024-01-09", "Ilala"],
+            ["C011", "2024-01-10", "Temeke"],
+            ["C012", "2024-01-10", "Kinondoni"],
+            ["C013", "2024-01-11", "Ilala"],
+            ["C014", "2024-01-12", "Kinondoni"],
+            ["C015", "2024-01-12", "Ilala"],
+            ["C016", "2024-01-13", "Temeke"],
+            ["C017", "2024-01-14", "Ilala"],
+            ["C018", "2024-01-15", "Kinondoni"],
+            ["C019", "2024-01-15", "Ilala"],
+            ["C020", "2024-01-16", "Kinondoni"],
+            ["C021", "2024-01-17", "Ilala"],
+            ["C022", "2024-01-18", "Temeke"],
+            ["C023", "2024-01-18", "Kinondoni"],
+            ["C024", "2024-01-19", "Ilala"],
+            ["C025", "2024-01-20", "Kinondoni"],
+            ["C026", "2024-01-21", "Ilala"],
+            ["C027", "2024-01-22", "Kinondoni"],
+            ["C028", "2024-01-22", "Ilala"],
+            ["C029", "2024-01-23", "Temeke"],
+            ["C030", "2024-01-24", "Temeke"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "measles-line-list-small",
+      "file": "tests/data/measles-line-list-small/measles-line-list-small.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["case_id", "VARCHAR"],
+            ["GENDER", "BIGINT"],
+            ["hosp_yn", "VARCHAR"],
+            ["ses_cat", "BIGINT"],
+            ["onset_dt", "DATE"],
+            ["county", "VARCHAR"]
+          ],
+          "rowCount": 24,
+          "rows": [
+            ["NY-2026-001", "1", "N", "2", "2026-02-03", "Bronx"],
+            ["NY-2026-002", "2", "N", "1", "2026-02-04", "Kings"],
+            ["NY-2026-003", "1", "Y", "3", "2026-02-04", "Bronx"],
+            ["NY-2026-004", "2", "N", "2", "2026-02-05", "Queens"],
+            ["NY-2026-005", "1", "N", "4", "2026-02-06", "Kings"],
+            ["NY-2026-006", "9", "N", "1", "2026-02-06", "New York"],
+            ["NY-2026-007", "1", "Y", "2", "2026-02-07", "Bronx"],
+            ["NY-2026-008", "2", "N", "3", "2026-02-08", "Richmond"],
+            ["NY-2026-009", "1", "N", "1", "2026-02-09", "Kings"],
+            ["NY-2026-010", "2", "N", "2", "2026-02-09", "Bronx"],
+            ["NY-2026-011", "1", "N", "2", "2026-02-10", "Queens"],
+            ["NY-2026-012", "2", "Y", "3", "2026-02-11", "Kings"],
+            ["NY-2026-013", "9", "N", "4", "2026-02-12", "Bronx"],
+            ["NY-2026-014", "1", "N", "1", "2026-02-12", "New York"],
+            ["NY-2026-015", "2", "N", "2", "2026-02-13", "Kings"],
+            ["NY-2026-016", "1", "Y", "3", "2026-02-14", "Bronx"],
+            ["NY-2026-017", "2", "N", "2", "2026-02-15", "Queens"],
+            ["NY-2026-018", "1", "N", "1", "2026-02-15", "Kings"],
+            ["NY-2026-019", "2", "N", "4", "2026-02-16", "Bronx"],
+            ["NY-2026-020", "1", "N", "2", "2026-02-17", "Richmond"],
+            ["NY-2026-021", "2", "N", "3", "2026-02-18", "Kings"],
+            ["NY-2026-022", "9", "Y", "1", "2026-02-18", "Bronx"],
+            ["NY-2026-023", "1", "N", "2", "2026-02-19", "Queens"],
+            ["NY-2026-024", "2", "N", "2", "2026-02-20", "Kings"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "accents-utf8-bom",
+      "file": "tests/data/native-import/accents-utf8-bom.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["ciudad", "VARCHAR"],
+            ["país", "VARCHAR"],
+            ["niños", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["São Paulo", "Brasil", "12"],
+            ["Zürich", "Suiza", "7"],
+            ["Łódź", "Polonia", "3"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "accents-utf8",
+      "file": "tests/data/native-import/accents-utf8.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["ciudad", "VARCHAR"],
+            ["país", "VARCHAR"],
+            ["niños", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["São Paulo", "Brasil", "12"],
+            ["Zürich", "Suiza", "7"],
+            ["Łódź", "Polonia", "3"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "binary",
+      "file": "tests/data/native-import/binary.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "empty-cells",
+      "file": "tests/data/native-import/empty-cells.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["note", "VARCHAR"]
+          ],
+          "rowCount": 4,
+          "rows": [
+            ["1", null, "x"],
+            ["2", null, "y"],
+            ["3", "z", null],
+            [null, "  ", null]
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "file": "tests/data/native-import/empty.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "NoRows" },
+        "preview": { "error": "NoRows" }
+      }
+    },
+    {
+      "name": "latin1-late",
+      "file": "tests/data/native-import/latin1-late.csv",
+      "web": {
+        "table": {
+          "columns": [["name", "VARCHAR"]],
+          "rowCount": 20501,
+          "rowsSha256": "cccc10abbcff45961e8a4cb13a1942c0ed61be45d153ea4801d3ca17784270aa"
+        }
+      },
+      "desktop": {
+        "reason": "The web drops the row with the invalid character without a word. The desktop refuses the whole file.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "latin1",
+      "file": "tests/data/native-import/latin1.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "moments",
+      "file": "tests/data/native-import/moments.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["at", "TIMESTAMP WITH TIME ZONE"],
+            ["day", "DATE"],
+            ["clock", "TIME"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["2026-07-05 04:30:00", "2026-07-05", "04:30:00"],
+            ["2026-07-05 08:30:00", "2026-01-05", "23:59:59"],
+            ["2026-07-05 02:30:00", null, null]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The web takes a time without a zone for one in the browser's zone, here New York. The desktop takes it for UTC on every computer.",
+        "table": {
+          "columns": [
+            ["at", "TIMESTAMP WITH TIME ZONE"],
+            ["day", "DATE"],
+            ["clock", "TIME"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["2026-07-05 04:30:00", "2026-07-05", "04:30:00"],
+            ["2026-07-05 04:30:00", "2026-01-05", "23:59:59"],
+            ["2026-07-05 02:30:00", null, null]
+          ]
+        }
+      }
+    },
+    {
+      "name": "only-header",
+      "file": "tests/data/native-import/only-header.csv",
+      "web": {
+        "table": { "error": "NoRows" },
+        "preview": {
+          "columns": [
+            ["id", "VARCHAR"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "only-line-ends",
+      "file": "tests/data/native-import/only-line-ends.csv",
+      "web": {
+        "table": {
+          "columns": [["column0", "VARCHAR"]],
+          "rowCount": 1,
+          "rows": [[null]]
+        }
+      }
+    },
+    {
+      "name": "options",
+      "file": "tests/data/native-import/options.csv",
+      "options": {
+        "skip_rows": 2,
+        "delimiter": ";",
+        "quote": "'",
+        "comment": "#",
+        "date_format": "%d/%m/%Y",
+        "columns": [
+          { "name": "name", "data_type": "VARCHAR" },
+          { "name": "visit", "data_type": "DATE" },
+          { "name": "notes", "data_type": "VARCHAR" }
+        ]
+      },
+      "web": {
+        "table": {
+          "columns": [
+            ["name", "VARCHAR"],
+            ["visit", "DATE"],
+            ["notes", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["Ana", "2026-07-05", "a;b"],
+            ["Luz", "2025-12-31", "plain"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "quotes-late",
+      "file": "tests/data/native-import/quotes-late.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["a", "BIGINT"],
+            ["b", "VARCHAR"]
+          ],
+          "rowCount": 20502,
+          "rowsSha256": "659e2dda7b56a4010cc47384ff2e3444b8059d6a112617113b0574d70ede6314"
+        }
+      }
+    },
+    {
+      "name": "several-lines",
+      "file": "tests/data/native-import/several-lines.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "first line\nsecond line\n\nfourth \"quoted\" line"],
+            ["2", "short"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "type-changes-late",
+      "file": "tests/data/native-import/type-changes-late.csv",
+      "web": {
+        "table": {
+          "columns": [["amount", "BIGINT"]],
+          "rowCount": 20502,
+          "rowsSha256": "777553dda96eb5cf18bea8b29141668bb6b7e3fe93e556e2bfd961135b615733"
+        }
+      },
+      "desktop": {
+        "reason": "The web rounds 2.5 to a whole number without a word. The desktop leaves the row out and lists it.",
+        "table": {
+          "columns": [["amount", "BIGINT"]],
+          "rowCount": 20501,
+          "rowsSha256": "7463eb47f915fead505a4fdd5392d6257400142c6822c5dba1db1eb96825c0ee"
+        }
+      }
+    },
+    {
+      "name": "uneven-rows-late",
+      "file": "tests/data/native-import/uneven-rows-late.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["a", "BIGINT"],
+            ["b", "BIGINT"]
+          ],
+          "rowCount": 20501,
+          "rowsSha256": "5db1b88bdd870e84a09c86f4d323ef1d34ac624a67539e5bdb5d188d35abf3ec"
+        }
+      }
+    },
+    {
+      "name": "uneven-rows",
+      "file": "tests/data/native-import/uneven-rows.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "BrokenFile" },
+        "preview": { "error": "BrokenFile" }
+      }
+    },
+    {
+      "name": "utf16-big-endian",
+      "file": "tests/data/native-import/utf16-big-endian.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "The web refuses UTF-16. The desktop reads it when a byte-order mark says so.",
+        "table": {
+          "columns": [
+            ["name", "VARCHAR"],
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["عمر", "القاهرة", "4"],
+            ["🦠 lab", "Łódź", "5"],
+            ["two\nlines", "Quito", "6"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "utf16-broken",
+      "file": "tests/data/native-import/utf16-broken.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "utf16-little-endian",
+      "file": "tests/data/native-import/utf16-little-endian.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "The web refuses UTF-16. The desktop reads it when a byte-order mark says so.",
+        "table": {
+          "columns": [
+            ["name", "VARCHAR"],
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["عمر", "القاهرة", "4"],
+            ["🦠 lab", "Łódź", "5"],
+            ["two\nlines", "Quito", "6"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "utf16-no-bom",
+      "file": "tests/data/native-import/utf16-no-bom.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "utf16-no-bom-ascii-little-endian",
+      "file": "tests/data/native-import/utf16-no-bom-ascii-little-endian.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "utf16-no-bom-ascii-big-endian",
+      "file": "tests/data/native-import/utf16-no-bom-ascii-big-endian.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "utf32",
+      "file": "tests/data/native-import/utf32.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop gives a reason that the app can explain.",
+        "table": { "error": "UnsupportedEncoding" },
+        "preview": { "error": "UnsupportedEncoding" }
+      }
+    },
+    {
+      "name": "windows-line-ends",
+      "file": "tests/data/native-import/windows-line-ends.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "a\r\nb"],
+            ["2", "c"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-header",
+      "file": "tests/data/native-import/windows-line-ends.csv",
+      "options": { "has_header": false },
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["note", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "a\r\nb"],
+            ["2", "c"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "unescaped-quotes",
+      "file": "tests/data/native-import/unescaped-quotes.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 2
+        }
+      },
+      "desktop": {
+        "reason": "Both refuse the file. The desktop names the line with the broken quotation mark, also in the preview.",
+        "table": { "error": "BrokenLine { line: 2 }" },
+        "preview": { "error": "BrokenLine { line: 2 }" }
+      }
+    },
+    {
+      "name": "unescaped-quote-late",
+      "file": "tests/data/native-import/unescaped-quote-late.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 21000,
+          "rowsSha256": "090b9cc4ba92e5ca55afeb12e233849685d2b5735a26dfb6e20f74ba43a240cc"
+        }
+      },
+      "desktop": {
+        "reason": "The web drops the row with the broken quotation mark without a word. The desktop refuses the whole file and names the line.",
+        "table": { "error": "BrokenLine { line: 20502 }" },
+        "preview": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 200
+        }
+      }
+    },
+    {
+      "name": "unclosed-quote-late",
+      "file": "tests/data/native-import/unclosed-quote-late.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 20500,
+          "rowsSha256": "47ea0b18d1a086911e2937c30a4aa9f0c2cbbed60bcde35473f48339d1020281"
+        }
+      },
+      "desktop": {
+        "reason": "The web drops the row with the open quote and every row after it without a word. The desktop refuses the whole file and names the line.",
+        "table": { "error": "BrokenLine { line: 20502 }" },
+        "preview": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 200
+        }
+      }
+    },
+    {
+      "name": "two-quoted-parts",
+      "file": "tests/data/native-import/two-quoted-parts.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "a"],
+            ["2", "b c"],
+            ["3", "d"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine makes one cell of two quoted parts with a space between them, and leaves out the quotation marks inside it without a word. The desktop refuses the whole file and names the line.",
+        "table": { "error": "BrokenLine { line: 3 }" },
+        "preview": { "error": "BrokenLine { line: 3 }" }
+      }
+    },
+    {
+      "name": "blank-cell-before-comment",
+      "file": "tests/data/native-import/blank-cell-before-comment.csv",
+      "options": { "comment": "#" },
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "a"],
+            ["3", "b"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine drops a row whose last cell has only spaces before a comment, and the web does not notice. The desktop keeps the row.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "a"],
+            ["2", " "],
+            ["3", "b"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "comment-mark-in-cells",
+      "file": "tests/data/native-import/comment-mark-in-cells.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["address", "VARCHAR"]
+          ],
+          "rowCount": 30,
+          "rows": [
+            ["1", "Apt "],
+            ["2", "Apt "],
+            ["3", "Apt "],
+            ["4", "Apt "],
+            ["5", "Apt "],
+            ["6", "Apt "],
+            ["7", "Apt "],
+            ["8", "Apt "],
+            ["9", "Apt "],
+            ["10", "Apt "],
+            ["11", "Apt "],
+            ["12", "Apt "],
+            ["13", "Apt "],
+            ["14", "Apt "],
+            ["15", "Apt "],
+            ["16", "Apt "],
+            ["17", "Apt "],
+            ["18", "Apt "],
+            ["19", "Apt "],
+            ["20", "Apt "],
+            ["21", "Apt "],
+            ["22", "Apt "],
+            ["23", "Apt "],
+            ["24", "Apt "],
+            ["25", "Apt "],
+            ["26", "Apt "],
+            ["27", "Apt "],
+            ["28", "Apt "],
+            ["29", "Apt "],
+            ["30", "Apt "]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine takes the # in the cells for a comment mark, so the web loses the ends of cells and the last row without a word. The desktop uses only a comment mark that the person chose.",
+        "table": {
+          "columns": [
+            ["id", "VARCHAR"],
+            ["address", "VARCHAR"]
+          ],
+          "rowCount": 31,
+          "rows": [
+            ["1", "Apt #1"],
+            ["2", "Apt #2"],
+            ["3", "Apt #3"],
+            ["4", "Apt #4"],
+            ["5", "Apt #5"],
+            ["6", "Apt #6"],
+            ["7", "Apt #7"],
+            ["8", "Apt #8"],
+            ["9", "Apt #9"],
+            ["10", "Apt #10"],
+            ["11", "Apt #11"],
+            ["12", "Apt #12"],
+            ["13", "Apt #13"],
+            ["14", "Apt #14"],
+            ["15", "Apt #15"],
+            ["16", "Apt #16"],
+            ["17", "Apt #17"],
+            ["18", "Apt #18"],
+            ["19", "Apt #19"],
+            ["20", "Apt #20"],
+            ["21", "Apt #21"],
+            ["22", "Apt #22"],
+            ["23", "Apt #23"],
+            ["24", "Apt #24"],
+            ["25", "Apt #25"],
+            ["26", "Apt #26"],
+            ["27", "Apt #27"],
+            ["28", "Apt #28"],
+            ["29", "Apt #29"],
+            ["30", "Apt #30"],
+            ["#31", "Main St"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "notes-below-the-table",
+      "file": "tests/data/native-import/notes-below-the-table.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["score", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "a", "5"],
+            ["2", "b", "6"],
+            ["3", "c", "7"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "header-like-a-note",
+      "file": "tests/data/native-import/header-like-a-note.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["1", "BIGINT"],
+            ["a", "VARCHAR"],
+            ["5", "BIGINT"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["2", "b", "6"],
+            ["3", "c", "7"],
+            ["4", "d", "8"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine takes the header for a comment, because another line starts with # too, and the web does not notice. The desktop keeps the header.",
+        "table": {
+          "columns": [
+            ["#id", "BIGINT"],
+            ["name", "VARCHAR"],
+            ["score", "BIGINT"]
+          ],
+          "rowCount": 4,
+          "rows": [
+            ["1", "a", "5"],
+            ["2", "b", "6"],
+            ["3", "c", "7"],
+            ["4", "d", "8"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "lone-backslash",
+      "file": "tests/data/native-import/lone-backslash.csv",
+      "options": { "escape": "\\" },
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["path", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "C:temp"],
+            ["2", "say \"hi\""],
+            ["3", "a\\b"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The engine drops an escape character before any other character without a word. On the desktop it goes away only before a quotation mark or another escape character.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["path", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "C:\\temp"],
+            ["2", "say \"hi\""],
+            ["3", "a\\b"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "short-year",
+      "file": "tests/data/native-import/short-year.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["day", "DATE"]
+          ],
+          "rowCount": 31,
+          "rows": [
+            ["1", "2026-07-25"],
+            ["2", "2026-07-25"],
+            ["3", "2026-07-25"],
+            ["4", "2026-07-25"],
+            ["5", "2026-07-25"],
+            ["6", "2026-07-25"],
+            ["7", "2026-07-25"],
+            ["8", "2026-07-25"],
+            ["9", "2026-07-25"],
+            ["10", "2026-07-25"],
+            ["11", "2026-07-25"],
+            ["12", "2026-07-25"],
+            ["13", "2026-07-25"],
+            ["14", "2026-07-25"],
+            ["15", "2026-07-25"],
+            ["16", "2026-07-25"],
+            ["17", "2026-07-25"],
+            ["18", "2026-07-25"],
+            ["19", "2026-07-25"],
+            ["20", "2026-07-25"],
+            ["21", "2026-07-25"],
+            ["22", "2026-07-25"],
+            ["23", "2026-07-25"],
+            ["24", "2026-07-25"],
+            ["25", "2026-07-25"],
+            ["26", "2026-07-25"],
+            ["27", "2026-07-25"],
+            ["28", "2026-07-25"],
+            ["29", "2026-07-25"],
+            ["30", "2026-07-25"],
+            ["31", "0026-07-25"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The web saves a date whose year has two digits in the first century without a word. The desktop leaves the row out and lists it.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["day", "DATE"]
+          ],
+          "rowCount": 30,
+          "rows": [
+            ["1", "2026-07-25"],
+            ["2", "2026-07-25"],
+            ["3", "2026-07-25"],
+            ["4", "2026-07-25"],
+            ["5", "2026-07-25"],
+            ["6", "2026-07-25"],
+            ["7", "2026-07-25"],
+            ["8", "2026-07-25"],
+            ["9", "2026-07-25"],
+            ["10", "2026-07-25"],
+            ["11", "2026-07-25"],
+            ["12", "2026-07-25"],
+            ["13", "2026-07-25"],
+            ["14", "2026-07-25"],
+            ["15", "2026-07-25"],
+            ["16", "2026-07-25"],
+            ["17", "2026-07-25"],
+            ["18", "2026-07-25"],
+            ["19", "2026-07-25"],
+            ["20", "2026-07-25"],
+            ["21", "2026-07-25"],
+            ["22", "2026-07-25"],
+            ["23", "2026-07-25"],
+            ["24", "2026-07-25"],
+            ["25", "2026-07-25"],
+            ["26", "2026-07-25"],
+            ["27", "2026-07-25"],
+            ["28", "2026-07-25"],
+            ["29", "2026-07-25"],
+            ["30", "2026-07-25"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "open-ended-dates",
+      "file": "tests/data/native-import/open-ended-dates.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["valid_from", "DATE"],
+            ["valid_to", "DATE"]
+          ],
+          "rowCount": 5,
+          "rows": [
+            ["1", "2024-01-15", "2024-06-30"],
+            ["2", "2024-02-01", "1900-01-01"],
+            ["3", "1900-01-01", "2024-12-31"],
+            ["4", "1900-01-01", "1900-01-01"],
+            ["5", "1900-01-01", "2025-03-31"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The web saves the dates `infinity`, `-infinity` and `epoch` as 1900-01-01 without a word when their column has a date format, chosen or detected. The desktop saves `infinity`, `-infinity` and 1970-01-01, as in a column without a format.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["valid_from", "DATE"],
+            ["valid_to", "DATE"]
+          ],
+          "rowCount": 5,
+          "rows": [
+            ["1", "2024-01-15", "2024-06-30"],
+            ["2", "2024-02-01", "infinity"],
+            ["3", "-infinity", "2024-12-31"],
+            ["4", "1970-01-01", "infinity"],
+            ["5", "1900-01-01", "2025-03-31"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "header-with-line-break",
+      "file": "tests/data/native-import/header-with-line-break.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "The engine takes the first line end for the one of every row, also when it stands inside quotes, so the web refuses the file. The desktop reads it.",
+        "table": {
+          "columns": [
+            ["Timestamp", "BIGINT"],
+            ["Name\n(first and last)", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["10", "x"],
+            ["11", "y"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "mixed-line-ends",
+      "file": "tests/data/native-import/mixed-line-ends.csv",
+      "web": {
+        "table": { "error": "Refused" },
+        "preview": { "error": "Refused" }
+      },
+      "desktop": {
+        "reason": "The web refuses a file whose lines end in two ways. The desktop keeps every row.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "a"],
+            ["2", "b"],
+            ["3", "c"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "tabs",
+      "file": "tests/data/native-import/tabs.csv",
+      "options": { "delimiter": "\t" },
+      "web": {
+        "table": {
+          "columns": [
+            ["name", "VARCHAR"],
+            ["city", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["Ana", "Quito, Ecuador"],
+            ["Luz", null]
+          ]
+        }
+      }
+    },
+    {
+      "name": "types-that-fit-no-row",
+      "file": "tests/data/native-import/windows-line-ends.csv",
+      "options": {
+        "columns": [
+          { "name": "id", "data_type": "DATE" },
+          { "name": "note", "data_type": "BIGINT" }
+        ]
+      },
+      "web": {
+        "table": { "error": "NoRows" },
+        "preview": {
+          "columns": [
+            ["id", "DATE"],
+            ["note", "BIGINT"]
+          ],
+          "rowCount": 0
+        }
+      }
+    }
+  ],
+  "workbook": [
+    {
+      "name": "california-covid-sample",
+      "file": "tests/data/california-covid-sample/california-covid-sample.xlsx",
+      "sheets": ["Sheet1"],
+      "sheet": "Sheet1",
+      "web": {
+        "table": {
+          "columns": [
+            ["Province_State", "VARCHAR"],
+            ["Admin2", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long_", "DOUBLE"],
+            ["date", "BIGINT"],
+            ["daily_new_cases", "BIGINT"]
+          ],
+          "rowCount": 14700,
+          "rowsSha256": "8333b2bbfc3f032253b13ec565d886af0bb74540126488f1edce4fc87b73a0f2"
+        }
+      }
+    },
+    {
+      "name": "small-california-covid-sample",
+      "file": "tests/data/small-california-covid-sample/small-california-covid-sample.xlsx",
+      "sheets": ["Sheet1"],
+      "sheet": "Sheet1",
+      "web": {
+        "table": {
+          "columns": [
+            ["Province_State", "VARCHAR"],
+            ["Admin2", "VARCHAR"],
+            ["Lat", "DOUBLE"],
+            ["Long_", "DOUBLE"],
+            ["date", "BIGINT"],
+            ["daily_new_cases", "BIGINT"]
+          ],
+          "rowCount": 100,
+          "rows": [
+            [
+              "California",
+              "Alameda",
+              "37.64629437",
+              "-121.8929271",
+              "1588291200000",
+              "31"
+            ],
+            [
+              "California",
+              "Alpine",
+              "38.59678594",
+              "-119.8223594",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Amador",
+              "38.44583082",
+              "-120.65696",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Butte",
+              "39.66727762",
+              "-121.6005252",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Calaveras",
+              "38.20537103",
+              "-120.552913",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Colusa",
+              "39.17881957",
+              "-122.2331726",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Contra Costa",
+              "37.91923498",
+              "-121.9289527",
+              "1588291200000",
+              "15"
+            ],
+            [
+              "California",
+              "Del Norte",
+              "41.74228275",
+              "-123.8974063",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "El Dorado",
+              "38.77965956",
+              "-120.5233166",
+              "1588291200000",
+              "3"
+            ],
+            [
+              "California",
+              "Fresno",
+              "36.75733899",
+              "-119.6466953",
+              "1588291200000",
+              "58"
+            ],
+            [
+              "California",
+              "Glenn",
+              "39.59875897",
+              "-122.3938452",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Humboldt",
+              "40.69923009",
+              "-123.876044",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Imperial",
+              "33.0393082",
+              "-115.3669042",
+              "1588291200000",
+              "15"
+            ],
+            [
+              "California",
+              "Inyo",
+              "36.51112084",
+              "-117.41119779999998",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Kern",
+              "35.34329425",
+              "-118.7277796",
+              "1588291200000",
+              "46"
+            ],
+            [
+              "California",
+              "Kings",
+              "36.07409056",
+              "-119.8159973",
+              "1588291200000",
+              "25"
+            ],
+            [
+              "California",
+              "Lake",
+              "39.10124298",
+              "-122.7536244",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Lassen",
+              "40.67311306",
+              "-120.59350990000002",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Los Angeles",
+              "34.30828379",
+              "-118.2282411",
+              "1588291200000",
+              "1042"
+            ],
+            [
+              "California",
+              "Madera",
+              "37.21513971",
+              "-119.76655890000002",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Marin",
+              "38.07122463",
+              "-122.7210631",
+              "1588291200000",
+              "2"
+            ],
+            [
+              "California",
+              "Mariposa",
+              "37.57978556",
+              "-119.9073334",
+              "1588291200000",
+              "10"
+            ],
+            [
+              "California",
+              "Mendocino",
+              "39.4381191",
+              "-123.3911313",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Merced",
+              "37.18922369",
+              "-120.7209035",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Modoc",
+              "41.58965602",
+              "-120.7244817",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Mono",
+              "37.93899289",
+              "-118.8872409",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Monterey",
+              "36.21862405",
+              "-121.2413397",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Napa",
+              "38.50735751",
+              "-122.332839",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Nevada",
+              "39.30394768",
+              "-120.7627281",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Orange",
+              "33.70147516",
+              "-117.76459979999998",
+              "1588291200000",
+              "107"
+            ],
+            ["California", "Out of CA", "0.0", "0.0", "1588291200000", "0"],
+            [
+              "California",
+              "Placer",
+              "39.06167234",
+              "-120.7240569",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Plumas",
+              "40.00355989",
+              "-120.8395236",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Riverside",
+              "33.74314981",
+              "-115.9933578",
+              "1588291200000",
+              "74"
+            ],
+            [
+              "California",
+              "Sacramento",
+              "38.45106826",
+              "-121.3425374",
+              "1588291200000",
+              "10"
+            ],
+            [
+              "California",
+              "San Benito",
+              "36.60308176",
+              "-121.069975",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "San Bernardino",
+              "34.84060306",
+              "-116.1774685",
+              "1588291200000",
+              "64"
+            ],
+            [
+              "California",
+              "San Diego",
+              "33.03484597",
+              "-116.7365326",
+              "1588291200000",
+              "147"
+            ],
+            [
+              "California",
+              "San Francisco",
+              "37.75215114",
+              "-122.4385672",
+              "1588291200000",
+              "34"
+            ],
+            [
+              "California",
+              "San Joaquin",
+              "37.93433732",
+              "-121.2730061",
+              "1588291200000",
+              "6"
+            ],
+            [
+              "California",
+              "San Luis Obispo",
+              "35.38822029",
+              "-120.4039028",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "San Mateo",
+              "37.4228808",
+              "-122.32755459999998",
+              "1588291200000",
+              "28"
+            ],
+            [
+              "California",
+              "Santa Barbara",
+              "34.65329488",
+              "-120.0188492",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Santa Clara",
+              "37.23104908",
+              "-121.6970462",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "Santa Cruz",
+              "37.05580291",
+              "-122.0066524",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Shasta",
+              "40.76391419",
+              "-122.0396884",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Sierra",
+              "39.57713498",
+              "-120.52007009999998",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Siskiyou",
+              "41.59198861",
+              "-122.5407434",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Solano",
+              "38.26827353",
+              "-121.9357113",
+              "1588291200000",
+              "4"
+            ],
+            [
+              "California",
+              "Sonoma",
+              "38.52746429",
+              "-122.8862506",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Stanislaus",
+              "37.55862499",
+              "-120.9970722",
+              "1588291200000",
+              "6"
+            ],
+            [
+              "California",
+              "Sutter",
+              "39.03417539",
+              "-121.6945899",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Tehama",
+              "40.12570935",
+              "-122.2370171",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Trinity",
+              "40.64917670000001",
+              "-123.114713",
+              "1588291200000",
+              "0"
+            ],
+            [
+              "California",
+              "Tulare",
+              "36.22026558",
+              "-118.8020203",
+              "1588291200000",
+              "48"
+            ],
+            [
+              "California",
+              "Tuolumne",
+              "38.02644018",
+              "-119.9525093",
+              "1588291200000",
+              "0"
+            ],
+            ["California", "Unassigned", "0.0", "0.0", "1588291200000", "0"],
+            [
+              "California",
+              "Ventura",
+              "34.44465746",
+              "-119.0910613",
+              "1588291200000",
+              "9"
+            ],
+            [
+              "California",
+              "Yolo",
+              "38.68278902",
+              "-121.9018288",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Yuba",
+              "39.26255932",
+              "-121.3535644",
+              "1588291200000",
+              "1"
+            ],
+            [
+              "California",
+              "Alameda",
+              "37.64629437",
+              "-121.8929271",
+              "1588377600000",
+              "48"
+            ],
+            [
+              "California",
+              "Alpine",
+              "38.59678594",
+              "-119.8223594",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Amador",
+              "38.44583082",
+              "-120.65696",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Butte",
+              "39.66727762",
+              "-121.6005252",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Calaveras",
+              "38.20537103",
+              "-120.552913",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Colusa",
+              "39.17881957",
+              "-122.2331726",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Contra Costa",
+              "37.91923498",
+              "-121.9289527",
+              "1588377600000",
+              "14"
+            ],
+            [
+              "California",
+              "Del Norte",
+              "41.74228275",
+              "-123.8974063",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "El Dorado",
+              "38.77965956",
+              "-120.5233166",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Fresno",
+              "36.75733899",
+              "-119.6466953",
+              "1588377600000",
+              "12"
+            ],
+            [
+              "California",
+              "Glenn",
+              "39.59875897",
+              "-122.3938452",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Humboldt",
+              "40.69923009",
+              "-123.876044",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Imperial",
+              "33.0393082",
+              "-115.3669042",
+              "1588377600000",
+              "8"
+            ],
+            [
+              "California",
+              "Inyo",
+              "36.51112084",
+              "-117.41119779999998",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Kern",
+              "35.34329425",
+              "-118.7277796",
+              "1588377600000",
+              "30"
+            ],
+            [
+              "California",
+              "Kings",
+              "36.07409056",
+              "-119.8159973",
+              "1588377600000",
+              "8"
+            ],
+            [
+              "California",
+              "Lake",
+              "39.10124298",
+              "-122.7536244",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Lassen",
+              "40.67311306",
+              "-120.59350990000002",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Los Angeles",
+              "34.30828379",
+              "-118.2282411",
+              "1588377600000",
+              "632"
+            ],
+            [
+              "California",
+              "Madera",
+              "37.21513971",
+              "-119.76655890000002",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Marin",
+              "38.07122463",
+              "-122.7210631",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Mariposa",
+              "37.57978556",
+              "-119.9073334",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Mendocino",
+              "39.4381191",
+              "-123.3911313",
+              "1588377600000",
+              "-1"
+            ],
+            [
+              "California",
+              "Merced",
+              "37.18922369",
+              "-120.7209035",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Modoc",
+              "41.58965602",
+              "-120.7244817",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Mono",
+              "37.93899289",
+              "-118.8872409",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Monterey",
+              "36.21862405",
+              "-121.2413397",
+              "1588377600000",
+              "3"
+            ],
+            [
+              "California",
+              "Napa",
+              "38.50735751",
+              "-122.332839",
+              "1588377600000",
+              "2"
+            ],
+            [
+              "California",
+              "Nevada",
+              "39.30394768",
+              "-120.7627281",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Orange",
+              "33.70147516",
+              "-117.76459979999998",
+              "1588377600000",
+              "55"
+            ],
+            ["California", "Out of CA", "0.0", "0.0", "1588377600000", "0"],
+            [
+              "California",
+              "Placer",
+              "39.06167234",
+              "-120.7240569",
+              "1588377600000",
+              "1"
+            ],
+            [
+              "California",
+              "Plumas",
+              "40.00355989",
+              "-120.8395236",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "Riverside",
+              "33.74314981",
+              "-115.9933578",
+              "1588377600000",
+              "104"
+            ],
+            [
+              "California",
+              "Sacramento",
+              "38.45106826",
+              "-121.3425374",
+              "1588377600000",
+              "16"
+            ],
+            [
+              "California",
+              "San Benito",
+              "36.60308176",
+              "-121.069975",
+              "1588377600000",
+              "0"
+            ],
+            [
+              "California",
+              "San Bernardino",
+              "34.84060306",
+              "-116.1774685",
+              "1588377600000",
+              "40"
+            ],
+            [
+              "California",
+              "San Diego",
+              "33.03484597",
+              "-116.7365326",
+              "1588377600000",
+              "131"
+            ],
+            [
+              "California",
+              "San Francisco",
+              "37.75215114",
+              "-122.4385672",
+              "1588377600000",
+              "80"
+            ],
+            [
+              "California",
+              "San Joaquin",
+              "37.93433732",
+              "-121.2730061",
+              "1588377600000",
+              "5"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi-sheet-regions",
+      "file": "tests/data/multi-sheet-regions/multi-sheet-regions.xlsx",
+      "sheets": ["North", "South", "West"],
+      "sheet": "North",
+      "web": {
+        "table": {
+          "columns": [
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [["Northport", "101"]]
+        }
+      }
+    },
+    {
+      "name": "multi-sheet-regions-south",
+      "file": "tests/data/multi-sheet-regions/multi-sheet-regions.xlsx",
+      "options": { "sheet": "South" },
+      "sheets": ["North", "South", "West"],
+      "sheet": "South",
+      "web": {
+        "table": {
+          "columns": [
+            ["city", "VARCHAR"],
+            ["cases", "BIGINT"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["Southbank", "202"],
+            ["Southfield", "203"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "google-sheet-late-prose",
+      "file": "tests/data/google-sheet-late-prose/google-sheet-late-prose.xlsx",
+      "sheets": ["Series", "Country"],
+      "sheet": "Series",
+      "web": {
+        "table": {
+          "columns": [
+            ["series_code", "VARCHAR"],
+            ["indicator_value", "VARCHAR"]
+          ],
+          "rowCount": 701,
+          "rowsSha256": "5bbd415f7b583e4857fe26ec5c3069b373f009c8cc00b9687d206a6f9e83ab97"
+        }
+      }
+    },
+    {
+      "name": "fake_cholera_nyc_linelist_geocoded",
+      "file": "tests/data/fake_cholera_nyc_linelist_geocoded/fake_cholera_nyc_linelist_geocoded.xlsx",
+      "sheets": ["fake_cholera_nyc_linelist_geoco"],
+      "sheet": "fake_cholera_nyc_linelist_geoco",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["latitude", "DOUBLE"],
+            ["longitude", "DOUBLE"],
+            ["address", "VARCHAR"],
+            ["number_of_cases", "BIGINT"]
+          ],
+          "rowCount": 17367,
+          "rowsSha256": "283e6b6c92001c9f71e185bd7d6d5cc3c52aaa0b523a9ce012110830e99ae20d"
+        }
+      }
+    },
+    {
+      "name": "small-fake_cholera_nyc_linelist_geocoded",
+      "file": "tests/data/small-fake_cholera_nyc_linelist_geocoded/small-fake_cholera_nyc_linelist_geocoded.xlsx",
+      "sheets": ["fake_cholera_nyc_linelist_geoco"],
+      "sheet": "fake_cholera_nyc_linelist_geoco",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["latitude", "DOUBLE"],
+            ["longitude", "DOUBLE"],
+            ["address", "VARCHAR"],
+            ["number_of_cases", "BIGINT"]
+          ],
+          "rowCount": 100,
+          "rows": [
+            [
+              "1",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "2",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "3",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "4",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "5",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "6",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "7",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "8",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "9",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "10",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "11",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "12",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "13",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "14",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "15",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "16",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "17",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "18",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "19",
+              "40.7577118193408",
+              "-73.9858458072006",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "20",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "21",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "22",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "23",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "24",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "25",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "26",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "27",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "28",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "29",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "30",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "31",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "32",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "33",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "34",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "35",
+              "40.7580351862111",
+              "-73.9844040767073",
+              "Bertelsmann Building, 1540, Broadway, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "36",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "37",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "38",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "39",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "40",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "41",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "42",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "43",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "44",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "45",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "46",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "47",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "48",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "49",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "50",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "51",
+              "40.7561238975571",
+              "-73.9892813416164",
+              "The Times Center, 242, West 41st Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10018, United States",
+              "1"
+            ],
+            [
+              "52",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "53",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "54",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "55",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "56",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "57",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "58",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "59",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "60",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "61",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "62",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "63",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "64",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "65",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "66",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "67",
+              "40.7575716557547",
+              "-73.9857736985668",
+              "Times Square, West 45th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "68",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "69",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "70",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "71",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "72",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "73",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "74",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "75",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "76",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "77",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "78",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "79",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "80",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "81",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "82",
+              "40.7584645954738",
+              "-73.9831728826268",
+              "132, West 47th Street, Times Square, Manhattan Community Board 5, Manhattan, New York County, New York, 10036, United States",
+              "1"
+            ],
+            [
+              "83",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "84",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "85",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "86",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "87",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "88",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "89",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "90",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "91",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "92",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "93",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "94",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "95",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "96",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "97",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "98",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "99",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ],
+            [
+              "100",
+              "40.7550586276565",
+              "-73.9866912722439",
+              "Times Square‚Äì42nd Street (N,Q,R,W), Broadway, Midtown, Manhattan Community Board 5, Manhattan, New York County, New York, 10019, United States",
+              "1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-1900",
+      "file": "tests/data/native-import/dates-1900.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["typed", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2026-06-21", "2026-06-21 12:00:00", "21/06/2026"],
+            ["2000-02-29", "2000-02-29 00:15:00.25", "29/02/2000"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-1904",
+      "file": "tests/data/native-import/dates-1904.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["typed", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2026-06-21", "2026-06-21 12:00:00", "21/06/2026"],
+            ["2000-02-29", "2000-02-29 00:15:00.25", "29/02/2000"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "first-days-1900",
+      "file": "tests/data/native-import/first-days-1900.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["days", "DATE"],
+            ["with_day_60", "VARCHAR"],
+            ["only_day_60", "BIGINT"],
+            ["before_day_1", "DOUBLE"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1900-01-01", "1900-02-28", "60", "0.0"],
+            ["1900-02-28", "60", "60", "0.5"],
+            ["1900-03-01", "1900-03-01", "60", "0.0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "mixed-codes",
+      "file": "tests/data/native-import/mixed-codes.xlsx",
+      "sheets": ["Codes"],
+      "sheet": "Codes",
+      "web": {
+        "table": {
+          "columns": [["code", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["0012"], ["2.5"], ["2026-01-05"]]
+        }
+      }
+    },
+    {
+      "name": "mixed-columns",
+      "file": "tests/data/native-import/mixed-columns.xlsx",
+      "sheets": ["Mixed"],
+      "sheet": "Mixed",
+      "web": {
+        "table": {
+          "columns": [
+            ["true_and_number", "VARCHAR"],
+            ["true_and_gap", "BOOLEAN"],
+            ["true_and_text", "VARCHAR"],
+            ["day_and_moment", "TIMESTAMP"],
+            ["text_and_moment", "VARCHAR"],
+            ["whole_and_part", "DOUBLE"],
+            ["nothing", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "true",
+              "true",
+              "false",
+              "2026-01-05 00:00:00",
+              "2026-01-05 06:00:00.000",
+              "1.0",
+              null
+            ],
+            ["1", null, "yes", "2026-01-05 06:00:00", "unknown", "2.5", null],
+            [
+              "false",
+              "false",
+              null,
+              "2026-01-05 12:00:00",
+              "2026-01-05",
+              "3.0",
+              null
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "formulas",
+      "file": "tests/data/native-import/formulas.xlsx",
+      "sheets": ["Results"],
+      "sheet": "Results",
+      "web": {
+        "table": {
+          "columns": [
+            ["sum", "BIGINT"],
+            ["label", "VARCHAR"],
+            ["empty", "BIGINT"],
+            ["is_open", "BOOLEAN"],
+            ["failed", "VARCHAR"],
+            ["day", "DATE"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["2", "07", null, "true", "#DIV/0!", "2026-01-05"],
+            ["3", "a&b", "7", "false", "4", "2026-01-06"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "errors",
+      "file": "tests/data/native-import/errors.xlsx",
+      "sheets": ["Errors"],
+      "sheet": "Errors",
+      "web": {
+        "table": {
+          "columns": [["rate", "VARCHAR"]],
+          "rowCount": 8,
+          "rows": [
+            ["1.5"],
+            ["#DIV/0!"],
+            ["#N/A"],
+            ["#NAME?"],
+            ["#NULL!"],
+            ["#NUM!"],
+            ["#REF!"],
+            ["#VALUE!"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "headers",
+      "file": "tests/data/native-import/headers.xlsx",
+      "sheets": ["Headers"],
+      "sheet": "Headers",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["column_2_2", "BIGINT"],
+            ["ID_3", "BIGINT"],
+            ["id_2", "BIGINT"],
+            ["column_2", "BIGINT"],
+            ["Niños", "BIGINT"],
+            ["NIÑOS_2", "BIGINT"],
+            ["2026", "BIGINT"],
+            ["2.5", "BIGINT"],
+            ["2026-01-05", "BIGINT"],
+            ["2026-01-05 06:00:00.000", "BIGINT"],
+            ["true", "BIGINT"],
+            ["#N/A", "BIGINT"],
+            [" say \"hi\" ", "BIGINT"],
+            ["column_15", "BIGINT"],
+            ["column_16", "VARCHAR"],
+            ["column_17", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              null,
+              "17"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "headers-skipped",
+      "file": "tests/data/native-import/headers.xlsx",
+      "options": { "has_header": false, "skip_rows": 1 },
+      "sheets": ["Headers"],
+      "sheet": "Headers",
+      "web": {
+        "table": {
+          "columns": [
+            ["A", "BIGINT"],
+            ["B", "BIGINT"],
+            ["C", "BIGINT"],
+            ["D", "BIGINT"],
+            ["E", "BIGINT"],
+            ["F", "BIGINT"],
+            ["G", "BIGINT"],
+            ["H", "BIGINT"],
+            ["I", "BIGINT"],
+            ["J", "BIGINT"],
+            ["K", "BIGINT"],
+            ["L", "BIGINT"],
+            ["M", "BIGINT"],
+            ["N", "BIGINT"],
+            ["O", "BIGINT"],
+            ["P", "VARCHAR"],
+            ["Q", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              null,
+              "17"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "blank-row",
+      "file": "tests/data/native-import/blank-row.xlsx",
+      "sheets": ["Two tables", "Missing row"],
+      "sheet": "Two tables",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "Ana"],
+            [null, "Luz"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-row",
+      "file": "tests/data/native-import/blank-row.xlsx",
+      "options": { "sheet": "Missing row" },
+      "sheets": ["Two tables", "Missing row"],
+      "sheet": "Missing row",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["1"]]
+        }
+      }
+    },
+    {
+      "name": "long-numbers",
+      "file": "tests/data/native-import/long-numbers.xlsx",
+      "sheets": ["Numbers"],
+      "sheet": "Numbers",
+      "web": {
+        "table": {
+          "columns": [
+            ["safe", "BIGINT"],
+            ["too_long", "DOUBLE"],
+            ["negative", "DOUBLE"],
+            ["beside_text", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "9007199254740991",
+              "1.2345678901234568e+17",
+              "-9007199254740992.0",
+              "0012"
+            ],
+            ["-9007199254740991", "5.0", "-1.0", "1.2345678901234568e+17"],
+            ["0", "1e+20", "0.0", "1e+20"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "number-forms",
+      "file": "tests/data/native-import/number-forms.xlsx",
+      "sheets": ["Forms"],
+      "sheet": "Forms",
+      "web": {
+        "table": {
+          "columns": [
+            ["whole", "BIGINT"],
+            ["decimal", "DOUBLE"],
+            ["beside_text", "VARCHAR"]
+          ],
+          "rowCount": 8,
+          "rows": [
+            ["250", "0.1", "0.1"],
+            ["1000", "1e-07", "1e-07"],
+            ["-4", "-33.93911", "-33.93911"],
+            ["0", "1.7976931348623157e+308", "1.7976931348623157e+308"],
+            ["2000000000000000", "67.709953", "67.709953"],
+            ["7", "0.30000000000000004", "0.30000000000000004"],
+            ["100000", "1234567890123456.8", "1234567890123456.8"],
+            ["1", "1.0", "text"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "codes-beside-numbers",
+      "file": "tests/data/native-import/codes-beside-numbers.xlsx",
+      "sheets": ["Codes"],
+      "sheet": "Codes",
+      "web": {
+        "table": {
+          "columns": [
+            ["code", "VARCHAR"],
+            ["zip", "BIGINT"],
+            ["amount", "DOUBLE"]
+          ],
+          "rowCount": 4,
+          "rows": [
+            ["12", "501", "12.5"],
+            ["0012", "10001", "3.0"],
+            ["12.5", "2134", "4.0"],
+            ["12.50", "94110", "5.0"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dates-beside-numbers",
+      "file": "tests/data/native-import/dates-beside-numbers.xlsx",
+      "sheets": ["Dates"],
+      "sheet": "Dates",
+      "web": {
+        "table": {
+          "columns": [
+            ["plain", "DATE"],
+            ["own_format", "VARCHAR"],
+            ["late", "DATE"],
+            ["part_of_a_day", "TIMESTAMP"],
+            ["general", "DATE"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            [
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "2026-01-05"
+            ],
+            [
+              "2026-01-06",
+              "12.5",
+              "2026-01-06",
+              "2026-01-05 06:00:00",
+              "2026-01-06"
+            ],
+            ["1900-01-12", "3", "2026-01-07", null, "2026-01-07"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "times",
+      "file": "tests/data/native-import/times.xlsx",
+      "sheets": ["Times"],
+      "sheet": "Times",
+      "web": {
+        "table": {
+          "columns": [
+            ["clock", "DOUBLE"],
+            ["duration", "DOUBLE"],
+            ["seconds", "DOUBLE"],
+            ["beside_text", "VARCHAR"],
+            ["beside_day", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["0.25", "1.5", "0.001", "0.25", "0.25"],
+            ["0.75", "46027.0", "0.002", "noon", "2026-01-05"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "number-formats",
+      "file": "tests/data/native-import/number-formats.xlsx",
+      "sheets": ["Formats"],
+      "sheet": "Formats",
+      "web": {
+        "table": {
+          "columns": [
+            ["quoted", "BIGINT"],
+            ["escaped", "BIGINT"],
+            ["color", "BIGINT"],
+            ["padded", "BIGINT"],
+            ["region", "DATE"],
+            ["half_days", "TIMESTAMP"],
+            ["second_part", "BIGINT"],
+            ["built_in_17", "DATE"],
+            ["built_in_22", "TIMESTAMP"],
+            ["built_in_27", "DATE"],
+            ["built_in_45", "BIGINT"],
+            ["built_in_49", "BIGINT"]
+          ],
+          "rowCount": 1,
+          "rows": [
+            [
+              "46027",
+              "46027",
+              "46027",
+              "46027",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "46027",
+              "2026-01-05",
+              "2026-01-05 00:00:00",
+              "2026-01-05",
+              "46027",
+              "46027"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "iso-dates",
+      "file": "tests/data/native-import/iso-dates.xlsx",
+      "sheets": ["ISO"],
+      "sheet": "ISO",
+      "web": {
+        "table": {
+          "columns": [
+            ["day", "DATE"],
+            ["midnight", "DATE"],
+            ["moment", "TIMESTAMP"],
+            ["no_such_day", "VARCHAR"],
+            ["with_format", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            [
+              "2026-01-05",
+              "2026-01-05",
+              "2026-01-05 06:00:00.123456",
+              "2026-02-30",
+              "2026-01-05 00:00:00.000"
+            ],
+            [
+              "2024-02-29",
+              "2026-01-06",
+              "2026-01-05 06:00:00",
+              "2026-01-05 06:00:00.500",
+              "2026-01-05T23:59:60"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "starts-at-c4",
+      "file": "tests/data/native-import/starts-at-c4.xlsx",
+      "options": { "skip_rows": 2 },
+      "sheets": ["Report"],
+      "sheet": "Report",
+      "web": {
+        "table": {
+          "columns": [
+            ["cases", "BIGINT"],
+            ["rate", "DOUBLE"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "2.5"],
+            ["2", null]
+          ]
+        }
+      }
+    },
+    {
+      "name": "starts-at-c4-not-skipped",
+      "file": "tests/data/native-import/starts-at-c4.xlsx",
+      "sheets": ["Report"],
+      "sheet": "Report",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "no-header",
+      "file": "tests/data/native-import/no-header.xlsx",
+      "options": { "has_header": false },
+      "sheets": ["Rows"],
+      "sheet": "Rows",
+      "web": {
+        "table": {
+          "columns": [
+            ["Z", "BIGINT"],
+            ["AA", "VARCHAR"],
+            ["AB", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", null, "a"],
+            ["2", null, "b"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "only-header",
+      "file": "tests/data/native-import/only-header.xlsx",
+      "sheets": ["Header", "Nothing"],
+      "sheet": "Header",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "empty-sheet",
+      "file": "tests/data/native-import/only-header.xlsx",
+      "options": { "sheet": "Nothing" },
+      "sheets": ["Header", "Nothing"],
+      "sheet": "Nothing",
+      "web": {
+        "table": {
+          "error": "NoRows"
+        },
+        "preview": {
+          "columns": [],
+          "rowCount": 0
+        }
+      }
+    },
+    {
+      "name": "hidden-sheet",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "Oculta",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["1"]]
+        }
+      }
+    },
+    {
+      "name": "sheet-with-accents",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": { "sheet": "Año 2026" },
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "Año 2026",
+      "web": {
+        "table": {
+          "columns": [["ciudad", "VARCHAR"]],
+          "rowCount": 2,
+          "rows": [["Łódź"], ["القاهرة 🦠"]]
+        }
+      }
+    },
+    {
+      "name": "sheet-with-signs",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": { "sheet": "R&D <1>" },
+      "sheets": ["Oculta", "Año 2026", "R&D <1>"],
+      "sheet": "R&D <1>",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["3"]]
+        }
+      }
+    },
+    {
+      "name": "unknown-sheet",
+      "file": "tests/data/native-import/sheet-names.xlsx",
+      "options": { "sheet": "Año 2025" },
+      "web": {
+        "table": {
+          "error": "SheetMissing"
+        },
+        "preview": {
+          "error": "SheetMissing"
+        }
+      }
+    },
+    {
+      "name": "text-forms",
+      "file": "tests/data/native-import/text-forms.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [["text", "VARCHAR"]],
+          "rowCount": 5,
+          "rows": [
+            ["two\nlines"],
+            ["  kept  "],
+            ["inline & short"],
+            ["two runs"],
+            ["return\rhere"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-texts",
+      "file": "tests/data/native-import/empty-texts.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [["text", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["1"], [""], ["3"]]
+        }
+      },
+      "desktop": {
+        "reason": "A row of texts without characters looks empty and ends the table on the desktop. The preview says how many rows are below it.",
+        "table": {
+          "columns": [["text", "BIGINT"]],
+          "rowCount": 1,
+          "rows": [["1"]]
+        }
+      }
+    },
+    {
+      "name": "unusual-texts",
+      "file": "tests/data/native-import/unusual-texts.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [
+            ["escaped", "VARCHAR"],
+            ["padded", "VARCHAR"],
+            ["empty_inline", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["_x0041_ and _x005F_x0041_", " padded ", "1"],
+            ["plain", "plain", ""]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The desktop reads every escape like Excel, drops spaces at the ends that the file does not ask to keep, and takes a text without characters for an empty cell.",
+        "table": {
+          "columns": [
+            ["escaped", "VARCHAR"],
+            ["padded", "VARCHAR"],
+            ["empty_inline", "BIGINT"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["A and _x0041_", "padded", "1"],
+            ["plain", "plain", null]
+          ]
+        }
+      }
+    },
+    {
+      "name": "unusual-numbers",
+      "file": "tests/data/native-import/unusual-numbers.xlsx",
+      "sheets": ["Numbers"],
+      "sheet": "Numbers",
+      "web": {
+        "table": {
+          "columns": [
+            ["spill", "VARCHAR"],
+            ["loading", "VARCHAR"],
+            ["not_a_number", "VARCHAR"],
+            ["endless", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "1", "1", "1"],
+            ["#SPILL!", "#GETTING_DATA", "NaN", "1e999"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "A number that is too large to store becomes the text inf on the desktop, and stays as written on the web.",
+        "table": {
+          "columns": [
+            ["spill", "VARCHAR"],
+            ["loading", "VARCHAR"],
+            ["not_a_number", "VARCHAR"],
+            ["endless", "VARCHAR"]
+          ],
+          "rowCount": 2,
+          "rows": [
+            ["1", "1", "1", "1"],
+            ["#SPILL!", "#GETTING_DATA", "NaN", "inf"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-inline-row",
+      "file": "tests/data/native-import/empty-inline-row.xlsx",
+      "sheets": ["Texts"],
+      "sheet": "Texts",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "VARCHAR"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 3,
+          "rows": [
+            ["1", "Ana"],
+            ["", ""],
+            ["3", "Luz"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "A row of texts without characters looks empty and ends the table on the desktop. The preview says how many rows are below it.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["name", "VARCHAR"]
+          ],
+          "rowCount": 1,
+          "rows": [["1", "Ana"]]
+        }
+      }
+    }
+  ]
+}

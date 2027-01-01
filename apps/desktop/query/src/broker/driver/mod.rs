@@ -8,14 +8,16 @@ use std::{
 };
 
 use super::{
-    active::{Active, MEASURE_INTERVAL, Progress, Run},
+    active::{Active, Import, MEASURE_INTERVAL, Outcome, Progress, Run, Work},
     helper::Helper,
     scratch::Scratch,
     session::{Answer, Event, Unread, reply},
 };
 use crate::{
-    ArrowPage, Limits, QueryError, Scope, lock,
-    wire::{MAX_TEXT_BYTES, Reply, Request},
+    ArrowPage, Limits, QueryError, Scope,
+    import::ImportError,
+    lock,
+    wire::{self, ImportTask, MAX_TEXT_BYTES, Reply, Request},
 };
 
 use super::MAX_WAITING;
@@ -25,8 +27,8 @@ const CANCEL_LIMIT: Duration = Duration::from_secs(5);
 
 /// Owns one session. It lives on a thread of its own until the session closes.
 ///
-/// Fields drop in order: the way for callers first, and the scratch folder last,
-/// after its helper.
+/// Fields drop in order: the way for callers first, and the scratch folder
+/// last, after its helper.
 pub(super) struct Driver {
     pub(super) scope: Scope,
     pub(super) limits: Limits,
@@ -37,6 +39,8 @@ pub(super) struct Driver {
     pub(super) waiting: VecDeque<Run>,
     pub(super) active: Option<Active>,
     pub(super) unread: Unread,
+    /// Who gets the scratch folder instead of its deletion.
+    pub(super) heir: Option<Answer<Scratch>>,
     pub(super) scratch: Scratch,
 }
 
@@ -50,6 +54,10 @@ impl Driver {
             }
             self.enforce_limits();
             self.start_next_run();
+        }
+        if let Some(heir) = self.heir {
+            // The caller may have gone, which deletes the folder.
+            reply(&heir, Ok(self.scratch));
         }
     }
 
@@ -72,31 +80,57 @@ impl Driver {
     fn handle(&mut self, event: Event) {
         match event {
             Event::Scope(answer) => reply(&answer, Ok(self.scope.clone())),
-            Event::Start { sql, answer } => reply(&answer, self.enqueue(sql)),
+            Event::Start { sql, answer } => reply(&answer, self.enqueue_query(sql)),
+            Event::Import { task, answer } => self.enqueue_import(task, answer),
             Event::Next { run, answer } => self.next(run, answer),
             Event::Cancel { run, answer } => {
                 self.cancel(run);
                 reply(&answer, Ok(()));
             }
             Event::Close => self.helper = None,
+            Event::HandOver(heir) => {
+                self.helper = None;
+                self.heir = Some(heir);
+            }
             Event::Reply(reply) => self.handle_reply(reply),
         }
     }
 
-    fn enqueue(&mut self, sql: String) -> Result<u64, QueryError> {
+    fn enqueue_query(&mut self, sql: String) -> Result<u64, QueryError> {
         if sql.len() > MAX_TEXT_BYTES {
             return Err(QueryError::StatementTooLong);
         }
         if self.waiting.len() >= MAX_WAITING {
             return Err(QueryError::TooManyWaiting);
         }
+        Ok(self.enqueue(Work::Query(sql)))
+    }
+
+    /// Queues an import unless its options take more than one message.
+    fn enqueue_import(&mut self, task: ImportTask, asker: Answer<Outcome>) {
+        let longest_request = Request::Import {
+            run: u64::MAX,
+            job: task.clone(),
+        };
+        if wire::fits(&longest_request) {
+            self.enqueue(Work::Import(Box::new(Import {
+                task,
+                asker,
+                outcome: None,
+            })));
+        } else {
+            reply(&asker, Ok(Err(ImportError::InvalidOptions)));
+        }
+    }
+
+    fn enqueue(&mut self, work: Work) -> u64 {
         self.run_count += 1;
         self.waiting.push_back(Run {
             number: self.run_count,
-            sql,
+            work,
             askers: VecDeque::new(),
         });
-        Ok(self.run_count)
+        self.run_count
     }
 
     fn next(&mut self, run: u64, asker: Answer<Option<ArrowPage>>) {
@@ -171,11 +205,10 @@ impl Driver {
         };
         match reply {
             Ok(Reply::Page { run, page }) if is_awaited(run) => self.accept_page(page),
-            Ok(Reply::Done { run, result }) if is_awaited(run) => {
-                if let Some(active) = &mut self.active {
-                    active.accept_end(result);
-                }
+            Ok(Reply::Imported { run, outcome }) if is_awaited(run) => {
+                self.accept_outcome(outcome);
             }
+            Ok(Reply::Done { run, result }) if is_awaited(run) => self.accept_end(result),
             Ok(Reply::Ended { run, error }) if is_awaited(run) => self.end(error),
             // The helper is gone, or nothing that it says can be trusted any
             // more.
@@ -183,6 +216,7 @@ impl Driver {
                 Reply::Ready
                 | Reply::Refused(_)
                 | Reply::Page { .. }
+                | Reply::Imported { .. }
                 | Reply::Done { .. }
                 | Reply::Ended { .. },
             )
@@ -194,6 +228,10 @@ impl Driver {
         let Some(active) = &mut self.active else {
             return;
         };
+        if matches!(active.run.work, Work::Import(_)) {
+            self.end(QueryError::HelperStopped);
+            return;
+        }
         // The cancelled run's last reply is still to come.
         if active.is_cancelled {
             return;
@@ -205,6 +243,35 @@ impl Driver {
         }
         active.progress = Progress::Holding(ArrowPage(page));
         self.hand_over();
+    }
+
+    /// Keeps the outcome until the run is over. Only an import has one, and
+    /// only one.
+    fn accept_outcome(&mut self, reported: Outcome) {
+        if let Some(active) = &mut self.active
+            && let Work::Import(import) = &mut active.run.work
+            && import.outcome.is_none()
+            && is_plausible(&import.task, &reported)
+        {
+            import.outcome = Some(reported);
+        } else {
+            self.end(QueryError::HelperStopped);
+        }
+    }
+
+    /// Waits for the last measurement of a run. An import cannot succeed
+    /// without an outcome.
+    fn accept_end(&mut self, result: Result<(), QueryError>) {
+        let Some(active) = &mut self.active else {
+            return;
+        };
+        if result.is_ok()
+            && matches!(&active.run.work, Work::Import(import) if import.outcome.is_none())
+        {
+            self.end(QueryError::HelperStopped);
+        } else {
+            active.accept_end(result);
+        }
     }
 
     fn enforce_limits(&mut self) {
@@ -247,10 +314,7 @@ impl Driver {
         let Some(mut run) = self.waiting.pop_front() else {
             return;
         };
-        helper.send(Request::Start {
-            run: run.number,
-            sql: mem::take(&mut run.sql),
-        });
+        helper.send(run.request());
         self.active = Some(Active::new(run, self.limits.run_time));
     }
 
@@ -265,7 +329,12 @@ impl Driver {
         if let Some(active) = self.active.take()
             && !active.is_cancelled
         {
-            self.settle(active.run.number, active.run.askers, result);
+            match active.run.work {
+                Work::Query(_) => {
+                    self.settle(active.run.number, active.run.askers, result);
+                }
+                Work::Import(import) => import.settle(result),
+            }
         }
     }
 
@@ -286,65 +355,41 @@ impl Driver {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    use std::{path::Path, sync::mpsc};
-
-    use crate::broker::active::active_run;
-
-    #[test]
-    fn a_run_does_not_succeed_when_its_session_closes_first() {
-        let folder = tempfile::tempdir().unwrap();
-        let (asker, answer) = mpsc::sync_channel(1);
-        let mut active = active_run();
-        active.run.askers.push_back(asker);
-        active.accept_end(Ok(()));
-        let mut driver = driver_with(active, folder.path());
-
-        driver.handle(Event::Close);
-        driver.enforce_limits();
-        drop(driver);
-
-        assert!(answer.recv().is_err(), "the caller got a result");
-    }
-
-    /// A driver without a helper that works on `active`.
-    fn driver_with(active: Active, folder: &Path) -> Driver {
-        let (_callers, events) = mpsc::sync_channel(0);
-        Driver {
-            scope: Scope {
-                project: String::new(),
-                person: String::new(),
-                workspace: String::new(),
-                public_revision: None,
-            },
-            limits: Limits::default(),
-            events,
-            helper: None,
-            run_count: 1,
-            waiting: VecDeque::new(),
-            active: Some(active),
-            unread: Unread::default(),
-            scratch: Scratch::create(folder.join("scratch")).unwrap(),
-        }
-    }
-
-    #[test]
-    fn cancelling_answers_a_caller_that_waits_for_a_page() {
-        let folder = tempfile::tempdir().unwrap();
-        let mut driver = driver_with(active_run(), folder.path());
-        let (asker, page) = mpsc::sync_channel(1);
-        driver.handle(Event::Next {
-            run: 1,
-            answer: asker,
-        });
-        assert!(page.try_recv().is_err(), "the caller does not wait");
-        let (answer, _cancelled) = mpsc::sync_channel(1);
-
-        driver.handle(Event::Cancel { run: 1, answer });
-
-        assert_eq!(page.try_recv(), Ok(Err(QueryError::Cancelled)));
+/// Reports whether a helper that does `task` can say this.
+fn is_plausible(task: &ImportTask, reported: &Outcome) -> bool {
+    match reported {
+        Ok(imported) => imported.details.format() == task.options.format(),
+        Err(reason) => can_come_from_helper(*reason),
     }
 }
+
+/// Reports whether a helper can know this reason. Only the app sees a cancelled
+/// import and what happens to a chosen file.
+const fn can_come_from_helper(reason: ImportError) -> bool {
+    match reason {
+        ImportError::Cancelled
+        | ImportError::HandleUnknown
+        | ImportError::SourceMissing
+        | ImportError::SourceLocked
+        | ImportError::SourceChanged => false,
+        ImportError::SourceUnreadable
+        | ImportError::UnsupportedFormat
+        | ImportError::UnsupportedEncoding
+        | ImportError::InvalidOptions
+        | ImportError::NoRows
+        | ImportError::BrokenFile
+        | ImportError::BrokenLine { .. }
+        | ImportError::ProtectedWorkbook
+        | ImportError::SheetMissing
+        | ImportError::UnpackedLimit
+        | ImportError::CellLimit
+        | ImportError::ColumnLimit { .. }
+        | ImportError::MemoryLimit
+        | ImportError::ScratchLimit
+        | ImportError::TimeLimit
+        | ImportError::Engine(_) => true,
+    }
+}
+
+#[cfg(test)]
+mod tests;

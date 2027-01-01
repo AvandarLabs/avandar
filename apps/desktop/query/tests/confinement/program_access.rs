@@ -42,6 +42,28 @@ fn a_confined_program_can_write_only_to_its_scratch_folder() {
     assert_eq!(fs::read_to_string(&approved).unwrap(), "contents");
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_cannot_change_the_flags_or_the_mode_of_a_file() {
+    let sandbox = Sandbox::new();
+    let own = sandbox.scratch().join("own");
+    fs::write(&own, "contents").unwrap();
+
+    assert!(sandbox.denies("set-flag", &own));
+    assert!(sandbox.denies("set-mode", &own));
+}
+
+/// A clone keeps the flags of the file.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_confined_program_cannot_clone_a_file() {
+    let sandbox = Sandbox::new();
+    let approved = sandbox.folder().join("approved");
+    fs::write(&approved, "contents").unwrap();
+
+    assert!(sandbox.denies_with(&[&approved], "clone", &approved));
+}
+
 #[test]
 fn a_confined_program_cannot_start_another_program() {
     let program = if cfg!(windows) {
