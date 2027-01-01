@@ -13,6 +13,9 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `bindCrud` | Bind model CRUD methods to a sync host. An `insert` with an `intention` sends the same operation each time it is repeated. An `update` or a delete takes the whole row that the person saw as `from`, and sends the seen values along. An update sends those of the columns that it changes. A delete, and an update with `onlyIfUnchanged`, sends all of them. `bulkInsert` and `bulkDelete` save more than `MAX_CHANGES_PER_OPERATION` rows as several operations. |
 | `MAX_CHANGES_PER_OPERATION` | The most changes that the server accepts in one operation. |
 | `makeUpdateChange`, `makeDeleteChange` | Build the change of a row that a person saw, with the seen values that the server compares. |
+| `createConflictActions` | Create `restore` and `copyAsNew` for the tables of a catalog. `restore` saves one kept value as a new edit of the record as it is now. `copyAsNew` saves a record that the server proved to be deleted under a new ID. Neither brings back a publication or a link. Both are ordinary saves, and each call is one click. |
+| `getRefusedActions` | Say whether a person can copy a record of a refused edit, or only apply their text again. |
+| `getDraftFromKeptRecord` | Turn a kept version of a whole deleted record into a draft for `copyAsNew`. |
 | `watchTables` | Call a function whenever one of some tables may hold different rows. Returns a function that stops it. |
 | `refreshTables` | Tell the watchers of the changed tables to refresh. Pass it to `SyncHost.observe`. |
 | `createLocalCrudClient` | Create a model client whose records stay on this computer. |
@@ -27,6 +30,8 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | --- | --- |
 | `Catalog`, `CatalogColumn`, `CatalogScope`, `CatalogTable`, `ColumnWritePolicy` | Describe the generated local schema and its access metadata. |
 | `ClientSpec`, `SchemaColumn`, `SchemaFacts`, `SchemaForeignKey`, `SchemaRelation` | Supply factory and database facts to catalog discovery. |
+| `ConflictActions`, `ConflictActionsConfig`, `ConflictRows` | Describe what an app says about its tables to restore and copy their records. |
+| `RefusedDraft`, `RefusedAction`, `CopyDraft` | Describe what a person wrote in one record of a refused edit, and what they can do with it. |
 | `ClientCase`, `ClientCaseAdapter`, `ClientCaseName` | Describe the generated checks and the adapter that runs them. |
 | `SyncCrudFunctions`, `SyncCrudSpec`, `SyncCrudSpecTypes`, `SyncRow` | Describe the model types and CRUD surface a binding supplies. |
 | `Operation`, `Read`, `SyncChange`, `SyncFilterOp`, `SyncHost`, `SyncReceipt`, `SyncWhereFilters` | Describe requests, filters, and receipts at the host boundary. |

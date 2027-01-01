@@ -34,8 +34,9 @@ use serde_json::{Map, Value, json};
 use sync_core::pull::{PullResponse, PullStep, install, prepare};
 use sync_core::send::{claim, next_send_at, retry_now, settle};
 use sync_core::{
-    Catalog, Change, Core, DeliveryError, Filter, HostStatus, Operation, OperationRecord,
-    OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError, Transport,
+    Catalog, Change, Core, DeliveryError, Filter, HostStatus, MissingRecord, Operation,
+    OperationRecord, OperationState, OrderBy, Read, Receipt, Route, SignalKind, SyncError,
+    Transport,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
@@ -130,6 +131,9 @@ struct OperationRecordPayload {
     last_error: Option<String>,
     refusal_reason: Option<String>,
     refused_change: Option<u32>,
+    refusal_message: Option<String>,
+    refusal_hint: Option<String>,
+    missing: Vec<MissingRecord>,
     blocked_by: Option<String>,
     has_repeated_failures: bool,
 }
@@ -1237,6 +1241,9 @@ fn to_operation_payload(record: OperationRecord) -> OperationRecordPayload {
         last_error: record.last_error,
         refusal_reason: record.refusal_reason,
         refused_change: record.refused_change,
+        refusal_message: record.refusal_message,
+        refusal_hint: record.refusal_hint,
+        missing: record.missing,
         blocked_by: record.blocked_by.map(|id| id.to_string()),
         has_repeated_failures: record.has_repeated_failures,
     }

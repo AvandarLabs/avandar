@@ -48,7 +48,13 @@ export type ClientSpec = {
   parsers: { readonly dbKeys: readonly string[] };
   queries?: unknown;
   mutations?: unknown;
-  syncScope?: "account";
+  /**
+   * Which rows a local database holds when a required `workspace_id`, or the
+   * one of a parent, does not say it. `account` holds them for the person.
+   * `workspace` is for an optional `workspace_id`: a row that has none stays
+   * on the server.
+   */
+  syncScope?: "account" | "workspace";
   serverOnly?:
     | { table: string }
     | { columns: Readonly<Record<string, string>> };
@@ -59,7 +65,9 @@ export type ColumnWritePolicy =
   | "insert_optional"
   | "insert_required"
   | "insert_optional_updatable"
-  | "insert_required_updatable";
+  | "insert_required_updatable"
+  /** Can be changed on a row that exists, but not set on a new one. */
+  | "update_only";
 /** Readable column metadata used by generated local tables. */
 export type CatalogColumn = SchemaColumn & {
   columnType:

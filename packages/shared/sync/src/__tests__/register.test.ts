@@ -1,4 +1,4 @@
-import { collect, register } from "@avandar/sync";
+import { collect, register, standardCases } from "@avandar/sync";
 import { prop, propEq } from "@avandar/utils";
 import {
   facts,
@@ -251,13 +251,48 @@ it("derives required writes and prohibits primary key and workspace updates", ()
   });
 });
 
-it("rejects an update grant without an insert grant", () => {
+it("marks a column that can be changed but not set on a new row", () => {
   register(spec);
-  const invalid = structuredClone(facts);
-  invalid.tables[0]!.grants.insert = ["id", "workspace_id"];
+  const reviewable = structuredClone(facts);
+  reviewable.tables[0]!.grants = {
+    ...reviewable.tables[0]!.grants,
+    insert: [],
+    update: ["label"],
+    delete: false,
+  };
+  const catalog = collect(reviewable);
+  expect(catalog.tables[0]).toMatchObject({
+    writable: true,
+    deletable: false,
+    columns: [
+      { name: "id", writePolicy: "read_only" },
+      { name: "label", writePolicy: "update_only" },
+      { name: "workspace_id", writePolicy: "read_only" },
+    ],
+  });
+  expect(
+    standardCases(catalog)
+      .map(prop("name"))
+      .filter((name) => {
+        return name !== "lostAccess";
+      }),
+  ).toEqual(["edit", "restart", "refuse", "conflict"]);
+});
+
+it("syncs rows with an optional workspace only when the client says so", () => {
+  const optional = structuredClone(facts);
+  optional.tables[0]!.columns.find(
+    propEq("name", "workspace_id"),
+  )!.nullable = true;
+  register(spec);
   expect(() => {
-    return collect(invalid);
-  }).toThrow(/updatable but not insertable/);
+    return collect(optional);
+  }).toThrow(/workspace_id must be a required UUID/);
+  resetRegistrations();
+  register({ ...spec, syncScope: "workspace" });
+  expect(collect(optional).tables[0]?.scope).toEqual({
+    column: "workspace_id",
+  });
 });
 
 it("keeps generated columns read-only despite a table write grant", () => {

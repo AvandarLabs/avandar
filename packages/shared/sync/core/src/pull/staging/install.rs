@@ -9,7 +9,7 @@ use crate::catalog::{Catalog, TableSpec};
 use crate::store::{
     BaseRow, ChangeEvent, Row, SyncError, bump_state_change_seq, delete_row,
     in_flight_operation_id, insert_full_row, is_downloaded, load_base_row, load_row_by_pk,
-    parse_uuid, release_blocked, replay_operations, store_base_row,
+    mark_base_row_missing, parse_uuid, release_blocked, replay_operations, store_base_row,
 };
 
 /// What the caller must tell others after the commit.
@@ -229,7 +229,10 @@ impl TableInstall<'_> {
         if !is_edited {
             return Ok(true);
         }
-        store_base_row(self.tx, self.table, key, row)?;
+        match row {
+            Some(_) => store_base_row(self.tx, self.table, key, row)?,
+            None => mark_base_row_missing(self.tx, self.table, key, before.as_ref())?,
+        }
         replay_operations(self.tx, self.catalog, self.table, key)?;
         Ok(load_row_by_pk(self.tx, self.table, key)? != before)
     }

@@ -19,6 +19,7 @@ pub use crate::catalog::{
 };
 use crate::catalog::{validate_and_normalize_catalog, validate_store_scope};
 use crate::conflicts::{ChildDigest, digest_children, store_request};
+pub use crate::conflicts::{MissingReason, MissingRecord, RefusedDraft};
 use crate::ports::{DeliveryError, Host, HostStatus};
 use crate::pull::staging;
 use crate::send::scheduler::SendLine;
@@ -252,6 +253,14 @@ pub struct OperationRecord {
     /// Position of the refused change in the operation, from 0, if the server
     /// named one.
     pub refused_change: Option<u32>,
+    /// Message of the database rule that refused it, if the server sent one. The
+    /// database wrote it, in English.
+    pub refusal_message: Option<String>,
+    /// Hint of that rule.
+    pub refusal_hint: Option<String>,
+    /// The records that the server did not find for this person, if it refused the
+    /// operation for one of them.
+    pub missing: Vec<MissingRecord>,
     /// The refused operation that blocked this one, if blocked.
     pub blocked_by: Option<Uuid>,
     /// Whether sending keeps failing. A request that got no answer does not
@@ -1056,6 +1065,11 @@ impl Core {
         ensure_not_removed(&self.conn)
     }
 
+    /// Returns what a read needs. Call [`Core::ensure_in_use`] first.
+    pub(crate) const fn reader(&self) -> (&Connection, &Catalog) {
+        (&self.conn, &self.catalog)
+    }
+
     /// Starts a write that commits as a unit or leaves the store unchanged.
     pub(crate) fn write_transaction(&mut self) -> Result<(Transaction<'_>, &Catalog), SyncError> {
         let tx = self
@@ -1165,6 +1179,8 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             last_error TEXT,
             refusal_reason TEXT,
             refused_change INTEGER,
+            refusal_message TEXT,
+            refusal_hint TEXT,
             blocked_by_seq INTEGER REFERENCES operations(seq),
             waits_for_file INTEGER NOT NULL DEFAULT 0 CHECK (waits_for_file IN (0, 1))
         ) STRICT;
@@ -1181,6 +1197,8 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             table_name TEXT NOT NULL,
             row_key TEXT NOT NULL,
             change_kind TEXT NOT NULL CHECK (change_kind IN ('insert', 'update', 'delete')),
+            missing_reason TEXT CHECK (missing_reason IN ('deleted', 'unavailable')),
+            deleted_record TEXT CHECK (deleted_record IS NULL OR missing_reason = 'deleted'),
             PRIMARY KEY (operation_seq, change_index)
         ) STRICT;
 
@@ -1586,7 +1604,10 @@ pub(crate) fn validate_and_normalize_value(
     origin: ValueOrigin,
 ) -> Result<Value, SyncError> {
     if value.is_null() {
-        if col.nullable {
+        // An empty JSON value is a value, which Postgres also stores in a column
+        // that cannot be empty.
+        let is_json_value = col.column_type == ColumnType::Json && origin == ValueOrigin::Server;
+        if col.nullable || is_json_value {
             return Ok(Value::Null);
         }
         return Err(SyncError::InvalidValue {
@@ -2059,6 +2080,47 @@ pub(crate) fn store_base_row(
     Ok(())
 }
 
+/// Records that the server has no readable row under local edits any more. Its last
+/// version stays as long as these edits do, because a copy needs it if the server
+/// proves that the record was deleted. `shown` takes its place for a record that no
+/// pull has brought.
+pub(crate) fn mark_base_row_missing(
+    tx: &Transaction<'_>,
+    table_spec: &TableSpec,
+    key: Uuid,
+    shown: Option<&Row>,
+) -> Result<(), SyncError> {
+    let shown_json = shown.map(serde_json::to_string).transpose()?;
+    tx.execute(
+        "INSERT INTO base_rows (table_name, row_key, existed, row_json) VALUES (?1, ?2, 0, ?3)
+         ON CONFLICT (table_name, row_key) DO UPDATE
+           SET existed = 0, row_json = coalesce(row_json, excluded.row_json)",
+        (table_spec.name.as_str(), key.to_string(), shown_json),
+    )?;
+    Ok(())
+}
+
+/// Returns the last version of a record that the server sent, also if it is gone
+/// since.
+pub(crate) fn load_last_server_row(
+    conn: &Connection,
+    table_spec: &TableSpec,
+    key: Uuid,
+) -> Result<Option<Row>, SyncError> {
+    let base: Option<Option<String>> = conn
+        .query_row(
+            "SELECT row_json FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
+            (table_spec.name.as_str(), key.to_string()),
+            |row| row.get(0),
+        )
+        .optional()?;
+    match base {
+        // No edit covers the record, so reads show the server's version.
+        None => load_row_by_pk(conn, table_spec, key),
+        Some(row_json) => Ok(row_json.as_deref().map(serde_json::from_str).transpose()?),
+    }
+}
+
 /// Adds a new operation at the end of the line and makes its changes visible,
 /// unless a refused operation blocks it.
 fn save_operation(
@@ -2228,7 +2290,7 @@ fn apply_overlay_change(
     }
 }
 
-fn build_local_insert_row(
+pub(crate) fn build_local_insert_row(
     table_spec: &TableSpec,
     catalog: &Catalog,
     key: Uuid,

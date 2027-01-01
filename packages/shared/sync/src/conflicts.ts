@@ -1,10 +1,25 @@
-import { makeObjectFromEntries } from "@avandar/utils";
-import { BindCrudHelpers } from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import {
+  isPlainObject,
+  makeObjectFromEntries,
+  pick,
+  prop,
+  propEq,
+} from "@avandar/utils";
+import {
+  BindCrudHelpers,
+  failSyncBind,
+} from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { isInsertable, isUpdatable } from "@sync/src/register/writePolicy.ts";
+import type { Intention } from "@avandar/utils";
 import type {
   SyncBindingContext,
   SyncChange,
   SyncRow,
 } from "@sync/src/bindCrud/bindCrud.types.ts";
+import type {
+  CatalogColumn,
+  CatalogTable,
+} from "@sync/src/register/register.types.ts";
 
 /** A change of a row, with the row as the person saw it. */
 type SeenRowChangeOptions = Readonly<{
@@ -67,5 +82,254 @@ export function makeDeleteChange(options: SeenRowChangeOptions): SyncChange {
     kind: "delete",
     from: _pickSeenValues({ from, columns: Object.keys(from) }),
     ...(onlyIfUnchanged ? { onlyIfUnchanged } : {}),
+  };
+}
+
+/** The table in which the server keeps the values that a save replaced. */
+const KEPT_VERSIONS_TABLE = "sync_replaced_versions";
+
+/** The name under which the server keeps a whole deleted record. */
+const WHOLE_RECORD = "$row";
+
+/**
+ * What a person can do with one record of a refused edit. `saveAsCopy` is
+ * `copyAsNew`. `applyAgain` is an ordinary update of the record as it is now,
+ * with the values that they wrote.
+ */
+export type RefusedAction = "applyAgain" | "saveAsCopy";
+
+/** What a person wrote in one record of a refused edit, and can still use. */
+export type RefusedDraft = Readonly<{
+  table: string;
+  /** The ID of the record that the edit changes or creates. */
+  key: string;
+  /** The values that the person wrote. */
+  data: SyncRow;
+  /**
+   * The whole record as the person left it. Null unless the server proved that
+   * the record was deleted. Never fill it in for another reason.
+   */
+  deletedRecord: SyncRow | null;
+}>;
+
+/** A deleted record to save as a copy. */
+export type CopyDraft = RefusedDraft &
+  Readonly<{
+    /** Keep it for each repeat of the same click, so that one copy is made. */
+    intention: Intention;
+  }>;
+
+/** Reads and saves the stored rows of one table. */
+export type ConflictRows = Readonly<{
+  getById: (
+    options: Readonly<{ id: string }>,
+  ) => Promise<SyncRow | null | undefined>;
+  insert: (
+    options: Readonly<{ data: SyncRow; intention: Intention }>,
+  ) => Promise<SyncRow>;
+  update: (
+    options: Readonly<{ from: SyncRow; data: SyncRow }>,
+  ) => Promise<SyncRow>;
+}>;
+
+/** What an app says about its tables to `createConflictActions`. */
+export type ConflictActionsConfig = Readonly<{
+  tables: readonly CatalogTable[];
+  getRows: (tableName: string) => ConflictRows;
+  /**
+   * The columns that publish a record or hold its link. They are neither
+   * restored nor copied.
+   */
+  getPublicationColumns: (tableName: string) => readonly string[];
+  /**
+   * The columns that say who owns a record or may open it. They are not
+   * restored. A copy keeps them, so that it is not open to more people than
+   * the record was.
+   */
+  getAccessColumns: (tableName: string) => readonly string[];
+  /** The values that the app itself gives to a new record, such as its owner. */
+  getNewRecordValues?: (
+    options: Readonly<{ table: CatalogTable; record: SyncRow }>,
+  ) => Promise<SyncRow>;
+}>;
+
+/** What a person can do after a conflict. Each call is one click. */
+export type ConflictActions = Readonly<{
+  /**
+   * Saves a kept value as a new edit of the record as it is at this moment,
+   * with all normal checks. Rejects with a `SyncBindError` for anything but one
+   * field of a record that the person can still open and change.
+   */
+  restore: (versionId: string) => Promise<void>;
+  /**
+   * Saves a deleted record under a new ID and returns that ID. The copy has no
+   * shares, link or publication, and the person who copies it is its author.
+   * Rejects with a `SyncBindError` if the deletion was not proved.
+   */
+  copyAsNew: (draft: CopyDraft) => Promise<string>;
+}>;
+
+/**
+ * Says what a person can do with one record of a refused edit. Only a record
+ * that the server proved to be deleted can be copied. Nothing is sent before
+ * the person chooses.
+ */
+export function getRefusedActions(draft: RefusedDraft): RefusedAction[] {
+  return draft.deletedRecord === null ? ["applyAgain"] : ["saveAsCopy"];
+}
+
+/**
+ * Turns a kept version of a whole deleted record into a draft to copy. Returns
+ * undefined for every other version, such as one field or a list of records
+ * that were deleted with their parent.
+ *
+ * @param version A stored row of `sync_replaced_versions`. Its `deletion_id` is
+ *   the proof of the deletion.
+ */
+export function getDraftFromKeptRecord(
+  version: SyncRow,
+): RefusedDraft | undefined {
+  const { table_id: table, row_id: key, value } = version;
+  return version.field_name === WHOLE_RECORD &&
+    typeof version.deletion_id === "string" &&
+    typeof table === "string" &&
+    typeof key === "string" &&
+    isPlainObject(value)
+    ? { table, key, data: value, deletedRecord: value }
+    : undefined;
+}
+
+function _findTable(
+  options: Readonly<{ tables: readonly CatalogTable[]; name: unknown }>,
+): CatalogTable {
+  const { tables, name } = options;
+  return (
+    tables.find(propEq("name", name as string)) ??
+    failSyncBind({
+      code: "unsupported_operation",
+      message: "The table of this record is not known.",
+    })
+  );
+}
+
+/** Checks that one field of a record can be restored, and returns its name. */
+function _getRestorableField(
+  options: Readonly<{
+    config: ConflictActionsConfig;
+    table: CatalogTable;
+    version: SyncRow;
+  }>,
+): string {
+  const { config, table, version } = options;
+  const column = table.columns.find(
+    propEq("name", version.field_name as string),
+  );
+  // Without a deletion the record still exists, and a new record with the same
+  // ID is another one.
+  if (column === undefined || version.deletion_id !== null) {
+    return failSyncBind({
+      code: "unsupported_operation",
+      message: "Only one field of a record that still exists can be restored.",
+      table: table.name,
+    });
+  }
+  const protectedColumns = [
+    ...config.getPublicationColumns(table.name),
+    ...config.getAccessColumns(table.name),
+  ];
+  if (!isUpdatable(column) || protectedColumns.includes(column.name)) {
+    return failSyncBind({
+      code: "unsupported_operation",
+      message: `${column.name} cannot be restored.`,
+      table: table.name,
+    });
+  }
+  return column.name;
+}
+
+async function _restore(
+  options: Readonly<{ config: ConflictActionsConfig; versionId: string }>,
+): Promise<void> {
+  const { config, versionId } = options;
+  const version = await config
+    .getRows(KEPT_VERSIONS_TABLE)
+    .getById({ id: versionId });
+  if (!version) {
+    return failSyncBind({
+      code: "invalid_input",
+      message: "This version cannot be read any more.",
+      table: KEPT_VERSIONS_TABLE,
+    });
+  }
+  const table = _findTable({ tables: config.tables, name: version.table_id });
+  const field = _getRestorableField({ config, table, version });
+  const rows = config.getRows(table.name);
+  const current = await rows.getById({ id: String(version.row_id) });
+  if (!current) {
+    return failSyncBind({
+      code: "invalid_input",
+      message: "The record of this version cannot be read any more.",
+      table: table.name,
+    });
+  }
+  await rows.update({ from: current, data: { [field]: version.value } });
+}
+
+/** Whether a new record gets its own value, such as its author or its time. */
+function _isSetForNewRecord(column: CatalogColumn): boolean {
+  const kind = column.defaultValue?.kind;
+  return kind !== undefined && kind !== "literal";
+}
+
+async function _copyAsNew(
+  options: Readonly<{ config: ConflictActionsConfig; draft: CopyDraft }>,
+): Promise<string> {
+  const { config, draft } = options;
+  const { deletedRecord: record, intention } = draft;
+  if (record === null) {
+    return failSyncBind({
+      code: "unsupported_operation",
+      message: "Only a record that was deleted can be copied.",
+      table: draft.table,
+    });
+  }
+  const table = _findTable({ tables: config.tables, name: draft.table });
+  const publicationColumns = config.getPublicationColumns(table.name);
+  const copied = table.columns
+    .filter((column) => {
+      return (
+        isInsertable(column) &&
+        column.name !== table.primaryKey &&
+        !publicationColumns.includes(column.name) &&
+        !_isSetForNewRecord(column) &&
+        Object.hasOwn(record, column.name)
+      );
+    })
+    .map(prop("name"));
+  await config.getRows(table.name).insert({
+    data: {
+      ...pick(record, copied),
+      ...(await config.getNewRecordValues?.({ table, record })),
+      [table.primaryKey]: intention.recordId,
+    },
+    intention,
+  });
+  return intention.recordId;
+}
+
+/**
+ * Creates what a person can do after a conflict, for any table of the app. Each
+ * action is an ordinary save, so the server checks it like any other edit.
+ */
+export function createConflictActions(
+  config: ConflictActionsConfig,
+): ConflictActions {
+  return {
+    restore: (versionId) => {
+      return _restore({ config, versionId });
+    },
+    copyAsNew: (draft) => {
+      return _copyAsNew({ config, draft });
+    },
   };
 }

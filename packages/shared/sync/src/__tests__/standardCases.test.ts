@@ -150,7 +150,8 @@ const runnable = {
   restart: "restores the edited row and queue after restart",
   repeat: "retries identical bytes and retains one edited row",
   refuse: "shows and sends the later edit of a refused row before other work",
-  conflict: "sends the values that an edit replaces and shows the later value",
+  conflict:
+    "sends the values that an edit replaces, shows the later value and restores the earlier one as a new edit",
 } satisfies Partial<Record<ClientCaseName, string>>;
 ["chart_folders", "chart_labels"].forEach((table) => {
   objectKeys(runnable).forEach((name) => {
@@ -177,7 +178,10 @@ const runnable = {
 it("a client-only addition is discovered and runs its generated create case", async () => {
   const before = discoverStandardClients(false);
   const after = discoverStandardClients();
-  expect(before.tables.map(prop("name"))).toEqual(["chart_folders"]);
+  expect(before.tables.map(prop("name"))).toEqual([
+    "chart_folders",
+    "sync_replaced_versions",
+  ]);
   const added = standardCases(after).find((test) => {
     return test.table === "chart_labels" && test.name === "create";
   });

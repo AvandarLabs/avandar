@@ -52,12 +52,15 @@ function _requireReason({
     throw new Error(`serverOnly ${name} requires a nonempty reason.`);
   }
 }
-function _hasWorkspace(relation: SchemaRelation): boolean {
+function _hasWorkspace(
+  relation: SchemaRelation,
+  { isOptional = false }: { isOptional?: boolean } = {},
+): boolean {
   return relation.columns.some((column) => {
     return (
       column.name === "workspace_id" &&
       column.type === "uuid" &&
-      !column.nullable
+      column.nullable === isOptional
     );
   });
 }
@@ -86,6 +89,12 @@ function _scopeParents({
 
 function _scope(context: TableContext): CatalogScope {
   const { spec, relation } = context;
+  if (
+    spec.syncScope === "workspace" &&
+    _hasWorkspace(relation, { isOptional: true })
+  ) {
+    return { column: "workspace_id" };
+  }
   const direct = _hasWorkspace(relation);
   if (relation.columns.some(propEq("name", "workspace_id")) && !direct) {
     throw new Error(
@@ -95,7 +104,7 @@ function _scope(context: TableContext): CatalogScope {
   if (direct) {
     if (spec.syncScope) {
       throw new Error(
-        `Ambiguous scope for ${relation.name}. Remove account scope from a workspace table.`,
+        `Ambiguous scope for ${relation.name}. Remove syncScope from a table whose workspace_id is required.`,
       );
     }
     return { column: "workspace_id" };
@@ -133,9 +142,7 @@ function _writePolicy({
       (scope.through ?? [scope.column]).includes(column.name)
     );
   if (update && !insert) {
-    throw new Error(
-      `Column ${relation.name}.${column.name} is updatable but not insertable. ColumnWritePolicy cannot represent that grant.`,
-    );
+    return "update_only";
   }
   if (!insert) {
     return "read_only";

@@ -11,11 +11,16 @@ import {
   TEST_INDIVIDUAL_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { bindCrud } from "@sync/src/bindCrud/bindCrud.ts";
+import { createConflictActions } from "@sync/src/conflicts.ts";
 import { z } from "zod";
 import type { ScriptedServer } from "@sync/src/__tests__/makeScriptedServer.ts";
 import type { HostChild } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import type { StandardModel } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
+import type {
+  ConflictActions,
+  ConflictActionsConfig,
+} from "@sync/src/conflicts.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -35,6 +40,15 @@ const RecordedOperations = z.array(
     state: z.string(),
     requestBytes: WireBytes,
     refusalReason: z.string().nullable(),
+  }),
+);
+const RefusedDrafts = z.array(
+  z.object({
+    change: z.number(),
+    table: z.string(),
+    key: z.string(),
+    data: z.record(z.string(), z.unknown()),
+    deletedRecord: z.record(z.string(), z.unknown()).nullable(),
   }),
 );
 const DispatchReply = z.looseObject({
@@ -138,9 +152,33 @@ function _controls(options: { catalog: Catalog; command: Command }) {
       host,
     );
   };
+  const makeConflicts = (
+    overrides: Partial<ConflictActionsConfig> = {},
+  ): ConflictActions => {
+    return createConflictActions({
+      tables: catalog.tables,
+      getRows: client,
+      getPublicationColumns: () => {
+        return ["slug"];
+      },
+      getAccessColumns: () => {
+        return ["author_id"];
+      },
+      ...overrides,
+    });
+  };
   return {
     command,
     client,
+    /** Restores and copies through this host. */
+    conflicts: makeConflicts(),
+    makeConflicts,
+    /** What the person can still do with the records of a refused edit. */
+    refusedDrafts: async (operationId: string) => {
+      return RefusedDrafts.parse(
+        await command({ kind: "drafts", operationId }),
+      );
+    },
     operations: async () => {
       return RecordedOperations.parse(await command({ kind: "operations" }));
     },

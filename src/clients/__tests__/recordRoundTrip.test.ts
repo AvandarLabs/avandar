@@ -186,7 +186,10 @@ function _canBeChanged(table: CatalogTable): boolean {
   return (
     table.deletable === true ||
     table.columns.some((column) => {
-      return column.writePolicy.endsWith("_updatable");
+      return (
+        column.writePolicy === "update_only" ||
+        column.writePolicy.endsWith("_updatable")
+      );
     })
   );
 }

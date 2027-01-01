@@ -26,7 +26,21 @@ export type {
   SyncRow,
   SyncWhereFilters,
 } from "@sync/src/bindCrud/bindCrud.ts";
-export { makeDeleteChange, makeUpdateChange } from "@sync/src/conflicts.ts";
+export {
+  createConflictActions,
+  getDraftFromKeptRecord,
+  getRefusedActions,
+  makeDeleteChange,
+  makeUpdateChange,
+} from "@sync/src/conflicts.ts";
+export type {
+  ConflictActions,
+  ConflictActionsConfig,
+  ConflictRows,
+  CopyDraft,
+  RefusedAction,
+  RefusedDraft,
+} from "@sync/src/conflicts.ts";
 export { createLocalCrudClient } from "@sync/src/createLocalCrudClient.ts";
 export type {
   LocalCrud,

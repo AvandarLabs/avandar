@@ -48,6 +48,8 @@ pub enum ColumnWritePolicy {
     InsertOptionalUpdatable,
     /// Clients must supply it on insert and may modify it on update.
     InsertRequiredUpdatable,
+    /// Clients may modify it on update, never set it on insert.
+    UpdateOnly,
 }
 
 impl ColumnWritePolicy {
@@ -55,7 +57,7 @@ impl ColumnWritePolicy {
     #[must_use]
     pub const fn is_writable_on_insert(self) -> bool {
         match self {
-            Self::ReadOnly => false,
+            Self::ReadOnly | Self::UpdateOnly => false,
             Self::InsertOptional
             | Self::InsertRequired
             | Self::InsertOptionalUpdatable
@@ -68,7 +70,9 @@ impl ColumnWritePolicy {
     pub const fn is_writable_on_update(self) -> bool {
         match self {
             Self::ReadOnly | Self::InsertOptional | Self::InsertRequired => false,
-            Self::InsertOptionalUpdatable | Self::InsertRequiredUpdatable => true,
+            Self::InsertOptionalUpdatable | Self::InsertRequiredUpdatable | Self::UpdateOnly => {
+                true
+            }
         }
     }
 
@@ -76,7 +80,10 @@ impl ColumnWritePolicy {
     #[must_use]
     pub const fn is_required_on_insert(self) -> bool {
         match self {
-            Self::ReadOnly | Self::InsertOptional | Self::InsertOptionalUpdatable => false,
+            Self::ReadOnly
+            | Self::InsertOptional
+            | Self::InsertOptionalUpdatable
+            | Self::UpdateOnly => false,
             Self::InsertRequired | Self::InsertRequiredUpdatable => true,
         }
     }

@@ -87,10 +87,11 @@ pub fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncE
                         table.name
                     ),
                 })?;
-            if ws_col.column_type != ColumnType::Uuid || ws_col.nullable {
+            // The server may keep rows that belong to no workspace. A pull refuses them.
+            if ws_col.column_type != ColumnType::Uuid {
                 return Err(SyncError::InvalidCatalog {
                     detail: format!(
-                        "workspace column {}.{ws_col_name} must be a non-null UUID",
+                        "workspace column {}.{ws_col_name} must be a UUID",
                         table.name
                     ),
                 });

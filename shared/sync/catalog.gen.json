@@ -6161,6 +6161,160 @@
       "standard": false
     },
     {
+      "name": "sync_replaced_versions",
+      "modelName": "KeptVersion",
+      "primaryKey": "id",
+      "uniqueKeys": [
+        [
+          "replacing_user_id",
+          "operation_id",
+          "table_id",
+          "row_id",
+          "field_name",
+          "previous_user_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "previous_user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "replacing_user_id"
+          ],
+          "schema": "auth",
+          "table": "users",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        {
+          "columns": [
+            "workspace_id"
+          ],
+          "schema": "public",
+          "table": "workspaces",
+          "references": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      ],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "defaultSql": "now()",
+          "columnType": "timestamp",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "submitted_at"
+          }
+        },
+        {
+          "name": "deletion_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "field_name",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "defaultSql": "gen_random_uuid()",
+          "columnType": "uuid",
+          "writePolicy": "read_only",
+          "defaultValue": {
+            "kind": "generated_uuid"
+          }
+        },
+        {
+          "name": "operation_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "previous_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "replacing_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "columnType": "timestamp",
+          "writePolicy": "update_only"
+        },
+        {
+          "name": "row_id",
+          "type": "uuid",
+          "nullable": false,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "table_id",
+          "type": "text",
+          "nullable": false,
+          "columnType": "text",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "value",
+          "type": "jsonb",
+          "nullable": false,
+          "columnType": "json",
+          "writePolicy": "read_only"
+        },
+        {
+          "name": "workspace_id",
+          "type": "uuid",
+          "nullable": true,
+          "columnType": "uuid",
+          "writePolicy": "read_only"
+        }
+      ],
+      "scope": {
+        "column": "workspace_id"
+      },
+      "writable": true,
+      "deletable": false,
+      "changeTimeColumn": null,
+      "standard": true
+    },
+    {
       "name": "workspace_invites",
       "modelName": "WorkspaceInvite",
       "primaryKey": "id",

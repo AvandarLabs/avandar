@@ -132,6 +132,34 @@ async function _runConflict({
     (await controls.snapshot({ [table.name]: [later] })).error,
   ).toBeNull();
   expect(await api.getById({ id })).toEqual(later);
+
+  // The server kept what the later save replaced, and the pull brings it.
+  const kept = {
+    id: crypto.randomUUID(),
+    workspace_id: row.workspace_id,
+    table_id: table.name,
+    row_id: id,
+    field_name: field,
+    value: "West",
+    deletion_id: null,
+    reviewed_at: null,
+  };
+  const rows = { [table.name]: [later], sync_replaced_versions: [kept] };
+  expect((await controls.snapshot(rows)).error).toBeNull();
+  await controls.conflicts.restore(kept.id);
+  expect(await api.getById({ id })).toEqual({ ...later, [field]: "West" });
+  const restored = await controls.accept();
+  expect(
+    JSON.parse(Buffer.from(restored.requests[0]!.bytes).toString()).changes,
+  ).toEqual([
+    {
+      table: table.name,
+      key: id,
+      kind: "update",
+      data: { [field]: "West" },
+      from: { [field]: "East" },
+    },
+  ]);
 }
 async function _runRestart({
   api,

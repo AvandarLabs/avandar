@@ -64,6 +64,7 @@ pub(super) fn decode_operation_record(
     let stored_workspace_id: Option<String> = row.get(2)?;
     let stored_state: String = row.get(3)?;
     let blocked_by: Option<String> = row.get(9)?;
+    let missing: String = row.get(12)?;
 
     Ok(OperationRecord {
         seq: row.get(0)?,
@@ -78,6 +79,9 @@ pub(super) fn decode_operation_record(
         last_error: row.get(6)?,
         refusal_reason: row.get(7)?,
         refused_change: row.get(8)?,
+        refusal_message: row.get(10)?,
+        refusal_hint: row.get(11)?,
+        missing: serde_json::from_str(&missing)?,
         blocked_by: blocked_by.as_deref().map(parse_stored_id).transpose()?,
         has_repeated_failures: false,
     })

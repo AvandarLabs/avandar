@@ -14,14 +14,19 @@ use super::{
     Catalog, ChangeEvent, Core, OperationRecord, OperationState, SyncError, ValidatedChange,
     ValidatedOperation, bump_state_change_seq, is_downloaded,
 };
-use crate::conflicts::{Readers, withdraw_values};
+use crate::conflicts::{Readers, keep_deleted_records, withdraw_values};
 use crate::ports::{DeliveryError, HostStatus};
-use crate::send::Outcome;
+use crate::send::{Outcome, Refusal};
 
 /// Every operation with the ID of the refused one that blocks it.
 pub(super) const SELECT_OPERATIONS: &str = "
     SELECT o.seq, o.operation_id, o.workspace_id, o.state, o.request_bytes, o.attempts,
-           o.last_error, o.refusal_reason, o.refused_change, blocker.operation_id
+           o.last_error, o.refusal_reason, o.refused_change, blocker.operation_id,
+           o.refusal_message, o.refusal_hint,
+           (SELECT json_group_array(json_object('change', m.change_index, 'reason', m.missing_reason))
+            FROM (SELECT change_index, missing_reason FROM operation_keys
+                  WHERE operation_seq = o.seq AND missing_reason IS NOT NULL
+                  ORDER BY change_index) m)
     FROM operations o
     LEFT JOIN operations blocker ON blocker.seq = o.blocked_by_seq";
 
@@ -163,23 +168,25 @@ impl Core {
         operation: &ClaimedOperation,
         outcome: &Outcome,
     ) -> Result<(), SyncError> {
-        let SettledColumns {
-            state,
-            last_error,
-            reason,
-            change,
-        } = settled_columns(outcome, operation.is_repeat);
+        let (state, last_error) = settled_state(outcome, operation.is_repeat);
+        let refusal = match outcome {
+            Outcome::Refused(refusal) => Some(refusal),
+            Outcome::Accepted | Outcome::NothingStored(_) | Outcome::Unknown(_) => None,
+        };
 
         let (tx, catalog) = self.write_transaction()?;
         let num_settled = tx.execute(
             "UPDATE operations
-             SET state = ?1, last_error = ?2, refusal_reason = ?3, refused_change = ?4
-             WHERE seq = ?5 AND operation_id = ?6 AND state = 'sending'",
+             SET state = ?1, last_error = ?2, refusal_reason = ?3, refused_change = ?4,
+                 refusal_message = ?5, refusal_hint = ?6
+             WHERE seq = ?7 AND operation_id = ?8 AND state = 'sending'",
             (
                 state.as_str(),
                 last_error,
-                reason,
-                change,
+                refusal.map(|refusal| &refusal.reason),
+                refusal.and_then(|refusal| refusal.change),
+                refusal.and_then(|refusal| refusal.message.as_ref()),
+                refusal.and_then(|refusal| refusal.hint.as_ref()),
                 operation.seq,
                 operation.operation_id.to_string(),
             ),
@@ -187,48 +194,49 @@ impl Core {
         if num_settled == 0 {
             return Err(SyncError::SendSuperseded);
         }
-        let event = if state == OperationState::Refused {
-            Some(revert_refused(&tx, catalog, operation.seq)?)
-        } else {
-            None
-        };
+        let event = refusal
+            .map(|refusal| refuse(&tx, catalog, operation.seq, refusal))
+            .transpose()?;
         tx.commit()?;
         self.publish_change(event);
         Ok(())
     }
 }
 
-/// What the queue stores about an operation after an attempt.
-struct SettledColumns<'a> {
-    state: OperationState,
-    last_error: Option<String>,
-    reason: Option<&'a String>,
-    change: Option<u32>,
-}
-
-/// Decides what an outcome leaves of an operation. `is_repeat` says that an
-/// earlier attempt may have reached the server.
-fn settled_columns(outcome: &Outcome, is_repeat: bool) -> SettledColumns<'_> {
-    let (state, last_error, reason, change) = match outcome {
-        Outcome::Accepted => (OperationState::Accepted, None, None, None),
-        Outcome::Refused { reason, change } => {
-            (OperationState::Refused, None, Some(reason), *change)
-        }
+/// Decides in which state an outcome leaves an operation, and what to note about
+/// a failed attempt. `is_repeat` says that an earlier attempt may have reached the
+/// server.
+fn settled_state(outcome: &Outcome, is_repeat: bool) -> (OperationState, Option<String>) {
+    match outcome {
+        Outcome::Accepted => (OperationState::Accepted, None),
+        Outcome::Refused(_) => (OperationState::Refused, None),
         Outcome::NothingStored(error) if !is_repeat => {
-            let detail = error_detail(error);
-            (OperationState::Waiting, Some(detail), None, None)
+            (OperationState::Waiting, Some(error_detail(error)))
         }
         Outcome::NothingStored(error) | Outcome::Unknown(error) => {
-            let detail = error_detail(error);
-            (OperationState::Sending, Some(detail), None, None)
+            (OperationState::Sending, Some(error_detail(error)))
         }
-    };
-    SettledColumns {
-        state,
-        last_error,
-        reason,
-        change,
     }
+}
+
+/// Records which records of a refused operation are missing and what a copy of them
+/// needs, then takes the operation off the visible rows.
+fn refuse(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    seq: i64,
+    refusal: &Refusal,
+) -> Result<ChangeEvent, SyncError> {
+    for missing in &refusal.missing {
+        tx.execute(
+            "UPDATE operation_keys SET missing_reason = ?1
+             WHERE operation_seq = ?2 AND change_index = ?3",
+            (missing.reason.as_str(), seq, missing.change),
+        )?;
+    }
+    // First, because afterwards the last version of a deleted record is gone.
+    keep_deleted_records(tx, catalog, seq)?;
+    revert_refused(tx, catalog, seq)
 }
 
 /// Adds an operation at the end of the line and returns its place and state.
