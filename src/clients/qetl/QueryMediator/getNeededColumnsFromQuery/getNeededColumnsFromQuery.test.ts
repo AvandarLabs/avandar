@@ -211,6 +211,26 @@ describe("getNeededColumnsFromQuery", () => {
     ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "name"] });
   });
 
+  it.each([
+    [`ORDER BY ${A_TABLE}.latitude`, ["id", "latitude"]],
+    [`ORDER BY ${A_TABLE}.LATITUDE`, ["LATITUDE", "id"]],
+    ["t ORDER BY t.latitude", ["id", "latitude", "t"]],
+    ["ORDER BY LATITUDE", ["id"]],
+    ["ORDER BY latitude", ["id"]],
+    [`ORDER BY ${A_TABLE}.street`, ["id", "street"]],
+  ])(
+    "reads a qualified name as a source column, not as a same-named alias: %s",
+    (tail, neededColumns) => {
+      expect(
+        getNeededColumnsFromQuery({
+          rawSql: `SELECT id AS LATITUDE FROM ${A_TABLE} ${tail}`,
+          datasetIds: [DATASET_ID],
+          conceptRelations: [],
+        }),
+      ).toEqual({ [DATASET_ID]: neededColumns });
+    },
+  );
+
   describe("NATURAL joins", () => {
     it("widens both datasets joined by NATURAL JOIN", () => {
       expect(

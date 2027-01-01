@@ -168,7 +168,12 @@ function _collectSingleDatasetColumns(
       if (columnRef === undefined) {
         return columnsByDatasetId;
       }
-      const contributed = aliasNames.has(_foldAsciiLower(columnRef.columnName))
+      // An alias is only ever named bare. A qualified name is a source column.
+      const isBareName =
+        tokens[index - 1]?.value !== "." && tokens[index + 1]?.value !== ".";
+      const isAliasName =
+        isBareName && aliasNames.has(_foldAsciiLower(columnRef.columnName));
+      const contributed = isAliasName
         ? getColumnSetFromAliasReference({
             aliasScopeIndex,
             columnName: columnRef.columnName,
