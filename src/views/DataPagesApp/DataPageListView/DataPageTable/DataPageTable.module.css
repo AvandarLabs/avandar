@@ -22,7 +22,8 @@
 .row[data-has-facts="true"] { min-height: 64px; }
 .row:hover { background: var(--mantine-color-neutral-1); }
 .row td { padding-block: var(--mantine-spacing-xs); }
-.actions { position: relative; z-index: 1; text-align: end; }
+/* The positioned ActionIcon paints above the link. The cell padding stays clickable. */
+.actions { text-align: end; }
 .titleCell { overflow: hidden; }
 .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-9); font-size: 15px; font-weight: 600; text-decoration: none; }
 /* The positioned title text and date link paint above the stretched link. */
