@@ -1173,7 +1173,7 @@ msgstr "Exportar CSV"
 
 #: src/views/GisApp/panels/FeatureInspector/FeatureInspector.tsx
 msgid "Points here ({total})"
-msgstr ""
+msgstr "Puntos aquí ({total})"
 
 #: src/components/AppDropzone/ImportConfirmBody.tsx
 msgid "Do you want to import \"{fileName}\" as a new dataset?"
@@ -5392,7 +5392,7 @@ msgstr "Revisar coincidencias"
 
 #: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
-msgstr ""
+msgstr "{layerName} ({count})"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"

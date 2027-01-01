@@ -1115,7 +1115,7 @@ msgstr "导出 CSV"
 
 #: src/views/GisApp/panels/FeatureInspector/FeatureInspector.tsx
 msgid "Points here ({total})"
-msgstr ""
+msgstr "此处的点数 ({total})"
 
 #: src/components/AppDropzone/ImportConfirmBody.tsx
 msgid "Do you want to import \"{fileName}\" as a new dataset?"
@@ -5135,7 +5135,7 @@ msgstr "审核匹配项"
 
 #: src/views/GisApp/panels/FeatureInspector/PointResultsTables/PointResultsGroup.tsx
 msgid "{layerName} ({count})"
-msgstr ""
+msgstr "{layerName} ({count})"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
