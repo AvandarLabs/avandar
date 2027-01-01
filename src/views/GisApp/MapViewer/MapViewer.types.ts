@@ -27,4 +27,5 @@ export type MapViewerDisplay = {
   heightPx: number;
   showLegend: boolean;
   isInteractive: boolean;
+  useOfflineBasemap?: boolean;
 };

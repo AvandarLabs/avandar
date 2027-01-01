@@ -38,9 +38,11 @@ function LiveMapViewerCanvas({
   // A tile-free style lets MapLibre draw local layers while the map's
   // furniture continues to use the authored basemap attribution.
   const canvasBasemap =
-    isOnline || state.config.basemap.type === "none"
-      ? undefined
-      : OFFLINE_BASEMAP;
+    display.useOfflineBasemap &&
+    !isOnline &&
+    state.config.basemap.type !== "none"
+      ? OFFLINE_BASEMAP
+      : undefined;
   return (
     <MapViewerFrame
       mapName={avaMap.name}

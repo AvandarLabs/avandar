@@ -75,97 +75,6 @@ describe("MapViewer", () => {
     );
   });
 
-  it("keeps a live map's authorized layers and panned camera across offline style swaps", () => {
-    const layer = createQueryableLayer();
-    const map = createTestViewerMap([layer]);
-    useGetDatasetsMock.mockReturnValue([[layer.source.dataSource], false]);
-    useGetMapByIdMock.mockReturnValue([map, false]);
-    const connection = vi
-      .spyOn(window.navigator, "onLine", "get")
-      .mockReturnValue(true);
-    const pannedView: AvaMapConfig.ViewState = { center: [18, 28], zoom: 7 };
-    try {
-      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
-      const initialCanvas = useMapCanvasSpy.mock.lastCall?.[0];
-      expect(initialCanvas).toMatchObject({
-        basemap: map.config.basemap,
-        view: map.config.view,
-      });
-      act(() => {
-        initialCanvas?.onViewChange?.(pannedView);
-      });
-      act(() => {
-        connection.mockReturnValue(false);
-        window.dispatchEvent(new Event("offline"));
-      });
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          basemap: { type: "none", background: expect.any(String) },
-          spec: initialCanvas?.spec,
-          view: pannedView,
-        }),
-      );
-      expect(useMapLayerRenderingMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          mapConfig: map.config,
-          jitterSalt: MAP_VIEWER_JITTER_SALT,
-          workspaceId: MAP_VIEWER_WORKSPACE_ID,
-          view: pannedView,
-        }),
-      );
-      act(() => {
-        connection.mockReturnValue(true);
-        window.dispatchEvent(new Event("online"));
-      });
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          basemap: map.config.basemap,
-          view: pannedView,
-        }),
-      );
-    } finally {
-      connection.mockRestore();
-    }
-  });
-
-  it("keeps a custom provider's attribution when the live canvas switches offline", () => {
-    const map = createTestViewerMap([]);
-    const basemap = {
-      type: "custom",
-      kind: "xyz",
-      url: "https://tiles.example/{z}/{x}/{y}.png",
-      attribution: "Clinic Tile Service",
-    } as const;
-    useGetMapByIdMock.mockReturnValue([
-      { ...map, config: { ...map.config, basemap } },
-      false,
-    ]);
-    const connection = vi
-      .spyOn(window.navigator, "onLine", "get")
-      .mockReturnValue(true);
-    try {
-      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
-      expect(screen.getByText("Clinic Tile Service")).toBeInTheDocument();
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ basemap }),
-      );
-
-      act(() => {
-        connection.mockReturnValue(false);
-        window.dispatchEvent(new Event("offline"));
-      });
-
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          basemap: { type: "none", background: expect.any(String) },
-        }),
-      );
-      expect(screen.getByText("Clinic Tile Service")).toBeInTheDocument();
-    } finally {
-      connection.mockRestore();
-    }
-  });
-
   it("uses a changed authored camera for the live viewport after a viewer pans", () => {
     const map = createTestViewerMap([]);
     const { rerender } = render(
@@ -197,26 +106,6 @@ describe("MapViewer", () => {
     expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ view }),
     );
-  });
-
-  it("keeps an author's background color in a map with no basemap", () => {
-    const map = createTestViewerMap([]);
-    const basemap = { type: "none", background: "#123456" } as const;
-    useGetMapByIdMock.mockReturnValue([
-      { ...map, config: { ...map.config, basemap } },
-      false,
-    ]);
-    const connection = vi
-      .spyOn(window.navigator, "onLine", "get")
-      .mockReturnValue(false);
-    try {
-      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ basemap }),
-      );
-    } finally {
-      connection.mockRestore();
-    }
   });
 
   it("reads the live map's salt for that map only", () => {

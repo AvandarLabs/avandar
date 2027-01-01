@@ -75,6 +75,7 @@ it("passes the source and display, and resizes without remounting", async () => 
         heightPx: 300,
         showLegend: false,
         isInteractive: true,
+        useOfflineBasemap: true,
       },
     });
   });
@@ -86,6 +87,7 @@ it("passes the source and display, and resizes without remounting", async () => 
       heightPx: 300,
       showLegend: false,
       isInteractive: true,
+      useOfflineBasemap: true,
     },
   });
   measure(500);
@@ -97,6 +99,7 @@ it("passes the source and display, and resizes without remounting", async () => 
         heightPx: 500,
         showLegend: false,
         isInteractive: true,
+        useOfflineBasemap: true,
       },
     });
   });
