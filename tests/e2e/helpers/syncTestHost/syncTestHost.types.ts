@@ -50,9 +50,16 @@ export type SyncTestHostPageLike = {
   ) => Promise<unknown>;
 };
 
+/** Minimal Playwright Request surface read by `installOfflineSupabaseGate`. */
+export type OfflineGateRequestLike = {
+  method: () => string;
+  url: () => string;
+  postData: () => string | null;
+};
+
 /** Minimal Playwright Route surface needed by `installOfflineSupabaseGate`. */
 export type OfflineGateRouteLike = {
-  request: () => { method: () => string; url: () => string };
+  request: () => OfflineGateRequestLike;
   fetch: () => Promise<{
     status: () => number;
     headers: () => Record<string, string>;

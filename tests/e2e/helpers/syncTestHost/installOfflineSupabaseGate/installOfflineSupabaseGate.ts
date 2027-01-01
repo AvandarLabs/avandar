@@ -1,8 +1,9 @@
 import type {
   OfflineGateContextLike,
+  OfflineGateRequestLike,
   OfflineGateRouteLike,
   OfflineSupabaseGate,
-} from "./syncTestHost.types";
+} from "../syncTestHost.types";
 
 type CachedGateResponse = {
   status: number;
@@ -16,13 +17,35 @@ const STRIPPED_GATE_HEADERS = new Set([
   "transfer-encoding",
 ]);
 
-function _classifySupabasePath(
-  pathname: string,
+const COMMENT_TABLES: readonly string[] = ["comments", "comment_reactions"];
+
+type SaveRequestBody = {
+  p_request?: { changes?: ReadonlyArray<{ table: string }> };
+};
+
+/** Every save has the same path, so only its body names the changed tables. */
+function _isCommentSave(request: OfflineGateRequestLike): boolean {
+  const body = request.postData();
+  if (body === null) {
+    return false;
+  }
+  const { p_request: save } = JSON.parse(body) as SaveRequestBody;
+  return (save?.changes ?? []).some(({ table }) => {
+    return COMMENT_TABLES.includes(table);
+  });
+}
+
+function _classifySupabaseRequest(
+  request: OfflineGateRequestLike,
 ): "comment" | "activity" | "meta" {
-  if (
-    pathname.includes("/comments") ||
-    pathname.includes("/comment_reactions")
-  ) {
+  const { pathname } = new URL(request.url());
+  if (pathname.endsWith("/rpc/sync_apply")) {
+    return _isCommentSave(request) ? "comment" : "meta";
+  }
+  const isComment = COMMENT_TABLES.some((table) => {
+    return pathname.includes(`/${table}`);
+  });
+  if (isComment) {
     return "comment";
   }
   const isActivity =
@@ -54,7 +77,7 @@ async function _onBlockedGateRoute(options: {
   const req = options.route.request();
   const method = req.method().toUpperCase();
   const pathname = new URL(req.url()).pathname;
-  const kind = _classifySupabasePath(pathname);
+  const kind = _classifySupabaseRequest(req);
   switch (kind) {
     case "comment":
       options.escapedComments.push(`${method} ${pathname}`);
@@ -84,7 +107,6 @@ async function _onOnlineGateRoute(options: {
 }): Promise<void> {
   const req = options.route.request();
   const method = req.method().toUpperCase();
-  const pathname = new URL(req.url()).pathname;
   const response = await options.route.fetch();
   const status = response.status();
   const fulfilled: CachedGateResponse = {
@@ -94,7 +116,7 @@ async function _onOnlineGateRoute(options: {
   };
   const isRead = method === "GET" || method === "HEAD";
   const isCacheable = status >= 200 && status < 400;
-  if (isRead && isCacheable && _classifySupabasePath(pathname) === "meta") {
+  if (isRead && isCacheable && _classifySupabaseRequest(req) === "meta") {
     options.startupCache.set(`${method} ${req.url()}`, fulfilled);
   }
   await options.route.fulfill(fulfilled);
