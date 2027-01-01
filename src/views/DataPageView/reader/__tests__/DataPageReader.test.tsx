@@ -219,8 +219,8 @@ it("shows four filter slots on a narrow page and every filter on a wide page", (
   };
   const { rerender, data } = _renderFilterReader(page);
   const bar = screen.getByRole("group", { name: "Page filters" });
-  expect(within(bar).getByRole("button", { name: "6 more" })).toBeVisible();
-  expect(within(bar).getAllByRole("button", { name: /^Filter \d, Kern$/ })).toHaveLength(3);
+  expect(within(bar).getByRole("button", { name: "7 more" })).toBeVisible();
+  expect(within(bar).getAllByRole("button", { name: /^Filter \d, Kern$/ })).toHaveLength(2);
 
   pageWidth.current = 900;
   rerender(<ControlledReader document={page} data={data} />);
