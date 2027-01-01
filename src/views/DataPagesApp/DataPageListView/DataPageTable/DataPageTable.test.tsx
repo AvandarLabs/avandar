@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataPageTable } from "./DataPageTable";
+import { makeDataPageRows } from "../makeDataPageRows/makeDataPageRows";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageDraftSummary } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { DataPageRow } from "../makeDataPageRows/makeDataPageRows";
 import type { ReactElement } from "react";
 
@@ -100,4 +103,12 @@ describe("DataPageTable", () => {
     expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
   });
 
+});
+
+it.each(["", "   "])("links a cleared or whitespace-only draft as Untitled page", (title) => {
+  const dataPage = { ...rows[0]!.dataPage, name: "Reader title", updatedAt: "2026-01-01", ownerId: "me" } as DataPage.T;
+  const drafts = [{ dataPageId: dataPage.id, title, updatedAt: "2026-01-02", revision: 1 }] as DataPageDraftSummary[];
+  const result = makeDataPageRows({ dataPages: [dataPage], drafts, currentUserId: "me" });
+  renderTable(<DataPageTable rows={result} workspaceSlug="acme" search={{}} onSearch={() => {}} getOfflineStatus={() => "none"} />);
+  expect(screen.getByRole("link", { name: "Untitled page" })).toHaveAttribute("href", "/acme/dashboards/edit/a");
 });

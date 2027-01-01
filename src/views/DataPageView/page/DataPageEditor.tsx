@@ -34,7 +34,7 @@ import type { ContextType, ReactNode } from "react";
 
 type Props = {
   expectedAccountId?: User.Id;
-  startInTitle?: boolean;
+  startInTitle?: boolean | "select-all";
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
   askToDropHeldVersion: (id: string) => void;
   isLeaveDialogActive: boolean;
@@ -146,7 +146,7 @@ function useEditorGuardControls(
 }
 
 type EditorSessionOptions = {
-  startInTitle: boolean;
+  startInTitle: boolean | "select-all";
   editor: ReturnType<typeof useDataPageEditor>["editor"];
   widgetHosts: ReturnType<typeof useDataPageEditor>["widgetHosts"];
   interactions: ReturnType<typeof useDataPageEditor>["interactions"];

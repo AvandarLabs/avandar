@@ -21,7 +21,7 @@ export type DataPageEditorGuardControls = {
 
 /** What every part of an open page shares. */
 export type DataPageEditorSession = {
-  startInTitle?: boolean;
+  startInTitle?: boolean | "select-all";
   editor: Editor;
   widgetHosts: WidgetHostRegistry;
 

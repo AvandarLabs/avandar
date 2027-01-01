@@ -98,6 +98,7 @@ it("gives a blank draft the same untitled copy name in the list and on the page"
 
   await expect(copyStoredDataPage(OPTIONS)).resolves.toMatchObject({
     name: "Untitled page (copy)",
+    selectTitle: true,
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledWith(
     expect.objectContaining({

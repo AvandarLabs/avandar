@@ -65,7 +65,10 @@ export function PageTitle({ input, onEnterBody }: Props): ReactNode {
       const isNewPage = editor.isEmpty && !field?.value;
       if (field && !isReadOnly && (startInTitle || isNewPage)) {
         field.focus({ preventScroll: true });
-        field.setSelectionRange(field.value.length, field.value.length);
+        field.setSelectionRange(
+          startInTitle === "select-all" ? 0 : field.value.length,
+          field.value.length,
+        );
       }
     },
     [editor, input, isReadOnly, startInTitle],

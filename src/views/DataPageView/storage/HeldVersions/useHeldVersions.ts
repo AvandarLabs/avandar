@@ -147,7 +147,12 @@ async function _copyVersion(
     throw new Error("The page's account changed while its copy was stored");
   }
   options.dispatch({ type: "letGo", id: version.id });
-  return copy;
+  return {
+    ...copy,
+    ...(version.document.header.title.trim() === ""
+      ? { selectTitle: true as const }
+      : {}),
+  };
 }
 
 type HoldCopyOptions = Omit<

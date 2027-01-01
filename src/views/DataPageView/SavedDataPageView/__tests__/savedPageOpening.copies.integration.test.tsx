@@ -295,3 +295,20 @@ it.each([
     expect(await screen.findByText(message)).toBeTruthy();
   },
 );
+
+it("opens a copy of an untitled held version with its title selected", async () => {
+  const { router } = await openSavedPage();
+  const title = await screen.findByRole("textbox", { name: "Page title" });
+  fireEvent.change(title, { target: { value: "" } });
+  await causeSavedPageConflict("My edits");
+  draftFixtureState.documentJson = {
+    ...(draftFixtureState.documentJson as object),
+    header: { title: "Untitled page (copy)" },
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  const field = await screen.findByDisplayValue("Untitled page (copy)") as HTMLTextAreaElement;
+  expect(router.state.location.state.startInTitle).toBe("select-all");
+  expect(document.activeElement).toBe(field);
+  expect(field.selectionStart).toBe(0);
+  expect(field.selectionEnd).toBe(field.value.length);
+});

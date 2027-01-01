@@ -25,7 +25,7 @@ const SavedDataPageView = lazy(async () => {
 
 declare module "@tanstack/history" {
   interface HistoryState {
-    startInTitle?: true;
+    startInTitle?: true | "select-all";
     openDataPageCopy?: true;
   }
 }

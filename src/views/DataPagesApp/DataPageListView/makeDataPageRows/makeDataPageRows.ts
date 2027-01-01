@@ -25,9 +25,10 @@ export function makeDataPageRows(options: {
   return dataPages.map((dataPage) => {
     const draft = draftsByPage.get(dataPage.id);
     const isMine = currentUserId === undefined || dataPage.ownerId === currentUserId;
+    const title = draft?.title ?? dataPage.name;
     return {
       dataPage,
-      title: draft?.title ?? dataPage.name,
+      title: title.trim() === "" ? "" : title,
       lastEditedAt: draft && Date.parse(draft.updatedAt) > Date.parse(dataPage.updatedAt)
         ? draft.updatedAt
         : dataPage.updatedAt,

@@ -16,7 +16,8 @@ import type { DataPageRow } from "./makeDataPageRows/makeDataPageRows";
 /** Joins readable drafts and locally available content to the workspace list. */
 export function useDataPageRows(dataPages: DataPage.T[], workspaceId: DataPage.T["workspaceId"]): { rows: DataPageRow[]; getOfflineStatus: (row: DataPageRow) => "none" | "partial" | "full" } {
   const user = useCurrentUser();
-  const { data: drafts = [] } = useDataPageDraftSummaries({ workspaceId });
+  const { data, error } = useDataPageDraftSummaries({ workspaceId });
+  const drafts = error ? [] : (data ?? []);
   const { data: localDrafts } = useQuery({ queryKey: ["local-drafts", workspaceId, user?.id], queryFn: DataPageDraftClient.getLocalDrafts, enabled: user !== undefined, networkMode: "always", meta: { persist: false } });
   const [datasets = []] = DatasetClient.useGetAll(where("workspace_id", "eq", workspaceId));
   const [localDatasets = []] = LocalDatasetClient.useGetAll({ where: { userId: { eq: user?.id as User.Id }, workspaceId: { eq: workspaceId } }, useQueryOptions: { enabled: !!user } });

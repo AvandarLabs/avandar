@@ -102,7 +102,7 @@ export function useCopyDataPageAction(): CopyAction {
       await navigate({
         to: "/$workspaceSlug/dashboards/edit/$dataPageId",
         params: { workspaceSlug: slug, dataPageId: result.dataPageId },
-        state: { startInTitle: true },
+        state: { startInTitle: result.selectTitle ? "select-all" : true },
       });
     } catch (error) {
       Logger.error(error, { devMsg: "Could not open the page copy" });

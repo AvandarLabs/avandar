@@ -6,9 +6,13 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { copyStoredDataPage } from "@/clients/dataPages/drafts/copyStoredDataPage/copyStoredDataPage";
+import { setUpWorkspaceStore, DRAFT } from "../../createWorkspaceDataPageStore/__tests__/createWorkspaceDataPageStore.fixtures";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { i18n } from "@/i18n/i18n";
 import { useHeldVersions } from "../useHeldVersions";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { ReactNode } from "react";
 
@@ -34,13 +38,13 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
 vi.mock(
   "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient",
   () => {
-    return { DataPageDraftClient: { createPageCopy: vi.fn() } };
+    return { DataPageDraftClient: { createPageCopy: vi.fn(), getDraft: vi.fn() } };
   },
 );
 vi.mock(
   "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
   () => {
-    return { DataPagePictureClient: { copyAll: vi.fn() } };
+    return { DataPagePictureClient: { copyAll: vi.fn(), deleteUnused: vi.fn().mockResolvedValue(undefined) } };
   },
 );
 afterEach(() => {
@@ -100,6 +104,7 @@ it("keeps the snapshot until the copy was stored, including rejected copies", as
     await expect(result.current.keepAsCopy(id)).resolves.toEqual({
       dataPageId: "copy",
       missingPictureCount: 0,
+      selectTitle: true,
     });
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenLastCalledWith(
@@ -130,6 +135,7 @@ it("shares simultaneous requests for one version while another version saves ind
     await expect(result.current.keepAsCopy(second)).resolves.toEqual({
       dataPageId: "second",
       missingPictureCount: 0,
+      selectTitle: true,
     });
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
@@ -137,8 +143,8 @@ it("shares simultaneous requests for one version while another version saves ind
   await act(async () => {
     pending.resolve("first" as DataPageIdentity["dataPageId"]);
     await expect(Promise.all([fromDialog, fromNotice])).resolves.toEqual([
-      { dataPageId: "first", missingPictureCount: 1 },
-      { dataPageId: "first", missingPictureCount: 1 },
+      { dataPageId: "first", missingPictureCount: 1, selectTitle: true },
+      { dataPageId: "first", missingPictureCount: 1, selectTitle: true },
     ]);
   });
   expect(DataPagePictureClient.copyAll).toHaveBeenCalledExactlyOnceWith({
@@ -183,4 +189,50 @@ it("refuses an old account's pending copy before the client is called", async ()
   rerender();
   await expect(old.keepAsCopy(id)).rejects.toThrow();
   expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+});
+
+it.each([["Meals", "Meals (copy)"], ["", "Untitled page (copy)"], ["   ", "Untitled page (copy)"]])("stores the generated title for %j", async (title, expected) => {
+  const document = DataPageDocument.makeEmpty();
+  document.header.title = title;
+  const { result } = _setUp(document);
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy" as DataPageIdentity["dataPageId"]);
+  let copied;
+  await act(async () => { copied = await result.current.keepAsCopy(result.current.versions[0]!.id); });
+  expect(copied).toMatchObject(title.trim() ? {} : { selectTitle: true });
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledWith(expect.objectContaining({ name: expected, document: expect.objectContaining({ header: expect.objectContaining({ title: expected }) }) }));
+});
+
+it.each([
+  ["Meals", "Meals (copy)"],
+  ["", "Untitled page (copy)"],
+  ["   ", "Untitled page (copy)"],
+])("both copy paths retain %j after a save and reopen", async (title, expected) => {
+  const document = DataPageDocument.makeEmpty();
+  document.header.title = title;
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValue("copy" as DataPageIdentity["dataPageId"]);
+  vi.mocked(DataPageDraftClient.getDraft).mockResolvedValue({ ...DRAFT, document: DataPageDocument.toJson(document) });
+  await copyStoredDataPage({ dataPage: { id: "page", name: "Reader title" } as DataPage.T, expectedAccountId: auth.id as User.Id, translate: (message) => i18n._(message) });
+  const { result } = _setUp(document);
+  await act(async () => { await result.current.keepAsCopy(result.current.versions[0]!.id); });
+  const calls = vi.mocked(DataPageDraftClient.createPageCopy).mock.calls;
+  expect(calls).toHaveLength(2);
+  await Promise.all(calls.map(async ([options]) => {
+    expect(options.name).toBe(expected);
+    let stored = { ...DRAFT, document: DataPageDocument.toJson(options.document!) };
+    const { store, client } = setUpWorkspaceStore();
+    client.getDraft.mockImplementation(async () => stored);
+    client.saveDraft.mockImplementation(async ({ document: saved, expectedRevision }) => {
+      stored = { ...stored, document: DataPageDocument.toJson(saved), revision: expectedRevision + 1 };
+      return { status: "saved", revision: stored.revision };
+    });
+    const opened = await store.load();
+    expect(opened.status).toBe("ready");
+    if (opened.status !== "ready") { throw new Error("Copy could not be opened"); }
+    expect(opened.document.header.title).toBe(expected);
+    expect(await store.save(opened.document, opened.revision, opened.pageType)).toMatchObject({ status: "saved" });
+    const reopened = await store.load();
+    expect(reopened.status).toBe("ready");
+    if (reopened.status !== "ready") { throw new Error("Copy could not be reopened"); }
+    expect(reopened.document.header.title).toBe(expected);
+  }));
 });

@@ -27,11 +27,13 @@ const mocks = vi.hoisted(() => {
     navigate: vi.fn(),
     notifyError: vi.fn(),
     logError: vi.fn(),
+    rowTitle: undefined as string | undefined,
+    rowsCalls: vi.fn(),
   };
 });
 
 vi.mock("./useDataPageRows", () => ({
-  useDataPageRows: (pages: DataPage.T[]) => ({ rows: pages.map((dataPage) => ({ dataPage, title: dataPage.name, lastEditedAt: dataPage.updatedAt, isMine: true })), getOfflineStatus: () => "none" }),
+  useDataPageRows: (pages: DataPage.T[]) => { mocks.rowsCalls(); return { rows: pages.map((dataPage) => ({ dataPage, title: mocks.rowTitle ?? dataPage.name, lastEditedAt: dataPage.updatedAt, isMine: true })), getOfflineStatus: () => "none" }; },
 }));
 vi.mock("./DataPageRowMenu/useCanEditDataPage", () => ({
   useCanEditDataPage: () => ({ canEdit: true, canCopy: true, isChecking: false, isUnavailable: false }),
@@ -325,4 +327,22 @@ it("keeps the confirmed type and focused row when a cached page query fails to r
   fireEvent.click(trigger);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Change type" }));
   expect(await screen.findByRole("menuitemradio", { name: "Article or blog post" })).toHaveAttribute("aria-checked", "true");
+});
+
+it.each([["Private draft", "Private draft"], ["", "Untitled page"], [undefined, "Reader title"]])("shows the readable title %j in the new list", (draftTitle, expected) => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  mocks.rowTitle = draftTitle;
+  _renderList([{ ..._makeDataPage("me"), name: "Reader title" }]);
+  expect(screen.getByRole("link", { name: expected })).toBeInTheDocument();
+  mocks.rowTitle = undefined;
+});
+
+it("keeps reader titles and does not request draft rows with the flag off", () => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", "");
+  mocks.rowsCalls.mockClear();
+  mocks.rowTitle = "Private draft";
+  _renderList([{ ..._makeDataPage("me"), name: "Reader title" }]);
+  expect(screen.getByText("Reader title")).toBeInTheDocument();
+  expect(mocks.rowsCalls).not.toHaveBeenCalled();
+  mocks.rowTitle = undefined;
 });

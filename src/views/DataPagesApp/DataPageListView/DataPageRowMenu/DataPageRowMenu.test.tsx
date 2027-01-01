@@ -624,3 +624,11 @@ it.each([
   expect(within(meals).getByRole("cell", { name: "Dashboard" })).toBeInTheDocument();
   expect(screen.queryByText("Type changed to Article or blog post")).not.toBeInTheDocument();
 });
+
+it("opens an untitled copy with the title selected", async () => {
+  vi.mocked(storedCopy.copyStoredDataPage).mockResolvedValue({ ...COPY, selectTitle: true });
+  const { trigger } = renderList();
+  await openMenu(trigger);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Make a copy" }));
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(expect.objectContaining({ state: { startInTitle: "select-all" } })));
+});

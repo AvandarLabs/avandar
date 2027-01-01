@@ -22,6 +22,7 @@ export type CopyStoredDataPageResult =
       dataPageId: DataPage.Id;
       name: string;
       missingPictureCount: number;
+      selectTitle?: true;
     }
   | { status: "unreadable" };
 
@@ -46,7 +47,12 @@ async function _copyStoredDataPageOnce(
       document: undefined,
       expectedAccountId,
     });
-    return { status: "copied", name, ...copy };
+    return {
+      status: "copied",
+      name,
+      ...copy,
+      ...(dataPage.name.trim() === "" ? { selectTitle: true as const } : {}),
+    };
   }
 
   const result = DataPageDocument.fromJson(draft.document, { isGadgetReadable });
@@ -63,11 +69,16 @@ async function _copyStoredDataPageOnce(
     name,
     document: {
       ...document,
-      header: { ...document.header, title: title || name },
+      header: { ...document.header, title },
     },
     expectedAccountId,
   });
-  return { status: "copied", name, ...copy };
+  return {
+    status: "copied",
+    name,
+    ...copy,
+    ...(document.header.title.trim() === "" ? { selectTitle: true as const } : {}),
+  };
 }
 
 /** Makes a copy from the saved page, in either format, for a web list action. */

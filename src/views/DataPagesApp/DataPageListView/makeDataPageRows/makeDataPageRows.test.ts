@@ -36,3 +36,12 @@ describe("makeDataPageRows", () => {
     expect(rows[0]).toMatchObject({ isMine: true, isKnownToBeEditable: false });
   });
 });
+
+it("normalizes whitespace-only titles without changing other text", () => {
+  const rows = makeDataPageRows({
+    dataPages: [page("a", "me", "Old", "2026-01-01"), page("b", "me", "Old", "2026-01-01")],
+    drafts: [draft("a", "   ", "2026-01-02"), draft("b", "  Draft  ", "2026-01-02")],
+    currentUserId: "me",
+  });
+  expect(rows.map((row) => row.title)).toEqual(["", "  Draft  "]);
+});
