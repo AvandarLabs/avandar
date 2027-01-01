@@ -1,91 +1,22 @@
-.choices {
+.blankPageChoices {
   container-type: inline-size;
   margin-block-start: 40px;
 }
 
-.intro {
+.blankPageChoicesIntro {
+  color: var(--mantine-color-neutral-palette-7);
   font-size: 14px;
   margin: 0 0 16px;
 }
 
-.group {
+.blankPageChoicesGroup {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
 }
 
-.choice {
-  align-items: stretch;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  text-align: start;
-  width: min(150px, 100%);
-}
-
-.choice:focus-visible {
-  outline: 2px solid var(--mantine-color-primary-6);
-  outline-offset: 3px;
-}
-
-.drawing {
-  background: white;
-  border: 1px solid var(--ava-border-default);
-  border-radius: 6px;
-  display: block;
-  height: 96px;
-  overflow: hidden;
-  width: 100%;
-}
-
-.choice:hover .drawing {
-  border-color: var(--ava-border-strong);
-}
-
-.choice[aria-pressed="true"] .drawing {
-  background: var(--mantine-color-primary-0);
-  border: 2px solid var(--mantine-color-primary-6);
-}
-
-.drawing svg {
-  display: block;
-  height: 100%;
-  width: 100%;
-}
-
-.drawing [data-template-tone="words"],
-.drawing [data-template-tone="picture"] {
-  fill: var(--mantine-color-neutral-palette-3);
-}
-
-.drawing [data-template-tone="data"] {
-  fill: var(--mantine-color-neutral-palette-2);
-}
-
-:global([dir="rtl"]) .drawing svg {
-  transform: scaleX(-1);
-}
-
-.label {
-  font-size: 14px;
-  font-weight: 650;
-  margin-block-start: 8px;
-}
-
-.intro,
-.description {
-  color: var(--mantine-color-neutral-palette-7);
-}
-
-.description {
-  font-size: 13px;
-}
-
 @container (width < 830px) {
-  .group {
+  .blankPageChoicesGroup {
     max-width: 482px;
   }
 }

@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import { PageByline as ReaderByline } from "@/views/DataPageView/blocks/PageByline/PageByline";
-import css from "@/views/DataPageView/blocks/PageByline/PageByline.module.css";
 import {
   getDataPageAttribute,
   setDataPageAttribute,
@@ -10,6 +9,7 @@ import {
   useDataPageAttribute,
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
+import css from "./PageByline.module.css";
 import { PageBylineDetails } from "./PageBylineDetails";
 import { PageBylineField } from "./PageBylineField";
 import type { ReactNode } from "react";
@@ -75,9 +75,10 @@ export function PageByline({
   return (
     <>
       {header.subtitle !== undefined ? (
-        <div className={css.subtitle}>
+        <div className={css.pageBylineSubtitle}>
           <PageBylineField
             {...controlsFor("subtitle")}
+            className={css.pageBylineSubtitleField}
             label={t`Subtitle`}
             value={header.subtitle}
           />

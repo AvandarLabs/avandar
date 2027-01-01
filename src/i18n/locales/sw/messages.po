@@ -457,7 +457,7 @@ msgid "The previous URL will become invalid and unreachable. Anyone using the "
 msgstr "URL ya awali itakuwa batili na haitapatikana. Mtu yeyote anayetumia "
 "kiungo cha zamani hataweza tena kufikia dashibodi hii."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What kind of year was it? Two or three sentences."
 msgstr "Mwaka ulikuwaje? Sentensi mbili au tatu."
 
@@ -782,7 +782,7 @@ msgid "{codeListCount, plural, one {# code list} other {# code lists}}"
 msgstr "{codeListCount, plural, one {Orodha ya misimbo #} other {Orodha za "
 "misimbo #}}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you will do next, and when they will hear from you."
 msgstr "Utafanya nini baadaye, na watawasikia lini."
 
@@ -1119,7 +1119,7 @@ msgstr "Seva hii inahitaji SSL. Weka hali ya SSL iwe \"Require\" kisha ujaribu "
 msgid "From Excel"
 msgstr "Kutoka Excel"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What your gift did"
 msgstr "Mchango wako ulifanya nini"
 
@@ -1190,7 +1190,7 @@ msgstr "Export PDF iliyo na maelezo"
 msgid "+ Group"
 msgstr "+ Kikundi"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say why it matters, and to whom."
 msgstr "Eleza kwa nini ni muhimu, na kwa nani."
 
@@ -2093,7 +2093,7 @@ msgid "There are too many columns to look for matches at once. Mapping still "
 msgstr "Kuna safu nyingi sana za kutafuta ulinganifu kwa wakati mmoja. Upangaji "
 "bado unaendelea kufanya kazi."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "The year, month by month"
 msgstr "Mwaka, mwezi baada ya mwezi"
 
@@ -2839,7 +2839,7 @@ msgstr "{0, plural, one {rekodi #} other {rekodi #}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Dashboard"
 msgstr "Dashibodi"
 
@@ -3423,7 +3423,7 @@ msgstr "Vichujio vya chati hii"
 msgid "Align"
 msgstr "Pangilia"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Mostly words"
 msgstr "Maneno kwa kiasi kikubwa"
 
@@ -4039,11 +4039,11 @@ msgid "Set up offline mode to chat without an internet connection."
 msgstr "Sanidi hali ya nje ya mtandao ili kuzungumza bila muunganisho wa "
 "intaneti."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "How the money was spent"
 msgstr "Jinsi fedha zilivyotumika"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "When and where, and why it mattered."
 msgstr "Lini na wapi, na kwa nini ilikuwa muhimu."
 
@@ -4150,7 +4150,7 @@ msgid "The default order lists the nearest first when a buffer filters the "
 msgstr "Mpangilio chaguomsingi huorodhesha vilivyo karibu zaidi kwanza wakati "
 "buffer inachuja safu."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What happened"
 msgstr "Kilichotokea"
 
@@ -4609,7 +4609,7 @@ msgid "Type or paste an email below. Your workspace will be billed per member."
 msgstr "Andika au bandika barua pepe hapa chini. Eneo lako la kazi litatozwa "
 "kwa kila mwanachama."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "End with what you want readers to do."
 msgstr "Malizia kwa kueleza unachotaka wasomaji wafanye."
 
@@ -4912,7 +4912,7 @@ msgid "Pan, zoom and tap a feature to read it. To edit layers, open this map on 
 msgstr "Sogeza, kukuza na uguse kipengele ili kukisoma. Ili kuhariri tabaka, "
 "fungua ramani hii kwenye tableti au kompyuta mpakato."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Tell the rest of the story."
 msgstr "Eleza sehemu iliyobaki ya hadithi."
 
@@ -5032,7 +5032,7 @@ msgstr "Weka thamani zinazoongezeka mfululizo zikitenganishwa kwa koma."
 msgid "Unweighted"
 msgstr "Bila uzani"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Article or blog post"
 msgstr "Makala au chapisho la blogu"
 
@@ -6238,7 +6238,7 @@ msgstr "Safu mlalo {rowIndexes}."
 msgid "No label"
 msgstr "Hakuna lebo"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One sentence in their own words, if they agree to share it."
 msgstr "Sentensi moja kwa maneno yao wenyewe, ikiwa watakubali kuishiriki."
 
@@ -6629,7 +6629,7 @@ msgstr "mfano. cholera-outbreak-2024"
 msgid "Refresh from Google Sheets"
 msgstr "Onyesha upya kutoka Google Sheets"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what the chart shows, in words."
 msgstr "Eleza chati inaonyesha nini, kwa maneno."
 
@@ -7064,7 +7064,7 @@ msgstr "Chagua thamani inayokuja mwisho kialfabeti"
 msgid "+ Add row filter"
 msgstr "+ Ongeza kichujio cha safu"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what changed for the people behind these numbers."
 msgstr "Eleza kilichobadilika kwa watu walio nyuma ya nambari hizi."
 
@@ -7609,7 +7609,7 @@ msgstr "Unda makundi kwa wanachama wa ofisi yako. Seti za data na dashboards "
 msgid "Preview:"
 msgstr "Muonekano:"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and charts"
 msgstr "Nambari na chati"
 
@@ -7757,7 +7757,7 @@ msgstr "Kubadilisha {datasetName} kutaunda seti ya data iliyounganishwa, na "
 "kikomo cha seti za data cha mpango wako kimefikiwa. Bado unaweza "
 "kuambatisha kamusi kama marejeo pekee."
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Year-end wrap-up"
 msgstr "Muhtasari wa mwisho wa mwaka"
 
@@ -8964,7 +8964,7 @@ msgstr "Inapakia mkusanyiko huu wa data ili upatikane mtandaoni."
 msgid "Edit {name}"
 msgstr "Hariri {name}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who they are, and what changed for them."
 msgstr "Wao ni nani, na nini kilibadilika kwao."
 
@@ -9829,7 +9829,7 @@ msgstr "Kadi"
 msgid "Kind"
 msgstr "Aina"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Blank"
 msgstr "Tupu"
 
@@ -10586,7 +10586,7 @@ msgstr "Mpango wako wa sasa unakuruhusu tu kushiriki au kuchapisha {maxAllowed, 
 "plural, one {dashibodi #} other {dashibodi #}}. Boresha hadi mpango "
 "wetu wa Starter au Impact ili kushiriki dashibodi nyingi utakavyo."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you paid for, and how much"
 msgstr "Ulicholipia, na kiasi gani"
 
@@ -11053,7 +11053,7 @@ msgstr "\"{datasetName}\" inatumia {sources}. Chini ya \"Chaguo za kina\", "
 "\"{datasetName}\"."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What comes next"
 msgstr "Kinachofuata"
 
@@ -11199,7 +11199,7 @@ msgstr "Google Sheet"
 msgid "Length"
 msgstr "Urefu"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Start with the one thing readers should remember."
 msgstr "Anza na jambo moja ambalo wasomaji wanapaswa kukumbuka."
 
@@ -12431,7 +12431,7 @@ msgstr "Dashibodi haikuweza kuundwa: {0}"
 msgid "Show exact locations?"
 msgstr "Onyesha maeneo kamili?"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Just start typing"
 msgstr "Anza tu kuandika"
 
@@ -12544,7 +12544,7 @@ msgstr "Funga gumzo"
 msgid "Loading the crosswalk"
 msgstr "Inapakia crosswalk"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and pictures"
 msgstr "Nambari na picha"
 
@@ -13641,7 +13641,7 @@ msgstr "Kifungu cha WHERE kina nodi ya \"{nodeType}\" ambayo fomu haiungi "
 msgid "Dashboard published!"
 msgstr "Dashibodi imechapishwa!"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Donor report"
 msgstr "Ripoti ya mfadhili"
 
@@ -14299,7 +14299,7 @@ msgstr "Kwanza"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlotControls.tsx
 #: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
@@ -14959,7 +14959,7 @@ msgstr "Avandar bado haiwezi kuongeza aina hii ya seti ya data."
 msgid "Clear filters"
 msgstr "Futa vichujio"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who to write to with questions."
 msgstr "Wa kumwandikia ukiwa na maswali."
 
@@ -15119,7 +15119,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 msgstr "Jedwali hili lina safu nyingi zaidi kuliko Avandar inaweza kuleta kwa "
 "wakati mmoja. Jaribu jedwali au mwonekano mdogo."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank you"
 msgstr "Asante"
 
@@ -15305,7 +15305,7 @@ msgstr "Seti ya data iliyounganishwa: {datasetLink}"
 msgid "Hide the tutorial"
 msgstr "Ficha mafunzo"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One story"
 msgstr "Hadithi moja"
 
@@ -15418,7 +15418,7 @@ msgstr "Upau wa kando"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}: amri hii haipatikani"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Three moments"
 msgstr "Nyakati tatu"
 
@@ -15551,7 +15551,7 @@ msgid "Stored only on this computer. Teammates and other devices cannot open "
 msgstr "Imehifadhiwa kwenye kompyuta hii pekee. Washiriki wa timu na vifaa "
 "vingine hawawezi kuufungua."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What a gift did"
 msgstr "Mchango ulivyosaidia"
 
@@ -17070,7 +17070,7 @@ msgstr "Inayofuata: hifadhi"
 msgid "No workspace was found"
 msgstr "Hakuna eneo la kazi lililopatikana"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank them, and say in one sentence what their gift did."
 msgstr "Washukuru, na ueleze kwa sentensi moja mchango wao ulivyosaidia."
 
@@ -17377,7 +17377,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google inaweza kuhamisha hadi MB 10 za lahajedwali kwa wakati mmoja. "
 "Gawanya laha kisha ujaribu tena."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "A heading for the next part"
 msgstr "Kichwa cha sehemu inayofuata"
 
@@ -17562,7 +17562,7 @@ msgid "Please confirm that you would like to proceed with this plan change. "
 msgstr "Tafadhali thibitisha kwamba ungependa kuendelea na mabadiliko haya ya "
 "mpango. Usajili wako utaongezwa ipasavyo."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what happened in the busiest month."
 msgstr "Eleza kilichotokea katika mwezi wenye shughuli nyingi zaidi."
 
@@ -17695,7 +17695,7 @@ msgstr "Pakia faili ya CSV, Excel au PDF, unganisha Google Sheet, au vinjari "
 "katalogi ya data iliyo wazi. Kila kitu kingine katika Avandar hujengwa "
 "kutokana na unacholeta hapa."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank the people who made it possible."
 msgstr "Wawashukuru watu waliofanikisha jambo hili."
 

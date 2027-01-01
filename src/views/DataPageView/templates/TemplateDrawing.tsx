@@ -1,4 +1,4 @@
-import { getTemplateDrawing } from "@/views/DataPageView/templates/getTemplateDrawing";
+import { makeTemplateDrawingFromDataPageDocument } from "@/views/DataPageView/templates/makeTemplateDrawingFromDataPageDocument/makeTemplateDrawingFromDataPageDocument";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,7 @@ export function TemplateDrawing({
 }): ReactNode {
   return (
     <svg viewBox="0 0 150 96" aria-hidden="true">
-      {getTemplateDrawing(document).map((shape, index) => {
+      {makeTemplateDrawingFromDataPageDocument(document).map((shape, index) => {
         return (
           <rect
             key={index}

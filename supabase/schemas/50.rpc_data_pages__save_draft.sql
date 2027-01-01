@@ -5,7 +5,8 @@
  *
  * The page's name follows its draft title while it is neither published nor
  * being published. After that only publishing changes what readers see.
- * A null type leaves the page type alone, as does an active snapshot transition.
+ * A null type leaves the page type alone. An active snapshot transition
+ * also leaves it alone.
  */
 create or replace function public.rpc_data_pages__save_draft (
   p_data_page_id uuid,

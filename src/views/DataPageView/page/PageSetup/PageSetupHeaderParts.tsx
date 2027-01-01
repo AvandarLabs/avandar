@@ -2,11 +2,11 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Switch, Text } from "@mantine/core";
 import { IconPhoto, IconSignature, IconTextCaption } from "@tabler/icons-react";
-import css from "./PageSetup.module.css";
+import { isHeaderPartOn } from "./HeaderPartHelpers/HeaderPartHelpers";
+import css from "./PageSetupHeaderParts.module.css";
 import { PageSetupTitleSwitch } from "./PageSetupTitleSwitch";
-import { isHeaderPartOn } from "./setHeaderPart";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { HeaderPart } from "./setHeaderPart";
+import type { HeaderPart } from "./HeaderPartHelpers/HeaderPartHelpers";
 import type { RefObject, ReactNode } from "react";
 
 type Props = {
@@ -39,7 +39,9 @@ export function PageSetupHeaderParts({
   const { t, i18n } = useLingui();
   return (
     <>
-      <Text className={css.section}>{t`Above the text`}</Text>
+      <Text
+        className={css.pageSetupHeaderPartsHeading}
+      >{t`Above the text`}</Text>
       {showTitle ? (
         <PageSetupTitleSwitch checked={!header.hideTitle} onTitle={onTitle} />
       ) : null}
@@ -48,7 +50,7 @@ export function PageSetupHeaderParts({
           <Switch
             key={value}
             ref={value === "cover" ? coverSwitch : undefined}
-            className={css.switch}
+            className={css.pageSetupHeaderPartsSwitch}
             color="neutral.6"
             label={
               <>
@@ -63,7 +65,7 @@ export function PageSetupHeaderParts({
         );
       })}
       <Text
-        className={css.hint}
+        className={css.pageSetupHeaderPartsHint}
       >{t`Readers only see the parts you fill in.`}</Text>
     </>
   );

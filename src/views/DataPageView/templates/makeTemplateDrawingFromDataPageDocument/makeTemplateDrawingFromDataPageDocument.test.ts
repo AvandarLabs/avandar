@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DataPageTemplates } from "./DataPageTemplates";
-import { getTemplateDrawing } from "./getTemplateDrawing";
+import { DataPageTemplates } from "../DataPageTemplates/DataPageTemplates";
+import { makeTemplateDrawingFromDataPageDocument } from "./makeTemplateDrawingFromDataPageDocument";
 
-describe("getTemplateDrawing", () => {
+describe("makeTemplateDrawingFromDataPageDocument", () => {
   it("keeps all shapes within the drawing", () => {
     DataPageTemplates.forEach((template) => {
-      const shapes = getTemplateDrawing(
+      const shapes = makeTemplateDrawingFromDataPageDocument(
         template.makeDocument(({ message }) => {
           return message ?? "";
         }),
@@ -19,12 +19,12 @@ describe("getTemplateDrawing", () => {
     });
   });
   it("draws dashboard columns side by side and article with wider margins", () => {
-    const dashboard = getTemplateDrawing(
+    const dashboard = makeTemplateDrawingFromDataPageDocument(
       DataPageTemplates[1]!.makeDocument(() => {
         return "";
       }),
     );
-    const article = getTemplateDrawing(
+    const article = makeTemplateDrawingFromDataPageDocument(
       DataPageTemplates[2]!.makeDocument(() => {
         return "";
       }),
@@ -44,7 +44,7 @@ it("draws the Article cover and wide chart beyond the narrow text column", () =>
   const template = DataPageTemplates.find(({ type }) => {
     return type === "article";
   })!;
-  const shapes = getTemplateDrawing(
+  const shapes = makeTemplateDrawingFromDataPageDocument(
     template.makeDocument(() => {
       return "";
     }),
@@ -79,7 +79,7 @@ it("draws the Article cover and wide chart beyond the narrow text column", () =>
 it("widens a top-level picture while keeping a wide picture in its own row column", async () => {
   const { DataPageDocument } =
     await import("$/models/DataPage/DataPageDocument/DataPageDocument");
-  const { templateBlocks } = await import("./templateBlocks");
+  const { templateBlocks } = await import("../templateBlocks");
   const page = DataPageDocument.makeEmpty();
   page.style.width = "narrow";
   page.blocks = [
@@ -89,7 +89,8 @@ it("widens a top-level picture while keeping a wide picture in its own row colum
       { parts: 6, blocks: [templateBlocks.picture()] },
     ]),
   ];
-  const pictures = getTemplateDrawing(page).filter(({ tone }) => {
+  const drawing = makeTemplateDrawingFromDataPageDocument(page);
+  const pictures = drawing.filter(({ tone }) => {
     return tone === "picture";
   });
   expect(
@@ -106,7 +107,7 @@ it("widens a top-level picture while keeping a wide picture in its own row colum
 it("uses asymmetric shares with aligned tops", async () => {
   const { DataPageDocument } =
     await import("$/models/DataPage/DataPageDocument/DataPageDocument");
-  const { templateBlocks } = await import("./templateBlocks");
+  const { templateBlocks } = await import("../templateBlocks");
   const page = DataPageDocument.makeEmpty();
   page.blocks = [
     templateBlocks.row([
@@ -114,7 +115,7 @@ it("uses asymmetric shares with aligned tops", async () => {
       { parts: 4, blocks: [templateBlocks.picture()] },
     ]),
   ];
-  const [, left, right] = getTemplateDrawing(page);
+  const [, left, right] = makeTemplateDrawingFromDataPageDocument(page);
   expect(left!.y).toBe(right!.y);
   expect(left!.width).toBeCloseTo(right!.width * 2);
   expect(right!.x).toBeCloseTo(left!.x + left!.width + 4);
@@ -123,19 +124,19 @@ it("uses asymmetric shares with aligned tops", async () => {
 it("draws every short block and clips or omits blocks at the bottom", async () => {
   const { DataPageDocument } =
     await import("$/models/DataPage/DataPageDocument/DataPageDocument");
-  const { templateBlocks } = await import("./templateBlocks");
+  const { templateBlocks } = await import("../templateBlocks");
   const page = DataPageDocument.makeEmpty();
   page.blocks = [
     templateBlocks.heading("A"),
     templateBlocks.spot("B"),
     templateBlocks.picture(),
   ];
-  expect(getTemplateDrawing(page)).toHaveLength(5);
+  expect(makeTemplateDrawingFromDataPageDocument(page)).toHaveLength(5);
   page.blocks = [
     templateBlocks.gadget("chart", { height: 600 }),
     templateBlocks.picture(),
   ];
-  const clipped = getTemplateDrawing(page);
+  const clipped = makeTemplateDrawingFromDataPageDocument(page);
   expect(clipped.at(-1)!.y + clipped.at(-1)!.height).toBeCloseTo(96);
   expect(
     clipped.every(({ y }) => {
@@ -147,7 +148,7 @@ it("draws every short block and clips or omits blocks at the bottom", async () =
     templateBlocks.picture(),
   ];
   expect(
-    getTemplateDrawing(page).filter(({ tone }) => {
+    makeTemplateDrawingFromDataPageDocument(page).filter(({ tone }) => {
       return tone === "picture";
     }),
   ).toHaveLength(0);

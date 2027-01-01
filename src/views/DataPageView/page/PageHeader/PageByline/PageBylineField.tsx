@@ -1,8 +1,10 @@
 import { Textarea } from "@mantine/core";
-import css from "@/views/DataPageView/blocks/PageByline/PageByline.module.css";
+import cx from "clsx";
+import css from "./PageBylineField.module.css";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
 type Props = {
+  className?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -29,6 +31,7 @@ function _advanceOnEnter({
 
 /** Edits one byline field and advances when the user presses Enter. */
 export function PageBylineField({
+  className,
   label,
   value,
   onChange,
@@ -42,8 +45,8 @@ export function PageBylineField({
       variant="unstyled"
       data-page-byline-field
       ref={input}
-      className={css.control}
-      classNames={{ input: css.input }}
+      className={cx(css.pageBylineFieldControl, className)}
+      classNames={{ input: css.pageBylineFieldInput }}
       aria-label={label}
       placeholder={label}
       value={value}

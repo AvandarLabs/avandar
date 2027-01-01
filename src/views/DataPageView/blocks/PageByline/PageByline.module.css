@@ -1,4 +1,4 @@
-.subtitle {
+.pageBylineSubtitle {
   color: var(--page-quiet-color, var(--mantine-color-dimmed));
   font-size: 1.25em;
   line-height: 1.45;
@@ -7,7 +7,7 @@
   overflow-wrap: anywhere;
 }
 
-.details {
+.pageBylineDetails {
   color: var(--page-quiet-color, var(--mantine-color-dimmed));
   display: flex;
   flex-wrap: wrap;
@@ -16,43 +16,7 @@
   margin-block-start: 16px;
 }
 
-.details > span {
+.pageBylineDetails > span {
   max-inline-size: min(100%, 38em);
   overflow-wrap: anywhere;
-}
-
-.field {
-  align-items: center;
-  display: flex;
-  flex: 1 1 14rem;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-inline-size: min(100%, 38em);
-  min-inline-size: 0;
-}
-
-.control {
-  flex: 1 1 8rem;
-  min-inline-size: 0;
-}
-
-.control .input {
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  min-block-size: 0;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-  padding: 0;
-  resize: none;
-}
-
-.control .input::placeholder {
-  color: inherit;
-  opacity: 1;
-}
-
-.subtitle .control {
-  inline-size: 100%;
 }

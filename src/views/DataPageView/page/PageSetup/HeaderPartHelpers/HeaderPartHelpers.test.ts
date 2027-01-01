@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHeaderPartOn, setHeaderPart } from "./setHeaderPart";
+import { isHeaderPartOn, setHeaderPart } from "./HeaderPartHelpers";
 
 describe("header parts", () => {
   it("turns parts on and removes them while preserving the title", () => {

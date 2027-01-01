@@ -1,12 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import { Divider, Text } from "@mantine/core";
-import css from "./PageSetup.module.css";
 import { PageSetupColors } from "./PageSetupColors";
 import { PageSetupHeaderParts } from "./PageSetupHeaderParts";
+import css from "./PageSetupPanel.module.css";
 import { PageSetupTypography } from "./PageSetupTypography";
 import { PageSetupWidth } from "./PageSetupWidth";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { HeaderPart } from "./setHeaderPart";
+import type { HeaderPart } from "./HeaderPartHelpers/HeaderPartHelpers";
 import type { ReactNode, RefObject } from "react";
 
 type Props = {
@@ -27,7 +27,7 @@ export function PageSetupPanel({
 }: Props): ReactNode {
   const { t } = useLingui();
   return (
-    <div className={css.panel}>
+    <div className={css.pageSetupPanel}>
       <PageSetupWidth
         width={style.width}
         onChange={(value) => {
@@ -37,7 +37,7 @@ export function PageSetupPanel({
       <Divider my="sm" />
       <PageSetupHeaderParts {...headerControls} />
       <Divider my="sm" />
-      <Text className={css.section}>{t`Look`}</Text>
+      <Text className={css.pageSetupPanelHeading}>{t`Look`}</Text>
       <PageSetupColors
         theme={style.theme}
         onChange={(value) => {

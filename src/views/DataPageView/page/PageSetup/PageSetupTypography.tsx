@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Text } from "@mantine/core";
-import css from "./PageSetup.module.css";
+import css from "./PageSetupTypography.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,7 @@ export function PageSetupTypography({
 }): ReactNode {
   const { t } = useLingui();
   return (
-    <div className={css.look}>
+    <div className={css.pageSetupTypographyRow}>
       <Text size="sm">{t`Headings`}</Text>
       <SegmentedControl
         size="xs"
@@ -27,11 +27,15 @@ export function PageSetupTypography({
           { value: "system", label: t`Sans` },
           {
             value: "serif",
-            label: <span className={css.serif}>{t`Serif`}</span>,
+            label: (
+              <span className={css.pageSetupTypographySerif}>{t`Serif`}</span>
+            ),
           },
           {
             value: "mono",
-            label: <span className={css.mono}>{t`Mono`}</span>,
+            label: (
+              <span className={css.pageSetupTypographyMono}>{t`Mono`}</span>
+            ),
           },
         ]}
       />

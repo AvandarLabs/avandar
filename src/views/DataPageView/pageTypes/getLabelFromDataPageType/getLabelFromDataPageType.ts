@@ -11,7 +11,7 @@ const LABELS: Record<DataPageType, MessageDescriptor> = {
 };
 
 /** Returns the message used to label a page type in the page chooser. */
-export function getDataPageTypeLabel(
+export function getLabelFromDataPageType(
   pageType: DataPageType,
 ): MessageDescriptor {
   return LABELS[pageType];

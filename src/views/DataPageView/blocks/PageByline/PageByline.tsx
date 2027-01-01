@@ -11,9 +11,11 @@ export function PageByline({
   const { subtitle, author, date } = header;
   return (
     <>
-      {subtitle ? <div className={css.subtitle}>{subtitle}</div> : null}
+      {subtitle ? (
+        <div className={css.pageBylineSubtitle}>{subtitle}</div>
+      ) : null}
       {author || date ? (
-        <div className={css.details}>
+        <div className={css.pageBylineDetails}>
           {author ? <span>{author}</span> : null}
           {date ? <span>{date}</span> : null}
         </div>

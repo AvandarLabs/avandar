@@ -4,9 +4,9 @@ import {
   setDataPageAttribute,
 } from "@/views/DataPageView/editor/dataPageAttributes";
 import { HEADER_UPLOAD_KEYS } from "@/views/DataPageView/pictures/HeaderPicture/useHeaderPicture";
-import { setHeaderPart } from "./setHeaderPart";
+import { setHeaderPart } from "./HeaderPartHelpers/HeaderPartHelpers";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { HeaderPart } from "./setHeaderPart";
+import type { HeaderPart } from "./HeaderPartHelpers/HeaderPartHelpers";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { RefObject } from "react";
 

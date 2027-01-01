@@ -137,7 +137,7 @@ function _drawTextBlock({
 }
 
 /** Draws a preview from the page blocks for the template chooser. */
-export function getTemplateDrawing(
+export function makeTemplateDrawingFromDataPageDocument(
   document: DataPageDocument.T,
 ): DrawingShape[] {
   const margin = MARGINS[document.style.width];

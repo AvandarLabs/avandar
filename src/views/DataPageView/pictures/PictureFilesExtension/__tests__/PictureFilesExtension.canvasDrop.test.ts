@@ -282,20 +282,23 @@ it.each([
     const area = editor.state.doc.firstChild!;
     expect(area.childCount).toBe(count);
     expect(area.attrs.height).toBeGreaterThan(height);
-    for (let i = 0; i < count; i++) {
-      const a = area.child(i).attrs;
+    const childIndexes = Array.from({ length: count }, (_, idx) => {
+      return idx;
+    });
+    childIndexes.forEach((childIndex) => {
+      const a = area.child(childIndex).attrs;
       expect([a.width, a.height]).toEqual([480, 320]);
       expect(a.y + a.height).toBeLessThanOrEqual(area.attrs.height);
-      for (let j = i + 1; j < count; j++) {
-        const b = area.child(j).attrs;
+      childIndexes.slice(childIndex + 1).forEach((otherIndex) => {
+        const b = area.child(otherIndex).attrs;
         expect(
           a.x + a.width <= b.x ||
             b.x + b.width <= a.x ||
             a.y + a.height <= b.y ||
             b.y + b.height <= a.y,
         ).toBe(true);
-      }
-    }
+      });
+    });
     expect(undo(editor.state, editor.view.dispatch)).toBe(true);
     expect(editor.state.doc.toJSON()).toEqual(before);
     editor.destroy();

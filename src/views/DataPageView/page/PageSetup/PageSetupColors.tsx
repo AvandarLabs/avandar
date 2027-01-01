@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Radio, Tooltip } from "@mantine/core";
-import css from "./PageSetup.module.css";
+import css from "./PageSetupColors.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
 
@@ -22,10 +22,10 @@ export function PageSetupColors({
     { value: "graphite", label: t`Graphite` },
   ];
   return (
-    <div className={css.look}>
+    <div className={css.pageSetupColorsRow}>
       <Radio.Group
         label={t`Colors`}
-        className={css.colors}
+        className={css.pageSetupColorsGroup}
         value={theme}
         onChange={(value) => {
           return onChange(value);
@@ -38,7 +38,7 @@ export function PageSetupColors({
                 value={value}
                 aria-label={label}
                 data-theme={value}
-                className={css.color}
+                className={css.pageSetupColorsSwatch}
               >
                 <span />
               </Radio.Card>

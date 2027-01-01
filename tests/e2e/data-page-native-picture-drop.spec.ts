@@ -143,7 +143,7 @@ test("native PNG drops reach the text, empty spot and page ending", async ({
   await expectPictureWidths({ page, widths: [31, 31, 31] });
 });
 
-test("native PNG drops on the header and stopped page are canceled", async ({
+test("a native PNG drop adds a cover and is canceled on the title and stopped page", async ({
   browser,
   browserName,
   context,

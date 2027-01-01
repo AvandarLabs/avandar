@@ -1,0 +1,12 @@
+.pageBylineSubtitle {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  font-size: 1.25em;
+  line-height: 1.45;
+  margin-block-start: 8px;
+  max-inline-size: 38em;
+  overflow-wrap: anywhere;
+}
+
+.pageBylineSubtitle .pageBylineSubtitleField {
+  inline-size: 100%;
+}

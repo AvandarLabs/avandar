@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Switch } from "@mantine/core";
-import css from "./PageSetup.module.css";
+import css from "./PageSetupTitleSwitch.module.css";
 import type { ReactNode } from "react";
 
 /** Shows the option to restore the page title. */
@@ -14,7 +14,7 @@ export function PageSetupTitleSwitch({
   const { t } = useLingui();
   return (
     <Switch
-      className={css.switch}
+      className={css.pageSetupTitleSwitch}
       color="neutral.6"
       label={t`Title`}
       checked={checked}

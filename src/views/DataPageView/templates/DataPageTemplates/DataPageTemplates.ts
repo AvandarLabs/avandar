@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { templateBlocks } from "./templateBlocks";
+import { templateBlocks } from "../templateBlocks";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { MessageDescriptor } from "@lingui/core";
 

@@ -6,7 +6,7 @@ import { createDataPageNodes } from "@/views/DataPageView/document/createDataPag
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { createPictureUploads } from "@/views/DataPageView/pictures/PictureUploads/PictureUploads";
-import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates";
+import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 import { applyTemplate } from "./applyTemplate";
 
 function _openWithByline(
@@ -45,7 +45,9 @@ it.each([
     try {
       const before = editor.getJSON();
       applyTemplate(editor, {
-        template: DataPageTemplates.find((template) => template.type === type)!,
+        template: DataPageTemplates.find((template) => {
+          return template.type === type;
+        })!,
         translate: ({ message }) => {
           return message ?? "";
         },

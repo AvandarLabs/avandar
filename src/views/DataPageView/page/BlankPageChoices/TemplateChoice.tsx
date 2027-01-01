@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { getDataPageTypeLabel } from "@/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel";
+import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
 import { TemplateDrawing } from "@/views/DataPageView/templates/TemplateDrawing";
-import css from "./BlankPageChoices.module.css";
-import type { DataPageTemplate } from "@/views/DataPageView/templates/DataPageTemplates";
+import css from "./TemplateChoice.module.css";
+import type { DataPageTemplate } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 import type { ReactNode } from "react";
 
 /** Shows the preview and label for one starting template. */
@@ -17,21 +17,23 @@ export function TemplateChoice({
   return (
     <button
       type="button"
-      className={css.choice}
+      className={css.templateChoice}
       aria-pressed={template.type === "blank"}
       onClick={onChoose}
     >
-      <span className={css.drawing}>
+      <span className={css.templateChoiceDrawing}>
         <TemplateDrawing
           document={template.makeDocument((message) => {
             return i18n._(message);
           })}
         />
       </span>
-      <span className={css.label}>
-        {i18n._(getDataPageTypeLabel(template.type))}
+      <span className={css.templateChoiceLabel}>
+        {i18n._(getLabelFromDataPageType(template.type))}
       </span>
-      <span className={css.description}>{i18n._(template.description)}</span>
+      <span className={css.templateChoiceDescription}>
+        {i18n._(template.description)}
+      </span>
     </button>
   );
 }

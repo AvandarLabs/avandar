@@ -6,7 +6,7 @@ import {
   IconLayoutAlignCenter,
   IconLayoutNavbar,
 } from "@tabler/icons-react";
-import css from "./PageSetup.module.css";
+import css from "./PageSetupWidth.module.css";
 import { PageSetupWidthRow } from "./PageSetupWidthRow";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
@@ -45,7 +45,7 @@ export function PageSetupWidth({
     <>
       <Radio.Group
         label={t`Page width`}
-        classNames={{ label: css.section }}
+        classNames={{ label: css.pageSetupWidthHeading }}
         value={width}
         onChange={(value) => {
           return onChange(value);
@@ -62,7 +62,7 @@ export function PageSetupWidth({
         })}
       </Radio.Group>
       <Text
-        className={css.phoneNote}
+        className={css.pageSetupWidthPhoneNote}
       >{t`On a phone every page fills the screen.`}</Text>
     </>
   );

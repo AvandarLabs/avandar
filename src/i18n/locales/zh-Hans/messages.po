@@ -429,7 +429,7 @@ msgid "The previous URL will become invalid and unreachable. Anyone using the "
 "old link will no longer be able to reach this dashboard."
 msgstr "之前的 URL 将失效且无法访问。使用旧链接的任何人将无法再访问此仪表板。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What kind of year was it? Two or three sentences."
 msgstr "这是怎样的一年？用两三句话概括。"
 
@@ -740,7 +740,7 @@ msgstr "Avandar 无法从私人或本地地址下载。"
 msgid "{codeListCount, plural, one {# code list} other {# code lists}}"
 msgstr "{codeListCount, plural, one {# 个代码列表} other {# 个代码列表}}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you will do next, and when they will hear from you."
 msgstr "接下来你会做什么，以及他们何时会收到你的消息。"
 
@@ -1068,7 +1068,7 @@ msgstr "此服务器需要 SSL。请将 SSL 模式设置为“Require”，然�
 msgid "From Excel"
 msgstr "来自 Excel"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What your gift did"
 msgstr "你的捐赠带来了什么"
 
@@ -1136,7 +1136,7 @@ msgstr "导出带注释的 PDF"
 msgid "+ Group"
 msgstr "+ 分组"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say why it matters, and to whom."
 msgstr "说明它为何重要，以及对谁重要。"
 
@@ -1999,7 +1999,7 @@ msgid "There are too many columns to look for matches at once. Mapping still "
 "works."
 msgstr "列太多，无法同时查找匹配项。您仍可继续映射。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "The year, month by month"
 msgstr "这一年，逐月回顾"
 
@@ -2714,7 +2714,7 @@ msgstr "{0, plural, one {# 个条目} other {# 个条目}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Dashboard"
 msgstr "仪表板"
 
@@ -3273,7 +3273,7 @@ msgstr "此图表的过滤器"
 msgid "Align"
 msgstr "对齐"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Mostly words"
 msgstr "以文字为主"
 
@@ -3866,11 +3866,11 @@ msgstr "去除空格，转为大写"
 msgid "Set up offline mode to chat without an internet connection."
 msgstr "设置离线模式，无需连接互联网即可聊天。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "How the money was spent"
 msgstr "资金的使用情况"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "When and where, and why it mattered."
 msgstr "时间和地点，以及它为何重要。"
 
@@ -3975,7 +3975,7 @@ msgid "The default order lists the nearest first when a buffer filters the "
 "layer."
 msgstr "默认排序会在缓冲区筛选图层时将最近的要素列在前面。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What happened"
 msgstr "发生了什么"
 
@@ -4411,7 +4411,7 @@ msgstr "最多 1,000 条。列表被截短时，PDF 中会注明。"
 msgid "Type or paste an email below. Your workspace will be billed per member."
 msgstr "在下面输入或粘贴电子邮件。您的工作区将按成员收费。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "End with what you want readers to do."
 msgstr "最后说明你希望读者采取什么行动。"
 
@@ -4699,7 +4699,7 @@ msgid "Pan, zoom and tap a feature to read it. To edit layers, open this map on 
 "a tablet or a laptop."
 msgstr "平移、缩放并点击要素以查看详情。要编辑图层，请在平板电脑或笔记本电脑上打开此地图。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Tell the rest of the story."
 msgstr "讲述故事的其余部分。"
 
@@ -4813,7 +4813,7 @@ msgstr "请输入以逗号分隔的严格递增值。"
 msgid "Unweighted"
 msgstr "未加权"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Article or blog post"
 msgstr "文章或博客文章"
 
@@ -5964,7 +5964,7 @@ msgstr "行 {rowIndexes}。"
 msgid "No label"
 msgstr "无标签"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One sentence in their own words, if they agree to share it."
 msgstr "如果他们同意分享，用他们自己的话写一句话。"
 
@@ -6339,7 +6339,7 @@ msgstr "例如 cholera-outbreak-2024"
 msgid "Refresh from Google Sheets"
 msgstr "从 Google Sheets 刷新"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what the chart shows, in words."
 msgstr "用文字说明图表展示的内容。"
 
@@ -6758,7 +6758,7 @@ msgstr "选择按字母顺序排在最后的值"
 msgid "+ Add row filter"
 msgstr "+ 添加行过滤器"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what changed for the people behind these numbers."
 msgstr "说明这些数字背后的人发生了什么变化。"
 
@@ -7279,7 +7279,7 @@ msgstr "为您的工作区成员创建组。数据集和仪表板可以配置为
 msgid "Preview:"
 msgstr "预览："
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and charts"
 msgstr "数字和图表"
 
@@ -7420,7 +7420,7 @@ msgid "Converting {datasetName} creates a linked dataset, and your plan's "
 "reference only."
 msgstr "转换 {datasetName} 会创建一个关联数据集，但您的套餐已达到数据集数量上限。您仍可仅将字典作为参考附加。"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Year-end wrap-up"
 msgstr "年终总结"
 
@@ -8586,7 +8586,7 @@ msgstr "正在上传此数据集，以便在线访问。"
 msgid "Edit {name}"
 msgstr "编辑 {name}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who they are, and what changed for them."
 msgstr "介绍他们是谁，以及他们发生了什么变化。"
 
@@ -9416,7 +9416,7 @@ msgstr "卡片"
 msgid "Kind"
 msgstr "类型"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Blank"
 msgstr "空白"
 
@@ -10143,7 +10143,7 @@ msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 msgstr "您当前的套餐仅允许您分享或发布 {maxAllowed, plural, one {# 个仪表板} other {# 个仪表板}}。升级到 "
 "Starter 或 Impact 套餐，即可随意分享任意数量的仪表板。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you paid for, and how much"
 msgstr "你支付了什么，以及金额是多少"
 
@@ -10590,7 +10590,7 @@ msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
 msgstr "“{datasetName}”使用{sources}。在“高级选项”下，为“{datasetName}”选择整个数据集或自定义选择。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What comes next"
 msgstr "接下来是什么"
 
@@ -10729,7 +10729,7 @@ msgstr "Google Sheet"
 msgid "Length"
 msgstr "长度"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Start with the one thing readers should remember."
 msgstr "先说读者应该记住的一件事。"
 
@@ -11919,7 +11919,7 @@ msgstr "无法创建信息中心：{0}"
 msgid "Show exact locations?"
 msgstr "显示精确位置？"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Just start typing"
 msgstr "直接开始输入"
 
@@ -12028,7 +12028,7 @@ msgstr "关闭聊天"
 msgid "Loading the crosswalk"
 msgstr "正在加载交叉表"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and pictures"
 msgstr "数字和图片"
 
@@ -13072,7 +13072,7 @@ msgstr "WHERE 子句包含表单不支持的“{nodeType}”节点。"
 msgid "Dashboard published!"
 msgstr "仪表板已发布！"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Donor report"
 msgstr "捐赠者报告"
 
@@ -13701,7 +13701,7 @@ msgstr "第一项"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlotControls.tsx
 #: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
@@ -14339,7 +14339,7 @@ msgstr "Avandar 暂时无法添加此类数据集。"
 msgid "Clear filters"
 msgstr "清除筛选条件"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who to write to with questions."
 msgstr "有问题时联系谁。"
 
@@ -14493,7 +14493,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 msgstr "此表的行数超过 Avandar 一次可导入的上限。请尝试使用更小的表或视图。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank you"
 msgstr "谢谢"
 
@@ -14670,7 +14670,7 @@ msgstr "关联的数据集：{datasetLink}"
 msgid "Hide the tutorial"
 msgstr "隐藏教程"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One story"
 msgstr "一个故事"
 
@@ -14779,7 +14779,7 @@ msgstr "侧边栏"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}：此命令不可用"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Three moments"
 msgstr "三个时刻"
 
@@ -14908,7 +14908,7 @@ msgid "Stored only on this computer. Teammates and other devices cannot open "
 "it."
 msgstr "仅存储在这台电脑上。团队成员和其他设备无法打开。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What a gift did"
 msgstr "捐赠带来了什么"
 
@@ -16357,7 +16357,7 @@ msgstr "下一步：保存"
 msgid "No workspace was found"
 msgstr "未找到工作区"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank them, and say in one sentence what their gift did."
 msgstr "感谢他们，并用一句话说明他们的捐赠带来了什么。"
 
@@ -16649,7 +16649,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 "sheet and try again."
 msgstr "Google 每次最多只能导出电子表格中的 10 MB 数据。请拆分工作表后重试。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "A heading for the next part"
 msgstr "下一部分的标题"
 
@@ -16828,7 +16828,7 @@ msgid "Please confirm that you would like to proceed with this plan change. "
 "Your subscription will be updated accordingly."
 msgstr "请确认您是否希望继续进行此计划更改。您的订阅将相应更新。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what happened in the busiest month."
 msgstr "说明最繁忙的月份发生了什么。"
 
@@ -16951,7 +16951,7 @@ msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 msgstr "上传 CSV、Excel 或 PDF 文件，连接 Google Sheet，或浏览开放数据目录。Avandar "
 "中的其他所有内容都基于您在此处导入的数据。"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank the people who made it possible."
 msgstr "感谢让这一切成为可能的人。"
 

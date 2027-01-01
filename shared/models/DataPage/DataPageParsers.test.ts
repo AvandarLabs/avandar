@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers.ts";
 import type { DataPage } from "$/models/DataPage/DataPage.ts";
@@ -103,8 +104,7 @@ describe("DataPageParsers.fromDBReadToModelRead", () => {
 
 describe("DataPageParsers.fromModelInsertToDBInsert", () => {
   it("leaves the page type out of an insert when no type was supplied", () => {
-    const insert: DataPage.T<"Insert"> = {
-      __type: "DataPage",
+    const insert: DataPage.T<"Insert"> = Model.make("DataPage", {
       config: {},
       description: undefined,
       name: WEB_ROW.name,
@@ -112,7 +112,7 @@ describe("DataPageParsers.fromModelInsertToDBInsert", () => {
       ownerProfileId: WEB_ROW.owner_profile_id as DataPage.T["ownerProfileId"],
       slug: undefined,
       workspaceId: WEB_ROW.workspace_id as DataPage.T["workspaceId"],
-    };
+    });
 
     expect(
       DataPageParsers.fromModelInsertToDBInsert(insert),

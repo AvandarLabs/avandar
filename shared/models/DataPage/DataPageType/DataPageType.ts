@@ -1,3 +1,5 @@
+import { objectKeys } from "@avandar/utils";
+
 const DATA_PAGE_TYPES = {
   blank: true,
   dashboard: true,
@@ -10,9 +12,8 @@ const DATA_PAGE_TYPES = {
 export type DataPageType = keyof typeof DATA_PAGE_TYPES;
 
 /** The page types in the order shown in the page chooser. */
-export const DataPageTypes = Object.keys(
-  DATA_PAGE_TYPES,
-) as readonly DataPageType[];
+export const DataPageTypes: readonly DataPageType[] =
+  objectKeys(DATA_PAGE_TYPES);
 
 /** Checks whether a stored value is a supported data page type. */
 export function isDataPageType(value: unknown): value is DataPageType {

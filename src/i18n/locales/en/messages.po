@@ -448,7 +448,7 @@ msgid "The previous URL will become invalid and unreachable. Anyone using the "
 msgstr "The previous URL will become invalid and unreachable. Anyone using the "
 "old link will no longer be able to reach this dashboard."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What kind of year was it? Two or three sentences."
 msgstr "What kind of year was it? Two or three sentences."
 
@@ -765,7 +765,7 @@ msgstr "Avandar can't download from a private or local address."
 msgid "{codeListCount, plural, one {# code list} other {# code lists}}"
 msgstr "{codeListCount, plural, one {# code list} other {# code lists}}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you will do next, and when they will hear from you."
 msgstr "What you will do next, and when they will hear from you."
 
@@ -1099,7 +1099,7 @@ msgstr "This server requires SSL. Set SSL mode to \"Require\" and try again."
 msgid "From Excel"
 msgstr "From Excel"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What your gift did"
 msgstr "What your gift did"
 
@@ -1169,7 +1169,7 @@ msgstr "Export annotated PDF"
 msgid "+ Group"
 msgstr "+ Group"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say why it matters, and to whom."
 msgstr "Say why it matters, and to whom."
 
@@ -2063,7 +2063,7 @@ msgid "There are too many columns to look for matches at once. Mapping still "
 msgstr "There are too many columns to look for matches at once. Mapping still "
 "works."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "The year, month by month"
 msgstr "The year, month by month"
 
@@ -2798,7 +2798,7 @@ msgstr "{0, plural, one {# entry} other {# entries}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Dashboard"
 msgstr "Dashboard"
 
@@ -3374,7 +3374,7 @@ msgstr "Filters for this chart"
 msgid "Align"
 msgstr "Align"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Mostly words"
 msgstr "Mostly words"
 
@@ -3980,11 +3980,11 @@ msgstr "Spaces trimmed, UPPERCASE"
 msgid "Set up offline mode to chat without an internet connection."
 msgstr "Set up offline mode to chat without an internet connection."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "How the money was spent"
 msgstr "How the money was spent"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "When and where, and why it mattered."
 msgstr "When and where, and why it mattered."
 
@@ -4092,7 +4092,7 @@ msgid "The default order lists the nearest first when a buffer filters the "
 msgstr "The default order lists the nearest first when a buffer filters the "
 "layer."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What happened"
 msgstr "What happened"
 
@@ -4541,7 +4541,7 @@ msgstr "Up to 1,000. The PDF says when the list is cut short."
 msgid "Type or paste an email below. Your workspace will be billed per member."
 msgstr "Type or paste an email below. Your workspace will be billed per member."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "End with what you want readers to do."
 msgstr "End with what you want readers to do."
 
@@ -4838,7 +4838,7 @@ msgid "Pan, zoom and tap a feature to read it. To edit layers, open this map on 
 msgstr "Pan, zoom and tap a feature to read it. To edit layers, open this map "
 "on a tablet or a laptop."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Tell the rest of the story."
 msgstr "Tell the rest of the story."
 
@@ -4957,7 +4957,7 @@ msgstr "Enter strictly increasing values separated by commas."
 msgid "Unweighted"
 msgstr "Unweighted"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Article or blog post"
 msgstr "Article or blog post"
 
@@ -6147,7 +6147,7 @@ msgstr "Rows {rowIndexes}."
 msgid "No label"
 msgstr "No label"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One sentence in their own words, if they agree to share it."
 msgstr "One sentence in their own words, if they agree to share it."
 
@@ -6537,7 +6537,7 @@ msgstr "e.g. cholera-outbreak-2024"
 msgid "Refresh from Google Sheets"
 msgstr "Refresh from Google Sheets"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what the chart shows, in words."
 msgstr "Say what the chart shows, in words."
 
@@ -6969,7 +6969,7 @@ msgstr "Choose the value that comes last alphabetically"
 msgid "+ Add row filter"
 msgstr "+ Add row filter"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what changed for the people behind these numbers."
 msgstr "Say what changed for the people behind these numbers."
 
@@ -7506,7 +7506,7 @@ msgstr "Create groups for your workspace members. Datasets and dashboards can "
 msgid "Preview:"
 msgstr "Preview:"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and charts"
 msgstr "Numbers and charts"
 
@@ -7653,7 +7653,7 @@ msgstr "Converting {datasetName} creates a linked dataset, and your plan's "
 "dataset limit is reached. You can still attach the dictionary as "
 "reference only."
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Year-end wrap-up"
 msgstr "Year-end wrap-up"
 
@@ -8850,7 +8850,7 @@ msgstr "Uploading this dataset so it is available online."
 msgid "Edit {name}"
 msgstr "Edit {name}"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who they are, and what changed for them."
 msgstr "Who they are, and what changed for them."
 
@@ -9706,7 +9706,7 @@ msgstr "Card"
 msgid "Kind"
 msgstr "Kind"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Blank"
 msgstr "Blank"
 
@@ -10457,7 +10457,7 @@ msgstr "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Upgrade to our Starter or "
 "Impact plan to share as many dashboards as you like."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What you paid for, and how much"
 msgstr "What you paid for, and how much"
 
@@ -10915,7 +10915,7 @@ msgstr "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
 "Whole dataset or Custom selection for \"{datasetName}\"."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What comes next"
 msgstr "What comes next"
 
@@ -11060,7 +11060,7 @@ msgstr "Google Sheet"
 msgid "Length"
 msgstr "Length"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Start with the one thing readers should remember."
 msgstr "Start with the one thing readers should remember."
 
@@ -12281,7 +12281,7 @@ msgstr "Could not create the dashboard: {0}"
 msgid "Show exact locations?"
 msgstr "Show exact locations?"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Just start typing"
 msgstr "Just start typing"
 
@@ -12392,7 +12392,7 @@ msgstr "Close chat"
 msgid "Loading the crosswalk"
 msgstr "Loading the crosswalk"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Numbers and pictures"
 msgstr "Numbers and pictures"
 
@@ -13479,7 +13479,7 @@ msgstr "WHERE clause contains a \"{nodeType}\" node that the form does not "
 msgid "Dashboard published!"
 msgstr "Dashboard published!"
 
-#: src/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel.ts
+#: src/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType.ts
 msgid "Donor report"
 msgstr "Donor report"
 
@@ -14128,7 +14128,7 @@ msgstr "First"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
-#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlot.tsx
+#: src/views/DataPageView/pictures/HeaderPicture/HeaderPictureSlot/HeaderPictureSlotControls.tsx
 #: src/views/DataPageView/pictures/PictureMenu/PictureMenuControls.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
@@ -14781,7 +14781,7 @@ msgstr "Avandar can't add this kind of dataset yet."
 msgid "Clear filters"
 msgstr "Clear filters"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Who to write to with questions."
 msgstr "Who to write to with questions."
 
@@ -14940,7 +14940,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 msgstr "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank you"
 msgstr "Thank you"
 
@@ -15124,7 +15124,7 @@ msgstr "Linked dataset: {datasetLink}"
 msgid "Hide the tutorial"
 msgstr "Hide the tutorial"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "One story"
 msgstr "One story"
 
@@ -15237,7 +15237,7 @@ msgstr "Sidebar"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}: this command is not available"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Three moments"
 msgstr "Three moments"
 
@@ -15370,7 +15370,7 @@ msgid "Stored only on this computer. Teammates and other devices cannot open "
 msgstr "Stored only on this computer. Teammates and other devices cannot open "
 "it."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "What a gift did"
 msgstr "What a gift did"
 
@@ -16875,7 +16875,7 @@ msgstr "Next: save"
 msgid "No workspace was found"
 msgstr "No workspace was found"
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank them, and say in one sentence what their gift did."
 msgstr "Thank them, and say in one sentence what their gift did."
 
@@ -17179,7 +17179,7 @@ msgid "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 msgstr "Google can export at most 10 MB of a spreadsheet at a time. Split the "
 "sheet and try again."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "A heading for the next part"
 msgstr "A heading for the next part"
 
@@ -17362,7 +17362,7 @@ msgid "Please confirm that you would like to proceed with this plan change. "
 msgstr "Please confirm that you would like to proceed with this plan change. "
 "Your subscription will be updated accordingly."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Say what happened in the busiest month."
 msgstr "Say what happened in the busiest month."
 
@@ -17492,7 +17492,7 @@ msgstr "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the 
 "open data catalog. Everything else in Avandar builds on what you import "
 "here."
 
-#: src/views/DataPageView/templates/DataPageTemplates.ts
+#: src/views/DataPageView/templates/DataPageTemplates/DataPageTemplates.ts
 msgid "Thank the people who made it possible."
 msgstr "Thank the people who made it possible."
 

@@ -33,7 +33,7 @@ describe("DataPageFrame", () => {
     );
     expect(source).not.toContain("@tiptap/");
   });
-  it("applies theme and heading tokens to page text", () => {
+  it("references the theme and heading tokens in the text and title stylesheets", () => {
     const text = readFileSync(
       "src/views/DataPageView/blocks/TextBlocks.module.css",
       "utf8",

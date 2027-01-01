@@ -6,39 +6,42 @@ import type {
 } from "react";
 
 function useFocusedPicturePaste(options: {
-  focusedSpot: HTMLElement | null;
+  focusedSpot: HTMLElement | undefined;
   pasteFile: (
-    clipboard: DataTransfer | null,
+    clipboard: DataTransfer | undefined,
     document: Document,
     preventDefault: () => void,
   ) => void;
 }): void {
   const { focusedSpot, pasteFile } = options;
-  useEffect(() => {
-    if (!focusedSpot) {
-      return;
-    }
-    const document = focusedSpot.ownerDocument;
-    const onPaste = (event: ClipboardEvent) => {
-      const { target } = event;
-      // Firefox can target the enclosing main element while the spot has focus.
-      if (
-        document.activeElement !== focusedSpot ||
-        (target !== document &&
-          target !== document.body &&
-          target !== focusedSpot.closest("main"))
-      ) {
+  useEffect(
+    function listenForFocusedPicturePaste() {
+      if (!focusedSpot) {
         return;
       }
-      pasteFile(event.clipboardData, document, () => {
-        return event.preventDefault();
-      });
-    };
-    document.addEventListener("paste", onPaste);
-    return () => {
-      return document.removeEventListener("paste", onPaste);
-    };
-  }, [focusedSpot, pasteFile]);
+      const document = focusedSpot.ownerDocument;
+      const onPaste = (event: ClipboardEvent) => {
+        const { target } = event;
+        // Firefox can target the enclosing main element even with spot focus.
+        if (
+          document.activeElement !== focusedSpot ||
+          (target !== document &&
+            target !== document.body &&
+            target !== focusedSpot.closest("main"))
+        ) {
+          return;
+        }
+        pasteFile(event.clipboardData ?? undefined, document, () => {
+          return event.preventDefault();
+        });
+      };
+      document.addEventListener("paste", onPaste);
+      return () => {
+        return document.removeEventListener("paste", onPaste);
+      };
+    },
+    [focusedSpot, pasteFile],
+  );
 }
 
 function _pictureDragHandlers(options: {
@@ -81,13 +84,13 @@ function usePastePictureFile({
   canAdd: () => boolean;
   onFile: (file: File) => void;
 }): (
-  clipboard: DataTransfer | null,
+  clipboard: DataTransfer | undefined,
   document: Document,
   preventDefault: () => void,
 ) => void {
   return useCallback(
     (
-      clipboard: DataTransfer | null,
+      clipboard: DataTransfer | undefined,
       document: Document,
       preventDefault: () => void,
     ) => {
@@ -141,7 +144,7 @@ export function useHeaderPictureFiles({
   >;
 } {
   const [isDropTarget, setDropTarget] = useState(false);
-  const [focusedSpot, setFocusedSpot] = useState<HTMLElement | null>(null);
+  const [focusedSpot, setFocusedSpot] = useState<HTMLElement>();
   const pasteFile = usePastePictureFile({ canAdd, onFile });
   useFocusedPicturePaste({ focusedSpot, pasteFile });
   return {
@@ -157,7 +160,7 @@ export function useHeaderPictureFiles({
         }
       },
       onBlur: () => {
-        setFocusedSpot(null);
+        setFocusedSpot(undefined);
       },
       onPaste: (event) => {
         _pasteAtFocusedSpot({ event, pasteFile });

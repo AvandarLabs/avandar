@@ -4,15 +4,15 @@ import { useEditorState } from "@tiptap/react";
 import { useRef } from "react";
 import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
-import { applyTemplate } from "@/views/DataPageView/page/BlankPageChoices/applyTemplate";
+import { applyTemplate } from "@/views/DataPageView/page/BlankPageChoices/applyTemplate/applyTemplate";
 import css from "@/views/DataPageView/page/BlankPageChoices/BlankPageChoices.module.css";
-import { isBlankPage } from "@/views/DataPageView/page/BlankPageChoices/isBlankPage";
+import { isBlankPage } from "@/views/DataPageView/page/BlankPageChoices/isBlankPage/isBlankPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { getDataPageTypeLabel } from "@/views/DataPageView/pageTypes/getDataPageTypeLabel/getDataPageTypeLabel";
-import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates";
+import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
+import { DataPageTemplates } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 import { TemplateChoice } from "./TemplateChoice";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import type { DataPageTemplate } from "@/views/DataPageView/templates/DataPageTemplates";
+import type { DataPageTemplate } from "@/views/DataPageView/templates/DataPageTemplates/DataPageTemplates";
 import type { I18n } from "@lingui/core";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
@@ -41,7 +41,7 @@ function _chooseTemplate({
 }: {
   template: DataPageTemplate;
   session: DataPageEditorSession;
-  container: HTMLDivElement | null;
+  container: HTMLDivElement | undefined;
   i18n: I18n;
 }): void {
   if (!_canChooseTemplate(session)) {
@@ -50,7 +50,9 @@ function _chooseTemplate({
   const { editor } = session;
   const title = getDataPageAttribute(editor.state, "header").title;
   const frame =
-    container?.closest("[data-page-width]") ?? container?.parentElement;
+    container?.closest("[data-page-width]") ??
+    container?.parentElement ??
+    undefined;
   if (template.type !== "blank") {
     applyTemplate(editor, {
       template,
@@ -58,7 +60,7 @@ function _chooseTemplate({
         return i18n._(message);
       },
     });
-    const label = i18n._(getDataPageTypeLabel(template.type));
+    const label = i18n._(getLabelFromDataPageType(template.type));
     session.interactions.announce(
       i18n._(
         msg`${label} added. Fill each spot, and delete what you do not need.`,
@@ -79,7 +81,7 @@ function _focusTemplateStart({
   focusTitle,
 }: {
   editor: Editor;
-  frame: Element | null | undefined;
+  frame: Element | undefined;
   focusTitle: boolean;
 }): void {
   if (focusTitle) {
@@ -112,11 +114,15 @@ export function BlankPageChoices(): ReactNode {
   }
 
   return (
-    <div ref={container} className={css.choices}>
+    <div ref={container} className={css.blankPageChoices}>
       <p
-        className={css.intro}
+        className={css.blankPageChoicesIntro}
       >{t`This page is blank. Start typing, or pick a template.`}</p>
-      <div role="group" aria-label={t`Start with`} className={css.group}>
+      <div
+        role="group"
+        aria-label={t`Start with`}
+        className={css.blankPageChoicesGroup}
+      >
         {DataPageTemplates.map((template) => {
           return (
             <TemplateChoice
@@ -126,7 +132,7 @@ export function BlankPageChoices(): ReactNode {
                 _chooseTemplate({
                   template,
                   session,
-                  container: container.current,
+                  container: container.current ?? undefined,
                   i18n,
                 });
               }}
