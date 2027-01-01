@@ -561,6 +561,8 @@ fans such points out so each one can be seen and clicked.
   `useLocatedDatasets` and, outside React,
   `getLocatedDatasetsFromLayers` read through `CatalogReads`, the guarded
   cache the query engine shares, where a dataset with no settings is `null`.
+  Publishing stops with an error when a dataset's settings cannot be read,
+  because `getLocatedDatasetsFromLayers` rejects.
 - **Where the default is applied.** `withLocatedDatasetDefaults`
   (`src/views/GisApp/layers/locatedDatasets/`) builds a render-only copy of
   the config. The GIS editor and the live viewer get it through
