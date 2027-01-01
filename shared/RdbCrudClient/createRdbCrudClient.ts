@@ -170,7 +170,9 @@ async function _insertOnce<M extends AnySupabaseCrudModelSpec>(
         logger: params.logger,
       })
       .catch((readError: unknown) => {
-        params.logger.error(readError, {
+        // A client's logger is off by default. This returns another logger, so
+        // the client's other logs stay off.
+        params.logger.setEnabled(true).error(readError, {
           devMsg: "Reading a record after an insert conflict failed",
         });
         return undefined;

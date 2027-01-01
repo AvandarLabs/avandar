@@ -27,7 +27,6 @@ type WidgetClient = {
   delete: (params: { id: string }) => Promise<void>;
   bulkDelete: (params: { ids: string[] }) => Promise<void>;
   getNamesFromRest: () => Promise<string[]>;
-  withLogger: () => WidgetClient;
 };
 
 const REST_WIDGET: Widget = { id: "w1", name: "from REST" };
@@ -341,6 +340,7 @@ describe("createRdbCrudClient insert with an intention", () => {
   ])(
     "throws the error of another unique rule when the read %s",
     async (_outcome, read) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
       const error = _makeUniqueViolation("widgets_name_key");
       _stubRestInsert({
         insert: () => {
@@ -355,8 +355,9 @@ describe("createRdbCrudClient insert with an intention", () => {
     },
   );
 
-  it("logs why the record could not be read after a conflict", async () => {
+  it("logs only why the record could not be read after a conflict", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logMessage = vi.spyOn(console, "log").mockImplementation(() => {});
     const readError = new Error("connection lost");
     _stubRestInsert({
       insert: () => {
@@ -368,11 +369,10 @@ describe("createRdbCrudClient insert with an intention", () => {
     });
 
     await expect(
-      _createWidgetClient()
-        .withLogger()
-        .insert({ data, intention: INTENTION }),
+      _createWidgetClient().insert({ data, intention: INTENTION }),
     ).rejects.toThrow("widgets_pkey");
-    expect(logError).toHaveBeenCalledWith(readError, expect.anything());
+    expect(logError.mock.calls).toEqual([[readError, expect.anything()]]);
+    expect(logMessage).not.toHaveBeenCalled();
   });
 
   it("throws any other error without reading the record", async () => {
