@@ -2100,6 +2100,19 @@ pub(crate) fn mark_base_row_missing(
     Ok(())
 }
 
+/// Removes the base rows that no saved edit covers any more. A blocked edit covers
+/// its records too: reads do not show it, but a correction can send it later.
+pub(crate) fn drop_unused_base_rows(tx: &Transaction<'_>) -> Result<(), SyncError> {
+    tx.execute(
+        "DELETE FROM base_rows WHERE NOT EXISTS
+           (SELECT 1 FROM operation_keys k JOIN operations o ON o.seq = k.operation_seq
+            WHERE k.table_name = base_rows.table_name AND k.row_key = base_rows.row_key
+              AND o.state <> 'refused')",
+        [],
+    )?;
+    Ok(())
+}
+
 /// Returns the last version of a record that the server sent, also if it is gone
 /// since.
 pub(crate) fn load_last_server_row(
@@ -2194,7 +2207,7 @@ fn leave_out_unknown_values(
 }
 
 /// Returns whether the line holds an edit of the same record before this place. A
-/// base row does not tell, because a blocked edit takes one only for a moment.
+/// base row does not tell, because a blocked edit takes its own one first.
 fn has_earlier_edit(
     tx: &Transaction<'_>,
     change: &ValidatedChange,

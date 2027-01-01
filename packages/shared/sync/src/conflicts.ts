@@ -114,7 +114,8 @@ export type RefusedDraft = Readonly<{
   data: SyncRow;
   /**
    * The whole record as the person left it. Null unless the server proved that
-   * the record was deleted. Never fill it in for another reason.
+   * the record was deleted. Never fill it in for another reason, or with a part
+   * of the record.
    */
   deletedRecord: SyncRow | null;
 }>;

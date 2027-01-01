@@ -12,7 +12,7 @@ use super::overlay::show_remaining_edits;
 use super::stored::{decode_operation_record, ensure_readable, find_operation, parse_stored_id};
 use super::{
     Catalog, ChangeEvent, Core, OperationRecord, OperationState, SyncError, ValidatedChange,
-    ValidatedOperation, bump_state_change_seq, is_downloaded,
+    ValidatedOperation, bump_state_change_seq, drop_unused_base_rows, is_downloaded,
 };
 use crate::conflicts::{Readers, keep_deleted_records, withdraw_values};
 use crate::ports::{DeliveryError, HostStatus};
@@ -343,6 +343,7 @@ fn revert_refused(
     }
     withdraw_values(tx, refused_seq, Readers::All, &BTreeSet::new())?;
     show_remaining_edits(tx, catalog, &hidden)?;
+    drop_unused_base_rows(tx)?;
     record_change(tx, &hidden)
 }
 

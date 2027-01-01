@@ -19,7 +19,7 @@ use super::stored::{decode_request, load_operation_by_id, parse_stored_id};
 use super::{
     Catalog, ChangeEvent, ChangeKind, Core, Operation, OperationState, Row, SavedOperation,
     SyncError, ValidatedChange, ValidatedOperation, apply_overlay_change, build_local_insert_row,
-    save_operation, snapshot_base_row_if_absent, validate_operation,
+    drop_unused_base_rows, save_operation, snapshot_base_row_if_absent, validate_operation,
 };
 use crate::conflicts::{
     Corrections, NamedValue, Readers, correct_later_edits, hand_on_values, withdraw_values,
@@ -292,6 +292,7 @@ fn replace_operations(
 ) -> Result<(ChangeEvent, BTreeMap<i64, i64>), SyncError> {
     let Some(mut correction) = correction else {
         let records = take_out(tx, catalog, removed.iter().copied())?;
+        drop_unused_base_rows(tx)?;
         return Ok((record_change(tx, &records)?, BTreeMap::new()));
     };
     let dependents = find_dependents(tx, catalog, removed)?;
@@ -308,7 +309,8 @@ fn replace_operations(
 }
 
 /// Removes operations, given in queue order, from the store and from the visible
-/// rows. Returns the records that they change.
+/// rows. Returns the records that they change. Their base rows stay, because
+/// operations that move need the last version of a record that is gone.
 fn take_out(
     tx: &Transaction<'_>,
     catalog: &Catalog,

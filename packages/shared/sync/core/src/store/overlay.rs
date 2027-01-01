@@ -67,7 +67,7 @@ pub(super) fn show_hidden_edits(
     replay_edits(tx, catalog, &edits)
 }
 
-/// Makes each record the server's version with the edits that still cover it.
+/// Makes each record the server's version with the edits that reads show.
 pub(super) fn show_remaining_edits(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -77,14 +77,7 @@ pub(super) fn show_remaining_edits(
     for record in records {
         let (table_spec, key) = find_table_and_key(catalog, record)?;
         restore_visible_row_from_base(tx, table_spec, key)?;
-        let seqs = load_active_seqs(tx, record)?;
-        if seqs.is_empty() {
-            tx.execute(
-                "DELETE FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-                (&record.table, &record.key),
-            )?;
-        }
-        for seq in seqs {
+        for seq in load_active_seqs(tx, record)? {
             edits.entry(seq).or_default().insert(record.clone());
         }
     }

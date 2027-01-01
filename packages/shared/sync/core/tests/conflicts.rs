@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use sync_core::store::{MissingReason, MissingRecord, RefusedDraft, Resolution};
 use sync_core::{
     Catalog, Change, ChangeKind, Core, DeliveryError, Operation, OperationRecord, OperationState,
-    Read, Route, Row, SyncError, Transport, pull, send_next,
+    Read, Route, Row, SortDirection, SyncError, Transport, pull, send_next,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -199,6 +199,35 @@ impl Computer {
             .filter(|saved| saved.operation_id == edit);
         found.next().expect("an edit in the line")
     }
+
+    /// Counts the copies of records that the store holds beside the visible rows.
+    fn num_kept_records(&self) -> u32 {
+        let store = rusqlite::Connection::open(self.path()).expect("open the store");
+        store
+            .query_row(
+                "SELECT (SELECT count(*) FROM base_rows)
+                      + (SELECT count(*) FROM operation_keys WHERE deleted_record IS NOT NULL)",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count the kept records")
+    }
+}
+
+fn insert_book(key: Uuid) -> Change {
+    Change::insert(
+        "books",
+        key,
+        object(json!({"title": "Mine", "author": "Ana"})),
+    )
+}
+
+fn insert_page(key: Uuid, book: Uuid) -> Change {
+    Change::insert(
+        "pages",
+        key,
+        object(json!({"book_id": book, "text": "One"})),
+    )
 }
 
 fn rename(key: Uuid, title: &str) -> Change {
@@ -449,6 +478,139 @@ fn a_copy_holds_an_edit_that_the_server_accepted_before_the_deletion() {
 }
 
 #[test]
+fn a_copy_stays_whole_when_its_edit_moves_to_the_end_of_the_line() {
+    let new_book = id(13);
+    for is_gone_first in [true, false] {
+        let mut computer = Computer::with_books();
+        computer.save(vec![insert_book(new_book)]);
+        computer.refuse_next("conflict", &json!({}));
+        computer.save(vec![insert_page(id(21), new_book)]);
+        let edit = computer.save(vec![rename(BOOK, "New title")]);
+        // The new book lets its page wait again, and the later edit moves with it.
+        let arrived = [("books", vec![book(new_book, "Mine")])];
+        if is_gone_first {
+            computer.download(&[], &[("books", BOOK)]);
+            computer.download(&arrived, &[]);
+        } else {
+            computer.download(&arrived, &[("books", BOOK)]);
+        }
+        computer.accept_next();
+        computer.refuse_next_as_deleted();
+        let drafts = computer.drafts(edit);
+        assert_eq!(
+            copy_of(&drafts[0]),
+            book(BOOK, "New title"),
+            "{is_gone_first}"
+        );
+    }
+}
+
+/// When a book goes away, seen from the refusal that blocks an edit of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Goes {
+    Before,
+    After,
+    AfterItCameBack,
+}
+
+#[test]
+fn a_copy_stays_whole_when_the_record_goes_while_its_edit_is_blocked() {
+    let new_book = id(13);
+    for goes in [Goes::Before, Goes::After, Goes::AfterItCameBack] {
+        let mut computer = Computer::with_books();
+        let create = computer.save(vec![insert_book(new_book)]);
+        let changes = vec![insert_page(id(21), new_book), rename(BOOK, "New title")];
+        let edit = computer.save(changes);
+        if goes == Goes::Before {
+            computer.download(&[], &[("books", BOOK)]);
+        }
+        computer.refuse_next("conflict", &json!({}));
+        let mut expected = book(BOOK, "New title");
+        if goes == Goes::AfterItCameBack {
+            computer.download(&[], &[("books", BOOK)]);
+            let mut returned = book(BOOK, "Old title");
+            returned["author"] = json!("Zoe");
+            expected["author"] = json!("Zoe");
+            computer.download(&[("books", vec![returned.clone()])], &[]);
+            let by_id = Read::table("books").order_by("id", SortDirection::Asc);
+            let books = json!(computer.core().read(by_id).expect("read"));
+            assert_eq!(books[0], returned, "the blocked edit is not shown");
+        }
+        if goes != Goes::Before {
+            computer.download(&[], &[("books", BOOK)]);
+        }
+        computer.restart();
+
+        let correction =
+            Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![insert_book(new_book)]);
+        let fix = Resolution::Fix(correction);
+        computer.core().resolve(create, fix).expect("fix");
+        computer.accept_next();
+        let missing = json!([{"change": 1, "reason": "deleted"}]);
+        computer.refuse_next("deleted", &json!({"change": 1, "missing": missing}));
+        let drafts = computer.drafts(edit);
+        assert_eq!(copy_of(&drafts[1]), expected, "{goes:?}");
+    }
+}
+
+#[test]
+fn a_copy_from_a_blocked_edit_holds_what_the_server_accepted_before() {
+    let new_book = id(13);
+    let mut computer = Computer::with_books();
+    let create = computer.save(vec![insert_book(new_book)]);
+    computer.refuse_next("conflict", &json!({}));
+    computer.save(vec![rename(BOOK, "Accepted")]);
+    let author = edit_book(BOOK, json!({"author": "Ana"}), json!({"author": "Ben"}));
+    let edit = computer.save(vec![insert_page(id(21), new_book), author]);
+    computer.accept_next();
+    computer.download(&[], &[("books", BOOK)]);
+    let correction = Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![insert_book(new_book)]);
+    let fix = Resolution::Fix(correction);
+    computer.core().resolve(create, fix).expect("fix");
+    computer.accept_next();
+    let missing = json!([{"change": 1, "reason": "deleted"}]);
+    computer.refuse_next("deleted", &json!({"change": 1, "missing": missing}));
+
+    let mut expected = book(BOOK, "Accepted");
+    expected["author"] = json!("Ana");
+    assert_eq!(copy_of(&computer.drafts(edit)[1]), expected);
+}
+
+#[test]
+fn nothing_of_a_record_stays_after_its_blocked_edit_is_discarded() {
+    let new_book = id(13);
+    let mut computer = Computer::with_books();
+    let create = computer.save(vec![insert_book(new_book)]);
+    computer.refuse_next("conflict", &json!({}));
+    let changes = vec![insert_page(id(21), new_book), rename(BOOK, "New title")];
+    let edit = computer.save(changes);
+    computer.download(&[], &[("books", BOOK)]);
+    assert!(computer.num_kept_records() > 0, "a correction can need it");
+    let discard = Resolution::Discard {
+        dependents: vec![edit],
+    };
+    computer.core().resolve(create, discard).expect("discard");
+    assert_eq!(computer.num_kept_records(), 0);
+}
+
+#[test]
+fn a_record_without_a_whole_version_keeps_its_text_and_offers_no_copy() {
+    let mut computer = Computer::with_books();
+    let edit = computer.save(vec![rename(BOOK, "New title")]);
+    computer.download(&[], &[("books", BOOK)]);
+    let store = rusqlite::Connection::open(computer.path()).expect("open the store");
+    store
+        .execute("UPDATE base_rows SET row_json = NULL", [])
+        .expect("lose the version");
+    drop(store);
+    computer.refuse_next_as_deleted();
+    let drafts = computer.drafts(edit);
+    assert_eq!(drafts.len(), 1);
+    assert_eq!(drafts[0].data, object(json!({"title": "New title"})));
+    assert_eq!(drafts[0].deleted_record, None);
+}
+
+#[test]
 fn a_draft_says_whether_the_edit_creates_the_record() {
     let mut computer = Computer::with_books();
     let data = object(json!({"title": "Mine", "author": "Ana"}));
@@ -470,16 +632,7 @@ fn nothing_of_a_record_stays_without_proof_of_its_deletion() {
     computer.refuse_next("unavailable", &json!({"change": 0, "missing": missing}));
     assert_eq!(computer.drafts(edit), []);
 
-    let store = rusqlite::Connection::open(computer.path()).expect("open the store");
-    let num_records: u32 = store
-        .query_row(
-            "SELECT (SELECT count(*) FROM base_rows)
-                  + (SELECT count(*) FROM operation_keys WHERE deleted_record IS NOT NULL)",
-            [],
-            |row| row.get(0),
-        )
-        .expect("count the kept records");
-    assert_eq!(num_records, 0);
+    assert_eq!(computer.num_kept_records(), 0);
 }
 
 #[test]

@@ -9,8 +9,9 @@ use crate::catalog::{Catalog, TableSpec};
 use crate::conflicts::load_accepted_records;
 use crate::store::{
     BaseRow, ChangeEvent, RecordKey, Row, SyncError, bump_state_change_seq, delete_row,
-    in_flight_operation_id, insert_full_row, is_downloaded, load_base_row, load_row_by_pk,
-    mark_base_row_missing, parse_uuid, release_blocked, replay_operations, store_base_row,
+    drop_unused_base_rows, in_flight_operation_id, insert_full_row, is_downloaded, load_base_row,
+    load_row_by_pk, mark_base_row_missing, parse_uuid, release_blocked, replay_operations,
+    store_base_row,
 };
 
 /// What the caller must tell others after the commit.
@@ -101,15 +102,7 @@ fn record_installed_versions(tx: &Transaction<'_>) -> Result<(), SyncError> {
          SELECT table_name, bucket, row_key, version FROM pull_rows",
         [],
     )?;
-    // A base row is needed only while a local edit covers it.
-    tx.execute(
-        "DELETE FROM base_rows WHERE NOT EXISTS
-           (SELECT 1 FROM operation_keys k JOIN operations o ON o.seq = k.operation_seq
-            WHERE k.table_name = base_rows.table_name AND k.row_key = base_rows.row_key
-              AND o.state IN ('accepted', 'waiting'))",
-        [],
-    )?;
-    Ok(())
+    drop_unused_base_rows(tx)
 }
 
 type KeysByTable = BTreeMap<String, BTreeSet<String>>;
@@ -134,14 +127,14 @@ fn retire_operations(tx: &Transaction<'_>, seqs: &[i64]) -> Result<KeysByTable, 
     Ok(settled)
 }
 
-/// Keys that a remaining local edit still covers.
+/// Keys that a remaining local edit still covers, also one that reads do not show.
 fn edited_keys(tx: &Transaction<'_>) -> Result<KeysByTable, SyncError> {
     let mut edited = KeysByTable::new();
     collect_keys(
         tx,
         "SELECT DISTINCT k.table_name, k.row_key FROM operation_keys k
          JOIN operations o ON o.seq = k.operation_seq
-         WHERE o.state IN ('accepted', 'waiting')",
+         WHERE o.state <> 'refused'",
         [],
         &mut edited,
     )?;

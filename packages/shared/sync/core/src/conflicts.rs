@@ -414,7 +414,7 @@ pub struct RefusedDraft {
     /// Values that the person wrote.
     pub data: Row,
     /// The whole record as the person left it. Present only if the server proved
-    /// that the record was deleted.
+    /// that the record was deleted, and never with a part of its values.
     pub deleted_record: Option<Row>,
 }
 
@@ -424,7 +424,8 @@ impl Core {
     ///
     /// Each record has its own answer. One that the server did not find is left out
     /// unless it proved the deletion, and so is an edit of a record that reads do
-    /// not show any more. A delete has no text. The list is empty for an edit that
+    /// not show any more. The text of a deleted record stays even if the store does
+    /// not hold the whole record. A delete has no text. The list is empty for an edit that
     /// was not refused.
     ///
     /// # Errors
@@ -458,9 +459,10 @@ impl Core {
                 ChangeKind::Update => {
                     let table_spec = catalog.require_table(&change.table)?;
                     let key = parse_uuid("row_key", &change.key)?;
-                    deleted_record.is_some()
-                        || missing_reason.is_none()
-                            && load_row_by_pk(conn, table_spec, key)?.is_some()
+                    match missing_reason.as_deref() {
+                        Some(reason) => reason == MissingReason::Deleted.as_str(),
+                        None => load_row_by_pk(conn, table_spec, key)?.is_some(),
+                    }
                 }
             };
             if !is_usable {
@@ -482,20 +484,20 @@ impl Core {
     }
 }
 
-/// Returns `row` with one more change of the same record. `build_new` completes the
-/// values of an insert.
+/// Returns the whole `row` with one more change of the same record. `build_new`
+/// completes the values of an insert. An update of an unknown record returns `None`,
+/// because its values are only a part of one.
 fn with_change(
     row: Option<Row>,
     change: WireChange<Row>,
     build_new: impl FnOnce(&Row) -> Row,
-) -> Row {
+) -> Option<Row> {
     match row {
         Some(mut row) => {
             row.extend(change.data);
-            row
+            Some(row)
         }
-        None if change.kind == ChangeKind::Insert => build_new(&change.data),
-        None => change.data,
+        None => (change.kind == ChangeKind::Insert).then(|| build_new(&change.data)),
     }
 }
 
@@ -516,7 +518,7 @@ pub(crate) fn load_accepted_records(
          WHERE k.operation_seq = ?1 AND o.state = 'accepted' AND k.change_kind <> 'delete'
            AND EXISTS (SELECT 1 FROM operation_keys l JOIN operations later ON later.seq = l.operation_seq
              WHERE l.table_name = k.table_name AND l.row_key = k.row_key AND later.seq > k.operation_seq
-               AND later.state IN ('accepted', 'waiting'))",
+               AND later.state <> 'refused')",
     )?;
     let mut records = BTreeMap::<RecordKey, Row>::new();
     for &seq in seqs {
@@ -543,14 +545,16 @@ pub(crate) fn load_accepted_records(
             let row = with_change(known, change, |data| {
                 build_local_insert_row(table_spec, catalog, key, data, submitted_at)
             });
-            records.insert(record, row);
+            if let Some(row) = row {
+                records.insert(record, row);
+            }
         }
     }
     Ok(records)
 }
 
 /// Stores what a copy needs of each record that the server proved deleted for the
-/// refused edit at `seq`.
+/// refused edit at `seq`. Stores nothing of a record that is not known as a whole.
 pub(crate) fn keep_deleted_records(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -565,7 +569,9 @@ pub(crate) fn keep_deleted_records(
         .collect::<Result<Vec<(i64, String, String)>, _>>()?;
     for (change_index, table, key) in deleted {
         let record = RecordKey { table, key };
-        let row = build_deleted_record(tx, catalog, seq, &record)?;
+        let Some(row) = build_deleted_record(tx, catalog, seq, &record)? else {
+            continue;
+        };
         tx.execute(
             "UPDATE operation_keys SET deleted_record = ?1
              WHERE operation_seq = ?2 AND change_index = ?3",
@@ -577,13 +583,14 @@ pub(crate) fn keep_deleted_records(
 
 /// Returns a deleted record as the edit at `seq` left it: the last version of the
 /// server with the person's edits up to that one. An edit that was refused for
-/// another reason does not count, because the person saw it taken back.
+/// another reason does not count, because the person saw it taken back. Returns
+/// `None` if neither a version of the server nor the create is stored.
 fn build_deleted_record(
     tx: &Transaction<'_>,
     catalog: &Catalog,
     seq: i64,
     record: &RecordKey,
-) -> Result<Row, SyncError> {
+) -> Result<Option<Row>, SyncError> {
     let table_spec = catalog.require_table(&record.table)?;
     let key = parse_uuid("row_key", &record.key)?;
     let mut deleted = load_last_server_row(tx, table_spec, key)?;
@@ -604,13 +611,12 @@ fn build_deleted_record(
             if record_of(&change) != *record {
                 continue;
             }
-            let row = with_change(deleted, change, |data| {
+            deleted = with_change(deleted, change, |data| {
                 build_local_insert_row(table_spec, catalog, key, data, &submitted_at)
             });
-            deleted = Some(row);
         }
     }
-    Ok(deleted.unwrap_or_default())
+    Ok(deleted)
 }
 
 /// Compares two values like the server: an empty name equals a missing one, and a
