@@ -22,7 +22,10 @@ const COLUMN_FIELDS = {
 it.for([undefined, 1, 2, 3, 4, 5])(
   "compares each chart query to its own column on a version %s page",
   (version) => {
-    const makeColumnChart = (id: string, rawSql: string) => {
+    const makeColumnChart = ({
+      id,
+      rawSql,
+    }: Readonly<{ id: string; rawSql: string }>) => {
       return version === undefined
         ? { type: "DataViz", props: { id, prompt: "County", sql: rawSql } }
         : makeChart({ id, version: 0, rawSql });
@@ -31,8 +34,8 @@ it.for([undefined, 1, 2, 3, 4, 5])(
       version,
       content: [
         makeColumns({
-          col1: [makeColumnChart("z-left", LEFT_SQL)],
-          col2: [makeColumnChart("a-right", RIGHT_SQL)],
+          col1: [makeColumnChart({ id: "z-left", rawSql: LEFT_SQL })],
+          col2: [makeColumnChart({ id: "a-right", rawSql: RIGHT_SQL })],
         }),
       ],
     });
@@ -85,7 +88,12 @@ it("compares local filters against their own chart's dataset", () => {
           makeChart({ id: "left", version: 0, rawSql: LEFT_SQL, localFilters }),
         ],
         col2: [
-          makeChart({ id: "right", version: 0, rawSql: RIGHT_SQL, localFilters }),
+          makeChart({
+            id: "right",
+            version: 0,
+            rawSql: RIGHT_SQL,
+            localFilters,
+          }),
         ],
       }),
     ],
@@ -148,7 +156,9 @@ it("keeps visible chart occurrences distinct from a detached chart with the same
   const document = DataPageDocument.filterBlocks(result.document, (block) => {
     return block.type !== "gadget" || block.id !== "shared";
   });
-  expect(compareWithOldReaders({ config, ...result, fields, document })).toEqual([
+  expect(
+    compareWithOldReaders({ config, ...result, fields, document }),
+  ).toEqual([
     "Missing chart shared",
     `Missing dataset ${DATASET_ID} in chart shared`,
   ]);

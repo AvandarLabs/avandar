@@ -46,9 +46,9 @@ function _restoreVerifiedListColumns({
   saved,
   matched,
 }: Readonly<{
-  saved: QueryResultColumnBindings.T["columns"];
-  matched: QueryResultColumnBindings.T["columns"];
-}>): QueryResultColumnBindings.T["columns"] {
+  saved: QueryResultColumnBindings.Registry["columns"];
+  matched: QueryResultColumnBindings.Registry["columns"];
+}>): QueryResultColumnBindings.Registry["columns"] {
   // A reused ID verifies list metadata only if the SQL expression agrees.
   return matched.map(({ isArray: _isArray, ...column }) => {
     const prior = saved.find(({ id }) => {
@@ -103,27 +103,19 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
   const hasCurrentRegistry = registry?.sqlKey === sqlKey;
   const verified = hasCurrentRegistry ? saved : undefined;
   const canFilterSourceRows = GadgetSql.canFilterSourceRows(sql);
-  const ast = readChartSelect(GadgetSql.splitLastStatement(sql).lastStatement);
-  const projections = ast && getChartProjections({ ast, fields });
-  const projectedColumns = projections?.columns.filter(isDefined) ?? [];
-  const completeProjection =
-    projections?.knownWidth &&
-    projectedColumns.length === projections.columns.length;
+  const { ast, projectedColumns, completeProjection } = _readProjectionEvidence(
+    {
+      sql,
+      fields,
+    },
+  );
   const complete = Boolean(verified?.length || completeProjection);
-  // Reconcile edited expressions using the same result evidence as the chart
-  // registry. A missing match is conclusive only if every name is known.
-  const matched =
-    !hasCurrentRegistry && registry && saved?.length
-      ? readMatchedChartColumns({
-          sql,
-          fields,
-          registry: { ...registry, columns: saved },
-        })
-      : undefined;
-  const reconciled =
-    saved && matched
-      ? _restoreVerifiedListColumns({ saved, matched: matched.columns })
-      : undefined;
+  const { reconciled, hasCompleteMatch } = _reconcileResultColumns({
+    sql,
+    fields,
+    registry: hasCurrentRegistry ? undefined : registry,
+    saved,
+  });
   return {
     sql,
     saved,
@@ -134,7 +126,7 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
     projectedColumns,
     resultColumns: verified?.length ? verified : projectedColumns,
     complete,
-    hasCompleteMatch: matched?.complete === true,
+    hasCompleteMatch,
     reconciled,
     filterableResultColumns: _getFilterableResultColumns({
       verified,
@@ -142,6 +134,47 @@ function _readResultEvidence({ props, fields }: Readonly<FilterEffectOptions>) {
     }),
     sourceColumns: _getSourceColumns({ sql, fields }),
   };
+}
+
+function _reconcileResultColumns({
+  sql,
+  fields,
+  registry,
+  saved,
+}: Readonly<{
+  sql: string;
+  fields: SourceFields;
+  registry: QueryResultColumnBindings.Registry | undefined;
+  saved: ReturnType<typeof _getSavedColumns>;
+}>) {
+  // Reconcile edited expressions using the same result evidence as the chart
+  // registry. A missing match is conclusive only if every name is known.
+  const matched =
+    registry && saved?.length
+      ? readMatchedChartColumns({
+          sql,
+          fields,
+          registry: { ...registry, columns: saved },
+        })
+      : undefined;
+  const reconciled =
+    saved && matched
+      ? _restoreVerifiedListColumns({ saved, matched: matched.columns })
+      : undefined;
+  return { reconciled, hasCompleteMatch: matched?.complete === true };
+}
+
+function _readProjectionEvidence({
+  sql,
+  fields,
+}: Readonly<{ sql: string; fields: SourceFields }>) {
+  const ast = readChartSelect(GadgetSql.splitLastStatement(sql).lastStatement);
+  const projections = ast && getChartProjections({ ast, fields });
+  const projectedColumns = projections?.columns.filter(isDefined) ?? [];
+  const completeProjection =
+    projections?.knownWidth &&
+    projectedColumns.length === projections.columns.length;
+  return { ast, projectedColumns, completeProjection };
 }
 
 function _getSourceColumns({

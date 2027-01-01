@@ -20,7 +20,9 @@ type Source = {
   alias?: string;
 };
 
-type ResolveAggregateName = (spellings: readonly string[]) => string | undefined;
+type ResolveAggregateName = (
+  spellings: readonly string[],
+) => string | undefined;
 
 function _getQualifier(value: unknown): string | undefined {
   return typeof value === "string"
@@ -111,10 +113,13 @@ function _getAggregateQueryResultColumnNames({
   });
 }
 
-function _getUniqueResultName(
-  spellings: readonly string[],
-  columns: readonly QueryResult.Column[],
-): string | undefined {
+function _getUniqueResultName({
+  spellings,
+  columns,
+}: Readonly<{
+  spellings: readonly string[];
+  columns: readonly QueryResult.Column[];
+}>): string | undefined {
   const matches = columns.filter(({ name }) => {
     return spellings.includes(name);
   });
@@ -162,6 +167,14 @@ function _parseAggregateCall({
   return { aggregation, argument, argumentNode: args.expr };
 }
 
+type GetAggregateProjectionOptions = {
+  expression: Readonly<Record<string, unknown>>;
+  alias: string | undefined;
+  source: Readonly<Source>;
+  columns: readonly QueryResult.Column[];
+  resolveAggregateName?: ResolveAggregateName;
+};
+
 // One aggregate of a column, or `count(*)`, which is keyed as a count of
 // the column `*`.
 function _getAggregateProjection({
@@ -170,13 +183,7 @@ function _getAggregateProjection({
   source,
   columns,
   resolveAggregateName,
-}: {
-  expression: Readonly<Record<string, unknown>>;
-  alias: string | undefined;
-  source: Readonly<Source>;
-  columns: readonly QueryResult.Column[];
-  resolveAggregateName?: ResolveAggregateName;
-}): ProjectionDescriptor | undefined {
+}: GetAggregateProjectionOptions): ProjectionDescriptor | undefined {
   const parsed = _parseAggregateCall({ expression, source });
   if (!parsed) {
     return undefined;
@@ -192,7 +199,7 @@ function _getAggregateProjection({
     alias ??
     (resolveAggregateName
       ? resolveAggregateName(spellings)
-      : _getUniqueResultName(spellings, columns));
+      : _getUniqueResultName({ spellings, columns }));
   return queryResultColumnName === undefined
     ? undefined
     : _createDescriptor({
@@ -364,6 +371,7 @@ export function makeProjectionDescriptorsFromSql(
   ) {
     return [];
   }
+  const { columns, resolveAggregateName } = options;
   const first: unknown = ast.columns[0];
   if (
     ast.columns.length === 1 &&
@@ -371,21 +379,16 @@ export function makeProjectionDescriptorsFromSql(
     !first.as &&
     _getColumn({ node: first.expr, source: source }) === "*"
   ) {
-    return options.columns.map((column) => {
+    return columns.map(({ name }) => {
       return _createDescriptor({
-        source: source,
-        column: column.name,
-        queryResultColumnName: column.name,
+        source,
+        column: name,
+        queryResultColumnName: name,
       });
     });
   }
   const projections = ast.columns.map((item: unknown) => {
-    return _getProjection({
-      item: item,
-      source: source,
-      columns: options.columns,
-      resolveAggregateName: options.resolveAggregateName,
-    });
+    return _getProjection({ item, source, columns, resolveAggregateName });
   });
   return projections.every(isDefined) ? projections : [];
 }

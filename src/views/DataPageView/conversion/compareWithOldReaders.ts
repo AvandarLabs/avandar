@@ -148,10 +148,13 @@ function _inLegacyReadingOrder(config: unknown): unknown {
 }
 
 /** Gives the upgraded walk the stored order of each block's slots. */
-function _withStoredKeyOrder(stored: unknown, upgraded: unknown): unknown {
+function _withStoredKeyOrder({
+  stored,
+  upgraded,
+}: Readonly<{ stored: unknown; upgraded: unknown }>): unknown {
   if (Array.isArray(stored) && Array.isArray(upgraded)) {
     return upgraded.map((item: unknown, index) => {
-      return _withStoredKeyOrder(stored[index], item);
+      return _withStoredKeyOrder({ stored: stored[index], upgraded: item });
     });
   }
   if (!isPlainObject(stored) || !isPlainObject(upgraded)) {
@@ -161,7 +164,15 @@ function _withStoredKeyOrder(stored: unknown, upgraded: unknown): unknown {
   return Object.fromEntries(
     [...keys].flatMap((key) => {
       return Object.hasOwn(upgraded, key)
-        ? [[key, _withStoredKeyOrder(stored[key], upgraded[key])]]
+        ? [
+            [
+              key,
+              _withStoredKeyOrder({
+                stored: stored[key],
+                upgraded: upgraded[key],
+              }),
+            ],
+          ]
         : [];
     }),
   );
@@ -217,10 +228,10 @@ function _readLegacyNodes(config: unknown) {
   const upgradedNodes =
     upgraded.status === "ready"
       ? collectDataVizNodes(
-          _withStoredKeyOrder(
-            orderedConfig,
-            _inLegacyReadingOrder(upgraded.page),
-          ),
+          _withStoredKeyOrder({
+            stored: orderedConfig,
+            upgraded: _inLegacyReadingOrder(upgraded.page),
+          }),
         )
       : oldNodes;
   return { orderedConfig, oldNodes, upgradedNodes };

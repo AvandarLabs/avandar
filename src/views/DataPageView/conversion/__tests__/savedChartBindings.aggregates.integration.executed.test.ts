@@ -194,7 +194,9 @@ it.for(FILTER_CASES)(
   },
 );
 
-it("reports a local filter when the aggregate loses its alias", async ({ connection }) => {
+it("reports a local filter when the aggregate loses its alias", async ({
+  connection,
+}) => {
   await seed(connection);
   const saved = await saveBar({
     connection,

@@ -18,11 +18,6 @@ type IdColumns = Extract<
   { keyedBy: "columnId" }
 >;
 type Registry = IdColumns["registry"];
-type ChartProjectionOptions = {
-  registry: Registry;
-  sql: string;
-  fields: SourceFields | undefined;
-};
 
 /**
  * Gives `convertGadgetBlock` and `getFixedQuery` the key the chart reader and
@@ -68,34 +63,18 @@ export function readMatchedChartColumns({
   registry,
   sql,
   fields,
-}: Readonly<ChartProjectionOptions>): {
+}: Readonly<{
+  registry: Registry;
+  sql: string;
+  fields: SourceFields | undefined;
+}>): {
   columns: Registry["columns"];
   complete: boolean;
 } {
-  const normalized = normalizeSqlForSubquery(sql);
-  const savedNames = new Set(registry.columns.map(prop("name")));
-  const guessedNames = new Set<string>();
-  const projections = makeProjectionDescriptorsFromSql({
-    sql: normalized,
-    columns: _getWildcardCandidates({ sql: normalized, fields }),
-    resolveAggregateName: (spellings) => {
-      const [first] = spellings;
-      if (spellings.length === 1) {
-        return first;
-      }
-      const saved = spellings.filter((name) => {
-        return savedNames.has(name);
-      });
-      if (saved.length === 1) {
-        return saved[0];
-      }
-      // Match against the whole projection, including repeated expressions.
-      // None of these spellings can supply a registry name or a filter.
-      spellings.forEach((name) => {
-        guessedNames.add(name.toLowerCase());
-      });
-      return first;
-    },
+  const { projections, guessedNames } = _getChartProjectionEvidence({
+    registry,
+    sql,
+    fields,
   });
   const columns = projections.map(({ queryResultColumnName }) => {
     return _asCandidate(queryResultColumnName);
@@ -121,6 +100,43 @@ export function readMatchedChartColumns({
       guessedNames.size === 0 &&
       names.size === columns.length,
   };
+}
+
+function _getChartProjectionEvidence({
+  registry,
+  sql,
+  fields,
+}: Readonly<{
+  registry: Registry;
+  sql: string;
+  fields: SourceFields | undefined;
+}>) {
+  const normalized = normalizeSqlForSubquery(sql);
+  const savedNames = new Set(registry.columns.map(prop("name")));
+  const guessedNames = new Set<string>();
+  const projections = makeProjectionDescriptorsFromSql({
+    sql: normalized,
+    columns: _getWildcardCandidates({ sql: normalized, fields }),
+    resolveAggregateName: (spellings) => {
+      const [first] = spellings;
+      if (spellings.length === 1) {
+        return first;
+      }
+      const saved = spellings.filter((name) => {
+        return savedNames.has(name);
+      });
+      if (saved.length === 1) {
+        return saved[0];
+      }
+      // Match against the whole projection, including repeated expressions.
+      // None of these spellings can supply a registry name or a filter.
+      spellings.forEach((name) => {
+        guessedNames.add(name.toLowerCase());
+      });
+      return first;
+    },
+  });
+  return { projections, guessedNames };
 }
 
 function _getRetainedColumns({
