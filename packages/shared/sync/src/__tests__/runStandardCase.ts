@@ -1,4 +1,4 @@
-import { matchLiteral, pickProps, prop } from "@avandar/utils";
+import { matchLiteral, omit, pickProps, prop } from "@avandar/utils";
 import { TEST_AUTHOR_ID } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { expect } from "vitest";
 import type { StandardHostControls } from "@sync/src/__tests__/StandardCasesHost.ts";
@@ -75,7 +75,13 @@ async function _runDelete({
   expect(refusal.error).toBeNull();
   expect(
     JSON.parse(Buffer.from(refusal.requests[0]!.bytes).toString()).changes,
-  ).toEqual([expect.objectContaining(change)]);
+  ).toEqual([
+    expect.objectContaining({
+      ...change,
+      // No pull has brought the row, so the server's creation time is unknown.
+      from: omit(from, "created_at"),
+    }),
+  ]);
   expect(await api.getById({ id })).toEqual(from);
 
   await controls.save(change);
