@@ -61,11 +61,13 @@ The app also shows the progress of a queued or running batch lookup and lets
 the user cancel it (see
 [`docs/architecture/job-server-architecture.md`](./job-server-architecture.md#progress-in-the-app)).
 
-Not yet wired: no screen calls `rpc_datasets__save_geocoding_binding`, and
-nothing in the app calls `collectAddressChains` or
-`rpc_background_jobs__start_geocode_dataset`. Deployment orchestration and
-the remaining downstream UI work (settings screens, starting a lookup,
-manual placement review, and map layers) live outside this layer.
+The Data Sources dataset actions menu saves location settings, collects
+address chains and starts a batch lookup (see
+[The Find locations flow](#the-find-locations-flow)).
+
+Not yet wired: a Locations section on the dataset page, manual placement
+review, and a map layer entry point. Deployment orchestration lives outside
+this layer.
 
 `rpc_datasets__save_geocoding_binding` and
 `rpc_background_jobs__start_geocode_dataset` are granted to
