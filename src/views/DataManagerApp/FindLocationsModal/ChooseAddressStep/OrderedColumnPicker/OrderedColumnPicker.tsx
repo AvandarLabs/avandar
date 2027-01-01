@@ -4,7 +4,9 @@ import { useId } from "@mantine/hooks";
 import { AddColumnSelect } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/AddColumnSelect";
 import { moveListItem } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/moveListItem";
 import { OrderedColumnRow } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/OrderedColumnRow";
+import { useFocusAfterRemoval } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/useFocusAfterRemoval";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { FocusAfterRemoval } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/useFocusAfterRemoval";
 
 type Props = Readonly<{
   choices: readonly DatasetColumn.T[];
@@ -28,8 +30,9 @@ function _createRowHandlers(options: {
   index: number;
   selectedColumnIds: readonly DatasetColumn.Id[];
   onChange: (columnIds: readonly DatasetColumn.Id[]) => void;
+  onBeforeRemove: FocusAfterRemoval["onBeforeRemove"];
 }): { onMoveUp: () => void; onMoveDown: () => void; onRemove: () => void } {
-  const { index, selectedColumnIds, onChange } = options;
+  const { index, selectedColumnIds, onBeforeRemove, onChange } = options;
   const moveTo = (toIndex: number): void => {
     onChange(moveListItem({ items: selectedColumnIds, fromIndex: index, toIndex }));
   };
@@ -41,6 +44,7 @@ function _createRowHandlers(options: {
       moveTo(index + 1);
     },
     onRemove: () => {
+      onBeforeRemove({ index, selectedColumnIds });
       onChange(selectedColumnIds.filter((_columnId, columnIndex) => {
         return columnIndex !== index;
       }));
@@ -56,6 +60,8 @@ function _createRowHandlers(options: {
 export function OrderedColumnPicker({ choices, selectedColumnIds, onChange }: Props): JSX.Element {
   const { t } = useLingui();
   const listLabelId = useId();
+  const { addColumnId, getRemoveButtonId, onBeforeRemove } =
+    useFocusAfterRemoval();
   const selectedColumns = _findSelectedColumns({ choices, selectedColumnIds });
   // Positions in the list, so moves and removals line up with the rows shown.
   const shownColumnIds = selectedColumns.map((column) => {
@@ -72,12 +78,19 @@ export function OrderedColumnPicker({ choices, selectedColumnIds, onChange }: Pr
               column={column}
               isFirst={index === 0}
               isLast={index === selectedColumns.length - 1}
-              {..._createRowHandlers({ index, selectedColumnIds: shownColumnIds, onChange })}
+              removeButtonId={getRemoveButtonId(column.id)}
+              {..._createRowHandlers({
+                index,
+                selectedColumnIds: shownColumnIds,
+                onChange,
+                onBeforeRemove,
+              })}
             />
           );
         })}
       </List>
       <AddColumnSelect
+        id={addColumnId}
         choices={choices}
         selectedColumnIds={selectedColumnIds}
         onAdd={(columnId) => {

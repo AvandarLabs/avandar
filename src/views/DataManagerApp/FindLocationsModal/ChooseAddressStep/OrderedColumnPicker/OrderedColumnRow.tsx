@@ -9,26 +9,38 @@ type Props = Readonly<{
   column: DatasetColumn.T;
   isFirst: boolean;
   isLast: boolean;
+
+  /** Lets the list move focus here when another column is removed. */
+  removeButtonId: string;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
 }>;
 
 function RowButton(props: {
+  id?: string;
   label: string;
   icon: ReactNode;
-  disabled?: boolean;
+  isDisabled?: boolean;
   onClick: () => void;
 }): JSX.Element {
+  const { isDisabled = false } = props;
   return (
     <ActionIcon
+      id={props.id}
       variant="subtle"
       color="neutral"
       size="sm"
       tooltip={props.label}
       aria-label={props.label}
-      disabled={props.disabled}
-      onClick={props.onClick}
+      // `data-disabled` rather than `disabled`, so a column moved as far as it
+      // goes does not drop keyboard focus from the button that moved it.
+      data-disabled={isDisabled || undefined}
+      onClick={() => {
+        if (!isDisabled) {
+          props.onClick();
+        }
+      }}
     >
       {props.icon}
     </ActionIcon>
@@ -47,16 +59,17 @@ export function OrderedColumnRow(props: Props): JSX.Element {
           <RowButton
             label={t`Move ${columnName} up`}
             icon={<IconArrowUp size={14} aria-hidden />}
-            disabled={props.isFirst}
+            isDisabled={props.isFirst}
             onClick={props.onMoveUp}
           />
           <RowButton
             label={t`Move ${columnName} down`}
             icon={<IconArrowDown size={14} aria-hidden />}
-            disabled={props.isLast}
+            isDisabled={props.isLast}
             onClick={props.onMoveDown}
           />
           <RowButton
+            id={props.removeButtonId}
             label={t`Remove ${columnName}`}
             icon={<IconX size={14} aria-hidden />}
             onClick={props.onRemove}

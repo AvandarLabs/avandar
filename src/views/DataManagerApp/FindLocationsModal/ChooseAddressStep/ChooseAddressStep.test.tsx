@@ -2,7 +2,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
 import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
-import { createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
+import { createTestContextValue, LATITUDE_COLUMN, LOCATION_MATCH_COLUMN, LONGITUDE_COLUMN, createFakeServices, makeSavedSettings, renderInFindLocationsContext, resetFindLocationsTestState, STREET_COLUMN, TEST_COLUMNS, TEST_DRAFT, TEST_QUERY_CLIENT, TEST_WORKSPACE_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.fixtures";
 import { ChooseAddressStep } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/ChooseAddressStep";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import type { AddressSettingsDraft, FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
@@ -34,6 +34,13 @@ function _addColumnOptionNames(): string[] {
   const dropdown = getMantineSelectDropdown("Add a column");
   return within(dropdown).queryAllByRole("option", { hidden: true }).map((option) => {
     return option.textContent ?? "";
+  });
+}
+
+/** The chosen columns' names, in the order shown. */
+function _chosenColumnNames(): string[] {
+  return screen.getAllByRole("button", { name: /^Remove / }).map((button) => {
+    return (button.getAttribute("aria-label") ?? "").replace("Remove ", "");
   });
 }
 
@@ -74,6 +81,54 @@ describe("ChooseAddressStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove street" }));
 
     expect(within(chosenList).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  // A browser drops focus from a button that becomes natively disabled.
+  it.each([
+    { button: "Move district up" },
+    { button: "Move district down" },
+  ])("keeps focus on $button once it can go no further", ({ button }) => {
+    _renderStep(TEST_DRAFT);
+    const moveButton = screen.getByRole("button", { name: button });
+    moveButton.focus();
+
+    fireEvent.click(moveButton);
+    const orderAtTheEnd = _chosenColumnNames();
+    fireEvent.click(moveButton);
+
+    expect(moveButton).toHaveFocus();
+    expect(moveButton).toBeEnabled();
+    expect(moveButton).toHaveAttribute("aria-disabled", "true");
+    expect(_chosenColumnNames()).toEqual(orderAtTheEnd);
+  });
+
+  it("moves focus to the nearest column when one is removed", () => {
+    _renderStep(TEST_DRAFT);
+    const remove = (columnName: string) => {
+      const button = screen.getByRole("button", {
+        name: `Remove ${columnName}`,
+      });
+      button.focus();
+      fireEvent.click(button);
+    };
+
+    remove("district");
+    expect(screen.getByRole("button", { name: "Remove city" })).toHaveFocus();
+    remove("city");
+    expect(screen.getByRole("button", { name: "Remove street" })).toHaveFocus();
+    remove("street");
+    expect(screen.getByRole("combobox", { name: "Add a column" })).toHaveFocus();
+  });
+
+  it("moves focus to the select when the only column there is was removed", () => {
+    _renderStep(
+      { ...TEST_DRAFT, addressColumnIds: [STREET_COLUMN.id] },
+      createTestContextValue({ columns: [STREET_COLUMN] }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove street" }));
+
+    expect(screen.getByRole("combobox", { name: "Add a column" })).toHaveFocus();
   });
 
   it("never offers the filled latitude, longitude, or location_match columns", () => {
