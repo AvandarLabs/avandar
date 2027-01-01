@@ -7,6 +7,7 @@ import { match } from "ts-pattern";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { buildSelectAllPreviewSql } from "@/views/DataExplorerApp/OpenDatasetDrawer/buildSelectAllPreviewSql";
@@ -140,14 +141,15 @@ function useDeleteSavedDataset(): ReturnType<
   typeof DatasetClient.useFullDelete
 > {
   const { t } = useLingui();
-  const notifyDeleteError = useNotifyDatasetDeleteError({
-    onOtherError: (error) => {
-      notifyError(t`Failed to delete dataset: ${error.message}`);
-    },
-  });
+  const notifyDeleteError = useNotifyDatasetDeleteError();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
   return DatasetClient.useFullDelete({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: () => {
+    onSuccess: ({ wasDeleted }) => {
+      if (!wasDeleted) {
+        notifyUnavailable();
+        return;
+      }
       notifySuccess(t`Dataset deleted.`);
     },
     onError: notifyDeleteError,

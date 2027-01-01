@@ -10,7 +10,22 @@ import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDat
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
-  return { datasets: [] as unknown[], deleteDataset: vi.fn() };
+  return {
+    datasets: [] as unknown[],
+    deleteDataset: vi.fn(),
+    deleteOptions: undefined as
+      | { onSuccess: (result: { wasDeleted: boolean }) => void }
+      | undefined,
+    notifyError: vi.fn(),
+    notifySuccess: vi.fn(),
+  };
+});
+
+vi.mock("@/utils/notifications/notify", () => {
+  return {
+    notifyError: mocks.notifyError,
+    notifySuccess: mocks.notifySuccess,
+  };
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
@@ -24,7 +39,8 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
       useGetAll: () => {
         return [mocks.datasets, false];
       },
-      useFullDelete: () => {
+      useFullDelete: (options: typeof mocks.deleteOptions) => {
+        mocks.deleteOptions = options;
         return [mocks.deleteDataset, false];
       },
     },
@@ -125,5 +141,25 @@ describe("useSavedDatasetsState", () => {
     });
 
     expect(mocks.deleteDataset).toHaveBeenCalledWith({ from: CSV_DATASET });
+  });
+
+  it("says that a dataset was deleted", () => {
+    _renderState();
+
+    mocks.deleteOptions?.onSuccess({ wasDeleted: true });
+
+    expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset deleted.");
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+  });
+
+  it("claims no deletion when the dataset cannot be read", () => {
+    _renderState();
+
+    mocks.deleteOptions?.onSuccess({ wasDeleted: false });
+
+    expect(mocks.notifySuccess).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "This dataset is no longer available" }),
+    );
   });
 });

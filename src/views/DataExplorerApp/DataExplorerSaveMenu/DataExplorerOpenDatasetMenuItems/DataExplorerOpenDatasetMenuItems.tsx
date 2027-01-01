@@ -3,9 +3,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
 import { useIsMutating } from "@tanstack/react-query";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
+import { deleteLocalDatasetCopy } from "@/clients/datasets/deleteLocalDatasetCopy";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
+import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
@@ -56,20 +58,19 @@ async function _saveOverVirtualDataset({
 /**
  * Deletes the open dataset as the person saw it. After a reload only its ID is
  * known, so the stored record is read just before. If that cannot be read,
- * only the copy on this computer is removed, and it resolves false.
+ * only the copy on this computer is removed, as `fullDelete` does too.
  */
 async function _deleteOpenDataset({
   datasetId,
   seenDataset,
-}: DeleteOptions): Promise<boolean> {
+}: DeleteOptions): Promise<{ wasDeleted: boolean }> {
   const dataset =
     seenDataset ?? (await DatasetClient.getById({ id: datasetId }));
   if (!dataset) {
-    await LocalDatasetClient.dropLocalDataset({ datasetId });
-    return false;
+    await deleteLocalDatasetCopy(datasetId);
+    return { wasDeleted: false };
   }
-  await DatasetClient.fullDelete({ from: dataset });
-  return true;
+  return await DatasetClient.fullDelete({ from: dataset });
 }
 
 function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
@@ -91,27 +92,28 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
       notifySuccess(t`Dataset saved.`);
     },
     onError: (error) => {
-      notifyError(t`Failed to save dataset: ${error.message}`);
+      Logger.error(error, { devMsg: "Saving over a dataset failed" });
+      notifyError({
+        title: t`We could not confirm that your dataset was saved`,
+        message: t`Your query is still open. Save it again in a moment.`,
+      });
     },
   });
   // Counted across the app, because the menu forgets its own save when it
   // closes. A second save must wait to name what the first one stored.
   const isSavingOver =
     useIsMutating({ mutationKey: SAVE_OVER_MUTATION_KEY }) > 0;
-  const notifyDeleteError = useNotifyDatasetDeleteError({
-    onOtherError: (error) => {
-      notifyError(t`Failed to delete dataset: ${error.message}`);
-    },
-  });
+  const notifyDeleteError = useNotifyDatasetDeleteError();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
   const [deleteDataset, isDeletingDataset] = useMutation({
     mutationFn: _deleteOpenDataset,
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: (wasDeleted) => {
+    onSuccess: ({ wasDeleted }) => {
       dispatch.setQueryTrigger("structured_change");
       dispatch.setOpenDataset(undefined);
       dispatch.setRawSql(undefined);
       if (!wasDeleted) {
-        notifyError(t`This dataset is no longer available`);
+        notifyUnavailable();
         return;
       }
       notifySuccess(t`Dataset deleted.`);

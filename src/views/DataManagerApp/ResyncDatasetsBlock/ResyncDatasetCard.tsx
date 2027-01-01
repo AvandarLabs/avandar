@@ -14,6 +14,7 @@ import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFile
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
 import { DatasetPreviewBlock } from "@/components/DatasetPreviewBlock/DatasetPreviewBlock";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
@@ -109,17 +110,11 @@ function useUploadControlConfig(
 }
 
 /**
- * The delete mutation of a dataset that needs a resync. A refused delete shows
- * one translated message, and any other failure shows a generic one.
+ * The delete mutation of a dataset that needs a resync. A failed delete shows
+ * one translated message.
  */
 function useDeleteDataset(): ReturnType<typeof DatasetClient.useFullDelete> {
-  const { t } = useLingui();
-  const notifyDeleteError = useNotifyDatasetDeleteError({
-    onOtherError: (error) => {
-      Logger.error("Failed to delete dataset", error);
-      notifyError(t`Failed to delete dataset`);
-    },
-  });
+  const notifyDeleteError = useNotifyDatasetDeleteError();
   return DatasetClient.useFullDelete({
     queryToRefetch: DatasetClient.QueryKeys.getAll(),
     onError: notifyDeleteError,
@@ -236,6 +231,7 @@ function useDeleteConfirmModalProps(dataset: Dataset.T): {
 } {
   const { t } = useLingui();
   const [deleteDataset, isDeleting] = useDeleteDataset();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
   return {
     isDeleting,
     confirmModalProps: {
@@ -245,7 +241,11 @@ function useDeleteConfirmModalProps(dataset: Dataset.T): {
       cancelLabel: t`Keep Dataset`,
       onConfirm: async () => {
         try {
-          await deleteDataset.async({ from: dataset });
+          const { wasDeleted } = await deleteDataset.async({ from: dataset });
+          if (!wasDeleted) {
+            notifyUnavailable();
+            return;
+          }
           notifySuccess(t`Dataset deleted successfully`);
         } catch {
           // The mutation's `onError` already told the user.

@@ -117,7 +117,7 @@ describe("importPluginContentItem", () => {
     mocks.startDatasetUpload.mockResolvedValue(undefined);
     mocks.insertContentImport.mockResolvedValue({ id: "import-id" });
     mocks.getDatasetById.mockResolvedValue(STORED_DATASET);
-    mocks.fullDelete.mockResolvedValue(undefined);
+    mocks.fullDelete.mockResolvedValue({ wasDeleted: true });
     mocks.dropLocalDataset.mockResolvedValue(undefined);
   });
 

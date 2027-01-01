@@ -13,10 +13,16 @@ import type { RoleLevel } from "$/models/Permissions/Permissions";
 const deleteDatasetMock = vi.hoisted(() => {
   return vi.fn();
 });
-const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
+const {
+  navigateMock,
+  notifyErrorMock,
+  notifySuccessMock,
+  permissionState,
+} = vi.hoisted(() => {
   return {
     navigateMock: vi.fn(),
     notifyErrorMock: vi.fn(),
+    notifySuccessMock: vi.fn(),
     permissionState: {
       resourceRole: "admin" as RoleLevel | undefined,
       isLoadingResourceRole: false,
@@ -63,7 +69,7 @@ vi.mock(
 );
 
 vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: notifyErrorMock, notifySuccess: vi.fn() };
+  return { notifyError: notifyErrorMock, notifySuccess: notifySuccessMock };
 });
 
 vi.mock("@/hooks/permissions/useHasPermission/useHasPermission", () => {
@@ -181,6 +187,24 @@ vi.mock(
   },
 );
 
+/** Chooses Delete Dataset for the dataset of the page and confirms it. */
+async function _deleteDataset(): Promise<void> {
+  vi.spyOn(modals, "openConfirmModal").mockImplementationOnce((options) => {
+    options.onConfirm?.();
+    return "modal-id";
+  });
+  render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />);
+  fireEvent.click(screen.getByRole("button", { name: "More dataset actions" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
+  );
+}
+
+/** Ends the delete that the menu started. */
+function _finishDelete(result: Readonly<{ wasDeleted: boolean }>): void {
+  deleteDatasetMock.mock.calls[0]?.[1].onSuccess(result);
+}
+
 describe("DatasetActionsMenu delete and crosswalk guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -200,22 +224,37 @@ describe("DatasetActionsMenu delete and crosswalk guards", () => {
   });
 
   it("deletes the dataset as the page shows it", async () => {
-    vi.spyOn(modals, "openConfirmModal").mockImplementationOnce((options) => {
-      options.onConfirm?.();
-      return "modal-id";
-    });
-    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "More dataset actions" }),
-    );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
-    );
+    await _deleteDataset();
 
     expect(deleteDatasetMock).toHaveBeenCalledWith(
       { from: ACTIONS_MENU_TEST_DATASET },
       expect.anything(),
     );
+  });
+
+  it("says that the dataset was deleted, and leaves its page", async () => {
+    await _deleteDataset();
+    _finishDelete({ wasDeleted: true });
+
+    expect(notifySuccessMock).toHaveBeenCalledWith({
+      title: "Dataset deleted",
+      message: "Kings line list deleted successfully",
+    });
+    expect(notifyErrorMock).not.toHaveBeenCalled();
+    expect(navigateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("claims no deletion, and leaves the page, when the dataset cannot be read", async () => {
+    await _deleteDataset();
+    _finishDelete({ wasDeleted: false });
+
+    expect(notifySuccessMock).not.toHaveBeenCalled();
+    expect(notifyErrorMock).toHaveBeenCalledWith({
+      title: "This dataset is no longer available",
+      message:
+        "It may have been deleted, or you may no longer have access to it. If you still need it, ask a workspace admin.",
+    });
+    expect(navigateMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not offer Apply on a dataset a crosswalk combined", async () => {

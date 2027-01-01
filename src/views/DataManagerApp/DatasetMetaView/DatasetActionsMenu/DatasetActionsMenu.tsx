@@ -9,6 +9,7 @@ import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { POPOVER_Z_INDEX } from "@/config/Theme";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DatasetCloudSyncMenuItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem";
@@ -36,6 +37,7 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
   const { linkedDatasets, isLoading: isLoadingLinkedDatasets } =
     useLinkedDatasets(dataset.id);
   const notifyDeleteError = useNotifyDatasetDeleteError();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
   const [deleteDataset, isDeletePending] = DatasetClient.useFullDelete({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onError: notifyDeleteError,
@@ -56,8 +58,12 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
         deleteDataset(
           { from: dataset },
           {
-            onSuccess: () => {
+            onSuccess: ({ wasDeleted }) => {
               navigate(AppLinks.dataManagerHome(workspace.slug));
+              if (!wasDeleted) {
+                notifyUnavailable();
+                return;
+              }
               notifySuccess({
                 title: t`Dataset deleted`,
                 message: t`${dataset.name} deleted successfully`,

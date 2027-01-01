@@ -73,6 +73,7 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
     mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
       const { id } = from;
       mocks.calls.push(`delete ${id}`);
+      return { wasDeleted: true };
     });
   });
 
@@ -84,6 +85,7 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
           throw new Error("storage down");
         }
         mocks.calls.push(`delete ${id}`);
+        return { wasDeleted: true };
       });
     });
 
@@ -122,6 +124,7 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
           throw _notAllowed(PROVINCES_DATASET_ID);
         }
         mocks.calls.push(`delete ${id}`);
+        return { wasDeleted: true };
       });
     });
 

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataExplorerOpenDatasetMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems";
@@ -17,11 +16,28 @@ import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateM
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
-  return { notifyError: vi.fn(), notifySuccess: vi.fn() };
+  return {
+    notifyError: vi.fn(),
+    notifySuccess: vi.fn(),
+    loggerError: vi.fn(),
+    deleteLocalDatasetCopy: vi.fn(),
+  };
 });
 
 vi.mock("@/utils/notifications/notify", () => {
-  return mocks;
+  return {
+    notifyError: mocks.notifyError,
+    notifySuccess: mocks.notifySuccess,
+  };
+});
+
+vi.mock("@/utils/Logger", async (importOriginal) => {
+  const { Logger } = await importOriginal<typeof import("@/utils/Logger")>();
+  return { Logger: { ...Logger, error: mocks.loggerError } };
+});
+
+vi.mock("@/clients/datasets/deleteLocalDatasetCopy", () => {
+  return { deleteLocalDatasetCopy: mocks.deleteLocalDatasetCopy };
 });
 
 const DATASET = createPartialDoubleForTest<Dataset.T>({
@@ -120,19 +136,29 @@ async function _delete(): Promise<void> {
   });
 }
 
+/** Waits for the message that neither claims nor denies a deletion. */
+async function _expectUnavailable(): Promise<void> {
+  await waitFor(() => {
+    expect(mocks.notifyError).toHaveBeenCalledWith({
+      title: "This dataset is no longer available",
+      message:
+        "It may have been deleted, or you may no longer have access to it. If you still need it, ask a workspace admin.",
+    });
+  });
+  expect(mocks.notifySuccess).not.toHaveBeenCalled();
+}
+
 describe("DataExplorerOpenDatasetMenuItems", () => {
   const updateSpy = vi.spyOn(VirtualDatasetClient, "update");
   const getVirtualByIdSpy = vi.spyOn(VirtualDatasetClient, "getById");
   const fullDeleteSpy = vi.spyOn(DatasetClient, "fullDelete");
   const getDatasetByIdSpy = vi.spyOn(DatasetClient, "getById");
-  const dropLocalSpy = vi.spyOn(LocalDatasetClient, "dropLocalDataset");
 
   beforeEach(() => {
     updateSpy.mockResolvedValue(SAVED_VIRTUAL_DATASET);
     getVirtualByIdSpy.mockResolvedValue(COLLEAGUES_VIRTUAL_DATASET);
-    fullDeleteSpy.mockResolvedValue(undefined);
+    fullDeleteSpy.mockResolvedValue({ wasDeleted: true });
     getDatasetByIdSpy.mockResolvedValue(RENAMED_DATASET);
-    dropLocalSpy.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -204,17 +230,52 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     expect(fullDeleteSpy).toHaveBeenCalledWith({ from: RENAMED_DATASET });
   });
 
-  it("removes only the local copy when the dataset no longer exists", async () => {
+  it("removes only the local copy when the dataset cannot be read", async () => {
     getDatasetByIdSpy.mockResolvedValue(undefined);
     _renderMenuItems(RESTORED);
     _confirmDelete();
-    await waitFor(() => {
-      expect(mocks.notifyError).toHaveBeenCalledWith(
-        "This dataset is no longer available",
-      );
-    });
-    expect(mocks.notifySuccess).not.toHaveBeenCalled();
+    await _expectUnavailable();
     expect(fullDeleteSpy).not.toHaveBeenCalled();
-    expect(dropLocalSpy).toHaveBeenCalledWith({ datasetId: DATASET.id });
+    expect(mocks.deleteLocalDatasetCopy).toHaveBeenCalledWith(DATASET.id);
+  });
+
+  it("claims no deletion when a dataset that the person opened cannot be read", async () => {
+    fullDeleteSpy.mockResolvedValue({ wasDeleted: false });
+    _renderMenuItems(OPENED);
+    _confirmDelete();
+    await _expectUnavailable();
+  });
+
+  it("says that the outcome of a failed save is unknown, and logs the error", async () => {
+    const error = new Error("TypeError: Failed to fetch");
+    updateSpy.mockRejectedValue(error);
+    _renderMenuItems(OPENED);
+    fireEvent.click(_getSaveItem());
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "We could not confirm that your dataset was saved",
+        message: "Your query is still open. Save it again in a moment.",
+      });
+    });
+    expect(mocks.loggerError).toHaveBeenCalledWith(error, {
+      devMsg: "Saving over a dataset failed",
+    });
+  });
+
+  it("says that the outcome of a failed delete is unknown, and logs the error", async () => {
+    const error = new Error("TypeError: Failed to fetch");
+    fullDeleteSpy.mockRejectedValue(error);
+    _renderMenuItems(OPENED);
+    _confirmDelete();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "We could not confirm that the dataset was deleted",
+        message:
+          "Its data may already be gone. Check it in Data Sources, and delete it again if it is still there.",
+      });
+    });
+    expect(mocks.loggerError).toHaveBeenCalledWith(error, {
+      devMsg: "Deleting a dataset failed",
+    });
   });
 });

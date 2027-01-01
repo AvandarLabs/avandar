@@ -147,8 +147,8 @@ async function _deleteDataset(datasetId: Dataset.Id): Promise<DatasetResult> {
     return "already_gone";
   }
   try {
-    await DatasetClient.fullDelete({ from: dataset });
-    return "deleted";
+    const { wasDeleted } = await DatasetClient.fullDelete({ from: dataset });
+    return wasDeleted ? "deleted" : "already_gone";
   } catch (error) {
     return await _settleAfterFailedDelete({ datasetId, error });
   }

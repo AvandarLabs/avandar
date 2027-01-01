@@ -127,7 +127,7 @@ function _renderCard(): void {
 describe("ResyncDatasetCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.deleteImplementation.mockResolvedValue(undefined);
+    mocks.deleteImplementation.mockResolvedValue({ wasDeleted: true });
   });
 
   it("deletes the dataset as the card shows it", async () => {
@@ -155,6 +155,22 @@ describe("ResyncDatasetCard", () => {
     expect(mocks.notifyError).not.toHaveBeenCalled();
   });
 
+  it("claims no deletion when the dataset cannot be read", async () => {
+    mocks.deleteImplementation.mockResolvedValue({ wasDeleted: false });
+    _renderCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete dataset" }));
+
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "This dataset is no longer available",
+        }),
+      );
+    });
+    expect(mocks.notifySuccess).not.toHaveBeenCalled();
+  });
+
   it("shows one message, saying the user may not delete it, when the delete is refused", async () => {
     mocks.deleteImplementation.mockRejectedValue(
       new DatasetDeleteError({ datasetId: DATASET_ID, reason: "not_allowed" }),
@@ -174,7 +190,7 @@ describe("ResyncDatasetCard", () => {
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
   });
 
-  it("keeps the failure message for any other error, shown once", async () => {
+  it("shows one message, without the technical text, for any other error", async () => {
     mocks.deleteImplementation.mockRejectedValue(new Error("storage down"));
     _renderCard();
 
@@ -183,6 +199,10 @@ describe("ResyncDatasetCard", () => {
     await waitFor(() => {
       expect(mocks.notifyError).toHaveBeenCalledTimes(1);
     });
-    expect(mocks.notifyError).toHaveBeenCalledWith("Failed to delete dataset");
+    expect(mocks.notifyError).toHaveBeenCalledWith({
+      title: "We could not confirm that the dataset was deleted",
+      message:
+        "Its data may already be gone. Check it in Data Sources, and delete it again if it is still there.",
+    });
   });
 });

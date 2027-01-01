@@ -165,7 +165,7 @@ describe("fullDelete", () => {
   let getByIdMock: ReturnType<typeof vi.fn>;
   let deleteRowMock: ReturnType<typeof vi.fn>;
 
-  const _fullDelete = (): Promise<void> => {
+  const _fullDelete = (): Promise<{ wasDeleted: boolean }> => {
     const config = {
       ...CONFIG,
       client: { getById: getByIdMock, delete: deleteRowMock, getAll: vi.fn() },
@@ -252,6 +252,10 @@ describe("fullDelete", () => {
       "deleteRow",
       "readRowBack",
     ]);
+  });
+
+  it("says that it deleted the dataset once the row is gone", async () => {
+    expect(await _fullDelete()).toEqual({ wasDeleted: true });
   });
 
   it("names the dataset that the person saw when a colleague renamed it since", async () => {
@@ -400,7 +404,7 @@ describe("fullDelete", () => {
     getByIdMock.mockResolvedValue(undefined);
     mocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
 
-    await _fullDelete();
+    expect(await _fullDelete()).toEqual({ wasDeleted: false });
 
     expect(mocks.canAccessResourceMock).not.toHaveBeenCalled();
     expect(mocks.deleteParquetMock).not.toHaveBeenCalled();

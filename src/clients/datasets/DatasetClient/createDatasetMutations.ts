@@ -4,8 +4,7 @@ import {
 } from "$/models/datasets/DatasetSource/DatasetSource";
 import { createServerApiClient } from "$/ServerApiClient";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { deleteLocalDatasetCopy } from "@/clients/datasets/deleteLocalDatasetCopy";
 import { DatasetOriginalFileStorageClient } from "@/clients/storage/DatasetOriginalFileStorageClient/DatasetOriginalFileStorageClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { UserClient } from "@/clients/UserClient";
@@ -325,14 +324,8 @@ function _makeFullDelete(
       // copy is left for a later cleanup.
       await _assertDatasetRowGone({ client: options.client, datasetId: id });
     }
-    const localDataset = await LocalDatasetClient.getById({ id });
-    if (!localDataset) {
-      return;
-    }
-    await LocalDatasetClient.delete({ id: localDataset.datasetId });
-    await DuckDbClient.dropTableViewAndFile({
-      tableOrViewName: localDataset.datasetId,
-    });
+    await deleteLocalDatasetCopy(id);
+    return { wasDeleted: dataset !== undefined };
   };
 }
 

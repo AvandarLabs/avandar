@@ -10,21 +10,15 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
-  return { notifyErrorMock: vi.fn(), reportErrorMock: vi.fn() };
+  return { notifyErrorMock: vi.fn(), loggerErrorMock: vi.fn() };
 });
 
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: mocks.notifyErrorMock };
 });
 
-vi.mock("@avandar/query-hooks", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@avandar/query-hooks")>();
-  return {
-    ...actual,
-    useAvaQueryErrorReporter: () => {
-      return mocks.reportErrorMock;
-    },
-  };
+vi.mock("@/utils/Logger", () => {
+  return { Logger: { error: mocks.loggerErrorMock } };
 });
 
 // The hook resolves its copy through `useLingui`, which throws without a
@@ -33,15 +27,10 @@ const _wrapper = ({ children }: { children: ReactNode }): ReactNode => {
   return createElement(I18nProvider, { i18n }, children);
 };
 
-const _renderNotifier = (
-  options?: Parameters<typeof useNotifyDatasetDeleteError>[0],
-): ReturnType<typeof useNotifyDatasetDeleteError> => {
-  const { result } = renderHook(
-    () => {
-      return useNotifyDatasetDeleteError(options);
-    },
-    { wrapper: _wrapper },
-  );
+const _renderNotifier = (): ReturnType<typeof useNotifyDatasetDeleteError> => {
+  const { result } = renderHook(useNotifyDatasetDeleteError, {
+    wrapper: _wrapper,
+  });
   return result.current;
 };
 
@@ -50,7 +39,7 @@ const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 describe("useNotifyDatasetDeleteError", () => {
   beforeEach(() => {
     mocks.notifyErrorMock.mockReset();
-    mocks.reportErrorMock.mockReset();
+    mocks.loggerErrorMock.mockReset();
   });
 
   it("tells the user they lack permission when the delete was not allowed", () => {
@@ -98,28 +87,19 @@ describe("useNotifyDatasetDeleteError", () => {
     );
   });
 
-  it("hands any other error to the caller's own handler", () => {
-    const onOtherError = vi.fn();
-    const notify = _renderNotifier({ onOtherError });
-    const error = new Error("storage down");
-
-    notify(error);
-
-    expect(onOtherError).toHaveBeenCalledWith(error);
-    expect(mocks.notifyErrorMock).not.toHaveBeenCalled();
-  });
-
-  it("reports any other error through the app reporter when no handler is given", () => {
+  it("says that the outcome of any other error is unknown, and logs the error", () => {
     const notify = _renderNotifier();
     const error = new Error("storage down");
 
     notify(error);
 
-    expect(mocks.reportErrorMock).toHaveBeenCalledWith({
-      title: "An unexpected error occurred",
-      message: "Please contact support for assistance.",
-      cause: error,
+    expect(mocks.notifyErrorMock).toHaveBeenCalledWith({
+      title: "We could not confirm that the dataset was deleted",
+      message:
+        "Its data may already be gone. Check it in Data Sources, and delete it again if it is still there.",
     });
-    expect(mocks.notifyErrorMock).not.toHaveBeenCalled();
+    expect(mocks.loggerErrorMock).toHaveBeenCalledWith(error, {
+      devMsg: "Deleting a dataset failed",
+    });
   });
 });

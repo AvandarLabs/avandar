@@ -78,6 +78,7 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
       const { id } = from;
       mocks.calls.push(`delete ${id}`);
+      return { wasDeleted: true };
     });
   });
 
@@ -112,6 +113,19 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     await _run([PROVINCES_DATASET_ID]);
 
     expect(mocks.fullDelete).toHaveBeenCalledWith({ from: dataset });
+  });
+
+  it("does not count a dataset that could no longer be read at its delete", async () => {
+    mocks.fullDelete.mockResolvedValue({ wasDeleted: false });
+
+    const outcome = await _run([PROVINCES_DATASET_ID]);
+
+    expect(outcome).toEqual({
+      deletedDatasetIds: [],
+      refusedDatasetIds: [],
+      incompleteDatasetIds: [],
+      unreadDatasetIds: [],
+    });
   });
 
   it("goes on to the datasets when the install is already gone", async () => {
@@ -188,6 +202,7 @@ describe("uninstallPluginAndDeleteDatasets", () => {
           finishFirstDelete = resolve;
         });
       }
+      return { wasDeleted: true };
     });
 
     const running = _run([PROVINCES_DATASET_ID, DISTRICTS_DATASET_ID]);
