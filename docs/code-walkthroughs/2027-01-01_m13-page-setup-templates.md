@@ -20,8 +20,9 @@ appears in an editable page whose body has only a single empty, unprompted
 paragraph. Choosing Blank focuses the title. Choosing another template focuses
 the title if it is empty or puts the cursor in the page if the title is filled.
 The chooser disappears as soon as the body gains content. Each preview is drawn
-from the same blocks that the editor inserts, including the widths of blocks in
-rows. The previews are decorative for assistive technology. Each button has a
+from the same blocks that the editor inserts, including each row's column
+widths and the wider cover and chart on the narrow Article template. The
+previews are decorative for assistive technology. Each button has a
 label and short description, and the editor announces when it inserts a template.
 
 [Applying a template](../../src/views/DataPageView/page/BlankPageChoices/applyTemplate.ts)
@@ -56,11 +57,19 @@ The byline offers shortcuts for the current profile name and today's localized
 date. Either shortcut fills its field and moves focus forward. Readers see only
 the filled header fields.
 
+Dropping pictures on open canvas space gives each file its own item in free
+space and keeps existing items clear. Dropping on an empty picture spot fills
+that spot. When canvas items stack on a narrow screen, a drop outside a spot
+goes above or below the area. [Canvas picture browser coverage](../../tests/e2e/data-page-pictures.spec.ts)
+checks that pictures fit within items at desktop and phone widths and that a
+keyboard user can add a picture to a canvas.
+
 The chooser uses the Avandar neutral palette for the preview shapes and small
 descriptions. This keeps the shapes distinct from the white preview surface
-and puts description text above 4.5:1 contrast on all six page themes. The byline
-shortcuts use the neutral subtle-button treatment. Checked header switches keep
-their visible thumb and focus ring with a neutral track.
+and puts description text above 4.5:1 contrast on all six page themes. Page setup
+notes also use quiet neutral shades with sufficient contrast on the popover.
+The byline shortcuts use the neutral subtle-button treatment. Checked header
+switches keep their visible thumb and focus ring with a neutral track.
 
 ## Saving the page type
 
@@ -80,3 +89,7 @@ exercises choosing templates, keyboard setup, wide blocks, localized text, and
 older draft callers. Focused tests also cover undo and redo, the editable-draft
 guards, pending and failed header uploads, and the neutral treatment of the
 byline shortcuts and checked switches.
+
+Rendered QA covers all five templates at 1440, 1024, and 768 pixels in English,
+Arabic, and Portuguese, alongside a design check that flagged five prescribed
+font sizes, two inherited corner radii, and two prescribed heading preview fonts.
