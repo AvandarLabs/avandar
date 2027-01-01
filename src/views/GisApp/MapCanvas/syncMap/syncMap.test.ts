@@ -339,4 +339,37 @@ describe("syncMap", () => {
       "moveLayer:ava-map-annotation-preview-line",
     ]);
   });
+
+  it("applies a kept layer's new zoom range, and clears it when the spec drops it", () => {
+    const map = createFakeMap();
+    const unranged = createSpec(["a"]);
+    const ranged: MapSpec = {
+      ...unranged,
+      layers: unranged.layers.map((layerSpec) => {
+        return { ...layerSpec, maxzoom: 15 };
+      }),
+    };
+    syncMap({
+      map: asMapLibreMap(map),
+      previousSpec: emptySpec,
+      nextSpec: unranged,
+    });
+    map.calls.length = 0;
+
+    syncMap({
+      map: asMapLibreMap(map),
+      previousSpec: unranged,
+      nextSpec: ranged,
+    });
+    const rangedCalls = [...map.calls];
+    map.calls.length = 0;
+    syncMap({
+      map: asMapLibreMap(map),
+      previousSpec: ranged,
+      nextSpec: unranged,
+    });
+
+    expect(rangedCalls).toEqual(["setZoomRange:layer-a:0:15"]);
+    expect(map.calls).toEqual(["setZoomRange:layer-a:0:24"]);
+  });
 });

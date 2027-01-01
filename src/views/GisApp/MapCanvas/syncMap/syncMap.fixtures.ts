@@ -24,6 +24,7 @@ export type FakeMap = {
   moveLayer: ReturnType<typeof vi.fn>;
   setPaintProperty: ReturnType<typeof vi.fn>;
   setLayoutProperty: ReturnType<typeof vi.fn>;
+  setLayerZoomRange: ReturnType<typeof vi.fn>;
 };
 
 /**
@@ -75,6 +76,11 @@ export function createFakeMap(): FakeMap {
     setLayoutProperty: vi.fn((layerId: string, property: string) => {
       calls.push(`setLayout:${layerId}:${property}`);
     }),
+    setLayerZoomRange: vi.fn(
+      (layerId: string, minzoom: number, maxzoom: number) => {
+        calls.push(`setZoomRange:${layerId}:${minzoom}:${maxzoom}`);
+      },
+    ),
   };
 }
 
