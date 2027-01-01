@@ -7,6 +7,9 @@ import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { createResolvedFixture } from "@/clients/maps/MapLayerSpatialQuery/getResolvedMapLayerMetadata/__tests__/getResolvedMapLayerMetadata.fixtures";
+import { createSpatialEnvelopeResult } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
@@ -25,6 +28,8 @@ const mock = vi.hoisted(() => {
     getMap: vi.fn(),
     getSalt: vi.fn(),
     getDatasets: vi.fn(),
+    getColumns: vi.fn(),
+    runQuery: vi.fn(),
     useRoles: vi.fn(),
     user: { id: "map-reader" as User.Id } as { id: User.Id } | undefined,
     startLayerQueries: vi.fn(),
@@ -58,6 +63,28 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", async () => {
       { queryFns: ["getAll"] },
     ),
   };
+});
+vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
+  const { createServiceClient } = await import("@avandar/clients");
+  const { withQueryHooks } = await import("@avandar/query-hooks");
+  return {
+    DatasetColumnClient: withQueryHooks(
+      { ...createServiceClient("DatasetColumnClient"), getAll: mock.getColumns },
+      { queryFns: ["getAll"] },
+    ),
+  };
+});
+vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
+  return { WorkspaceQuerySession: { runQuery: mock.runQuery } };
+});
+vi.mock("@/views/GisApp/useDuckDbSpatialAvailability", () => {
+  return { useDuckDbSpatialAvailability: () => "available" };
+});
+vi.mock("@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension", () => {
+  return { useRequestSpatialExtension: vi.fn() };
+});
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return { VirtualPlacesStore: { usePlacesDatasetIds: () => new Set() } };
 });
 vi.mock("@/clients/permissions/PermissionsClient", () => {
   return { PermissionsClient: { useGetMemberAppRoles: mock.useRoles } };
@@ -230,6 +257,84 @@ it("shows the title and draws the map when every layer is readable", async () =>
   expect(mock.startLayerQueries).toHaveBeenCalled();
   expect(mock.getDatasets).toHaveBeenCalledOnce();
   expect(mock.getMap).toHaveBeenCalledOnce();
+});
+
+it("keeps the fallback jitter salt when the same map widget rerenders", async () => {
+  mock.getSalt.mockResolvedValue(undefined);
+  const reader = _makeReader({ mode: "read" });
+  const { rerender } = _renderWithQueries(reader());
+  await screen.findByTestId("map-viewer");
+  const jitterSalt = mock.startLayerQueries.mock.lastCall?.[0]?.jitterSalt;
+  expect(jitterSalt).toBeTruthy();
+  mock.startLayerQueries.mockClear();
+
+  rerender(reader());
+  expect(mock.startLayerQueries).toHaveBeenCalledWith(
+    expect.objectContaining({ jitterSalt }),
+  );
+  expect(mock.getSalt).toHaveBeenCalledOnce();
+});
+
+it("queries a newly readable boundary despite stale workspace metadata", async () => {
+  const { useLiveMapViewerState } = await vi.importActual<
+    typeof import("@/views/GisApp/MapViewer/useLiveMapViewerState")
+  >("@/views/GisApp/MapViewer/useLiveMapViewerState");
+  mock.startLayerQueries.mockImplementation(useLiveMapViewerState);
+  const fixture = createResolvedFixture();
+  const sourceColumns = [fixture.sourceKeyColumn, fixture.measureDatasetColumn];
+  const columnKey = DatasetColumnClient.QueryKeys.getAll(
+    where("workspace_id", "eq", WORKSPACE_ID),
+  );
+  const client = _makeQueryClient();
+  client.setQueryData(DATASET_QUERY_KEY, [fixture.sourceDataset]);
+  client.setQueryData(columnKey, sourceColumns);
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [fixture.layer] },
+  });
+  mock.getDatasets.mockResolvedValue([fixture.sourceDataset, fixture.boundaryDataset]);
+  mock.getColumns.mockResolvedValue([...sourceColumns, fixture.geometryColumn, fixture.keyColumn]);
+  mock.runQuery.mockResolvedValue(createSpatialEnvelopeResult([]));
+
+  _renderWithQueries(_makeReader({ mode: "read" })(), client);
+  await screen.findByTestId("map-viewer");
+  await waitFor(() => {
+    const errors = client.getQueryCache().getAll().flatMap(({ state }) => {
+      return state.error ? [state.error] : [];
+    });
+    expect(errors).toEqual([]);
+    expect(mock.runQuery).toHaveBeenCalledOnce();
+  });
+  expect(client.getQueryData(DATASET_QUERY_KEY)).toEqual([fixture.sourceDataset]);
+  expect(client.getQueryData(columnKey)).toEqual(sourceColumns);
+});
+
+it("retries only the failed boundary column lookup before drawing", async () => {
+  const fixture = createResolvedFixture();
+  mock.getMap.mockResolvedValue({
+    ...LIVE_MAP,
+    config: { ...LIVE_MAP.config, layers: [fixture.layer] },
+  });
+  mock.getDatasets.mockResolvedValue([fixture.sourceDataset, fixture.boundaryDataset]);
+  mock.getColumns.mockRejectedValueOnce(new Error("Check failed")).mockResolvedValue([
+    fixture.sourceKeyColumn,
+    fixture.measureDatasetColumn,
+    fixture.geometryColumn,
+    fixture.keyColumn,
+  ]);
+
+  const { container } = _renderWithQueries(_makeReader({ mode: "print" })());
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  fireEvent.click(retry);
+  expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(
+    screen.getByTestId("map-viewer"),
+  );
+  expect(mock.getColumns).toHaveBeenCalledTimes(2);
+  expect(mock.getMap).toHaveBeenCalledOnce();
+  expect(mock.getDatasets).toHaveBeenCalledOnce();
+  expect(mock.getSalt).toHaveBeenCalledOnce();
 });
 
 it("updates an initially denied map immediately when dataset access changes", async () => {

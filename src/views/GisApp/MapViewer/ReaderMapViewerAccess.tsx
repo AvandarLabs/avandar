@@ -1,7 +1,8 @@
 import { useQuery } from "@avandar/query-hooks";
 import { where } from "@avandar/utils";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { resolveRenderJitterSalt } from "@/views/GisApp/layers/resolveRenderJitterSalt/resolveRenderJitterSalt";
@@ -81,6 +82,36 @@ export function ReaderMapViewerAccess({
     },
   });
 
+  const mapSalt = saltQuery.data?.salt;
+  const jitterSalt = useMemo(() => {
+    return resolveRenderJitterSalt(mapSalt);
+  }, [mapSalt]);
+  const datasets = datasetIds.length === 0
+    ? []
+    : _isSettled(datasetQuery) && datasetQuery.isSuccess
+      ? datasetQuery.data
+      : undefined;
+  const granted = datasets && hasMapDatasetAccess(datasetIds, datasets);
+  const needsBoundaryColumns = readableMap?.config.layers.some((layer) => {
+    return (
+      layer.geoBinding?.type === "joinToBoundaries" ||
+      layer.geoBinding?.type === "aggregatePointsToBoundaries"
+    );
+  });
+  const [, , columnQuery] = useQuery({
+    ...ACCESS_QUERY_OPTIONS,
+    queryKey: [
+      ...DatasetColumnClient.QueryKeys.getAll(inWorkspace),
+      ...scope,
+      mapId,
+      datasetQuery.dataUpdatedAt,
+    ],
+    enabled: Boolean(granted && needsBoundaryColumns),
+    queryFn: () => {
+      return DatasetColumnClient.getAll(inWorkspace);
+    },
+  });
+
   if (!_isSettled(mapQuery)) {
     return render({ kind: "loading" });
   }
@@ -96,18 +127,20 @@ export function ReaderMapViewerAccess({
     return render({ kind: "noAccess" });
   }
 
-  const checks = datasetIds.length > 0 ? [datasetQuery, saltQuery] : [saltQuery];
+  if (datasets && !granted) {
+    return render({ kind: "noAccess" });
+  }
+
+  const checks: UseQueryResult[] = [saltQuery];
+  if (datasetIds.length > 0) {
+    checks.push(datasetQuery);
+  }
+  if (granted && needsBoundaryColumns) {
+    checks.push(columnQuery);
+  }
   const failures = checks.filter((query) => {
     return _isSettled(query) && query.isError;
   });
-  const datasets = datasetIds.length === 0
-    ? []
-    : _isSettled(datasetQuery) && datasetQuery.isSuccess
-      ? datasetQuery.data
-      : undefined;
-  if (datasets && !hasMapDatasetAccess(datasetIds, datasets)) {
-    return render({ kind: "noAccess" });
-  }
   if (failures.length > 0) {
     return render({
       kind: "failed",
@@ -118,7 +151,10 @@ export function ReaderMapViewerAccess({
       },
     });
   }
-  if (!datasets || !_isSettled(saltQuery) || !saltQuery.isSuccess) {
+  const ready = checks.every((query) => {
+    return _isSettled(query) && query.isSuccess;
+  });
+  if (!datasets || !ready) {
     return render({ kind: "loading" });
   }
   return render({
@@ -127,7 +163,11 @@ export function ReaderMapViewerAccess({
       return (
         <LiveMapViewerCanvas
           avaMap={readableMap}
-          jitterSalt={resolveRenderJitterSalt(saltQuery.data.salt)}
+          jitterSalt={jitterSalt}
+          metadata={{
+            datasets,
+            datasetColumns: needsBoundaryColumns ? columnQuery.data : undefined,
+          }}
           display={display}
         />
       );

@@ -9,6 +9,8 @@ import { useMapLayersData } from "@/views/GisApp/layers/useMapLayersData/useMapL
 import { useMapConfigWithPlaceIds } from "@/views/GisApp/places/useMapConfigWithPlaceIds";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaMapRender } from "@/views/GisApp/layers/useAvaMapRender/useAvaMapRender";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
@@ -31,7 +33,14 @@ function _getSpatialFeatureCollections(
   return collections;
 }
 
+/** Workspace metadata already checked for the map being drawn. */
+export type MapLayerMetadata = {
+  datasets: readonly Dataset.T[];
+  datasetColumns?: DatasetColumn.T[];
+};
+
 type UseMapLayerRenderingOptions = Readonly<{
+  metadata?: MapLayerMetadata;
   mapConfig: AvaMapConfig.T;
   workspaceId: Workspace.Id;
   view: AvaMapConfig.ViewState;
@@ -50,12 +59,17 @@ type UseMapLayerRenderingOptions = Readonly<{
 export function useMapLayerRendering(
   options: UseMapLayerRenderingOptions,
 ): MapLayerRendering {
-  const [datasets = []] = DatasetClient.useGetAll(
-    where("workspace_id", "eq", options.workspaceId),
-  );
-  const [datasetColumns = []] = DatasetColumnClient.useGetAll(
-    where("workspace_id", "eq", options.workspaceId),
-  );
+  const inWorkspace = where("workspace_id", "eq", options.workspaceId);
+  const [workspaceDatasets = []] = DatasetClient.useGetAll({
+    ...inWorkspace,
+    useQueryOptions: { enabled: options.metadata === undefined },
+  });
+  const [workspaceColumns = []] = DatasetColumnClient.useGetAll({
+    ...inWorkspace,
+    useQueryOptions: { enabled: options.metadata?.datasetColumns === undefined },
+  });
+  const datasets = options.metadata?.datasets ?? workspaceDatasets;
+  const datasetColumns = options.metadata?.datasetColumns ?? workspaceColumns;
   const zoomBand = Math.max(0, Math.min(24, Math.floor(options.view.zoom)));
   const simplificationReferenceLatitude = useMemo(() => {
     return options.view.center[1];

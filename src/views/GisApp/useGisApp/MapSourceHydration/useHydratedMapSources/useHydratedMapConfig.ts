@@ -16,19 +16,24 @@ export type HydratedMapConfig = ReturnType<
   readyAttributes: ConceptAttribute.T[] | undefined;
 };
 
+type HydrationOptions = {
+  config: AvaMapConfig.T;
+  workspaceId: Workspace.Id;
+  columns?: DatasetColumn.T[];
+};
+
 function useReadyMapMetadata({
   config,
   workspaceId,
-}: {
-  config: AvaMapConfig.T;
-  workspaceId: Workspace.Id;
-}): {
+  columns,
+}: Readonly<HydrationOptions>): {
   readyColumns: DatasetColumn.T[] | undefined;
   readyAttributes: ConceptAttribute.T[] | undefined;
 } {
-  const [datasetColumns, , datasetQuery] = DatasetColumnClient.useGetAll(
-    where("workspace_id", "eq", workspaceId),
-  );
+  const [datasetColumns, , datasetQuery] = DatasetColumnClient.useGetAll({
+    ...where("workspace_id", "eq", workspaceId),
+    useQueryOptions: { enabled: columns === undefined },
+  });
   const [conceptAttributes, , conceptQuery] = ConceptAttributeClient.useGetAll({
     ...where("workspace_id", "eq", workspaceId),
     useQueryOptions: {
@@ -37,7 +42,7 @@ function useReadyMapMetadata({
       }),
     },
   });
-  const readyColumns = datasetQuery?.isSuccess ? datasetColumns : undefined;
+  const readyColumns = columns ?? (datasetQuery?.isSuccess ? datasetColumns : undefined);
   const readyAttributes = conceptQuery?.isSuccess
     ? conceptAttributes
     : undefined;
@@ -94,7 +99,7 @@ function useMapSourceHydration({
  * viewer both hydrate through this, so their layer queries match.
  */
 export function useHydratedMapConfig(
-  options: Readonly<{ config: AvaMapConfig.T; workspaceId: Workspace.Id }>,
+  options: Readonly<HydrationOptions>,
 ): HydratedMapConfig {
   const { readyColumns, readyAttributes } = useReadyMapMetadata(options);
   const result = useMapSourceHydration({

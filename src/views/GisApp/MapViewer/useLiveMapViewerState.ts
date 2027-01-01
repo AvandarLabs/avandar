@@ -12,7 +12,7 @@ import { useRequestSpatialExtension } from "@/views/GisApp/useRequestSpatialExte
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { MapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering";
+import type { MapLayerMetadata, MapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering";
 import type { MapViewerCamera } from "@/views/GisApp/MapViewer/MapViewer.types";
 
 /** Whether the viewer can read every dataset the map's layers read. */
@@ -53,6 +53,7 @@ export function useLiveMapViewerState(
   options: Readonly<{
     avaMap: AvaMap.T;
     jitterSalt: string;
+    metadata?: MapLayerMetadata;
     camera: MapViewerCamera;
   }>,
 ): LiveMapViewerState {
@@ -64,6 +65,7 @@ export function useLiveMapViewerState(
   const [currentView, setCurrentView] = useState(initialView);
   const hydration = useHydratedMapConfig({
     config: avaMap.config,
+    columns: options.metadata?.datasetColumns,
     workspaceId: avaMap.workspaceId,
   });
   const rendering = useMapLayerRendering({
@@ -71,6 +73,7 @@ export function useLiveMapViewerState(
     workspaceId: avaMap.workspaceId,
     view: currentView,
     jitterSalt: options.jitterSalt,
+    metadata: options.metadata,
   });
   const config = useMemo(() => {
     return PersistedLayerLegends.withLegendUpdates({
