@@ -65,6 +65,7 @@ export function CaseActivityComposer({
   const { postComment, isPosting } = usePostCaseComment({
     workspaceId,
     individualId,
+    authorUserId: userId,
     onPosted: draft.clearPostedDraft,
   });
 

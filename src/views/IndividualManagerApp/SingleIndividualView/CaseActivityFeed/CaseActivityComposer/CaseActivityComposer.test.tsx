@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommentClient } from "@/clients/comments/CommentClient";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import {
@@ -8,11 +9,18 @@ import {
   storeDraft,
   readDraftText,
   typeInBox,
+  spyOnInsert,
+  spyOnFeedRefresh,
+  postAndSettle,
   COMPOSER,
+  DELETED_COMMENT,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposerHarness";
+import { loadCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { QueryClient } from "@tanstack/react-query";
+import type { MockInstance } from "vitest";
 
 const { isOnline, signedInUser } = vi.hoisted(() => {
   return {
@@ -185,6 +193,26 @@ describe("CaseActivityComposer when another person signs in", () => {
     expect(screen.getByRole("textbox")).toHaveTextContent(/^unsent$/);
   });
 
+  it("names the person who pressed Post as the author when another signs in at once", async () => {
+    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
+    typeInBox("unsent");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    signInAs("ben");
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+    expect(insert.mock.calls[0]![0].data.authorUserId).toBe("ana");
+  });
+
+  it("names no author while nobody is signed in", async () => {
+    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
+    signInAs(undefined);
+    typeInBox("nobody's text");
+    const { data } = await postAndSettle(insert);
+    expect(data.bodyText).toBe("nobody's text");
+    expect(data.authorUserId).toBeUndefined();
+  });
+
   it.each([
     ["is posted", undefined],
     ["is refused", "unsent"],
@@ -215,6 +243,111 @@ describe("CaseActivityComposer when another person signs in", () => {
       });
       expect(screen.getByRole("textbox")).toHaveTextContent(/^new ben draft$/);
       expect(readDraftText("ana")).toBe(anasDraft);
+    },
+  );
+});
+
+describe("CaseActivityComposer when a comment that was deleted is posted again", () => {
+  let insert: MockInstance<typeof CommentClient.insert>;
+  let refreshFeed: MockInstance<QueryClient["invalidateQueries"]>;
+  let refresh: PromiseWithResolvers<void>;
+  let storedAuthors: string[];
+  let signInAs: (userId: string | undefined) => void;
+
+  /** Ends the refresh after the first send, and waits for the second one. */
+  async function _finishRefresh(): Promise<void> {
+    await act(async () => {
+      refresh.resolve();
+    });
+    await waitFor(() => {
+      expect(refreshFeed).toHaveBeenCalledTimes(2);
+    });
+  }
+
+  beforeEach(async () => {
+    vi.spyOn(Logger, "error").mockImplementation(() => {});
+    refresh = Promise.withResolvers<void>();
+    refreshFeed = spyOnFeedRefresh().mockReturnValueOnce(refresh.promise);
+    storedAuthors = [];
+    // Like the database, it stores only comments by whoever is signed in, and
+    // takes that person as the author when none is named.
+    insert = spyOnInsert().mockImplementation(async ({ data }) => {
+      const author = data.authorUserId ?? signedInUser.id;
+      if (author === undefined || author !== signedInUser.id) {
+        throw Object.assign(new Error("not allowed"), { code: "42501" });
+      }
+      if (insert.mock.calls.length === 1) {
+        return DELETED_COMMENT;
+      }
+      storedAuthors.push(author);
+      return {} as Comment.T;
+    });
+    storeDraft({ userId: "ben", text: "ben draft" });
+    signedInUser.id = "ana";
+    const { rerender } = render(COMPOSER, { wrapper: wrapper });
+    signInAs = (userId) => {
+      signedInUser.id = userId;
+      rerender(COMPOSER);
+    };
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(refreshFeed).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("stores one comment by the author who stays signed in", async () => {
+    await _finishRefresh();
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(storedAuthors).toEqual(["ana"]);
+    expect(readDraftText("ana")).toBeUndefined();
+  });
+
+  it("names the same author in both sends when another person signs in between", async () => {
+    signInAs("ben");
+    typeInBox("new ");
+    await _finishRefresh();
+
+    const authors = insert.mock.calls.map(([{ data }]) => {
+      return data.authorUserId;
+    });
+    expect(authors).toEqual(["ana", "ana"]);
+    expect(storedAuthors).toEqual([]);
+    const anasDraft = loadCaseActivityDraft({
+      userId: "ana",
+      workspaceId: "w1",
+      individualId: "i1",
+    });
+    expect(readDraftText("ana")).toBe("Called the clinic");
+    expect(anasDraft?.attempt?.intention).toEqual(
+      insert.mock.calls[1]![0].intention,
+    );
+    await waitFor(() => {
+      expect(readDraftText("ben")).toBe("new ben draft");
+    });
+    expect(screen.getByRole("textbox")).toHaveTextContent(/^new ben draft$/);
+  });
+
+  it.each([
+    ["another person", "ben"],
+    ["nobody", undefined],
+  ])(
+    "keeps the text for its author, who posts it once, when %s was signed in",
+    async (_who, userId) => {
+      signInAs(userId);
+      await _finishRefresh();
+      expect(storedAuthors).toEqual([]);
+
+      signInAs("ana");
+      expect(screen.getByRole("textbox")).toHaveTextContent(
+        /^Called the clinic$/,
+      );
+      const thirdSend = await postAndSettle(insert);
+      expect(thirdSend).toEqual(insert.mock.calls[1]![0]);
+      expect(storedAuthors).toEqual(["ana"]);
+      expect(readDraftText("ana")).toBeUndefined();
     },
   );
 });

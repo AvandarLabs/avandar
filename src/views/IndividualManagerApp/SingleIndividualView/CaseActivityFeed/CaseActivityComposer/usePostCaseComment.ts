@@ -7,12 +7,18 @@ import { notifyError } from "@/utils/notifications/notify";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 
 type PostCaseCommentOptions = {
   workspaceId: Workspace.Id;
   individualId: Individual.Id;
+  /**
+   * Whose box it is. The server stores the comment only while this person is
+   * signed in. Undefined while nobody is known.
+   */
+  authorUserId: User.Id | undefined;
   /** Called as soon as an attempt is posted, before the feed is refreshed. */
   onPosted: (attempt: CaseActivityAttempt) => void;
 };
@@ -52,18 +58,26 @@ async function _insertComment(
   }
 }
 
-/** Sends one attempt to the case that it was written for. */
+/** Sends one attempt as its author, to the case that it was written for. */
 async function _postAttempt({
   attempt,
   workspaceId,
   individualId,
+  authorUserId,
   onPosted,
 }: PostCaseCommentOptions & {
   attempt: CaseActivityAttempt;
 }): Promise<PostOutcome> {
   const { intention, body, bodyText, bodySchemaVersion } = attempt;
   const isCommentThere = await _insertComment({
-    data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
+    data: {
+      body,
+      bodyText,
+      bodySchemaVersion,
+      individualId,
+      workspaceId,
+      authorUserId,
+    },
     intention,
   });
   // If another box of this page already posted the update, the post is over:
@@ -83,8 +97,9 @@ export function usePostCaseComment(
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
-    // The member can open another case before the update is sent, and a
-    // mutation runs with the newest render. So the case comes with each call.
+    // The member can open another case or sign out before the update is sent,
+    // and a mutation runs with the newest render. So the case and the author
+    // come with each call.
     mutationFn: _postAttempt,
     onSettled: (_outcome, _error, { individualId }) => {
       return queryClient.invalidateQueries({
