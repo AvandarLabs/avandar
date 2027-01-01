@@ -275,7 +275,7 @@ function _createSaveDraft(
       if (afterRead) {
         return afterRead;
       }
-      if (observed?.revision === expectedRevision && observed.updatedBy === resources.accountId) {
+      if (observed?.revision === expectedRevision) {
         base.pageType = observed.pageType;
       }
     }

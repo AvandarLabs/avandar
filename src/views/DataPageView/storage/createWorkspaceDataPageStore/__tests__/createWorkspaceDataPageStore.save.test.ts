@@ -26,6 +26,23 @@ function _setUpClosingSave(): ReturnType<typeof setUpWorkspaceStore> & {
 }
 
 describe("createWorkspaceDataPageStore", () => {
+  it.each(["account-b" as User.Id, undefined])(
+    "recovers a lost reply when the base revision has another author: %s",
+    async (updatedBy) => {
+      const { store, client } = setUpWorkspaceStore();
+      client.getDraft.mockImplementationOnce(async () => { throw new TypeError("Failed to fetch"); });
+      client.getDraft.mockResolvedValueOnce({ ...DRAFT, pageType: undefined, updatedBy });
+      await store.load();
+      client.getDraft.mockResolvedValueOnce({ ...DRAFT, updatedBy });
+      client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      const changed = { ...PAGE, header: { title: "More cases" } };
+      await expect(store.save(changed, 4, "blank")).resolves.toEqual({ status: "failed" });
+      client.getDraft.mockResolvedValue({ ...DRAFT, revision: 5, document: DataPageDocument.toJson(changed) });
+      client.saveDraft.mockResolvedValue({ status: "stale" });
+      await expect(store.save(changed, 4, "blank")).resolves.toEqual({ status: "saved", revision: 5 });
+    },
+  );
+
   it.each(["article", "blank"] as const)(
     "recovers an unanswered omitted-type write after an acknowledged selection leaves the stored type %s",
     async (storedTypeAfterSelection) => {
