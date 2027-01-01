@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { DataPageDraftClientApi } from "./DataPageDraftClient.types";
@@ -10,6 +11,7 @@ const DraftRow = z.object({
   revision: z.number(),
   updated_at: z.string(),
   updated_by: z.string().nullable(),
+  page_type: z.string().nullish(),
 });
 const SummaryRow = z.object({
   data_page_id: z.string(),
@@ -32,13 +34,23 @@ async function _getDraft(
     assertRequestAccount,
     pageAccounts,
   } = request;
-  const { dataPageId } = options;
+  const { dataPageId, includePageType, expectedAccountId } = options;
   const accountId = await getUserId(scope);
+  if (expectedAccountId !== undefined && expectedAccountId !== accountId) {
+    throw new Error("The editor's account is no longer signed in");
+  }
+  const pageTypeColumn = includePageType ? ', p."page_type"' : "";
+  const pageJoin = includePageType
+    ? 'left join "data_pages" p on p."id" = d."data_page_id"'
+    : "";
   const rows = await readOwnedRows({
     account: { accountId, generation: scope.generation },
-    sql: `select o."account_id" as "draft_account_id", d."data_page_id", d."document", d."revision", d."updated_at", d."updated_by"
+    sql: `select o."account_id" as "draft_account_id", d."data_page_id", d."document",
+      d."revision", d."updated_at", d."updated_by"${pageTypeColumn}
     from "_data_page_drafts_owner" o left join "data_pages__drafts" d
-      on d."data_page_id" = ? and o."account_id" = ? where o."singleton" = 1`,
+      on d."data_page_id" = ? and o."account_id" = ?
+    ${pageJoin}
+    where o."singleton" = 1`,
     params: [dataPageId, accountId],
   });
   assertRequestAccount(scope);
@@ -47,12 +59,14 @@ async function _getDraft(
   }
   const row = DraftRow.parse(rows[0]);
   pageAccounts.set(dataPageId, accountId);
+  const pageType = row.page_type;
   return {
     dataPageId: row.data_page_id as DataPage.Id,
     document: JSON.parse(row.document) as unknown,
     revision: row.revision,
     updatedAt: row.updated_at,
     updatedBy: (row.updated_by ?? undefined) as User.Id | undefined,
+    ...(includePageType && isDataPageType(pageType) ? { pageType } : {}),
   };
 }
 

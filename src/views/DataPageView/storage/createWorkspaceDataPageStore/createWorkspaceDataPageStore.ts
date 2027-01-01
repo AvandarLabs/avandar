@@ -38,6 +38,7 @@ type PendingSave = {
   editorRevision: number;
   expectedRevision: number;
   unconfirmed: Map<string, Set<DataPageType>>;
+  acknowledged?: DraftSaveIdentity & { revision: number };
 };
 
 type DraftSaveIdentity = { documentHash: string; pageType: DataPageType };
@@ -184,12 +185,25 @@ function _createSaveDraft(
       return beforeWrite;
     }
     const attempt = getPending(revision);
-    const { expectedRevision } = attempt;
     // Stored JSON may have the same keys in a different order.
     const sent = {
       documentHash: hashKey([DataPageDocument.toJson(document)]),
       pageType,
     };
+    const { acknowledged } = attempt;
+    if (acknowledged) {
+      // This revision belongs to the account that has just been confirmed.
+      typeState.lastSent = acknowledged.pageType;
+      refreshLists();
+      if (acknowledged.documentHash === sent.documentHash && acknowledged.pageType === pageType) {
+        clearPending();
+        return { status: "saved", revision: acknowledged.revision };
+      }
+      attempt.expectedRevision = acknowledged.revision;
+      attempt.acknowledged = undefined;
+      attempt.unconfirmed.clear();
+    }
+    const { expectedRevision } = attempt;
     const result = await _writeDraft({
       resources,
       document,
@@ -197,11 +211,19 @@ function _createSaveDraft(
       pageType,
     });
     const afterWrite = await getAccountFailure();
-    if (result === undefined || afterWrite) {
-      if (result?.status !== "stale") {
-        _recordUnconfirmedSave(attempt, sent);
+    if (afterWrite?.status === "stale") {
+      return afterWrite;
+    }
+    if (result === undefined) {
+      _recordUnconfirmedSave(attempt, sent);
+      return { status: "failed" };
+    }
+    if (afterWrite) {
+      if (result.status === "saved") {
+        // A claim can skip the type write despite acknowledging the revision.
+        attempt.acknowledged = { ...sent, revision: result.revision };
       }
-      return afterWrite ?? { status: "failed" };
+      return afterWrite;
     }
     if (result.status === "refused") {
       clearPending();
@@ -240,12 +262,21 @@ async function _reconcileDraftSave(
   options: Readonly<ReconcileDraftOptions>,
 ): Promise<SaveDataPageResult> {
   const { resources, attempt, expectedRevision, sent, retry } = options;
-  const { client, dataPageId, accountId, account, refreshLists, getPageType, typeState } =
+  const { client, dataPageId, accountId, account, refreshLists, typeState } =
     resources;
   const { getAccountFailure, clearPending } = account;
   const { unconfirmed } = attempt;
+  const includePageType = Array.from(unconfirmed.values()).some((types) => {
+    return types.size !== 1 || !types.has(typeState.lastSent);
+  });
+  // A single snapshot keeps recovery from comparing a new draft to a cached
+  // page row. The unchanged projection is still used for ordinary offline reads.
   const stored = await client
-    .getDraft({ dataPageId })
+    .getDraft({
+      dataPageId,
+      expectedAccountId: accountId,
+      ...(includePageType ? { includePageType } : {}),
+    })
     .catch((error: unknown) => {
       Logger.warn("The page could not be saved", { dataPageId, error });
       return undefined;
@@ -273,14 +304,7 @@ async function _reconcileDraftSave(
   let confirmedType = typeState.lastSent;
   // A type-only write shares a document hash with the original version.
   if (unconfirmedTypes.size !== 1 || !unconfirmedTypes.has(confirmedType)) {
-    const storedType = await getPageType().catch((error: unknown) => {
-      Logger.warn("The page type could not be read", { dataPageId, error });
-      return undefined;
-    });
-    const afterTypeRead = await getAccountFailure();
-    if (afterTypeRead) {
-      return afterTypeRead;
-    }
+    const storedType = stored.pageType;
     if (storedType === undefined) {
       return { status: "failed" };
     }
@@ -311,7 +335,7 @@ async function _loadDraft(
   }
   // Workbox owns the account-scoped offline copy of the draft.
   const [draft, pageType] = await Promise.all([
-    client.getDraft({ dataPageId }),
+    client.getDraft({ dataPageId, expectedAccountId: accountId }),
     getPageType(),
   ]);
   if (await getAccountFailure()) {
@@ -362,6 +386,9 @@ function _handoffDraft(
     return false;
   }
   const attempt = account.getPending(revision);
+  if (attempt.acknowledged !== undefined) {
+    return false;
+  }
   const sent = {
     documentHash: hashKey([DataPageDocument.toJson(document)]),
     pageType,

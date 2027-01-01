@@ -19,6 +19,8 @@ export type DataPageDraft = {
   revision: number;
   updatedAt: string;
   updatedBy: User.Id | undefined;
+  /** Included when a recovery read requests the type with this revision. */
+  pageType?: DataPageType;
 };
 
 /** Titles and save dates for an editor's workspace page list. */
@@ -49,7 +51,13 @@ export type SaveDraftOptions = {
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */
   getDraft: (
-    options: Readonly<{ dataPageId: DataPage.Id }>,
+    options: Readonly<{
+      dataPageId: DataPage.Id;
+      /** Reads the draft and its page type in the same query. */
+      includePageType?: boolean;
+      /** Binds the read to the account that opened the editor. */
+      expectedAccountId?: User.Id;
+    }>,
   ) => Promise<DataPageDraft | undefined>;
   /**
    * Confirms this account created the page locally, rather than mirroring it.

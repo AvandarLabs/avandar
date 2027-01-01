@@ -138,6 +138,39 @@ describe("DataPageDraftClient on the web", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("returns the page type and revision from a single authorized draft recovery read", async () => {
+    const { client, response, queryOps } = createTestClient();
+    response.data = {
+      data_page_id: DATA_PAGE_ID,
+      document: STORED,
+      revision: 4,
+      updated_at: "today",
+      updated_by: USER_ID,
+      data_pages: { page_type: "article" },
+    };
+    await expect(client.getDraft({
+      dataPageId: DATA_PAGE_ID,
+      includePageType: true,
+      expectedAccountId: USER_ID as User.Id,
+    })).resolves.toMatchObject({ revision: 4, document: STORED, pageType: "article" });
+    expect(queryOps).toEqual([
+      ["from", "data_pages__drafts"],
+      ["select", "data_page_id, document, revision, updated_at, updated_by, data_pages(page_type)"],
+      ["eq", "data_page_id", DATA_PAGE_ID],
+      ["maybeSingle"],
+    ]);
+  });
+
+  it("refuses a draft recovery read for a different account before querying", async () => {
+    const { client, queryOps } = createTestClient();
+    await expect(client.getDraft({
+      dataPageId: DATA_PAGE_ID,
+      includePageType: true,
+      expectedAccountId: "account-b" as User.Id,
+    })).rejects.toThrow("account");
+    expect(queryOps).toEqual([]);
+  });
+
   it("rejects a failed read so offline is not taken for no draft", async () => {
     const { client, response } = createTestClient();
     response.error = new Error("Network unavailable");

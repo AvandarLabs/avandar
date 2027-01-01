@@ -101,6 +101,21 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     ).resolves.toBe(false);
   });
 
+  it("returns the page type alongside the revision from the owned SQLite draft", async () => {
+    const { harness } = getDesktopDraftFixture();
+    await harness.client.saveDraft({
+      dataPageId: DATA_PAGE_ID,
+      document: DOCUMENT,
+      expectedRevision: 0,
+      pageType: "article",
+    });
+    await expect(harness.client.getDraft({
+      dataPageId: DATA_PAGE_ID,
+      includePageType: true,
+      expectedAccountId: USER_ID as User.Id,
+    })).resolves.toMatchObject({ revision: 1, pageType: "article" });
+  });
+
   it("saves the page type with the new draft even when the page is public", async () => {
     const { db, harness, transaction } = getDesktopDraftFixture();
     db.prepare("update data_pages set visibility = 'public'").run();

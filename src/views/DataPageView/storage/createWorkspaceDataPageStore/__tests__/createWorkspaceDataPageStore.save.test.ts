@@ -71,29 +71,36 @@ describe("createWorkspaceDataPageStore", () => {
     expect(client.saveDraft).toHaveBeenCalledTimes(3);
   });
 
-  it("stops sending a changed type once a lost reply is reconciled", async () => {
+  it("confirms a lost reply using the type from the same draft read despite stale page metadata", async () => {
     const { store, client, getPageType } = setUpWorkspaceStore();
+    await store.load();
     client.saveDraft
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce({ status: "stale" })
       .mockResolvedValueOnce({ status: "saved", revision: 6 });
     await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    getPageType.mockResolvedValue("article");
+    client.getDraft.mockImplementationOnce(async ({ includePageType }) => {
+      return { ...DRAFT, revision: 5, ...(includePageType ? { pageType: "article" } : {}) };
+    });
     await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "saved", revision: 5 });
+    expect(client.getDraft).toHaveBeenLastCalledWith({
+      dataPageId: DATA_PAGE_ID,
+      includePageType: true,
+      expectedAccountId: ACCOUNT_ID,
+    });
+    expect(getPageType).toHaveBeenCalledOnce();
     await store.save(PAGE, 5, "article");
     expect(client.saveDraft.mock.lastCall?.[0]).not.toHaveProperty("pageType");
   });
 
   it("writes the undone type after recovering a type-only save with a lost reply", async () => {
-    const { store, client, getPageType } = setUpWorkspaceStore();
+    const { store, client } = setUpWorkspaceStore();
     client.saveDraft
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce({ status: "stale" })
       .mockResolvedValueOnce({ status: "saved", revision: 6 });
     await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    getPageType.mockResolvedValue("article");
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5, pageType: "article" });
 
     await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "saved", revision: 6 });
     expect(client.saveDraft).toHaveBeenLastCalledWith({
@@ -106,13 +113,12 @@ describe("createWorkspaceDataPageStore", () => {
   });
 
   it("refuses to replace an identical document saved with a different type", async () => {
-    const { store, client, getPageType } = setUpWorkspaceStore();
+    const { store, client } = setUpWorkspaceStore();
     client.saveDraft
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce({ status: "stale" });
     await store.save(PAGE, 4, "article");
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    getPageType.mockResolvedValue("donor_report");
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5, pageType: "donor_report" });
 
     await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
       status: "stale",
@@ -402,12 +408,68 @@ describe("createWorkspaceDataPageStore", () => {
       .mockResolvedValueOnce(ACCOUNT_ID)
       .mockResolvedValueOnce(undefined);
     await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
-    client.saveDraft.mockResolvedValueOnce({ status: "stale" });
-    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
     await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({
       status: "saved",
       revision: 5,
     });
+    expect(client.saveDraft).toHaveBeenCalledOnce();
+    expect(client.getDraft).not.toHaveBeenCalled();
+  });
+
+  it("uses the acknowledged claim-time draft revision for a new type once its account returns", async () => {
+    const { store, client, getCurrentAccountId } = setUpWorkspaceStore();
+    let storedRevision = 4;
+    let storedType = "blank";
+    let hasPublishClaim = true;
+    client.saveDraft.mockImplementation(async ({ expectedRevision, pageType }) => {
+      if (expectedRevision !== storedRevision) {
+        return { status: "stale" };
+      }
+      if (!hasPublishClaim && pageType !== undefined) {
+        storedType = pageType;
+      }
+      storedRevision += 1;
+      return { status: "saved", revision: storedRevision };
+    });
+    client.getDraft.mockImplementation(async () => {
+      return { ...DRAFT, revision: storedRevision };
+    });
+    getCurrentAccountId
+      .mockResolvedValueOnce(ACCOUNT_ID)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    expect(storedType).toBe("blank");
+    expect(store.saveWhileClosing?.(PAGE, 4, "donor_report")).toBe(false);
+    hasPublishClaim = false;
+    await expect(store.save(PAGE, 4, "donor_report")).resolves.toEqual({ status: "failed" });
+    expect(client.saveDraft).toHaveBeenCalledOnce();
+
+    await expect(store.save(PAGE, 4, "donor_report")).resolves.toEqual({ status: "saved", revision: 6 });
+    expect(storedType).toBe("donor_report");
+    expect(client.saveDraft).toHaveBeenLastCalledWith({
+      dataPageId: DATA_PAGE_ID,
+      document: PAGE,
+      expectedRevision: 5,
+      expectedAccountId: ACCOUNT_ID,
+      pageType: "donor_report",
+    });
+    expect(client.getDraft).not.toHaveBeenCalled();
+  });
+
+  it("discards an acknowledgment if a different account returns first", async () => {
+    const { store, client, getCurrentAccountId } = setUpWorkspaceStore();
+    getCurrentAccountId
+      .mockResolvedValueOnce(ACCOUNT_ID)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce("account-b" as User.Id);
+
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "failed" });
+    await expect(store.save(PAGE, 4, "donor_report")).resolves.toMatchObject({ status: "stale" });
+    await expect(store.save(PAGE, 4, "donor_report")).resolves.toMatchObject({ status: "stale" });
+    expect(client.saveDraft).toHaveBeenCalledOnce();
+    expect(client.getDraft).not.toHaveBeenCalled();
   });
 
   it("expires permanently when a different account follows a missing session", async () => {

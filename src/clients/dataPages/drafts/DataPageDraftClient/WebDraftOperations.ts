@@ -1,4 +1,5 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { isDataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType";
 import type { User } from "$/models/User/User";
@@ -11,6 +12,7 @@ import type {
 import type { PageRequest, RequestContext } from "./webDrafts";
 
 const SUMMARY_PAGE_SIZE = 1_000;
+const DRAFT_COLUMNS = "data_page_id, document, revision, updated_at, updated_by";
 
 function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
@@ -34,32 +36,33 @@ async function _getDraft(
 ): ReturnType<DataPageDraftClientApi["getDraft"]> {
   const { context, options } = params;
   const { getRequest, assertRequestAccount, rememberPageAccount } = context;
-  const { dataPageId } = options;
+  const { dataPageId, includePageType, expectedAccountId } = options;
   const request = await getRequest();
+  if (expectedAccountId !== undefined && expectedAccountId !== request.accountId) {
+    throw new Error("The editor's account is no longer signed in");
+  }
   assertRequestAccount(request);
   const { data } = await request.db
     .from("data_pages__drafts")
-    .select("data_page_id, document, revision, updated_at, updated_by")
+    .select(includePageType ? `${DRAFT_COLUMNS}, data_pages(page_type)` : DRAFT_COLUMNS)
     .eq("data_page_id", dataPageId)
     .maybeSingle()
     .setHeader("Authorization", `Bearer ${request.accessToken}`)
     .throwOnError();
   assertRequestAccount(request);
-  if (data !== null) {
-    rememberPageAccount({
-      dataPageId: data.data_page_id as DataPage.Id,
-      request,
-    });
+  if (data === null) {
+    return undefined;
   }
-  return data === null
-    ? undefined
-    : {
-        dataPageId: data.data_page_id as DataPage.Id,
-        document: data.document,
-        revision: data.revision,
-        updatedAt: data.updated_at,
-        updatedBy: (data.updated_by ?? undefined) as User.Id | undefined,
-      };
+  rememberPageAccount({ dataPageId: data.data_page_id as DataPage.Id, request });
+  const pageType = "data_pages" in data ? data.data_pages?.page_type : undefined;
+  return {
+    dataPageId: data.data_page_id as DataPage.Id,
+    document: data.document,
+    revision: data.revision,
+    updatedAt: data.updated_at,
+    updatedBy: (data.updated_by ?? undefined) as User.Id | undefined,
+    ...(includePageType && isDataPageType(pageType) ? { pageType } : {}),
+  };
 }
 
 async function _hasDraft(
