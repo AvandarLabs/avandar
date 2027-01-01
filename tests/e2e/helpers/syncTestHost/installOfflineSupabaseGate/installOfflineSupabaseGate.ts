@@ -1,3 +1,4 @@
+import { getSavedChangesFromRequest } from "../../getSavedChangesFromRequest/getSavedChangesFromRequest";
 import type {
   OfflineGateContextLike,
   OfflineGateRequestLike,
@@ -19,31 +20,15 @@ const STRIPPED_GATE_HEADERS = new Set([
 
 const COMMENT_TABLES: readonly string[] = ["comments", "comment_reactions"];
 
-type SaveRequestBody = {
-  p_request?: { changes?: ReadonlyArray<{ table: string }> };
-};
-
-/** Every save has the same path, so only its body names the changed tables. */
-function _isCommentSave(request: OfflineGateRequestLike): boolean {
-  const body = request.postData();
-  if (body === null) {
-    return false;
-  }
-  const { p_request: save } = JSON.parse(body) as SaveRequestBody;
-  return (save?.changes ?? []).some(({ table }) => {
-    return COMMENT_TABLES.includes(table);
-  });
-}
-
 function _classifySupabaseRequest(
   request: OfflineGateRequestLike,
 ): "comment" | "activity" | "meta" {
   const { pathname } = new URL(request.url());
-  if (pathname.endsWith("/rpc/sync_apply")) {
-    return _isCommentSave(request) ? "comment" : "meta";
-  }
+  const savedTables = getSavedChangesFromRequest(request).map(({ table }) => {
+    return table;
+  });
   const isComment = COMMENT_TABLES.some((table) => {
-    return pathname.includes(`/${table}`);
+    return savedTables.includes(table) || pathname.includes(`/${table}`);
   });
   if (isComment) {
     return "comment";
