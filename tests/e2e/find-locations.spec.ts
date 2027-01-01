@@ -305,8 +305,11 @@ async function _startHarness(
   const jobServer = await startJobServerForE2E({ stub });
   cleanups.push(jobServer.stop);
   const calls = await routeLocationsEdgeFunctions({ page, jobServer });
-  cleanups.push(() => {
-    return page.unrouteAll({ behavior: "ignoreErrors" });
+  cleanups.push(async () => {
+    // A timed out test has already closed the page, and its routes with it.
+    if (!page.isClosed()) {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
   return { stub, jobServer, calls };
 }
