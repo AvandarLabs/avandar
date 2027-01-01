@@ -1,5 +1,5 @@
 import { assertIsDefined, objectEntries } from "@avandar/utils";
-import { awaitSupabasePageResponse } from "@clients/SupabaseCrudClient/awaitSupabasePageResponse.ts";
+import { awaitSupabaseReadResponse } from "@clients/SupabaseCrudClient/awaitSupabaseReadResponse.ts";
 import { match } from "ts-pattern";
 import type { ILogger } from "@avandar/logger";
 import type {
@@ -121,7 +121,7 @@ async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>({
   }
   const startIndex = pageNum * pageSize;
   const endIndex = (pageNum + 1) * pageSize;
-  return await awaitSupabasePageResponse<Array<M["DBRead"]>>(
+  return await awaitSupabaseReadResponse<Array<M["DBRead"]>>(
     query
       .range(startIndex, endIndex)
       .overrideTypes<Array<M["DBRead"]>, { merge: false }>(),
@@ -215,13 +215,14 @@ async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>({
   if (id === undefined || id === null) {
     return undefined;
   }
-  const { data } = await ctx.dbClient
-    .from(ctx.tableName)
-    .select("*")
-    .eq(ctx.dbTablePrimaryKey, id)
-    .maybeSingle<M["DBRead"]>()
-    .throwOnError();
-  return data ?? undefined;
+  const row = await awaitSupabaseReadResponse<M["DBRead"] | null>(
+    ctx.dbClient
+      .from(ctx.tableName)
+      .select("*")
+      .eq(ctx.dbTablePrimaryKey, id)
+      .maybeSingle<M["DBRead"]>(),
+  );
+  return row ?? undefined;
 }
 
 async function _supabaseGetCount<M extends AnySupabaseCrudModelSpec>({

@@ -1,5 +1,5 @@
 import { createWebLogger } from "@avandar/logger";
-import { awaitSupabasePageResponse } from "@clients/SupabaseCrudClient/awaitSupabasePageResponse.ts";
+import { awaitSupabaseReadResponse } from "@clients/SupabaseCrudClient/awaitSupabaseReadResponse.ts";
 import { createSupabaseCrudFunctions } from "@clients/SupabaseCrudClient/createSupabaseCrudFunctions.ts";
 import { PostgrestError } from "@supabase/postgrest-js";
 import { createClient } from "@supabase/supabase-js";
@@ -160,7 +160,7 @@ describe("supabaseGetPage real PostgrestClient integration", () => {
   });
 
   it("keeps compatibility with legacy non-thenable query doubles implementing throwOnError", async () => {
-    const rows = await awaitSupabasePageResponse<
+    const rows = await awaitSupabaseReadResponse<
       ReadonlyArray<Readonly<{ id: string }>>
     >({
       throwOnError: async () => {

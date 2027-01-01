@@ -37,7 +37,7 @@ type RawPostgrestResponse<Data> = Readonly<{
   status?: unknown;
 }>;
 
-type SupabasePageQuery<Data> =
+type SupabaseReadQuery<Data> =
   | PromiseLike<RawPostgrestResponse<Data>>
   | Readonly<{
       throwOnError: () => PromiseLike<RawPostgrestResponse<Data>>;
@@ -97,32 +97,32 @@ function _reconstructFetchRejection(fields: PostgrestErrorFields): Error {
   return new Error(message.length > 0 ? message : "PostgREST transport error");
 }
 
-function _getPageQueryPromise<Data>(
-  pageQuery: SupabasePageQuery<Data>,
+function _getReadQueryPromise<Data>(
+  readQuery: SupabaseReadQuery<Data>,
 ): PromiseLike<RawPostgrestResponse<Data>> {
-  const candidate = pageQuery as {
+  const candidate = readQuery as {
     then?: unknown;
     throwOnError?: () => PromiseLike<RawPostgrestResponse<Data>>;
   };
   if (typeof candidate.then === "function") {
-    return pageQuery as PromiseLike<RawPostgrestResponse<Data>>;
+    return readQuery as PromiseLike<RawPostgrestResponse<Data>>;
   }
   // Non-thenable test doubles require throwOnError().
   if (typeof candidate.throwOnError === "function") {
     return candidate.throwOnError();
   }
-  return pageQuery as PromiseLike<RawPostgrestResponse<Data>>;
+  return readQuery as PromiseLike<RawPostgrestResponse<Data>>;
 }
 
 /**
- * Returns page data from a PostgREST query, for example a CRUD page read.
- * HTTP errors retain numeric status, and transport failures are reconstructed
- * so downstream classifiers can distinguish them.
+ * Returns the data a PostgREST read answered with, for example a page of rows
+ * or one row by ID. HTTP errors retain numeric status, and transport failures
+ * are reconstructed so downstream classifiers can distinguish them.
  */
-export async function awaitSupabasePageResponse<Data>(
-  pageQuery: SupabasePageQuery<Data>,
+export async function awaitSupabaseReadResponse<Data>(
+  readQuery: SupabaseReadQuery<Data>,
 ): Promise<Data> {
-  const response = await _getPageQueryPromise(pageQuery);
+  const response = await _getReadQueryPromise(readQuery);
   if (typeof response !== "object" || response === null) {
     return response as Data;
   }
