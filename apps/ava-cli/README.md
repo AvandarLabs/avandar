@@ -15,8 +15,8 @@ Run `ava` with no arguments for the command tree.
 
 ## Which environment a command reads
 
-Every command reads **exactly one** env file, chosen by the global
-`--env <name>` option, which works on every command:
+Commands that use an environment read **exactly one** env file, chosen by the
+global `--env <name>` option.
 
 | Invocation                       | File               |
 | -------------------------------- | ------------------ |
@@ -142,6 +142,24 @@ instead: AVA-350.
 So a `--env demo` run whose `.env.demo` omits `SUPABASE_URL` writes to the
 local database. Set both `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in any
 env file a pipeline runs against.
+
+## Conversion dry run for older data pages
+
+Run this from inside the repository with a JSON export made using
+[`exportDataPages.sql`](../../scripts/dataPages/exportDataPages.sql).
+
+```bash
+ava data-pages convert --dry-run --from-file ~/data-pages-dry-run/export.json
+```
+
+The command runs offline without an env file and writes `conversion-report.md`
+beside the export. Use `--out <folder>` to choose another folder. Git must
+ignore the report if the folder is inside a repository. The export and report
+can contain page titles and saved queries. Keep them private.
+
+The report lists each page's outcome, block counts, changes, and differences
+from the legacy readers. Failed pages and mismatches result in exit status
+`1`.
 
 ## Deleting a user
 

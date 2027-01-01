@@ -60,6 +60,7 @@ describe("CommandHelp.findSpecFromArgv", () => {
       CommandHelp.findSpecFromArgv({
         argv: ["supabase", "switch", "remote", "--help"],
         specs: SPECS,
+        rootCli: ROOT_CLI,
       }),
     ).toBe(SWITCH_REMOTE_SPEC);
   });
@@ -69,6 +70,7 @@ describe("CommandHelp.findSpecFromArgv", () => {
       CommandHelp.findSpecFromArgv({
         argv: ["supabase", "switch", "my-project", "55321"],
         specs: SPECS,
+        rootCli: ROOT_CLI,
       }),
     ).toBe(SWITCH_SPEC);
   });
@@ -78,6 +80,7 @@ describe("CommandHelp.findSpecFromArgv", () => {
       CommandHelp.findSpecFromArgv({
         argv: ["supabase", "migrations", "validate"],
         specs: SPECS,
+        rootCli: ROOT_CLI,
       }),
     ).toBeUndefined();
   });
