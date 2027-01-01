@@ -106,8 +106,9 @@ export function useGadgetResult({
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
   const request = makeGadgetDataRequestFromBlock(block);
+  const isLocal = request.loadRequest.type === "none";
   const [load, , query] = useQuery({
-    enabled: isReady,
+    enabled: isReady && !isLocal,
     /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
        A released reader must not share a key with the result it left, so that
        the result is dropped. */
@@ -129,11 +130,15 @@ export function useGadgetResult({
     meta: { persist: false },
   });
   return {
-    load,
-    isLoading: isReady && query.isFetching,
-    isPlaceholderData: query.isPlaceholderData,
+    load: isLocal
+      ? isReady
+        ? { status: "ready", result: { type: "none" } }
+        : undefined
+      : load,
+    isLoading: !isLocal && isReady && query.isFetching,
+    isPlaceholderData: !isLocal && query.isPlaceholderData,
     retry: () => {
-      void query.refetch();
+      if (!isLocal) void query.refetch();
     },
   };
 }

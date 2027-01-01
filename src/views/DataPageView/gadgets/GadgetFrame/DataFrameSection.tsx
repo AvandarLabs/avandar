@@ -30,10 +30,9 @@ export function DataFrameSection({
       aria-busy={
         state.kind === "ready" && state.isRefreshing ? true : undefined
       }
-      // A number's words can need more than its block's height, whether they
-      // are a result, no rows, a reason there is none or its setup card.
+      // Numbers and typed tables can need more than their block's height.
       data-grows={
-        kind === "number" &&
+        (kind === "number" || kind === "static_table") &&
         ["ready", "empty", "unavailable", "not_set_up"].includes(state.kind)
           ? true
           : undefined

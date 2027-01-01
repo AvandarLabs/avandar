@@ -1,3 +1,5 @@
+import { EmbedGadgetDescriptor } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor.ts";
+import { StaticTableGadgetDescriptor } from "$/models/DataPage/gadgets/StaticTableGadgetDescriptor/StaticTableGadgetDescriptor.ts";
 import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor.ts";
 import { MapGadgetDescriptor } from "$/models/DataPage/gadgets/MapGadgetDescriptor/MapGadgetDescriptor.ts";
 import { NumberGadgetDescriptor } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor.ts";
@@ -8,6 +10,8 @@ import type {
 } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor.ts";
 
 const GADGET_DESCRIPTORS: readonly AnyGadgetDescriptor[] = [
+  EmbedGadgetDescriptor,
+  StaticTableGadgetDescriptor,
   ChartGadgetDescriptor,
   NumberGadgetDescriptor,
   MapGadgetDescriptor,

@@ -1727,6 +1727,7 @@ msgstr "الخريطة"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetView.ts
 msgid "Table"
 msgstr "جدول"
 
@@ -5964,6 +5965,10 @@ msgstr "لا يوجد SQL حتى الآن. اسأل Avandar سؤالاً أو ق
 msgid "{moreCount, plural, one {{shown} and # more} other {{shown} and # more}}"
 msgstr "{moreCount, plural, one {{shown} و# إضافية} other {{shown} و# إضافية}}"
 
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetSettings.tsx
+msgid "First row is a header"
+msgstr "الصف الأول هو رأس الجدول"
+
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "تم استلام قيمة غير نصية لحقل نصي"
@@ -8004,6 +8009,7 @@ msgid "is true"
 msgstr "صحيح"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedAddress.tsx
 msgid "URL"
 msgstr "URL"
 
@@ -9240,6 +9246,7 @@ msgid "Suggested from the column name and values"
 msgstr "مقترح استنادًا إلى اسم العمود والقيم"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
 msgid "Embed"
 msgstr "تضمين"
 

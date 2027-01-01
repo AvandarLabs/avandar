@@ -35,6 +35,8 @@ export type PublishNeeds =
 export type GadgetLoadRequest =
   | { type: "rows"; sql: string }
   | { type: "map"; mapId: string }
+  /** The gadget draws its settings without loading a data source. */
+  | { type: "none" }
   | { type: "unsupported" };
 
 /**

@@ -1,3 +1,5 @@
+import { EmbedGadgetView } from "../EmbedGadget/EmbedGadgetView";
+import { StaticTableGadgetView } from "../StaticTableGadget/StaticTableGadgetView";
 import { ChartGadgetView } from "@/views/DataPageView/gadgets/ChartGadget/ChartGadgetView";
 import { MapGadgetView } from "@/views/DataPageView/gadgets/MapGadget/MapGadgetView";
 import { NumberGadgetView } from "@/views/DataPageView/gadgets/NumberGadget/NumberGadgetView";
@@ -5,6 +7,8 @@ import { SampleGadgetView } from "@/views/DataPageView/gadgets/SampleGadget/Samp
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 
 const PRODUCTION_VIEWS: readonly AnyGadgetView[] = [
+  EmbedGadgetView,
+  StaticTableGadgetView,
   ChartGadgetView,
   NumberGadgetView,
   MapGadgetView,

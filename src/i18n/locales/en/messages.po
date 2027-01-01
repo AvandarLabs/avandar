@@ -1732,6 +1732,7 @@ msgstr "Map"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetView.ts
 msgid "Table"
 msgstr "Table"
 
@@ -5966,6 +5967,10 @@ msgid "{moreCount, plural, one {{shown} and # more} other {{shown} and # more}}"
 msgstr "{moreCount, plural, one {{shown} and # more} other {{shown} and # "
 "more}}"
 
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetSettings.tsx
+msgid "First row is a header"
+msgstr "First row is a header"
+
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Received a non-string value for a text field"
@@ -8007,6 +8012,7 @@ msgid "is true"
 msgstr "is true"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedAddress.tsx
 msgid "URL"
 msgstr "URL"
 
@@ -9243,6 +9249,7 @@ msgid "Suggested from the column name and values"
 msgstr "Suggested from the column name and values"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
 msgid "Embed"
 msgstr "Embed"
 

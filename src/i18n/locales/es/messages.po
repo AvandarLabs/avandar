@@ -1767,6 +1767,7 @@ msgstr "Mapa"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetView.ts
 msgid "Table"
 msgstr "Tabla"
 
@@ -6075,6 +6076,10 @@ msgstr "No hay SQL aún. Pregunta a Avandar o construye una consulta en la "
 msgid "{moreCount, plural, one {{shown} and # more} other {{shown} and # more}}"
 msgstr "{moreCount, plural, one {{shown} y # más} other {{shown} y # más}}"
 
+#: src/views/DataPageView/gadgets/StaticTableGadget/StaticTableGadgetSettings.tsx
+msgid "First row is a header"
+msgstr "La primera fila es un encabezado"
+
 #: src/components/forms/AvaForm/AvaForm.tsx
 msgid "Received a non-string value for a text field"
 msgstr "Se recibió un valor no string para un campo de texto"
@@ -8146,6 +8151,7 @@ msgid "is true"
 msgstr "es verdadero"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedAddress.tsx
 msgid "URL"
 msgstr "URL"
 
@@ -9405,6 +9411,7 @@ msgid "Suggested from the column name and values"
 msgstr "Sugerida a partir del nombre y los valores de la columna"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
 msgid "Embed"
 msgstr "Insertar"
 

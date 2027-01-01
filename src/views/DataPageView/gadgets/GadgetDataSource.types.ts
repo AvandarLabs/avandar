@@ -13,6 +13,7 @@ import type { MapViewerSource } from "@/views/GisApp/MapViewer/MapViewer.types";
 export type GadgetResult = (
   | { type: "rows"; rows: QueryResult.T }
   | { type: "map"; layers?: MapSnapshotLayer[] }
+  | { type: "none" }
 ) & {
   hidden?: Array<{
     row: number;
