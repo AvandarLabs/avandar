@@ -8,16 +8,16 @@ import { DATA_PAGE_CONTAINER_SURFACES } from "$/models/DataPage/DataPageDocument
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
 import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
-import canvasClasses from "../blocks/CanvasBlock.module.css";
-import rowClasses from "../blocks/RowBlock.module.css";
-import { makeStubDataSource } from "../gadgets/data/makeStubDataSource.testUtils";
-import { DataPageReader } from "./DataPageReader";
+import canvasClasses from "../../blocks/CanvasBlock.module.css";
+import rowClasses from "../../blocks/RowBlock.module.css";
+import { makeStubDataSource } from "../../gadgets/data/makeStubDataSource.testUtils";
+import { DataPageReader } from "../DataPageReader";
 import { makeBox, makeHeading, makeParagraph } from "./makeReaderBlocks.testUtils";
-import { useFilterChoices } from "./useFilterChoices/useFilterChoices";
+import { useFilterChoices } from "../useFilterChoices/useFilterChoices";
 import type {
   GadgetDataSource,
   GadgetLoad,
-} from "../gadgets/GadgetDataSource.types";
+} from "../../gadgets/GadgetDataSource.types";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -39,7 +39,7 @@ vi.mock("@mantine/hooks", async (importOriginal) => {
   };
 });
 
-vi.mock("../gadgets/ChartGadget/ChartGadgetWidget", () => {
+vi.mock("../../gadgets/ChartGadget/ChartGadgetWidget", () => {
   return { ChartGadgetWidget: () => null };
 });
 

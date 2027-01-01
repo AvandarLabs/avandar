@@ -1,7 +1,7 @@
 /** Keeps editor runtime dependencies out of the reader's static imports. */
 import { resolve, sep } from "node:path";
 import { expect, it } from "vitest";
-import { getStaticImports } from "../../../../tests/getStaticImports";
+import { getStaticImports } from "../../../../../tests/getStaticImports";
 
 const EDITOR_PACKAGES =
   /^(?:@tiptap\/|prosemirror-|@puckeditor\/|@mantine\/tiptap(?:\/|$))/;
@@ -41,7 +41,7 @@ it("includes Tiptap core in the static imports of the rich text renderer", () =>
 });
 
 it("follows the data page schema's workspace package import into its source", () => {
-  const root = resolve(import.meta.dirname, "../../../..");
+  const root = resolve(import.meta.dirname, "../../../../..");
   const schema = "shared/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
   const { files } = getStaticImports(schema);
   const utils = resolve(root, "packages/shared/utils/src/index.ts");
