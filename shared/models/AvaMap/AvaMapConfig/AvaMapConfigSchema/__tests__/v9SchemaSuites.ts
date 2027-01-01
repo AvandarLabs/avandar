@@ -19,7 +19,7 @@ function _createCategories(categoryCount: number): MapLayer.CategoryColor[] {
   });
 }
 
-function _createVersion9CategoricalConfig(
+function _createCategoricalConfig(
   categoryCount: number,
 ): AvaMapConfig.T {
   const layer = MapLayer.makeEmpty("Facilities");
@@ -44,10 +44,11 @@ function _createVersion9CategoricalConfig(
   });
 }
 
-function _createVersion9CategoricalJson(
-  categoryCount: number,
+function _createCategoricalJson(
+  options: Readonly<{ version: number; categoryCount: number }>,
 ): Record<string, unknown> {
-  const config = _createVersion9CategoricalConfig(1);
+  const { version, categoryCount } = options;
+  const config = _createCategoricalConfig(1);
   const serialized = AvaMapConfigSchema.toJson(config) as Record<
     string,
     unknown
@@ -57,6 +58,7 @@ function _createVersion9CategoricalJson(
   const color = symbology.color as Record<string, unknown>;
   return {
     ...serialized,
+    version,
     layers: [
       {
         ...firstLayer,
@@ -77,14 +79,14 @@ describe("AvaMapConfigSchema v9 categorical color cap", () => {
     const version8Json = createVersion8FeatureListJson();
     const parsed = AvaMapConfigSchema.fromJson(version8Json);
 
-    expect(parsed.version).toBe(9);
+    expect(parsed.version).toBe(10);
     expect(parsed.exportLayout.featureList).toEqual(
       (version8Json.exportLayout as { featureList: unknown }).featureList,
     );
   });
 
   it("round-trips a categorical layer with 10 categories", () => {
-    const config = _createVersion9CategoricalConfig(10);
+    const config = _createCategoricalConfig(10);
 
     expect(
       AvaMapConfigSchema.fromJson(AvaMapConfigSchema.toJson(config)),
@@ -92,23 +94,38 @@ describe("AvaMapConfigSchema v9 categorical color cap", () => {
   });
 
   it("round-trips a categorical layer with 20 categories", () => {
-    const config = _createVersion9CategoricalConfig(MAX_CATEGORICAL_CLASSES);
+    const config = _createCategoricalConfig(MAX_CATEGORICAL_CLASSES);
 
     expect(
       AvaMapConfigSchema.fromJson(AvaMapConfigSchema.toJson(config)),
     ).toEqual(config);
   });
 
-  it("rejects a categorical layer with 21 categories at the json boundary", () => {
-    const json = _createVersion9CategoricalJson(MAX_CATEGORICAL_CLASSES + 1);
+  it("keeps all 20 categories when migrating a version 9 config", () => {
+    const json = _createCategoricalJson({
+      version: 9,
+      categoryCount: MAX_CATEGORICAL_CLASSES,
+    });
 
-    expect(() => {
-      return AvaMapConfigSchema.fromJson(json);
-    }).toThrow();
+    expect(AvaMapConfigSchema.fromJson(json)).toEqual({ ...json, version: 10 });
   });
 
+  it.each([9, 10])(
+    "rejects a version %i categorical layer with 21 categories at the json boundary",
+    (version) => {
+      const json = _createCategoricalJson({
+        version,
+        categoryCount: MAX_CATEGORICAL_CLASSES + 1,
+      });
+
+      expect(() => {
+        return AvaMapConfigSchema.fromJson(json);
+      }).toThrow();
+    },
+  );
+
   it("still rejects a version 8 categorical layer with more than 3 categories", () => {
-    const json = { ..._createVersion9CategoricalJson(4), version: 8 };
+    const json = _createCategoricalJson({ version: 8, categoryCount: 4 });
 
     expect(() => {
       return AvaMapConfigSchema.fromJson(json);

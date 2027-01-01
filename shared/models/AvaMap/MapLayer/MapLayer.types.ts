@@ -81,6 +81,13 @@ type MapLayerCommon = {
 
   /** Which source values mean disputed and which mean undetermined. */
   disputedStatusValues: DisputedStatusValues;
+
+  /**
+   * Whether points that share one location are fanned out around it when
+   * drawn. Unset means the default: on for a dataset with location settings,
+   * off otherwise. Only drawn positions move; stored values never do.
+   */
+  spreadsStackedPoints?: boolean;
 };
 
 type LayerProtectionAndRendering =

@@ -18,6 +18,7 @@ import {
 import { AvaMapConfigV7Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV7Schema.ts";
 import { AvaMapConfigV8Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV8Schema.ts";
 import { AvaMapConfigV9Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV9Schema.ts";
+import { AvaMapConfigV10Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV10Schema.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { AvaMapConfigRead } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.types.ts";
 import type {
@@ -38,6 +39,7 @@ type ConfigV6 = z.infer<typeof AvaMapConfigV6Schema>;
 type ConfigV6Layer = z.infer<typeof AvaMapConfigV6LayerSchema>;
 type ConfigV7 = z.infer<typeof AvaMapConfigV7Schema>;
 type ConfigV8 = z.infer<typeof AvaMapConfigV8Schema>;
+type ConfigV9 = z.infer<typeof AvaMapConfigV9Schema>;
 
 /**
  * Export furniture a version 4 map gains on its way to version 5: today's
@@ -228,11 +230,19 @@ function _migrateVersion7(config: ConfigV7): ConfigV8 {
   });
 }
 
-/** Migrates a valid version 8 config into the current persisted shape. */
-function _migrateVersion8(config: ConfigV8): AvaMapConfigRead {
-  return AvaMapConfigV9Schema.parse({
+/** Migrates a valid version 8 config into the version 9 representation. */
+function _migrateVersion8(config: ConfigV8): ConfigV9 {
+  return AvaMapConfigV9Schema.parse({ ...config, version: 9 });
+}
+
+/**
+ * Migrates a valid version 9 config into the current persisted shape. No
+ * layer gains `spreadsStackedPoints`, so every layer keeps the default.
+ */
+function _migrateVersion9(config: ConfigV9): AvaMapConfigRead {
+  return AvaMapConfigV10Schema.parse({
     ...config,
-    version: 9,
+    version: 10,
     // The cast bridges `PopupConfig.action`, a required `| undefined` field
     // on `MapLayer.T` that `PopupSchema` still infers as an optional key.
   }) as AvaMapConfigRead;
@@ -276,5 +286,10 @@ export const migrateAvaMapConfig = {
   },
 
   /** Migrates a valid version 8 config into the current representation. */
-  fromV8: _migrateVersion8,
+  fromV8: (config: ConfigV8): AvaMapConfigRead => {
+    return migrateAvaMapConfig.fromV9(_migrateVersion8(config));
+  },
+
+  /** Migrates a valid version 9 config into the current representation. */
+  fromV9: _migrateVersion9,
 };
