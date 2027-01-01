@@ -2,7 +2,7 @@ import { getIsOnline } from "@avandar/browser-utils";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { SessionExpiredError } from "$/ServerApiClient";
-import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
@@ -74,13 +74,15 @@ export const AvaQueryClient = new QueryClient({
         // answer, so it only delays the error the caller is waiting on. Both
         // halves of authorization are listed: the principal-level refusal and
         // the per-relation ones, for a dataset list or for a queried concept.
-        // So are a server refusal of a location read and a changed access.
+        // So are changed access and any read the server answered with 401 or
+        // 403: the client already refreshed an expired token before sending
+        // it, and a second try that fails another way would hide the refusal.
         if (
           error instanceof WorkspaceMembershipDeniedError ||
           error instanceof WorkspaceRelationsDeniedError ||
           error instanceof ConceptRelationDeniedError ||
           error instanceof LocationReadScopeError ||
-          error instanceof LocationAuthDeniedError
+          getRefusedReadStatusFromError(error) !== undefined
         ) {
           return false;
         }
