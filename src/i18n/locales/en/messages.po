@@ -2794,7 +2794,7 @@ msgstr "Couldn't export PDF"
 msgid "A code list changed since it was combined"
 msgstr "A code list changed since it was combined"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields.tsx
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/LanguageField.tsx
 msgid "Place names come back in this language."
 msgstr "Place names come back in this language."
 
@@ -4294,14 +4294,6 @@ msgstr "Show details"
 msgid "Boolean"
 msgstr "Boolean"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
-#~ msgid "A local record of every time you approved (or cancelled) sending data to "
-#~ "an AI provider in this workspace. Last 90 days, stored on this device "
-#~ "only."
-#~ msgstr "A local record of every time you approved (or cancelled) sending data "
-#~ "to an AI provider in this workspace. Last 90 days, stored on this "
-#~ "device only."
-
 #. placeholder {0}: props.recordCount
 #. placeholder {0}: result.rowCount
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
@@ -5189,7 +5181,7 @@ msgstr "Avandar cannot open this Google Sheet. It may have been deleted, or its 
 msgid "Password updated successfully"
 msgstr "Password updated successfully"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields.tsx
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryField.tsx
 msgid "Choose a country"
 msgstr "Choose a country"
 
@@ -8795,7 +8787,7 @@ msgstr "You chose not to send column details to the AI provider, so suggestions 
 "are off for this dictionary. You can still write the descriptions "
 "yourself."
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields.tsx
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryField.tsx
 msgid "Country"
 msgstr "Country"
 
@@ -12943,7 +12935,7 @@ msgstr "Restricted"
 msgid "Contains (free-text)"
 msgstr "Contains (free-text)"
 
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields.tsx
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryField.tsx
 msgid "Only places in this country are matched."
 msgstr "Only places in this country are matched."
 
@@ -15175,10 +15167,6 @@ msgstr "Avandar can't connect to a loopback, link-local, or private address. "
 msgid "{entryCount, plural, one {# entry} other {# entries}}"
 msgstr "{entryCount, plural, one {# entry} other {# entries}}"
 
-#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
-#~ msgid "No entries yet. The log fills in as the chat panel asks for consent."
-#~ msgstr "No entries yet. The log fills in as the chat panel asks for consent."
-
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusControls.tsx
 msgid "No disputed-status column. Outlines render as settled."
 msgstr "No disputed-status column. Outlines render as settled."
@@ -15355,7 +15343,7 @@ msgid "1 field"
 msgstr "1 field"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
-#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields.tsx
+#: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/LanguageField.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
