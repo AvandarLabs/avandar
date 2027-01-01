@@ -7,6 +7,10 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
+  assertCompleteLocationCatalog,
+  assertRequiredLocationJoinsLoaded,
+} from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
+import {
   loadDatasetLocations,
   NO_DATASET_LOCATIONS,
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
@@ -226,12 +230,19 @@ function _reportRelationsInHand(
   });
 }
 
-/** Resolves guarded sources once before cached relations can be served. */
+/**
+ * Resolves guarded sources once before cached relations can be served. A
+ * guarded virtual source is never served from cache: its bytes do not say what
+ * it read.
+ */
 async function _getGuardedRelationSources(
   queryOptions: Readonly<RunLeasedQueryOptions>,
 ): Promise<GuardedRelationSources> {
+  const isGuarded =
+    queryOptions.assertQueryRelations !== undefined ||
+    queryOptions.requireCompleteLocationSources === true;
   if (
-    !queryOptions.assertQueryRelations ||
+    !isGuarded ||
     queryOptions.queryDependencies.length === 0
   ) {
     return {
@@ -354,7 +365,7 @@ async function _loadMissingRelations(
         });
       },
     });
-  await RelationLoading.loadRelationBytes({
+  const locationStatuses = await RelationLoading.loadRelationBytes({
     columnReplacements: options.catalog.columnReplacements,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     datasetLocations:
@@ -368,6 +379,9 @@ async function _loadMissingRelations(
     relationsToStore: fetchedRelationBytes,
     workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
   });
+  if (options.queryOptions.requireCompleteLocationSources) {
+    assertRequiredLocationJoinsLoaded(locationStatuses);
+  }
 }
 
 type ProbeMissingRelationsOptions = {
@@ -447,6 +461,15 @@ export async function loadQueryRelations(
     queryDependencies: queryOptions.queryDependencies,
     scopeGuard,
   });
+  if (
+    queryOptions.requireCompleteLocationSources &&
+    datasetColumnSource !== "stored"
+  ) {
+    assertCompleteLocationCatalog({
+      datasetIds: queryOptions.queryDependencies,
+      locations: catalog.locations,
+    });
+  }
   const neededByDatasetId = _getNeededParquetColumnsForQuery({
     catalog,
     datasetColumnSource,

@@ -28,7 +28,6 @@ import type {
   PreparePublishSnapshotOptions,
   SnapshotDatasetOptions,
   UploadDashboardSnapshotsOptions,
-  UploadDatasetSnapshotOptions,
   WorkspaceSnapshotQueryOptions,
 } from "./dashboardPublishSnapshots.types";
 import type {
@@ -36,6 +35,7 @@ import type {
   PublishDatasets,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 async function _runWorkspaceSnapshotQuery(
   options: Readonly<WorkspaceSnapshotQueryOptions>,
@@ -49,6 +49,8 @@ async function _runWorkspaceSnapshotQuery(
     rawSql: materializedSql,
     workspaceId: options.workspaceId,
     returnType: "parquet",
+    requireCompleteLocationSources: true,
+    onLocationSourcesRead: options.onLocationSourcesRead,
     ...(options.assertQueryRelations
       ? {
           assertQueryRelations: options.assertQueryRelations,
@@ -157,19 +159,6 @@ async function _getSnapshotDatasetBlob(
     .exhaustive();
 }
 
-async function _uploadDatasetSnapshot(
-  options: Readonly<UploadDatasetSnapshotOptions>,
-): Promise<void> {
-  const parquetBlob = await _getSnapshotDatasetBlob(options);
-  await PublicDatasetParquetStorageClient.uploadDataset({
-    bucket: options.bucket,
-    dashboardId: options.dashboardId,
-    snapshotRevision: options.snapshotRevision,
-    datasetId: options.dataset.id,
-    parquetBlob,
-  });
-}
-
 async function _getPublishDatasets(
   dashboard: Readonly<Dashboard.T>,
 ): Promise<PublishDatasets> {
@@ -259,20 +248,25 @@ export async function preparePublishSnapshot(
   };
 }
 
-async function _uploadOneDashboardSnapshot({
+type MaterializedSnapshot = Readonly<{
+  datasetId: Dataset.Id;
+  parquetBlob: Blob;
+}>;
+
+async function _materializeDashboardSnapshot({
   options,
   dataset,
+  onLocationSourcesRead,
 }: Readonly<{
   options: Readonly<UploadDashboardSnapshotsOptions>;
   dataset: Dataset.T;
-}>): Promise<void> {
+  onLocationSourcesRead: LocationSourcesReadListener;
+}>): Promise<MaterializedSnapshot> {
   const slice = options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
   const plan = options.plansByDataset.get(dataset.id);
   assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
-  await _uploadDatasetSnapshot({
+  const parquetBlob = await _getSnapshotDatasetBlob({
     plan,
-    bucket: options.bucket,
-    dashboardId: options.dashboard.id,
     dataset,
     hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
       dataset.id,
@@ -280,10 +274,11 @@ async function _uploadOneDashboardSnapshot({
     requiredOutputColumns:
       options.requiredLocationOutputsByDatasetId[dataset.id],
     slice,
-    snapshotRevision: options.snapshotRevision,
     workspaceId: options.dashboard.workspaceId,
     derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
+    onLocationSourcesRead,
   });
+  return { datasetId: dataset.id, parquetBlob };
 }
 
 function _notifyUploadFailure(error: unknown): void {
@@ -296,15 +291,15 @@ function _notifyUploadFailure(error: unknown): void {
   });
 }
 
-async function _uploadDashboardSnapshots(
-  options: Readonly<UploadDashboardSnapshotsOptions>,
-): Promise<void> {
-  const uploadResults = await Promise.allSettled(
-    options.datasets.map((dataset) => {
-      return _uploadOneDashboardSnapshot({ options, dataset });
-    }),
-  );
-  const errors = uploadResults.flatMap((result): unknown[] => {
+/**
+ * Waits for every step to settle, then rejects with the publish blockers of
+ * all of them, or with the first other failure.
+ */
+async function _settleSnapshotSteps<Result>(
+  steps: ReadonlyArray<Promise<Result>>,
+): Promise<Result[]> {
+  const settled = await Promise.allSettled(steps);
+  const errors = settled.flatMap((result): unknown[] => {
     return result.status === "rejected" ? [result.reason] : [];
   });
   const blockers = errors.flatMap((error) => {
@@ -317,6 +312,44 @@ async function _uploadDashboardSnapshots(
     errors.forEach(_notifyUploadFailure);
     throw errors[0];
   }
+  return settled.flatMap((result) => {
+    return result.status === "fulfilled" ? [result.value] : [];
+  });
+}
+
+/**
+ * Reads every snapshot before writing any of them, so a dataset that cannot
+ * be published leaves storage untouched.
+ */
+async function _uploadDashboardSnapshots(
+  options: Readonly<UploadDashboardSnapshotsOptions>,
+): Promise<void> {
+  const sourceAssertions: Array<() => void> = [];
+  const snapshots = await _settleSnapshotSteps(
+    options.datasets.map((dataset) => {
+      return _materializeDashboardSnapshot({
+        options,
+        dataset,
+        onLocationSourcesRead: (assertSourcesCurrent) => {
+          sourceAssertions.push(assertSourcesCurrent);
+        },
+      });
+    }),
+  );
+  sourceAssertions.forEach((assertSourcesCurrent) => {
+    assertSourcesCurrent();
+  });
+  await _settleSnapshotSteps(
+    snapshots.map(({ datasetId, parquetBlob }) => {
+      return PublicDatasetParquetStorageClient.uploadDataset({
+        bucket: options.bucket,
+        dashboardId: options.dashboard.id,
+        snapshotRevision: options.snapshotRevision,
+        datasetId,
+        parquetBlob,
+      });
+    }),
+  );
 }
 
 /** Copies each dependent dataset's parquet into the target snapshot bucket. */
@@ -326,12 +359,10 @@ export async function uploadPreparedSnapshots(
   if (options.prepared.datasetIds.length === 0) {
     return;
   }
-  if (options.prepared.derivedSnapshotAssertionContext) {
-    // Refresh definitions before the concurrent dataset uploads start.
-    AvaQueryClient.removeQueries({
-      queryKey: [VirtualDatasetClient.getClientName()],
-    });
-  }
+  // Refresh definitions before the concurrent dataset reads start.
+  AvaQueryClient.removeQueries({
+    queryKey: [VirtualDatasetClient.getClientName()],
+  });
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
     dependentDatasetIds: options.prepared.datasetIds,

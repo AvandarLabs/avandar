@@ -10,6 +10,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { PreparedPublishSnapshot } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
 
@@ -24,6 +25,8 @@ export type SnapshotDatasetOptions = {
   plan: PublishDatasetPlan;
   workspaceId: Dashboard.T["workspaceId"];
   derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
+  /** Collects the checks to repeat before anything is uploaded. */
+  onLocationSourcesRead: LocationSourcesReadListener;
 };
 
 /** Options for preparing dashboard publish snapshots. */
@@ -34,13 +37,6 @@ export type PreparePublishSnapshotOptions = {
   derivedDatasets?: readonly PublishDerivedDataset[];
   workspaceDatasets?: readonly Dataset.T[];
   workspaceDatasetColumns?: readonly DatasetColumn.T[];
-};
-
-/** Options for uploading one dataset snapshot to storage. */
-export type UploadDatasetSnapshotOptions = SnapshotDatasetOptions & {
-  bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
-  snapshotRevision: string;
 };
 
 /** Options for running a workspace snapshot query. */

@@ -232,6 +232,14 @@ export type DatasetsById = Record<Dataset.Id, Dataset.T | undefined>;
  */
 export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
 
+/**
+ * Receives, from a query and each query nested in it, a check that throws
+ * once the location sources that query read are no longer current.
+ */
+export type LocationSourcesReadListener = (
+  assertSourcesCurrent: () => void,
+) => void;
+
 /** Options for one Qetl query. */
 export type RunQetlQueryOptions = {
   rawSql: string;
@@ -264,6 +272,13 @@ export type RunQetlQueryOptions = {
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   isNestedQuery?: boolean;
+  /**
+   * Fails the query, and each query nested in it, unless every dataset read
+   * has complete location columns or no location settings. Virtual datasets
+   * are materialized again rather than served from cache.
+   */
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
 };
@@ -293,6 +308,8 @@ export type RunLeasedQueryOptions = {
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   isNestedQuery?: boolean;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
   /** Verified per-dataset location read scope tickets for workspace queries. */

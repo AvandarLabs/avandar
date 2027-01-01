@@ -6,6 +6,7 @@ import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationR
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import {
   assertDependencyTicketsCurrent,
+  assertLocationSnapshotsCurrent,
   assertQueryScopeCurrent,
   assertWorkspaceAuthorizationCurrent,
   captureDependencyTickets,
@@ -137,12 +138,17 @@ async function _runLeasedQueryAttempt<RowObject extends UnknownObject>(
       });
     },
   });
-  return await _executeScopedFinalSql<RowObject>({
+  const result = await _executeScopedFinalSql<RowObject>({
     runnerOptions,
     queryOptions,
     scopeGuard,
     snapshotProofsByDatasetId,
   });
+  queryOptions.onLocationSourcesRead?.(() => {
+    assertQueryScopeCurrent(scopeGuard);
+    assertLocationSnapshotsCurrent(snapshotProofsByDatasetId);
+  });
+  return result;
 }
 
 async function _runLeasedQuery<RowObject extends UnknownObject>(
@@ -287,6 +293,8 @@ function _toLeasedQueryOptions(
     assertQueryRelations: queryOptions.assertQueryRelations,
     derivedDatasetId: queryOptions.derivedDatasetId,
     isNestedQuery: queryOptions.isNestedQuery,
+    requireCompleteLocationSources: queryOptions.requireCompleteLocationSources,
+    onLocationSourcesRead: queryOptions.onLocationSourcesRead,
   };
 }
 
@@ -470,6 +478,12 @@ export function createQetlQueryRunner(
         isNestedQuery: true,
         derivedDatasetId:
           queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
+        ...(queryOptions.requireCompleteLocationSources
+          ? {
+              requireCompleteLocationSources: true,
+              onLocationSourcesRead: queryOptions.onLocationSourcesRead,
+            }
+          : {}),
         ...(queryOptions.assertQueryRelations
           ? { assertQueryRelations: queryOptions.assertQueryRelations }
           : {}),

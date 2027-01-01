@@ -10,6 +10,7 @@ import {
   operationLog,
   persistedVisibilityState,
   uploadDatasetMock,
+  uploadMapSnapshotsMock,
 } from "@/clients/dashboards/DashboardClient/__tests__/DashboardClient.transitions.fixtures";
 import {
   assertFailedVisibilityUpdateCleanup,
@@ -29,12 +30,52 @@ import {
   makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionScenarios";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 
 beforeEach(() => {
   setUpDashboardTransitionMocks();
 });
 
 describe("DashboardClient.publishDashboard failure recovery", () => {
+  it("uploads nothing when one dataset fails after another was read", async () => {
+    let failLate: (error: Error) => void = () => {};
+    vi.mocked(WorkspaceQuerySession.runQuery)
+      .mockResolvedValueOnce(new Blob(["ready-first"]) as never)
+      .mockImplementationOnce(() => {
+        return new Promise((_resolve, reject) => {
+          failLate = reject;
+        }) as never;
+      });
+
+    const publishing = DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
+    });
+    const rejected = expect(publishing).rejects.toThrow("late failure");
+    await vi.waitFor(() => {
+      expect(WorkspaceQuerySession.runQuery).toHaveBeenCalledTimes(2);
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+    failLate(new Error("late failure"));
+    await rejected;
+
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+    expect(uploadMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(deleteSnapshotsMock).not.toHaveBeenCalled();
+    expect(deleteSnapshotGenerationMock).toHaveBeenCalledWith({
+      bucket: "published",
+      dashboardId: DASHBOARD_ID,
+      snapshotRevision: SNAPSHOT_REVISION,
+    });
+  });
+
   it("does not clear snapshots or update visibility when an upload fails", async () => {
     uploadDatasetMock
       .mockImplementationOnce(async ({ bucket }) => {

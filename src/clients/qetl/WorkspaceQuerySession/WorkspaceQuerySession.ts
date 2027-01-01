@@ -22,6 +22,7 @@ import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator"
 import type {
   CollectAddressChainsOptions,
   CollectAddressChainsResult,
+  LocationSourcesReadListener,
   NeededColumnsByDatasetId,
   RelationFetchedListener,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
@@ -45,6 +46,8 @@ export type IWorkspaceQetlClient = Module<
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
+          requireCompleteLocationSources?: boolean;
+          onLocationSourcesRead?: LocationSourcesReadListener;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -58,6 +61,8 @@ export type IWorkspaceQetlClient = Module<
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
+          requireCompleteLocationSources?: boolean;
+          onLocationSourcesRead?: LocationSourcesReadListener;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
@@ -83,6 +88,8 @@ type RunQueryOptions = {
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
   onRelationFetched?: RelationFetchedListener;
 };
 

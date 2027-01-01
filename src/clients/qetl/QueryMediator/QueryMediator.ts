@@ -17,6 +17,7 @@ import type {
 import type {
   CollectAddressChainsOptions,
   CollectAddressChainsResult,
+  LocationSourcesReadListener,
   DatasetColumnSource,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
@@ -82,6 +83,8 @@ export type IQueryMediator = Module<
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
         assertQueryRelations?: QueryRelationAssertion;
+        requireCompleteLocationSources?: boolean;
+        onLocationSourcesRead?: LocationSourcesReadListener;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
       (params: {
@@ -91,6 +94,8 @@ export type IQueryMediator = Module<
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
         assertQueryRelations?: QueryRelationAssertion;
+        requireCompleteLocationSources?: boolean;
+        onLocationSourcesRead?: LocationSourcesReadListener;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };
