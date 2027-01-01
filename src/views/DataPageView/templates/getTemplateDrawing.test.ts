@@ -19,8 +19,37 @@ describe("getTemplateDrawing", () => {
     const article = getTemplateDrawing(DataPageTemplates[2]!.makeDocument(() => ""));
     const numbers = dashboard.filter(({ tone }) => tone === "data");
     expect(numbers[1]!.x).toBeGreaterThan(numbers[0]!.x);
-    expect(article[0]!.x).toBeGreaterThan(dashboard[0]!.x);
+    const title = article.find(({ tone }) => tone === "words");
+    expect(title!.x).toBeGreaterThan(dashboard[0]!.x);
   });
+});
+
+it("draws the Article cover and wide chart beyond the narrow text column", () => {
+  const template = DataPageTemplates.find(({ type }) => type === "article")!;
+  const shapes = getTemplateDrawing(template.makeDocument(() => ""));
+  expect(shapes.find(({ tone }) => tone === "picture")).toMatchObject({ x: 20, width: 110 });
+  expect(shapes.find(({ tone }) => tone === "data")).toMatchObject({ x: 20, width: 110 });
+  expect(shapes.filter(({ tone }) => tone === "words").map(({ x }) => x)).toEqual([34, 34, 34, 34, 34]);
+});
+
+it("widens a top-level picture while keeping a wide picture in its own row column", async () => {
+  const { DataPageDocument } = await import("$/models/DataPage/DataPageDocument/DataPageDocument");
+  const { templateBlocks } = await import("./templateBlocks");
+  const page = DataPageDocument.makeEmpty();
+  page.style.width = "narrow";
+  page.blocks = [
+    { ...templateBlocks.picture(), wide: true },
+    templateBlocks.row([
+      { parts: 6, blocks: [{ ...templateBlocks.picture(), wide: true }] },
+      { parts: 6, blocks: [templateBlocks.picture()] },
+    ]),
+  ];
+  const pictures = getTemplateDrawing(page).filter(({ tone }) => tone === "picture");
+  expect(pictures.map(({ x, width }) => ({ x, width }))).toEqual([
+    { x: 20, width: 110 },
+    { x: 34, width: 39 },
+    { x: 77, width: 39 },
+  ]);
 });
 
 it("uses asymmetric shares with aligned tops", async () => {
