@@ -598,6 +598,8 @@ fans such points out so each one can be seen and clicked.
   that lists its fields, so a reader can tell a district's center from an
   address. A popup its author left without fields stays empty, and a layer
   that groups its rows does not get the column.
+  The editor's feature drawer and cluster table read the same copy, so an
+  author sees the fields a published popup will show.
 - **Clicks.** Each fanned-out point is hit-testable and opens its own
   popup. Without fan-out, clicking points that share a spot still opens only
   the top one.
