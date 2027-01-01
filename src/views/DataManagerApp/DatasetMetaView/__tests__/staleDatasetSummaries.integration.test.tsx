@@ -186,8 +186,8 @@ describe("a dataset page opened after a refresh that failed", () => {
 describe("a column summary that cannot be read again", () => {
   const FAILED = /Could not summarize this column/;
 
-  function _renderColumnSummary(): void {
-    render(
+  function _renderColumnSummary(): () => void {
+    const { unmount } = render(
       <TestProviders>
         <QueryClientProvider client={queryClient}>
           <ColumnSummaryBody
@@ -199,13 +199,10 @@ describe("a column summary that cannot be read again", () => {
         </QueryClientProvider>
       </TestProviders>,
     );
+    return unmount;
   }
 
-  it("keeps showing the summary it has", async () => {
-    _renderColumnSummary();
-    await screen.findByText("1 distinct");
-    computeColumnSummaryMock.mockRejectedValue(new Error("unavailable"));
-
+  async function _readAgain(): Promise<void> {
     await act(async () => {
       await queryClient.invalidateQueries();
       // The query cache tells its views on the next timer tick.
@@ -213,8 +210,44 @@ describe("a column summary that cannot be read again", () => {
         setTimeout(resolve, 10);
       });
     });
+  }
 
-    expect(computeColumnSummaryMock).toHaveBeenCalledTimes(2);
+  function _expectHidden(): void {
+    expect(screen.getByText(FAILED)).toBeInTheDocument();
+    expect(screen.queryByText("1 distinct")).not.toBeInTheDocument();
+  }
+
+  it.each([
+    { failure: "a 401 refusal", error: { status: 401 } },
+    { failure: "a 403 refusal", error: { status: 403 } },
+    { failure: "a network failure", error: {} },
+  ])("hides it after $failure until a read succeeds", async ({ error }) => {
+    const unmount = _renderColumnSummary();
+    await screen.findByText("1 distinct");
+    computeColumnSummaryMock.mockRejectedValue(
+      Object.assign(new Error("refused"), error),
+    );
+
+    await _readAgain();
+    _expectHidden();
+    unmount();
+    _renderColumnSummary();
+    _expectHidden();
+
+    computeColumnSummaryMock.mockRejectedValue(new Error("unavailable"));
+    await _readAgain();
+    _expectHidden();
+
+    computeColumnSummaryMock.mockResolvedValue({
+      name: "city",
+      type: "text",
+      distinctValuesCount: 1,
+      emptyValuesCount: 0,
+      percentMissingValues: 0,
+      mostCommonValue: { count: 1, value: ["a"] },
+    });
+    await _readAgain();
+
     expect(screen.getByText("1 distinct")).toBeInTheDocument();
     expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
   });
