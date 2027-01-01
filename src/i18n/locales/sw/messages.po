@@ -9367,10 +9367,6 @@ msgstr "Ulichagua kutotuma maelezo ya safu kwa mtoa huduma wa AI, kwa hiyo "
 msgid "Import failed: {reason}"
 msgstr "Uagizaji umeshindwa: {reason}"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
-#~ msgid "More for {pageTitle}"
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "Lebo ya daraja {classNumber}"
@@ -11320,12 +11316,6 @@ msgstr "Modeli za nje ya mtandao zimepakuliwa"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "Safu mlalo za juu zaidi"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
-#~ "it again on this page.} other {# pictures could not be copied. Choose "
-#~ "them again on this page.}}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"

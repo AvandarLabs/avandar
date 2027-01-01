@@ -8974,10 +8974,6 @@ msgstr "您选择不将列详细信息发送给 AI 提供商，因此此字典�
 msgid "Import failed: {reason}"
 msgstr "导入失败：{reason}"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
-#~ msgid "More for {pageTitle}"
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "分类 {classNumber} 标签"
@@ -10856,12 +10852,6 @@ msgstr "离线模型已下载"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "最大行数"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
-#~ "it again on this page.} other {# pictures could not be copied. Choose "
-#~ "them again on this page.}}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"

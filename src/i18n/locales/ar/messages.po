@@ -9246,10 +9246,6 @@ msgstr "اخترت عدم إرسال تفاصيل الأعمدة إلى موفّ
 msgid "Import failed: {reason}"
 msgstr "فشل الاستيراد: {reason}"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
-#~ msgid "More for {pageTitle}"
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "تسمية الفئة {classNumber}"
@@ -11178,12 +11174,6 @@ msgstr "تم تنزيل النماذج غير المتصلة"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "الحد الأقصى للصفوف"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
-#~ "it again on this page.} other {# pictures could not be copied. Choose "
-#~ "them again on this page.}}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"

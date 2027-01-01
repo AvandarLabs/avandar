@@ -9392,10 +9392,6 @@ msgstr "Você optou por não enviar os detalhes das colunas ao provedor de IA, "
 msgid "Import failed: {reason}"
 msgstr "Importação falhou: {reason}"
 
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenuTrigger.tsx
-#~ msgid "More for {pageTitle}"
-#~ msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassRow.tsx
 msgid "Class {classNumber} label"
 msgstr "Rótulo da classe {classNumber}"
@@ -11352,12 +11348,6 @@ msgstr "Modelos offline baixados"
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListMaxRowsField.tsx
 msgid "Maximum rows"
 msgstr "Máximo de linhas"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-#~ msgid "{missingPictureCount, plural, one {# picture could not be copied. Choose "
-#~ "it again on this page.} other {# pictures could not be copied. Choose "
-#~ "them again on this page.}}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Keep case"
