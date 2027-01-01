@@ -14,18 +14,24 @@
 .table[data-types="true"] .head, .table[data-types="true"] .row {
   grid-template-columns: minmax(40%, 1fr) minmax(8rem, 0.8fr) minmax(9rem, 1fr) minmax(7rem, 0.7fr) var(--actions-width);
 }
-.head { min-height: 32px; border-bottom: 1px solid var(--ava-border-default); text-align: start; color: var(--mantine-color-neutral-7); font-size: var(--mantine-font-size-xs); }
+.head { min-height: 32px; border-bottom: 1px solid var(--ava-border-default); }
+.head th, .row td { min-inline-size: 0; padding-inline: var(--mantine-spacing-xs); }
+.head th { text-align: start; color: var(--mantine-color-neutral-7); font-size: 13px; font-weight: 500; }
 .head button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .row { position: relative; min-height: 48px; border-bottom: 1px solid var(--ava-border-default); transition: background 140ms; }
 .row[data-has-facts="true"] { min-height: 64px; }
 .row:hover { background: var(--mantine-color-neutral-1); }
-.row td { padding: var(--mantine-spacing-xs); min-width: 0; }
+.row td { padding-block: var(--mantine-spacing-xs); }
 .actions { position: relative; z-index: 1; text-align: end; }
 .titleCell { overflow: hidden; }
 .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-9); font-size: 15px; font-weight: 600; text-decoration: none; }
 .title::after { content: ""; position: absolute; inset: 0; }
+.title[data-untitled="true"] { color: var(--mantine-color-neutral-7); }
+.titleText { position: relative; z-index: 1; }
 .facts, .mobileFacts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-7); font-size: 13px; }
 .detail { color: var(--mantine-color-neutral-8); font-size: 14px; }
+.dateCell { position: relative; }
+.dateLink { position: absolute; z-index: 1; inset: 0; }
 .mobileSort, .mobileFacts, .headLabel { display: none; }
 @media (max-width: 48em) {
   .mobileSort { display: flex; align-items: end; gap: var(--mantine-spacing-xs); }

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { messages as arabicMessages } from "@/i18n/locales/ar/messages";
 import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { DataPageTable } from "./DataPageTable";
 import { BadgeRow } from "../DataPageCard/BadgeRow";
 import { makeDataPageRows } from "../makeDataPageRows/makeDataPageRows";
@@ -90,6 +90,31 @@ describe("DataPageTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Title" }));
     expect(onSearch).toHaveBeenCalledWith({ sort: "title", order: "asc" });
   });
+
+  it("lets the full edit timestamp open the same page without adding a tab stop", () => {
+    const i18n = setupI18n({ locale: "en", messages: { en: {} } });
+    const page = rows[1]!;
+    renderTable(
+      <I18nProvider i18n={i18n}>
+        <DataPageTable
+          rows={[page]}
+          workspaceSlug="acme"
+          search={{}}
+          onSearch={vi.fn()}
+          getOfflineStatus={() => "none"}
+        />
+      </I18nProvider>,
+    );
+
+    const titleLink = screen.getByRole("link", { name: "Second" });
+    const dateCell = screen.getByTitle(new Date(page.lastEditedAt).toLocaleString("en"));
+    const dateLink = within(dateCell).getByRole("link", { hidden: true });
+    expect(dateLink).toHaveAttribute("href", titleLink.getAttribute("href"));
+    expect(dateLink).toHaveAttribute("tabindex", "-1");
+    expect(screen.getAllByRole("link")).toEqual([titleLink]);
+    expect(dateCell).toHaveAccessibleName(/^Jan \d+/);
+  });
+
   it("shows only one type without a type column and marks the active order", () => {
     const onSearch = vi.fn();
     const { rerender } = renderTable(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{}} onSearch={onSearch} getOfflineStatus={() => "none"} />);

@@ -1,7 +1,8 @@
 import { TruncatedText } from "@avandar/ui";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
+import { clsx } from "clsx";
 import { getLabelFromDataPageType } from "@/views/DataPageView/pageTypes/getLabelFromDataPageType/getLabelFromDataPageType";
 import { DataPageRowMenu } from "../DataPageRowMenu/DataPageRowMenu";
 import { formatLastEdited } from "../formatLastEdited";
@@ -37,19 +38,28 @@ export function DataPageTableRow(props: Readonly<Props>): ReactNode {
   const facts = [dataPage.description, shared, offline].filter(Boolean);
   const mobileFacts = [showType ? `${t`Type`}: ${type}` : null, visibility, edited, shared, offline].filter(Boolean);
   const date = new Date(row.lastEditedAt);
+  const pageLink = linkOptions({
+    to: "/$workspaceSlug/dashboards/edit/$dataPageId",
+    params: { workspaceSlug, dataPageId: dataPage.id },
+    draggable: false,
+  });
 
   return (
     <tr role="row" className={css.row} data-has-facts={facts.length > 0}>
       <td role="cell" className={css.titleCell}>
-        <Link className={css.title} to="/$workspaceSlug/dashboards/edit/$dataPageId" params={{ workspaceSlug, dataPageId: dataPage.id }}>
-          <TruncatedText inherit>{row.title || t`Untitled page`}</TruncatedText>
+        <Link {...pageLink} className={css.title} data-untitled={!row.title}>
+          <TruncatedText className={css.titleText} inherit>{row.title || t`Untitled page`}</TruncatedText>
         </Link>
         {facts.length ? <div className={css.facts}>{facts.join(" · ")}</div> : null}
         <div className={css.mobileFacts}>{mobileFacts.join(" · ")}</div>
       </td>
       {showType ? <td role="cell" className={css.detail}>{type}</td> : null}
       <td role="cell" className={css.detail}>{visibility}</td>
-      <td role="cell" className={css.detail} title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString(i18n.locale)}>{edited}</td>
+      <td role="cell" className={clsx(css.detail, css.dateCell)} title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString(i18n.locale)}>
+        {edited}
+        {/* The timestamp is available across the date cell's pointer target. */}
+        <Link {...pageLink} className={css.dateLink} aria-hidden="true" tabIndex={-1} />
+      </td>
       <td role="cell" className={css.actions}>
         <DataPageRowMenu
           row={row}
