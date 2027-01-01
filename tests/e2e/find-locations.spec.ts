@@ -9,7 +9,6 @@ import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import {
   assertIdleGeocodingStack,
-  readRunStatuses,
   retireGeocodingWork,
 } from "./helpers/findLocations/geocodingUsage";
 import {
@@ -33,10 +32,19 @@ import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteF
 import type { GeoapifyStub } from "./helpers/findLocations/startGeoapifyStub";
 import type { E2EJobServer } from "./helpers/findLocations/startJobServerForE2E";
 import type { LocationsEdgeCalls } from "./helpers/findLocations/routeLocationsEdgeFunctions";
-import type { Locator, Page } from "@playwright/test";
+import type {
+  BrowserContext,
+  Locator,
+  Page,
+  Request,
+} from "@playwright/test";
 
 const DATASET_NAME = "find-locations-addresses.csv";
 const MAP_NAME = "E2E found locations";
+
+/** The request that starts a run, and so can spend lookups. */
+const START_RUN_PATH =
+  "/rest/v1/rpc/rpc_background_jobs__start_geocode_dataset";
 
 /** Site C's address is used by no other row, so its point stands alone. */
 const SITE_C_COORDINATE = [-3.25, 40.75] as const;
@@ -179,17 +187,43 @@ async function _seedMap(
   return mapId;
 }
 
+/** Collects every start request any page of `context` sends. */
+function _recordStartRequests(context: BrowserContext): readonly Request[] {
+  const startRequests: Request[] = [];
+  context.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === "POST" && pathname === START_RUN_PATH) {
+      startRequests.push(request);
+    }
+  });
+  return startRequests;
+}
+
+/**
+ * Follows the run in the progress panel, from unfinished to its outcome. The
+ * outcome counts distinct addresses, not rows.
+ */
+async function _expectRunToFinish(page: Page): Promise<void> {
+  const progress = page.getByRole("status", { name: "Finding locations" });
+  await expect(progress).toContainText(
+    /Waiting to start…|This keeps going if you close the tab\./,
+    { timeout: MEDIUM_WAIT },
+  );
+  await expect(progress).toContainText("Found 5 of 6 locations", {
+    timeout: LONG_WAIT,
+  });
+}
+
 /** Runs the flow from the dataset page to the reloaded, mapped results. */
 async function _followFlow(
   options: Readonly<{
     page: Page;
-    datasetId: string;
     calls: LocationsEdgeCalls;
     stub: GeoapifyStub;
   }>,
 ): Promise<void> {
-  const { calls, datasetId, page, stub } = options;
-  const admin = createSupabaseAdminClient();
+  const { calls, page, stub } = options;
+  const startRequests = _recordStartRequests(page.context());
   await page.getByRole("button", { name: "More dataset actions" }).click();
   await page
     .getByRole("menuitem", { name: /Find locations from addresses/ })
@@ -200,21 +234,19 @@ async function _followFlow(
   await _chooseAddress(page, dialog);
   await _agreeAndPreview({ dialog, calls });
   await _startRun({ dialog, calls, stub });
-  await expect
-    .poll(
-      async () => {
-        return await readRunStatuses({ admin, datasetId });
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toEqual(["succeeded"]);
+  await _expectRunToFinish(page);
   await _expectLocations(page);
+  expect(startRequests).toHaveLength(1);
 
   const batchCount = stub.submittedBatches.length;
   await page.reload();
   await _expectLocations(page);
+  // A run still unfinished would be listed again after a reload.
+  await expect(
+    page.getByRole("status", { name: "Finding locations" }),
+  ).toHaveCount(0);
   await _expectPointOnMap(page);
-  expect(await readRunStatuses({ admin, datasetId })).toEqual(["succeeded"]);
+  expect(startRequests).toHaveLength(1);
   expect(stub.submittedBatches).toHaveLength(batchCount);
   expect(stub.rejectedRequests).toEqual([]);
 }
@@ -293,10 +325,10 @@ async function _importAddresses(
     jobServer: E2EJobServer;
     cleanups: Cleanup[];
   }>,
-): Promise<string> {
+): Promise<void> {
   const { cleanups, jobServer, page, workspaceId, workspaceSlug } = options;
   const admin = createSupabaseAdminClient();
-  return await importDatasetViaUi({
+  await importDatasetViaUi({
     page,
     workspaceSlug,
     filePath: FIND_LOCATIONS_CSV_PATH,
@@ -348,14 +380,14 @@ test.describe("find locations from addresses", () => {
           cleanups,
         });
         await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
-        const datasetId = await _importAddresses({
+        await _importAddresses({
           page,
           workspaceSlug,
           workspaceId,
           jobServer,
           cleanups,
         });
-        await _followFlow({ page, datasetId, calls, stub });
+        await _followFlow({ page, calls, stub });
         expect([...refusedHostnames]).not.toContain("api.geoapify.com");
       } finally {
         await _runCleanups(cleanups);

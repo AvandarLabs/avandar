@@ -31,20 +31,6 @@ export async function assertIdleGeocodingStack(
   }
 }
 
-/** The status of every run queued for one dataset. */
-export async function readRunStatuses(
-  options: Readonly<{ admin: AvaSupabaseDBClient; datasetId: string }>,
-): Promise<string[]> {
-  const { data, error } = await options.admin
-    .from("background_jobs")
-    .select("status")
-    .eq("dataset_id", options.datasetId);
-  _assertNoError(error, "reading the dataset's runs");
-  return (data ?? []).map((job) => {
-    return job.status;
-  });
-}
-
 /**
  * Removes one test dataset's runs and ledger rows, and its workspace's lookup
  * usage. Ledger rows outlive their job and dataset and count against the
