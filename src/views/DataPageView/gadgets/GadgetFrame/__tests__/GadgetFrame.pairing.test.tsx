@@ -269,15 +269,18 @@ it("keeps a chart's title, axis and series with its rows", async () => {
   expect(screen.getByTestId("chart")).not.toHaveTextContent("cases");
 });
 
-it("does not open a map before its own check is done", async () => {
+it("keeps the previous map while checking access to the next map", async () => {
   const ready: GadgetLoad = { status: "ready", result: { type: "map" } };
   const test = _setup({ block: _map(MAP_A), first: ready });
   await screen.findByText(MAP_A);
-  test.change(_map(MAP_B));
+  test.change({ ..._map(MAP_B), name: "County clinics" });
   expect(screen.getByTestId("map")).toHaveTextContent(MAP_A);
   expect(test.data.getMapSource).not.toHaveBeenCalledWith(MAP_B);
+  expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
+  expect(screen.queryByText("County clinics")).not.toBeInTheDocument();
   await test.settle(ready);
-  expect(await screen.findByText(MAP_B)).toBeVisible();
+  const region = await screen.findByRole("region", { name: "County clinics" });
+  expect(region).toContainElement(screen.getByText(MAP_B));
 });
 
 it("loads once when the settings and a filter change at once", async () => {

@@ -30,7 +30,13 @@ function useDataFrame({ view, ...gadgetProps }: DataFrameProps) {
     mode !== "edit" &&
     state.kind === "unavailable" &&
     state.reason !== "failed";
-  const title = privateUnavailable ? t`Not available` : block.name || automatic;
+  const name =
+    block.kind === "map" &&
+    mode !== "edit" &&
+    (state.kind !== "ready" || state.isPlaceholderData)
+      ? undefined
+      : block.name;
+  const title = privateUnavailable ? t`Not available` : name || automatic;
   const editor = useDataFrameEditing({ block, onChange });
   return {
     ...editor,
@@ -39,6 +45,7 @@ function useDataFrame({ view, ...gadgetProps }: DataFrameProps) {
     retry,
     drawing,
     automatic,
+    name,
     privateUnavailable,
     title,
   };

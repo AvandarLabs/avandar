@@ -1,0 +1,365 @@
+/** The rendered document keeps the author's block layout and reading order. */
+import { noop, prop } from "@avandar/utils";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { DATA_PAGE_CONTAINER_SURFACES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants";
+import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage";
+import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
+import { render, screen } from "@/test-utils";
+import canvasClasses from "../blocks/CanvasBlock.module.css";
+import rowClasses from "../blocks/RowBlock.module.css";
+import { makeStubDataSource } from "../gadgets/data/makeStubDataSource.testUtils";
+import { DataPageReader } from "./DataPageReader";
+import { makeBox, makeHeading, makeParagraph } from "./makeReaderBlocks.testUtils";
+import type { GadgetLoad } from "../gadgets/GadgetDataSource.types";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { ComponentProps, ReactNode } from "react";
+
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+    getRouteApi: () => ({
+      useRouteContext: () => ({ user: undefined }),
+    }),
+  };
+});
+
+const READY_NUMBER = {
+  id: "number",
+  type: "gadget",
+  kind: "number",
+  settings: { query: { sql: "SELECT 42" } },
+} satisfies DataPageDocument.GadgetBlock;
+const READY = async (): Promise<GadgetLoad> => {
+  return {
+    status: "ready",
+    result: {
+      type: "rows",
+      rows: {
+        id: uuid<QueryResult.Id>(),
+        columns: [{ name: "Count", dataType: "integer" }],
+        data: [{ Count: 42 }],
+        numRows: 1,
+      },
+    },
+  };
+};
+
+function _renderReader(
+  blocks: DataPageDocument.Block[],
+  props: Partial<ComponentProps<typeof DataPageReader>> = {},
+) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <DataPageReader
+      document={{
+        ...DataPageDocument.makeEmpty(),
+        header: { title: "Weekly update" },
+        blocks,
+      }}
+      data={makeStubDataSource({ load: READY })}
+      mode="read"
+      choices={{}}
+      onChoicesChange={noop}
+      {...props}
+    />,
+    {
+      wrapper: ({ children }: Readonly<{ children: ReactNode }>) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+}
+
+it("draws every readable block once with its id", () => {
+  const page = makeFullDataPage({ gadget: READY_NUMBER });
+  const { container } = _renderReader([], { document: page });
+  const expected = DataPageDocument.getBlocks(makeReaderDocument(page))
+    .filter((block) => {
+      return block.type !== "unknown";
+    })
+    .map(prop("id"));
+  const drawn = [...container.querySelectorAll("[data-tile-id]")].map(
+    (element) => {
+      return element.getAttribute("data-tile-id");
+    },
+  );
+  expect(drawn).toEqual(expect.arrayContaining(expected));
+  expect(new Set(drawn).size).toBe(drawn.length);
+});
+
+it("starts block headings under the page title", () => {
+  _renderReader([
+    makeHeading({ level: 1, text: "Findings" }),
+    makeHeading({ level: 2, text: "North", id: "north" }),
+    makeHeading({ level: 3, text: "Visits", id: "visits" }),
+    makeHeading({ level: 4, text: "Last week", id: "week" }),
+  ]);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Weekly update");
+  const names = ["Findings", "North", "Visits", "Last week"];
+  names.forEach((name, index) => {
+    expect(screen.getByRole("heading", { level: index + 2, name }))
+      .toHaveAttribute("data-heading", String(index + 1));
+  });
+});
+
+it("keeps the space and tag of an empty heading out of the accessibility tree", () => {
+  const { container } = _renderReader([makeHeading({ level: 2, text: "" })]);
+  expect(container.querySelector('h3[data-tile-id="heading"]')).toHaveAttribute("aria-hidden", "true");
+  expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+});
+
+it("names the article with its title when the title is visually hidden", () => {
+  _renderReader([], {
+    document: {
+      ...DataPageDocument.makeEmpty(),
+      header: { title: "Hidden title", hideTitle: true },
+    },
+  });
+  const article = screen.getByRole("article", { name: "Hidden title" });
+  expect(article).toContainElement(screen.getByRole("heading", { level: 1, name: "Hidden title" }));
+});
+
+it("supplies the title of an untitled page", () => {
+  _renderReader([], { document: DataPageDocument.makeEmpty() });
+  expect(screen.getByRole("heading", { level: 1, name: "Untitled page" })).toBeVisible();
+});
+
+it("applies wide mode only to blocks directly on the page", () => {
+  const { container } = _renderReader([
+    { ...READY_NUMBER, id: "wide", wide: true },
+    { ...READY_NUMBER, id: "plain" },
+    {
+      type: "row",
+      id: "row",
+      columns: [
+        { id: "left", width: 600, blocks: [{ ...READY_NUMBER, id: "inside", wide: true }] },
+        { id: "right", width: 600, blocks: [makeParagraph("Beside it")] },
+      ],
+    },
+  ]);
+  expect(container.querySelector('[data-tile-id="wide"]')).toHaveAttribute("data-page-wide");
+  expect(container.querySelector('[data-tile-id="plain"]')).not.toHaveAttribute("data-page-wide");
+  expect(container.querySelector('[data-tile-id="inside"]')).not.toHaveAttribute("data-page-wide");
+});
+
+it("sets the alignment read by shared paragraph and list styles", () => {
+  _renderReader([
+    { ...makeParagraph("Centered paragraph"), align: "center" },
+    {
+      type: "list",
+      id: "list",
+      align: "center",
+      list: { ordered: false, items: [{ content: [{ type: "text", text: "Centered entry" }] }] },
+    },
+    makeParagraph("Unaligned paragraph", "unaligned"),
+  ]);
+  expect(screen.getByText("Centered paragraph")).toHaveAttribute("data-page-align", '"center"');
+  expect(screen.getByRole("list")).toHaveAttribute("data-page-align", '"center"');
+  expect(screen.getByText("Unaligned paragraph")).not.toHaveAttribute("data-page-align");
+  expect(screen.getByText("Centered paragraph")).not.toHaveAttribute("dir");
+});
+
+it("nests every inline mark and preserves line breaks", () => {
+  const { container } = _renderReader([
+    makeParagraph([
+      {
+        type: "text",
+        text: "Marked",
+        marks: [{ type: "bold" }, { type: "italic" }, { type: "underline" }, { type: "strike" }, { type: "code" }],
+      },
+      { type: "hardBreak" },
+      { type: "text", text: "Open", marks: [{ type: "link", attrs: { href: "https://example.org" } }] },
+    ]),
+  ]);
+  expect(container.querySelector("strong em u s code")).toHaveTextContent("Marked");
+  expect(container.querySelector("br")).toBeInTheDocument();
+  const link = screen.getByRole("link", { name: "Open" });
+  expect(link).toHaveAttribute("href", "https://example.org");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+it("drops an unsafe link and keeps its text", () => {
+  _renderReader([makeParagraph([
+    { type: "text", text: "Open", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] },
+  ])]);
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  expect(screen.getByText("Open")).toBeVisible();
+});
+
+it("draws a three-level list with its numbering and paragraph entries", () => {
+  const _entry = (text: string) => {
+    return { content: makeParagraph(text).content };
+  };
+  const { container } = _renderReader([{
+    type: "list",
+    id: "list",
+    list: {
+      ordered: true,
+      start: 7,
+      items: [{
+        ..._entry("First"),
+        lists: [{
+          ordered: false,
+          items: [{
+            ..._entry("Second"),
+            lists: [{ ordered: true, start: 3, items: [_entry("Third")] }],
+          }],
+        }],
+      }],
+    },
+  }]);
+  expect(container.querySelector('ol[start="7"] > li > p')).toHaveTextContent("First");
+  expect(container.querySelector("ol > li > ul > li > p")).toHaveTextContent("Second");
+  expect(container.querySelector('ol > li > ul > li > ol[start="3"] > li > p')).toHaveTextContent("Third");
+});
+
+it("uses the shared quote, code and divider structure and explicit spacing", () => {
+  const { container } = _renderReader([
+    { type: "quote", id: "quote", content: makeParagraph("We agree").content, cite: "Minutes", spaceAbove: 20 },
+    { type: "code", id: "code", code: "SELECT 1;\nSELECT 2;" },
+    { type: "divider", id: "divider" },
+  ]);
+  const quote = container.querySelector<HTMLElement>("blockquote");
+  expect(quote).toHaveTextContent("We agree");
+  expect(quote).toHaveAttribute("data-cite", "Minutes");
+  expect(quote?.style.getPropertyValue("--block-space-above")).toBe("20px");
+  expect(container.querySelector("pre code")?.textContent).toBe("SELECT 1;\nSELECT 2;");
+  expect(screen.getByRole("separator")).toHaveAttribute("data-tile-id", "divider");
+});
+
+it("keeps shared row and box stacks around their blocks", () => {
+  const { container } = _renderReader([
+    {
+      type: "row",
+      id: "row",
+      columns: [
+        { id: "left", width: 600, blocks: [READY_NUMBER] },
+        { id: "right", width: 600, blocks: [makeParagraph("Beside it")] },
+      ],
+    },
+    makeBox({ id: "box", surface: "info", title: "Note", maxWidth: "narrow", blocks: [makeParagraph("In a box", "inside")] }),
+  ]);
+  const stack = container.querySelector('[data-tile-id="left"]')?.firstElementChild;
+  expect(stack).toHaveClass(rowClasses.rowBlockStack);
+  expect(stack?.children).toHaveLength(1);
+  expect(stack?.firstElementChild).toHaveAttribute("data-page-gadget", "number");
+  const box = container.querySelector('[data-tile-id="box"]')!;
+  expect(box).toHaveAttribute("data-surface", "info");
+  expect(box).toHaveAttribute("data-max-width", "narrow");
+  expect([...box.children].map(prop("textContent"))).toEqual(["Note", "In a box"]);
+  expect(box.lastElementChild).toHaveClass(rowClasses.rowBlockStack);
+});
+
+it.each(DATA_PAGE_CONTAINER_SURFACES)("draws a %s box without a title", (surface) => {
+  const { container } = _renderReader([makeBox({ id: "box", surface, blocks: [makeParagraph("In a box")] })]);
+  const box = container.querySelector('[data-tile-id="box"]');
+  expect(box).toHaveAttribute("data-surface", surface);
+  expect(box?.children).toHaveLength(1);
+  expect(box?.firstElementChild).toHaveTextContent("In a box");
+});
+
+it("pairs numbers across a blank-only column when the row stacks", () => {
+  const { container } = _renderReader([{
+    type: "row",
+    id: "row",
+    columns: [
+      { id: "first", width: 400, blocks: [READY_NUMBER] },
+      { id: "blank", width: 400, blocks: [makeParagraph("")] },
+      { id: "last", width: 400, blocks: [{ ...READY_NUMBER, id: "last-number" }] },
+    ],
+  }]);
+  const blank = container.querySelector<HTMLElement>('[data-tile-id="blank"]');
+  expect(blank).toHaveAttribute("data-blank");
+  expect(blank?.style.getPropertyValue("--column-width")).toBe("400");
+  const first = container.querySelector('[data-tile-id="number"]');
+  const last = container.querySelector('[data-tile-id="last-number"]');
+  expect(first).toHaveAttribute("data-number-place", "start");
+  expect(last).toHaveAttribute("data-number-place", "end");
+  expect(first).toHaveAttribute("data-first-line");
+  expect(last).toHaveAttribute("data-first-line");
+});
+
+it("lets text in the row interrupt a pair of numbers", () => {
+  const { container } = _renderReader([{
+    type: "row",
+    id: "row",
+    columns: [
+      { id: "first", width: 600, blocks: [READY_NUMBER, makeParagraph("Interlude")] },
+      { id: "last", width: 600, blocks: [{ ...READY_NUMBER, id: "last-number" }] },
+    ],
+  }]);
+  const numbers = container.querySelectorAll('[data-page-gadget="number"]');
+  expect(numbers[0]).toHaveAttribute("data-number-place", "alone");
+  expect(numbers[0]).toHaveAttribute("data-first-line");
+  expect(numbers[1]).toHaveAttribute("data-number-place", "alone");
+  expect(numbers[1]).not.toHaveAttribute("data-first-line");
+});
+
+it("orders canvas items spatially and keeps their saved stacking order", () => {
+  const { container } = _renderReader([{
+    type: "canvas",
+    id: "canvas",
+    height: 480,
+    items: [
+      { id: "low", x: 0, y: 300, width: 600, height: 100, blocks: [makeParagraph("Second", "second")] },
+      { id: "high", x: 600, y: 40, width: 400, height: 300, blocks: [makeParagraph("First", "first")] },
+    ],
+  }]);
+  expect(screen.getAllByText(/First|Second/).map(prop("textContent"))).toEqual(["First", "Second"]);
+  const canvas = container.querySelector<HTMLElement>('[data-tile-id="canvas"]')!;
+  expect(canvas).toHaveClass(canvasClasses.canvas);
+  expect(canvas.style.getPropertyValue("--block-height")).toBe("480px");
+  expect(canvas.firstElementChild).toHaveClass(canvasClasses.items);
+  const [high, low] = [...canvas.firstElementChild!.children] as HTMLElement[];
+  expect(high).not.toHaveAttribute("data-lone-drawing");
+  expect(high?.firstElementChild).toHaveClass(canvasClasses.content);
+  expect(high?.style.getPropertyValue("--canvas-item-x")).toBe("600");
+  expect(high?.style.getPropertyValue("--canvas-item-y")).toBe("40px");
+  expect(high?.style.getPropertyValue("--canvas-item-width")).toBe("400");
+  expect(high?.style.getPropertyValue("--canvas-item-height")).toBe("300px");
+  expect(high?.style.zIndex).toBe("1");
+  expect(low?.style.zIndex).toBe("0");
+});
+
+it("marks gadgets and pictures that fill an entire canvas item", () => {
+  const { container } = _renderReader([{
+    type: "canvas",
+    id: "canvas",
+    height: 480,
+    items: [
+      { id: "gadget", x: 0, y: 0, width: 600, height: 300, blocks: [READY_NUMBER] },
+      {
+        id: "picture",
+        x: 600,
+        y: 40,
+        width: 400,
+        height: 200,
+        blocks: [{ type: "image", id: "image", picture: { fileId: "gone" }, alt: "Trees" }],
+      },
+    ],
+  }]);
+  expect(container.querySelector('[data-tile-id="gadget"]')).toHaveAttribute("data-lone-drawing");
+  expect(container.querySelector('[data-tile-id="picture"]')).toHaveAttribute("data-lone-drawing");
+});
+
+it.each(["", "A clinic"])("shows accessible fallback text for an unavailable picture with description %j", async (alt) => {
+  _renderReader([{ type: "image", id: "picture", picture: { fileId: "gone" }, alt }]);
+  expect(await screen.findByRole("img", { name: alt || "Picture without a description" })).toBeVisible();
+});
+
+it("sets heights for gadgets with their own size and those using the usual height", async () => {
+  const { container } = _renderReader([
+    { ...READY_NUMBER, id: "custom", height: 275 },
+    { ...READY_NUMBER, id: "usual" },
+  ]);
+  const custom = container.querySelector<HTMLElement>('[data-tile-id="custom"]');
+  const usual = container.querySelector<HTMLElement>('[data-tile-id="usual"]');
+  expect(custom?.style.getPropertyValue("--block-height")).toBe("275px");
+  expect(usual?.style.getPropertyValue("--block-height")).toBe("");
+  expect(usual?.style.getPropertyValue("--usual-height")).toMatch(/^\d+px$/);
+  expect(await screen.findAllByText("42")).toHaveLength(2);
+});

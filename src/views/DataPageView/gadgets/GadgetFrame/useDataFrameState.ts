@@ -17,6 +17,7 @@ type DataFrameState = {
 export function useDataFrameState({
   block,
   data,
+  mode,
   scope,
   choices,
   isScopeLoading = false,
@@ -29,6 +30,7 @@ export function useDataFrameState({
     data,
     filters: scope.applied,
     isReady: (opened?.isReady ?? false) && !isScopeLoading && !hasScopeFailed,
+    requiresMapLayerAccess: block.kind === "map" && mode !== "edit",
   });
   const { shown, shownLoad } = useShownLoad({
     block,

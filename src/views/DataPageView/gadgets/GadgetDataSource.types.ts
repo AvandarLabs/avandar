@@ -32,7 +32,10 @@ export type GadgetLoad =
 export type GadgetDataRequest = Pick<
   OpenedGadgetDescriptor,
   "kind" | "isReady" | "sources" | "loadRequest"
->;
+> & {
+  /** A live map is ready for readers only when all of its layers are readable. */
+  requiresMapLayerAccess?: true;
+};
 
 /**
  * Supplies gadget data and fields, for example from a live or published page.

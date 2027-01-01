@@ -4,6 +4,7 @@ import { makeGadgetDataRequestFromBlock } from "../makeGadgetDataRequestFromBloc
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type {
+  GadgetDataRequest,
   GadgetDataSource,
   GadgetLoad,
 } from "../../GadgetDataSource.types";
@@ -32,9 +33,11 @@ function _getStaleTime(cached: { state: { data?: GadgetLoad } }): number {
 function _makePlaceholderLoad({
   dataKey,
   actorId,
+  requiresMapLayerAccess,
 }: Readonly<{
   dataKey: GadgetDataSource["key"];
   actorId: string | undefined;
+  requiresMapLayerAccess: boolean;
 }>) {
   return (
     previous: GadgetLoad | undefined,
@@ -42,9 +45,15 @@ function _makePlaceholderLoad({
       queryKey: readonly unknown[];
     },
   ): GadgetLoad | undefined => {
+    const previousRequest = previousQuery?.queryKey[3] as
+      | GadgetDataRequest
+      | undefined;
+    const wasMapAccessChecked = previousRequest?.requiresMapLayerAccess === true;
     if (
       previousQuery?.queryKey[1] !== dataKey ||
       previousQuery.queryKey[2] !== actorId ||
+      wasMapAccessChecked !== requiresMapLayerAccess ||
+      (requiresMapLayerAccess && previous?.status !== "ready") ||
       _isFailed(previous)
     ) {
       return undefined;
@@ -82,6 +91,7 @@ type UseGadgetResultOptions = {
   data: GadgetDataSource;
   filters: readonly AppliedFilter[];
   isReady: boolean;
+  requiresMapLayerAccess?: boolean;
 
   /**
    * Holds on to no result at all, for a caller that only sometimes reads along.
@@ -96,6 +106,7 @@ export function useGadgetResult({
   data,
   filters,
   isReady,
+  requiresMapLayerAccess = false,
   isReleased = false,
 }: Readonly<UseGadgetResultOptions>): {
   load: GadgetLoad | undefined;
@@ -105,7 +116,10 @@ export function useGadgetResult({
 } {
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
-  const request = makeGadgetDataRequestFromBlock(block);
+  const request = {
+    ...makeGadgetDataRequestFromBlock(block),
+    ...(requiresMapLayerAccess ? { requiresMapLayerAccess: true as const } : {}),
+  };
   const [load, , query] = useQuery({
     enabled: isReady,
     /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
@@ -122,7 +136,11 @@ export function useGadgetResult({
     queryFn: () => {
       return data.load(request, filters);
     },
-    placeholderData: _makePlaceholderLoad({ dataKey: data.key, actorId }),
+    placeholderData: _makePlaceholderLoad({
+      dataKey: data.key,
+      actorId,
+      requiresMapLayerAccess,
+    }),
     gcTime: 0,
     staleTime: _getStaleTime,
     refetchOnMount: _retryFailedMount,
