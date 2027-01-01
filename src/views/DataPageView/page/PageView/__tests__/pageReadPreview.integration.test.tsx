@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor, EditorContent } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
@@ -25,6 +25,11 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: 
 vi.mock("@/views/DataPageView/gadgets/data/useLiveGadgetDataSource", () => ({
   useLiveGadgetDataSource: () => ({}),
 }));
+
+beforeAll(async () => {
+  // Evaluate the reader's modules before starting the DOM assertion timeout.
+  await import("../PageReaderView");
+});
 
 let editor: Editor | undefined;
 afterEach(() => {

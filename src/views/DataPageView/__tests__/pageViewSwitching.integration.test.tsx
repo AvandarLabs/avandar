@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
+import { getPagePlace } from "@/views/DataPageView/page/PageView/pagePlace";
 import { A, COUNTY, FIELDS, makeChart, READY } from "./pageFiltersInEditor.fixtures";
 import { startPicture } from "./pictureLeavingFixtures";
 import {
@@ -276,16 +277,28 @@ it("locks the reader and its open filter while a picture is still being added", 
   expect(reader).toBeVisible();
 });
 
-it("keeps the same tile under real filter bars when switching scroll containers", async () => {
+it("keeps the same tile under the filter bar when a row reflows in Phone view", async () => {
   await openConflictEditor({
     document: {
       ...DataPageDocument.makeEmpty(),
       header: { title: "Meals" },
       filters: [COUNTY],
-      blocks: [
-        { type: "paragraph", id: "earlier", content: [{ type: "text", text: "Earlier" }] },
-        { type: "paragraph", id: "anchor", content: [{ type: "text", text: "Keep this in view" }] },
-      ],
+      blocks: [{
+        type: "row",
+        id: "row",
+        columns: [
+          {
+            id: "earlier-column",
+            width: 600,
+            blocks: [{ type: "paragraph", id: "earlier", content: [{ type: "text", text: "Earlier" }] }],
+          },
+          {
+            id: "anchor-column",
+            width: 600,
+            blocks: [{ type: "paragraph", id: "anchor", content: [{ type: "text", text: "Keep this in view" }] }],
+          },
+        ],
+      }],
     },
   });
   const outer = screen.getByTestId("scroll-area");
@@ -307,8 +320,15 @@ it("keeps the same tile under real filter bars when switching scroll containers"
       const height = phone ? 70 : inReader ? 44 : 36;
       return new DOMRect(0, origin + Math.max(240 - scroller.scrollTop, 0), 400, height);
     }
-    const anchor = this.dataset.tileId === "anchor";
-    const offset = anchor ? (phone ? 770 : inReader ? 650 : 540) : 200;
+    const { tileId } = this.dataset;
+    const rowTop = phone ? 360 : inReader ? 330 : 300;
+    if (tileId === "row" || tileId?.endsWith("-column")) {
+      return phone && tileId !== "row"
+        ? new DOMRect()
+        : new DOMRect(0, origin + rowTop - scroller.scrollTop, 400, 900);
+    }
+    const anchor = tileId === "anchor";
+    const offset = anchor ? (phone ? 770 : inReader ? 650 : 540) : rowTop + 5;
     return new DOMRect(0, origin + offset - scroller.scrollTop, 400, 80);
   });
   _openView("Reader");
@@ -317,6 +337,7 @@ it("keeps the same tile under real filter bars when switching scroll containers"
   expect(outer.scrollTop).toBe(0);
   _openView("Edit");
   outer.scrollTop = 505;
+  expect(getPagePlace(outer)).toEqual({ blockId: "anchor", offset: -1 });
 
   _openView("Reader");
 
@@ -327,6 +348,10 @@ it("keeps the same tile under real filter bars when switching scroll containers"
 
   const phone = await screen.findByRole("region", { name: "Phone view" });
   expect(phone.scrollTop).toBe(701);
+  const nestedTile = within(phone).getByText("Keep this in view");
+  const filterBar = within(phone).getByRole("group", { name: "Page filters" });
+  expect(nestedTile).toHaveAttribute("data-tile-id", "anchor");
+  expect(nestedTile.getBoundingClientRect().top - filterBar.getBoundingClientRect().bottom).toBe(-1);
   // The outer scroller stops scrolling once the phone frame fills it.
   outer.scrollTop = 0;
   phone.scrollTop = 680;

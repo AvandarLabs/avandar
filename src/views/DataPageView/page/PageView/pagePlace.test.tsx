@@ -35,3 +35,45 @@ it("uses the first visible block in visual order", () => {
   vi.spyOn(tiles[1]!, "getBoundingClientRect").mockReturnValue({ top: 120, bottom: 160 } as DOMRect);
   expect(getPagePlace(scroller)).toEqual({ blockId: "first", offset: 20 });
 });
+
+it("captures the visible child of a tall row and restores its offset when the row stacks", () => {
+  const scroller = document.createElement("div");
+  scroller.innerHTML = `
+    <div data-page-filter-bar data-sticky></div>
+    <div data-tile-id="row">
+      <div data-tile-id="column">
+        <div data-tile-id="earlier"></div>
+        <div data-tile-id="anchor"></div>
+      </div>
+    </div>`;
+  const filter = scroller.firstElementChild!;
+  const [row, column, earlier, anchor] = scroller.querySelectorAll("[data-tile-id]");
+  vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 500, 400));
+  const filterBounds = vi.spyOn(filter, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 500, 40));
+  vi.spyOn(row!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -200, 500, 900));
+  vi.spyOn(column!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -200, 250, 900));
+  vi.spyOn(earlier!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 70, 250, 50));
+  const anchorBounds = vi.spyOn(anchor!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 145, 250, 80));
+
+  const place = getPagePlace(scroller);
+  expect(place).toEqual({ blockId: "anchor", offset: 5 });
+
+  filterBounds.mockReturnValue(new DOMRect(0, 220, 390, 60));
+  anchorBounds.mockReturnValue(new DOMRect(0, 730, 390, 80));
+  const scroll = vi.spyOn(scroller, "scrollBy");
+
+  showPagePlace(scroller, place);
+
+  expect(scroll).toHaveBeenCalledWith({ top: 565 });
+});
+
+it("keeps the visible container when its child is below the scrollport", () => {
+  const scroller = document.createElement("div");
+  scroller.innerHTML = '<div data-tile-id="canvas"><div data-tile-id="below"></div></div>';
+  const [canvas, below] = scroller.querySelectorAll("[data-tile-id]");
+  vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 500, 400));
+  vi.spyOn(canvas!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 80, 500, 900));
+  vi.spyOn(below!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 600, 250, 100));
+
+  expect(getPagePlace(scroller)).toEqual({ blockId: "canvas", offset: -20 });
+});
