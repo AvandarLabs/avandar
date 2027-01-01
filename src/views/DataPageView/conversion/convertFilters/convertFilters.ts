@@ -34,6 +34,7 @@ type PageMerge = {
   losing: LegacyFilter;
   winning: LegacyFilter;
   chartsWithCopy: ChartFilters[];
+  targets: DatasetField[];
 };
 type ChartFilters = {
   input: LegacyChartInput;
@@ -47,6 +48,10 @@ type ChartFilters = {
   projectedResultNames: readonly string[] | undefined;
   unverifiedPageFilters: Set<LegacyFilter>;
 };
+
+function _filterRef(filter: LegacyFilter): NonNullable<ConversionChange["filterRef"]> {
+  return { scope: filter.scope, ownerId: filter.blockId, id: filter.record.filterId, ...(filter.index === undefined ? {} : { index: filter.index }) };
+}
 
 function _isSubscribed(props: DataVizPBlockProps, id: string): boolean {
   const subscription = props.globalFilterSubscription;
@@ -72,6 +77,7 @@ function _readPageFilters(filterBlocks: readonly GenericBlock[], changes: Conver
       filter.record.value = previous.record.value ?? filter.record.value;
       changes.push({
         blockId: previous.blockId,
+        filterRef: _filterRef(previous),
         kind: "filter_removed",
         detail: `“${previous.record.label}” shared an ID with “${filter.record.label}”. One filter remains.`,
       });
@@ -92,9 +98,9 @@ function _inspectChart(input: LegacyChartInput, page: readonly LegacyFilter[], f
   function addComputed(filter: LegacyFilter, name: string): void {
     if (getLegacyFilterValues(filter).length) {
       fixed.push({ ...filter, record: { ...filter.record, columnName: name } });
-      changes.push({ blockId: block.id, kind: "filter_kept_in_query", detail: `The chart will keep ${describeLegacyFilter(filter)} in its query.` });
+      changes.push({ blockId: block.id, kind: "filter_kept_in_query", filterRef: _filterRef(filter), detail: `The chart will keep ${describeLegacyFilter(filter)} in its query.` });
     } else {
-      changes.push({ blockId: block.id, kind: "filter_not_followed", detail: `“${filter.record.label}” filters a query result with no source field.` });
+      changes.push({ blockId: block.id, kind: "filter_not_followed", filterRef: _filterRef(filter), detail: `“${filter.record.label}” filters a query result with no source field.` });
     }
   }
 
@@ -122,7 +128,10 @@ function _inspectChart(input: LegacyChartInput, page: readonly LegacyFilter[], f
   });
 
   const localFilters: unknown[] = Array.isArray(props.localFilters) ? props.localFilters : [];
-  localFilters.forEach((local) => {
+  localFilters.forEach((local, index) => {
+    const localRef = isPlainObject(local) && typeof local.id === "string"
+      ? { scope: "local" as const, ownerId: block.id, id: local.id, index }
+      : undefined;
     const reference = isPlainObject(local)
       ? typeof local.columnId === "string" && props.columnBindingVersion === 1
         ? { columnId: local.columnId as QueryColumn.Id }
@@ -131,14 +140,15 @@ function _inspectChart(input: LegacyChartInput, page: readonly LegacyFilter[], f
           : undefined
       : undefined;
     if (!reference) {
-      changes.push({ blockId: block.id, kind: "filter_removed", detail: "A chart filter was left out because its column could not be found." });
+      changes.push({ blockId: block.id, filterRef: localRef, kind: "filter_removed", detail: "A chart filter was left out because its column could not be found." });
       return;
     }
     const columnName = effects.getResultName(reference) ?? ("columnName" in reference ? reference.columnName : "");
     const filter = readLegacyFilter(local, block.id, columnName, "local");
+    if (filter) { filter.index = index; }
     if (filter && effects.isListResult(reference)) {
       changes.push({
-        blockId: block.id, kind: "filter_removed",
+        blockId: block.id, filterRef: localRef, kind: "filter_removed",
         detail: `“${filter.record.label}” was left out because it filters a list column.`,
       });
       return;
@@ -148,7 +158,7 @@ function _inspectChart(input: LegacyChartInput, page: readonly LegacyFilter[], f
       if (filter && getLegacyFilterValues(filter).length && effects.isResultNameUncertain(reference)) {
         _reportUnverifiedResult(block.id, filter, changes);
       }
-      changes.push({ blockId: block.id, kind: "filter_removed", detail: filter ? `“${filter.record.label}” had no field to filter.` : "A chart filter was left out because it was never configured." });
+      changes.push({ blockId: block.id, filterRef: localRef, kind: "filter_removed", detail: filter ? `“${filter.record.label}” had no field to filter.` : "A chart filter was left out because it was never configured." });
       return;
     }
     if (effect.type === "computed") {
@@ -176,7 +186,7 @@ function _getPageCandidates(page: readonly LegacyFilter[], charts: readonly Char
     if (targets.size) {
       return [{ filter, targets: [...targets.values()] }];
     }
-    changes.push({ blockId: filter.blockId, kind: "filter_removed", detail: `“${filter.record.label}” had no field to filter.` });
+    changes.push({ blockId: filter.blockId, filterRef: _filterRef(filter), kind: "filter_removed", detail: `“${filter.record.label}” had no field to filter.` });
     return [];
   });
 }
@@ -206,6 +216,11 @@ function _reportSelectTextMatching(blockId: string, filter: LegacyFilter, change
       detail: `“${filter.record.label}” ignores leading and trailing spaces in choices and text values. That can change which rows match a selection.`,
     });
   }
+}
+
+function _reportChartTextRisks(blockId: string, filter: LegacyFilter, changes: ConversionChange[]): void {
+  _reportTextPattern(filter, changes, blockId);
+  _reportSelectTextMatching(blockId, filter, changes);
 }
 
 function _reportUnverifiedResult(blockId: string, filter: LegacyFilter, changes: ConversionChange[]): void {
@@ -248,19 +263,19 @@ function _mergePageCandidates(
       chart.ownEffects.set(losing, lost);
       return true;
     });
-    return { losing, winning, chartsWithCopy };
+    return { losing, winning, chartsWithCopy, targets };
   });
   return { page: survivors, pageMerges };
 }
 
-function _reportPageMerge({ losing, winning, chartsWithCopy }: PageMerge): ConversionChange {
+function _reportPageMerge({ losing, winning, chartsWithCopy, targets }: PageMerge): ConversionChange {
   const ownChartIds = chartsWithCopy.flatMap(({ input, keptOwnFilters }) => {
     return keptOwnFilters.has(losing) ? [input.block.id] : [];
   });
   const ownDetail = ownChartIds.length
     ? ` Charts with a copy of “${losing.record.label}” as their own filter: ${ownChartIds.join(", ")}.`
     : "";
-  return { kind: "filter_merged", detail: `${_describeMerge(losing, winning)}${ownDetail}` };
+  return { kind: "filter_merged", filterRef: _filterRef(losing), filterTargets: targets, detail: `${_describeMerge(losing, winning)}${ownDetail}` };
 }
 
 function _getChartOwnFilters(
@@ -275,8 +290,8 @@ function _getChartOwnFilters(
     return migrated.has(filter) ? [] : [{ filter, targets: [target] }];
   });
   const { survivors, merges } = mergeFiltersOnFields([...own, ...chart.migratedFilters]);
-  merges.forEach(({ losing, winning }) => {
-    changes.push({ blockId, kind: "filter_merged", detail: _describeMerge(losing, winning) });
+  merges.forEach(({ losing, winning, targets }) => {
+    changes.push({ blockId, kind: "filter_merged", filterRef: _filterRef(losing), filterTargets: targets, detail: _describeMerge(losing, winning) });
     if (dropsStartingPredicate(losing, winning)) {
       _numbersMayChange(blockId, losing, changes);
     }
@@ -292,7 +307,7 @@ function _getChartOwnFilters(
       suffix += 1;
     }
     if (stored.id !== baseId) {
-      changes.push({ blockId, kind: "id_changed", detail: `“${stored.label}” gets its own ID, “${stored.id}”, because “${baseId}” is already used.` });
+      changes.push({ blockId, filterRef: _filterRef(filter), convertedFilterId: stored.id, kind: "id_changed", detail: `“${stored.label}” gets its own ID, “${stored.id}”, because “${baseId}” is already used.` });
     }
     usedIds.add(stored.id);
     _reportTextPattern(filter, changes, blockId);
@@ -463,7 +478,7 @@ function _getChartChange(
         });
       if (chart.unverifiedPageFilters.has(candidate.filter)) {
         if (scope.applied.length || mayReachUnverifiedAlias) {
-          _reportSelectTextMatching(blockId, candidate.filter, changes);
+          _reportChartTextRisks(blockId, candidate.filter, changes);
           if (!getLegacyFilterValues(candidate.filter).length) {
             _reportUnverifiedResult(blockId, candidate.filter, changes);
           }
@@ -473,7 +488,7 @@ function _getChartChange(
         changes.push({ blockId, kind: "filter_turned_off", detail: `“${filter.label}” is turned off for this chart because it did not filter the result.` });
       } else if (mayReachUnverifiedAlias) {
         _reportUnverifiedResult(blockId, candidate.filter, changes);
-        _reportSelectTextMatching(blockId, candidate.filter, changes);
+        _reportChartTextRisks(blockId, candidate.filter, changes);
       }
     } else if (oldTarget && !overridden) {
       followsFilter = true;
@@ -502,7 +517,7 @@ function _getChartChange(
         _numbersMayChange(blockId, candidate.filter, changes);
       }
       if (scope.applied.length || !missingTarget) {
-        _reportSelectTextMatching(blockId, candidate.filter, changes);
+        _reportChartTextRisks(blockId, candidate.filter, changes);
       }
     }
   });

@@ -353,7 +353,7 @@ describe("convertFilters", () => {
     expect(chartChanges.get("c")?.settings).toMatchObject({
       query: { sql: expect.stringContaining(`"count_star()" = '2'`) },
     });
-    expect(changes).toContainEqual({ blockId: "c", kind: "filter_kept_in_query", detail: expect.any(String) });
+    expect(changes).toContainEqual({ blockId: "c", filterRef: expect.any(Object), kind: "filter_kept_in_query", detail: expect.any(String) });
   });
 
   it("reports an active predicate when an unnamed computed column cannot be verified", () => {
@@ -436,7 +436,7 @@ describe("convertFilters", () => {
       settings: { query: { sql: expect.stringContaining(`"County upper" = 'KERN'`) } },
     });
     expect(changes).toContainEqual({
-      blockId: "c", kind: "filter_kept_in_query", detail: expect.stringContaining("County upper: KERN"),
+      blockId: "c", filterRef: { scope: "local", ownerId: "c", id: "own", index: 0 }, kind: "filter_kept_in_query", detail: expect.stringContaining("County upper: KERN"),
     });
   });
 
@@ -462,7 +462,7 @@ describe("convertFilters", () => {
     expect(filters).toEqual([]);
     expect(chartChanges.get("c")).toBeUndefined();
     expect(changes.filter(({ kind }) => kind === "filter_removed")).toHaveLength(3);
-    expect(changes).toContainEqual({ blockId: "c", kind: "filter_not_followed", detail: expect.any(String) });
+    expect(changes).toContainEqual({ blockId: "c", filterRef: { scope: "page", ownerId: "block-county", id: "county" }, kind: "filter_not_followed", detail: expect.any(String) });
   });
 
   it.each([
@@ -523,7 +523,7 @@ describe("convertFilters", () => {
   it("removes a filter with no chart even if the dataset has a matching field", () => {
     const { filters, changes } = _convert([_filter()], []);
     expect(filters).toEqual([]);
-    expect(changes).toContainEqual({ blockId: "block-county", kind: "filter_removed", detail: expect.any(String) });
+    expect(changes).toContainEqual({ blockId: "block-county", filterRef: { scope: "page", ownerId: "block-county", id: "county" }, kind: "filter_removed", detail: expect.any(String) });
   });
 
   it("fixes an active alias in the query when only its result can be filtered", () => {
@@ -531,7 +531,7 @@ describe("convertFilters", () => {
     const { filters, chartChanges, changes } = _convert([_filter({ columnName: "place", defaultValue: "Kern" })], [_chart({ sql })]);
     expect(filters).toEqual([]);
     expect(chartChanges.get("c")?.settings).toMatchObject({ query: { sql: expect.stringContaining(`"place" = 'Kern'`) } });
-    expect(changes).toContainEqual({ blockId: "c", kind: "filter_kept_in_query", detail: expect.any(String) });
+    expect(changes).toContainEqual({ blockId: "c", filterRef: expect.any(Object), kind: "filter_kept_in_query", detail: expect.any(String) });
   });
 
   it("registers a duplicated page filter with the last settings and the first value", () => {
@@ -572,7 +572,7 @@ describe("convertFilters", () => {
     );
     expect(filters).toMatchObject([{ id: "a" }]);
     expect(chartChanges.get("on-b")?.ownFilters).toMatchObject([{ id: "b", defaults: ["Kern"] }]);
-    expect(changes).toContainEqual({ blockId: "on-b", kind: "filter_merged", detail: expect.stringContaining("Local county") });
+    expect(changes).toContainEqual({ blockId: "on-b", filterRef: { scope: "local", ownerId: "on-b", id: "own", index: 0 }, filterTargets: expect.any(Array), kind: "filter_merged", detail: expect.stringContaining("Local county") });
   });
 
   it("reports a page filter copy only when the chart retains it as its own", () => {
@@ -593,7 +593,7 @@ describe("convertFilters", () => {
     );
     expect(chartChanges.get("on-b")?.ownFilters).toMatchObject([{ id: "own", defaults: ["Mono"] }]);
     expect(changes.filter(({ kind, blockId }) => kind === "filter_merged" && blockId === undefined)).toEqual([
-      { kind: "filter_merged", detail: expect.stringMatching(/own filter: on-b-only\.$/) },
+      { kind: "filter_merged", filterRef: { scope: "page", ownerId: "block-B", id: "b" }, filterTargets: expect.any(Array), detail: expect.stringMatching(/own filter: on-b-only\.$/) },
     ]);
   });
 

@@ -6,6 +6,8 @@ import type { DataPageFilterRecord } from "@/views/DataPagesApp/DataPageFilterSt
 
 export type LegacyFilter = {
   blockId: string;
+  scope: "page" | "local";
+  index?: number;
   mode: FilterPBlockProps["mode"];
   options: string[];
   record: DataPageFilterRecord;
@@ -42,7 +44,7 @@ export function readLegacyFilter(
     value: DataVizFilters.parseLocalFilterDefaultValue({ defaultValue, mode }),
   });
   return {
-    blockId, mode, record,
+    blockId, scope, mode, record,
     options: DataVizFilters.parseLocalFilterOptions(
       typeof props.optionsRaw === "string" ? props.optionsRaw : "",
     ),

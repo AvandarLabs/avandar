@@ -402,7 +402,7 @@ describe("convertBlocks", () => {
 
     expect(blocks).toMatchObject([{ id: "same" }, { id: "same--2" }]);
     expect(changes).toEqual([
-      { blockId: "same--2", kind: "id_changed", detail: expect.any(String) },
+      { blockId: "same--2", previousBlockId: "same", previousBlockType: "ParagraphBlock", kind: "id_changed", detail: expect.any(String) },
     ]);
   });
 
@@ -418,6 +418,7 @@ describe("convertBlocks", () => {
     ]);
     expect(changes).toContainEqual({
       blockId: "r--c1--2",
+      previousBlockId: "r--c1",
       kind: "id_changed",
       detail: expect.any(String),
     });
@@ -613,7 +614,7 @@ describe("convertBlocks", () => {
       },
     ]);
     expect(changes).toEqual([
-      { blockId: "block", kind: "id_changed", detail: expect.any(String) },
+      { blockId: "block", previousBlockId: "", previousBlockType: "ParagraphBlock", kind: "id_changed", detail: expect.any(String) },
     ]);
   });
 

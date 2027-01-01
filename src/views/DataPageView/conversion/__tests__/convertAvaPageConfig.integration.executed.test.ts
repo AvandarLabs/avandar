@@ -116,10 +116,10 @@ describe("convertAvaPageConfig", () => {
     expect(gadgets[0]).not.toHaveProperty("hideName");
     expect(gadgets[0]).not.toHaveProperty("ownFilters");
     expect(result.changes).toContainEqual({
-      blockId: "chart", kind: "filter_kept_in_query", detail: expect.stringContaining("County upper: KERN"),
+      blockId: "chart", filterRef: { scope: "local", ownerId: "chart", id: "computed", index: 0 }, kind: "filter_kept_in_query", detail: expect.stringContaining("County upper: KERN"),
     });
     expect(result.changes).toContainEqual({
-      kind: "filter_merged", detail: expect.stringContaining("own filter: chart--2."),
+      kind: "filter_merged", filterRef: { scope: "page", ownerId: "side-control", id: "side" }, filterTargets: [{ datasetId: DATASET_ID, columnName: "county" }], detail: expect.stringContaining("own filter: chart--2."),
     });
     _expectStorageRoundTrip(result.document);
   });
@@ -365,7 +365,7 @@ describe("convertAvaPageConfig", () => {
       },
     ]);
     expect(result.changes).toContainEqual({
-      blockId: "chart", kind: "filter_removed", detail: expect.any(String),
+      blockId: "chart", filterRef: { scope: "local", ownerId: "chart", id: "unconfigured", index: 1 }, kind: "filter_removed", detail: expect.any(String),
     });
   });
 

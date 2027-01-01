@@ -53,9 +53,10 @@ export function convertBlocks(
   };
   const claimId = (options: {
     preferred: string;
+    previousBlockType?: string;
     isGenerated?: true;
   }): string => {
-    const { preferred, isGenerated } = options;
+    const { preferred, previousBlockType, isGenerated } = options;
     const base = preferred || "block";
     const canUseBase =
       !ids.has(base) &&
@@ -65,6 +66,8 @@ export function convertBlocks(
     if (id !== preferred) {
       changes.push({
         blockId: id,
+        previousBlockId: preferred,
+        ...(previousBlockType === undefined ? {} : { previousBlockType }),
         kind: "id_changed",
         detail: `The id ${JSON.stringify(preferred)} was changed to ${JSON.stringify(id)}.`,
       });
@@ -78,7 +81,10 @@ export function convertBlocks(
   }): DataPageDocument.Block[] => {
     return options.content.flatMap((block): DataPageDocument.Block[] => {
       const layout = getBlockLayout(block);
-      const getId = () => claimId({ preferred: block.props.id });
+      const getId = () => claimId({
+        preferred: block.props.id,
+        previousBlockType: block.type,
+      });
       if (layout) {
         return convertLayoutBlock({
           block,

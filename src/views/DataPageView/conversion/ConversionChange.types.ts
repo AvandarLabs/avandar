@@ -30,4 +30,14 @@ export type ConversionChange = {
   kind: ConversionChangeKind;
   /** English text for the report. The app chooses its own copy from kind. */
   detail: string;
+  /** Saved identity for a filter change, used by the dry-run comparison. */
+  filterRef?: { scope: "page" | "local"; ownerId: string; id: string; index?: number };
+  /** Targets accounted for by a filter merge. */
+  filterTargets?: { datasetId: string; columnName: string }[];
+  /** Previous block ID when conversion allocates a different one. */
+  previousBlockId?: string;
+  /** Saved block type for a renamed block. Generated blocks have no saved type. */
+  previousBlockType?: string;
+  /** Converted filter ID when a local filter is renamed. */
+  convertedFilterId?: string;
 };
