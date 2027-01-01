@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { render, screen, waitFor } from "@/test-utils";
 import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -90,6 +91,34 @@ describe("PublishMapLayersPreview", () => {
 
     expect(await screen.findByText("Coverage risk")).toBeInTheDocument();
     expect(screen.getByText("Schools: 1 feature")).toBeInTheDocument();
+  });
+
+  it("says when the locations a map uses could not be read", async () => {
+    prepareMapSnapshotsMock.mockRejectedValue(
+      new IncompleteLocationSourcesError(),
+    );
+
+    _renderPreview({
+      dashboard: _makeDashboard([
+        { type: "Map", props: { id: "Map-1", mapId: MAP_ID } },
+      ]),
+    });
+
+    expect(await screen.findByText(/locations for some of the data this dashboard uses could not be read/)).toHaveAttribute("role", "alert");
+    expect(screen.queryByText(/Open it in Maps to check its layers/)).toBeNull();
+  });
+
+  it("asks to check the layers when a map fails for another reason", async () => {
+    prepareMapSnapshotsMock.mockRejectedValue(new Error("Compile failed"));
+
+    _renderPreview({
+      dashboard: _makeDashboard([
+        { type: "Map", props: { id: "Map-1", mapId: MAP_ID } },
+      ]),
+    });
+
+    expect(await screen.findByText(/Open it in Maps to check its layers/)).toHaveAttribute("role", "alert");
+    expect(screen.queryByText(/locations for some of the data this dashboard uses could not be read/)).toBeNull();
   });
 
   it("shows nothing for a dashboard without maps", () => {

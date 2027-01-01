@@ -5,6 +5,8 @@ import { IconMap } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
+import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/DashboardClient/incompleteLocationSourcesMessage";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { PublishMapLayersList } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersList";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactNode } from "react";
@@ -15,7 +17,7 @@ type PublishMapPreview = {
   hasMaps: boolean;
   snapshots: Awaited<ReturnType<typeof prepareMapSnapshots>>;
   isLoading: boolean;
-  isError: boolean;
+  error: Error | null;
 };
 
 function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
@@ -37,7 +39,7 @@ function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
     hasMaps: mapIds.length > 0,
     snapshots: snapshots ?? [],
     isLoading,
-    isError: query.isError,
+    error: query.error,
   };
 }
 
@@ -49,7 +51,7 @@ function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
 export function PublishMapLayersPreview({
   dashboard,
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const preview = usePublishMapPreview(dashboard);
   if (!preview.hasMaps) {
     return null;
@@ -72,12 +74,16 @@ export function PublishMapLayersPreview({
       {preview.isLoading ? (
         <Loader size="xs" aria-label={t`Checking what each map publishes`} />
       ) : null}
-      {preview.isError ? (
+      {preview.error ? (
         <Text size="xs" c="danger" role="alert">
-          <Trans>
-            A map could not be prepared for publishing. Open it in Maps to check
-            its layers.
-          </Trans>
+          {preview.error instanceof IncompleteLocationSourcesError ? (
+            i18n._(INCOMPLETE_LOCATION_SOURCES_MESSAGE)
+          ) : (
+            <Trans>
+              A map could not be prepared for publishing. Open it in Maps to
+              check its layers.
+            </Trans>
+          )}
         </Text>
       ) : null}
       {preview.snapshots.map((snapshot) => {
