@@ -24,8 +24,10 @@ export type StandardModel = {
 export const standardSchema = [
   `create table public.chart_folders (id uuid primary key default gen_random_uuid(), workspace_id uuid not null, title text not null, author_id uuid not null default auth.uid(), created_at timestamptz not null default now()); grant select, insert, update, delete on public.chart_folders to authenticated;`,
   `create table public.chart_labels (id uuid primary key default gen_random_uuid(), workspace_id uuid not null, folder_id uuid not null references public.chart_folders(id) on delete cascade, text text not null, slug text, author_id uuid not null default auth.uid(), created_at timestamptz not null default now()); grant select, insert, update, delete on public.chart_labels to authenticated;`,
-  `create table public.sync_replaced_versions (id uuid primary key default gen_random_uuid(), workspace_id uuid, table_id text not null, row_id uuid not null, field_name text not null, value jsonb not null, deletion_id uuid, reviewed_at timestamptz); grant select, update (reviewed_at) on public.sync_replaced_versions to authenticated;`,
 ];
+
+/** The columns of the app's table of kept versions that the cases use. */
+const keptVersionsSchema = `create table public.sync_replaced_versions (id uuid primary key default gen_random_uuid(), workspace_id uuid, table_id text not null, row_id uuid not null, field_name text not null, value jsonb not null, deletion_id uuid, reviewed_at timestamptz); grant select, update (reviewed_at) on public.sync_replaced_versions to authenticated;`;
 
 /** The columns that a client of each synthetic table reads. */
 const SCHEMAS = {
@@ -84,7 +86,9 @@ export function discoverStandardClients(includeLabel: boolean = true): Catalog {
       parsers,
     } as never);
   });
-  const catalog = collect(readSchemaFacts(standardSchema));
+  const catalog = collect(
+    readSchemaFacts([...standardSchema, keptVersionsSchema]),
+  );
   resetRegistrations();
   return catalog;
 }

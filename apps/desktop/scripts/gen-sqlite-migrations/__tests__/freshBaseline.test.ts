@@ -179,12 +179,12 @@ it("an added table and its client leave the frozen list and baseline unchanged",
       parentOnly.tables.map(({ name }) => {
         return name;
       }),
-    ).toEqual(["chart_folders"]);
+    ).toEqual(["chart_folders", "sync_replaced_versions"]);
     expect(
       withChild.tables.map(({ name }) => {
         return name;
       }),
-    ).toEqual(["chart_folders", "chart_labels"]);
+    ).toEqual(["chart_folders", "chart_labels", "sync_replaced_versions"]);
     expect(makeBaselineFromSchemas(added)).toBe(original);
     expect(SYNCABLE_TABLES).toEqual(beforeList);
   } finally {
