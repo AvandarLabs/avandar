@@ -129,7 +129,10 @@ that were sent. It is stored before the request leaves.
   as it does for a deleted comment. The refused edit stays in the queue.
 - An update that still waits for the server, or for another edit that the server
   refused, counts as posted.
-- An operation ID that was used for other content is always an error.
+- An intention belongs to one text. The computer refuses its operation ID with
+  other content only while it keeps that operation. After that, and on the web,
+  nothing compares the content, and the comment with that ID counts as posted.
+  So other text always needs a new intention, as the composer gives it.
 - A successful post ends the attempt. Emptying the box keeps it beside an empty
   document only while that box is open, so that undo can bring the text back.
   A box that opens on an empty document forgets both, so the same words written
