@@ -674,6 +674,8 @@ select is(
     from public.role_groups rg join public.role_group_app_roles a on a.role_group_id = rg.id
     where rg.workspace_id = 'd7100001-0000-4000-8000-000000000001' group by rg.id) g),
   'each role group is stored by id with its app roles, and no person');
+select is((select array_agg(distinct facts ->> 'deleted_by') from private.sync_deletion_evidence), array['d7000001-0000-4000-8000-000000000001'],
+  'the proof of each record names the person who deleted it by id');
 rollback to savepoint scenario;
 
 /** One stored request, so a repeat can send the same bytes again. */
@@ -920,7 +922,7 @@ select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000
 select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
 select is_empty(
   $q$select jsonb_path_query(facts, '$.** ? (@.type() == "object").keyvalue().key') #>> '{}' as key from private.sync_deletion_evidence
-    except select unnest(array['resource', 'datasets', 'layout_id', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
+    except select unnest(array['resource', 'datasets', 'layout_id', 'deleted_by', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
       'is_public', 'is_draft', 'shares', 'principal_type', 'principal_id', 'role', 'requires_app_access'])$q$,
   'proof names only ids, flags and roles');
 update private.sync_deletion_evidence set deleted_at = deleted_at - interval '10 years';

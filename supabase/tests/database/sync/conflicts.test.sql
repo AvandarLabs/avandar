@@ -630,6 +630,47 @@ reset role;
 select is(pg_temp.kept('eve') || pg_temp.kept('ana'), '[]', 'without proof of the deletion nobody reads it');
 rollback to savepoint scenario;
 
+-- The person who deleted a record reads what they replaced in it before.
+savepoint scenario;
+insert into seeded select 'plan', pg_temp.seed('maps', jsonb_build_object('owner_id', p.id,
+  'owner_profile_id', 'd8300003-0000-4000-8000-000000000003', 'name', 'start')) from people p where p.name = 'eve';
+create temporary table stale as select pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('plan')) as seen;
+create temporary table answers as
+select pg_temp.outcome(person, jsonb_build_array(pg_temp.edit(seen || p_from, format('{"name": "%s"}', person)::jsonb))) as answer
+from stale, (values (1, 'ana', '{}'::jsonb), (2, 'ben', '{}'), (3, 'eve', '{"from": {"name": "ben"}}')) v (position, person, p_from) order by position;
+select is((select count(*) from answers where answer = 'accepted'), 3::bigint, 'three people rename a map');
+select is(pg_temp.kept(), '["name ana by ana"]', 'one of them replaces a name they did not see');
+savepoint replaced;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('plan'))))), 'accepted',
+  'they delete the map as it is');
+select is(pg_temp.kept('ben'), '["name ana by ana"]', 'the person who deleted a record reads what they replaced in it');
+select is(pg_temp.kept('ana'), '["name ana by ana"]', 'so does its author');
+select is(pg_temp.kept('eve'), '[]', 'a person who neither wrote nor replaced it does not');
+savepoint removed;
+update public.workspace_memberships set role_group_id = null where user_id = (select id from people where name = 'ben');
+select is(pg_temp.kept('ben'), '[]', 'nor does the person who deleted it once their role is gone');
+rollback to savepoint removed;
+delete from public.workspace_memberships where user_id = (select id from people where name = 'ben');
+select is(pg_temp.kept('ben'), '[]', 'or once they left the workspace');
+rollback to savepoint removed;
+delete from auth.users where id = (select id from people where name = 'eve');
+select is(pg_temp.kept(), '[]', 'erasing the owner of the map erases what two other people could read');
+rollback to savepoint removed;
+delete from auth.users where id = (select id from people where name = 'ben');
+select is(pg_temp.kept(), '[]', 'erasing the person who deleted it erases what they replaced');
+rollback to savepoint replaced;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'they delete the map without the name of another person') from stale;
+select is(pg_temp.kept('ben'), '["$row eve by eve", "name ana by ana"]', 'the person who deleted it reads the map and what they replaced before');
+select is(pg_temp.kept('ana'), '["name ana by ana"]', 'the earlier author reads their own name');
+select is(pg_temp.kept('eve'), '["$row eve by eve"]', 'the later author reads the map');
+delete from public.workspace_memberships where user_id = (select id from people where name = 'ben');
+select is(pg_temp.kept('ben'), '[]', 'leaving the workspace hides both from the person who deleted it');
+rollback to savepoint replaced;
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('plan'))))), 'accepted',
+  'somebody else deletes the map');
+select is(pg_temp.kept('ben'), '[]', 'a person who only replaced a value does not read it after that');
+rollback to savepoint scenario;
+
 -- Kept mappings follow their layout, not only their crosswalk.
 savepoint scenario;
 insert into private.sync_last_writers (table_id, row_id, field_name, user_id, operation_id)
@@ -670,6 +711,9 @@ update public.crosswalks__datasets set dataset_id = pg_temp.id_of('shared datase
 set local session_replication_role = origin;
 delete from public.resource_shares where resource_id = pg_temp.id_of('shared dataset');
 select is(pg_temp.kept('eve'), '[]', 'a closed layout hides it');
+rollback to savepoint filled;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'crosswalks', pg_temp.id_of('crosswalk')))));
+select is(pg_temp.kept('ana'), '["fill {\"name\": \"fill\"} by eve"]', 'the person who deleted the crosswalk reads what they replaced in its mapping');
 rollback to savepoint filled;
 select private.sync_deletion_evidence__capture('crosswalks__mappings', array[pg_temp.id_of('open mapping')]);
 delete from public.crosswalks__mappings where id = pg_temp.id_of('open mapping');

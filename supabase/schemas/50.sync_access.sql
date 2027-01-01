@@ -696,7 +696,7 @@ begin
               'layout_id', coalesce(r.body ->> 'layout_id', r.body ->> 'id')
             )
             else '{}'::jsonb
-          end,
+          end || jsonb_build_object('deleted_by', auth.uid ()),
           array(
             select distinct v.previous_user_id
             from public.sync_replaced_versions v
@@ -897,9 +897,10 @@ execute on function private.sync_missing_reason (text, uuid) to authenticated;
  * What the proof of a deleted record lets the signed-in person read of its
  * kept versions.
  *
- * @returns `previous_writer` when they wrote a replaced value and could still
- *   read the record just before it was deleted, `reader` for anybody else the
- *   proof allows, and null for everybody else and for a record that exists.
+ * @returns `participant` when they deleted the record, or wrote a replaced
+ *   value and could still read the record just before it was deleted. `reader`
+ *   for anybody else the proof allows, and null for everybody else and for a
+ *   record that exists.
  */
 create or replace function private.sync_deleted_access (table_id text, row_id uuid) returns text language plpgsql stable security definer
 set
@@ -911,7 +912,7 @@ declare
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb,uuid\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct sync metadata access is not permitted'
       using errcode = '42501';
@@ -930,8 +931,11 @@ begin
     return null;
   end if;
   return (
-    select case when auth.uid () = any (e.previous_writer_ids)
-      then 'previous_writer' else 'reader' end
+    select case
+      when auth.uid () = any (e.previous_writer_ids) or
+        auth.uid () = (e.facts ->> 'deleted_by')::uuid then 'participant'
+      else 'reader'
+    end
     from private.sync_deletion_evidence e
     where
       e.table_id = sync_deleted_access.table_id and

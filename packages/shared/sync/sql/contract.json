@@ -110,7 +110,7 @@
     {
       "signature": "private.sync_deleted_access(text,uuid)",
       "returns": "text",
-      "allowed": ["previous_writer", "reader", null],
+      "allowed": ["participant", "reader", null],
       "missing": "kept versions of deleted records stay hidden"
     }
   ],

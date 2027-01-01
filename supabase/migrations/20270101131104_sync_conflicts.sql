@@ -27,7 +27,7 @@ declare
 begin
   get diagnostics v_stack = pg_context;
   if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb,uuid\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function private\.sync_replaced_versions__readable\(text,uuid,text,jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct sync metadata access is not permitted'
       using errcode = '42501';
@@ -46,8 +46,11 @@ begin
     return null;
   end if;
   return (
-    select case when auth.uid () = any (e.previous_writer_ids)
-      then 'previous_writer' else 'reader' end
+    select case
+      when auth.uid () = any (e.previous_writer_ids) or
+        auth.uid () = (e.facts ->> 'deleted_by')::uuid then 'participant'
+      else 'reader'
+    end
     from private.sync_deletion_evidence e
     where
       e.table_id = sync_deleted_access.table_id and
@@ -158,7 +161,7 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_replacing_user_id uuid)
+CREATE OR REPLACE FUNCTION private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE
@@ -184,10 +187,7 @@ begin
   if not private.sync_record__visible(p_table_id,p_row_id) then
     if not v_has_proof then return false; end if;
     v_access := private.sync_deleted_access(p_table_id,p_row_id);
-    if v_access is null or (v_access<>'previous_writer' and not (
-      p_replacing_user_id=auth.uid() and (v_child is not null or p_field_name='$row'))) then
-      return false;
-    end if;
+    if v_access is distinct from 'participant' then return false; end if;
   end if;
   if v_child is null then return true; end if;
 
@@ -438,7 +438,7 @@ begin
               'layout_id', coalesce(r.body ->> 'layout_id', r.body ->> 'id')
             )
             else '{}'::jsonb
-          end,
+          end || jsonb_build_object('deleted_by', auth.uid ()),
           array(
             select distinct v.previous_user_id
             from public.sync_replaced_versions v
@@ -1143,8 +1143,8 @@ $function$
   as permissive
   for update
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value, replacing_user_id)))
-with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value, replacing_user_id)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)))
+with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)));
 
 
 
@@ -1153,7 +1153,7 @@ with check ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interv
   as permissive
   for select
   to authenticated
-using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value, replacing_user_id)));
+using ((((reviewed_at IS NULL) OR (reviewed_at > (now() - '30 days'::interval))) AND ((auth.uid() = previous_user_id) OR (auth.uid() = replacing_user_id)) AND private.sync_replaced_versions__readable(table_id, row_id, field_name, value)));
 
 
 CREATE TRIGGER tr__sync_deletion_evidence__erase_versions AFTER DELETE ON private.sync_deletion_evidence REFERENCING OLD TABLE AS erased FOR EACH STATEMENT EXECUTE FUNCTION private.sync_deletion_evidence__erase_versions();
@@ -1174,7 +1174,7 @@ grant EXECUTE on function private.sync_record__key(p_table_id text) to "authenti
 revoke all privileges on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_record__visible(p_table_id text, p_row_id uuid, p_workspace_id uuid) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__erase_comment() from public, anon, authenticated, service_role;
-revoke all privileges on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_replacing_user_id uuid) from public, anon, authenticated, service_role;
-grant EXECUTE on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb, p_replacing_user_id uuid) to "authenticated";
+revoke all privileges on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) from public, anon, authenticated, service_role;
+grant EXECUTE on function private.sync_replaced_versions__readable(p_table_id text, p_row_id uuid, p_field_name text, p_value jsonb) to "authenticated";
 revoke all privileges on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) from public, anon, authenticated, service_role;
 grant EXECUTE on function private.sync_replaced_versions__record_children(p_workspace_id uuid, p_table_id text, p_row_id uuid, p_child_table_id text, p_rows jsonb, p_operation_id uuid) to "authenticated";

@@ -102,17 +102,16 @@ execute on function private.sync_record__visible (text, uuid, uuid) to authentic
  * Whether the caller may read the source of a retained version.
  *
  * A record that still exists decides through its ordinary reads. For a deleted
- * record the host's proof decides: an earlier writer needs to be named by it,
- * and the person who deleted the record reads what that delete kept. Child
- * records are judged by their own rule as well, because a person can lose
- * them while the record they belonged to stays open.
+ * record the host's proof decides: it names the person who deleted the record
+ * and the earlier writers who could still read it. Child records are judged by
+ * their own rule as well, because a person can lose them while the record they
+ * belonged to stays open.
  */
 create or replace function private.sync_replaced_versions__readable (
   p_table_id text,
   p_row_id uuid,
   p_field_name text,
-  p_value jsonb,
-  p_replacing_user_id uuid
+  p_value jsonb
 ) returns boolean language plpgsql stable security invoker
 set
   search_path = '' as $$
@@ -136,10 +135,7 @@ begin
   if not private.sync_record__visible(p_table_id,p_row_id) then
     if not v_has_proof then return false; end if;
     v_access := private.sync_deleted_access(p_table_id,p_row_id);
-    if v_access is null or (v_access<>'previous_writer' and not (
-      p_replacing_user_id=auth.uid() and (v_child is not null or p_field_name='$row'))) then
-      return false;
-    end if;
+    if v_access is distinct from 'participant' then return false; end if;
   end if;
   if v_child is null then return true; end if;
 
@@ -153,7 +149,7 @@ begin
 end;
 $$;
 
-revoke all on function private.sync_replaced_versions__readable (text, uuid, text, jsonb, uuid)
+revoke all on function private.sync_replaced_versions__readable (text, uuid, text, jsonb)
 from
   public,
   anon,
@@ -161,7 +157,7 @@ from
   service_role;
 
 grant
-execute on function private.sync_replaced_versions__readable (text, uuid, text, jsonb, uuid) to authenticated;
+execute on function private.sync_replaced_versions__readable (text, uuid, text, jsonb) to authenticated;
 
 create policy sync_replaced_versions__select on public.sync_replaced_versions for
 select
@@ -171,13 +167,7 @@ select
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (
-      table_id,
-      row_id,
-      field_name,
-      value,
-      replacing_user_id
-    )
+    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
   );
 
 create policy sync_replaced_versions__review on public.sync_replaced_versions
@@ -188,13 +178,7 @@ for update
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (
-      table_id,
-      row_id,
-      field_name,
-      value,
-      replacing_user_id
-    )
+    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
   )
 with
   check (
@@ -203,13 +187,7 @@ with
       reviewed_at > now() - interval '30 days'
     ) and
     auth.uid () in (previous_user_id, replacing_user_id) and
-    private.sync_replaced_versions__readable (
-      table_id,
-      row_id,
-      field_name,
-      value,
-      replacing_user_id
-    )
+    private.sync_replaced_versions__readable (table_id, row_id, field_name, value)
   );
 
 grant

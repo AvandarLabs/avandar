@@ -24,7 +24,11 @@ create table private.sync_deletion_evidence (
   -- `resource`: access facts of a deleted dataset, dashboard or map.
   -- `datasets`: the datasets that decided who could read any other record,
   -- each `{id, facts}`. `facts` is absent when that dataset was deleted in the
-  -- same transaction, because its own row here holds them
+  -- same transaction, because its own row here holds them.
+  -- `layout_id`: the crosswalk layout of a record whose readers follow one. A
+  -- layout that still exists decides who may read the record today.
+  -- `deleted_by`: the person who deleted the record, by id. Null when no
+  -- signed-in person did
   facts jsonb not null default '{}'::jsonb,
   -- Previous writers of a kept version who could still read the record just
   -- before it was deleted
