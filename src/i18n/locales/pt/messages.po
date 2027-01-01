@@ -18824,3 +18824,7 @@ msgstr "Mostrar todas as páginas"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 msgid "We couldn't load your pages."
 msgstr "Não foi possível carregar suas páginas."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "Loading pages"
+msgstr "Carregando páginas"

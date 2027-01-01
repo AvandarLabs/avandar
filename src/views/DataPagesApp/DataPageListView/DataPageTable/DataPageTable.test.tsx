@@ -42,4 +42,45 @@ describe("DataPageTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all pages" }));
     expect(onSearch).toHaveBeenCalledWith({ type: undefined });
   });
+  it.each([
+    ["title", "ascending", "desc"],
+    ["edited", "descending", "asc"],
+  ] as const)("uses the default order for %s when order is missing", (sort, aria, next) => {
+    const onSearch = vi.fn();
+    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    const heading = screen.getByRole("columnheader", { name: sort === "title" ? /Title/ : /Last edited/ });
+    expect(heading).toHaveAttribute("aria-sort", aria);
+    fireEvent.click(heading.querySelector("button")!);
+    expect(onSearch).toHaveBeenCalledWith({ sort, order: next });
+  });
+  it("hides type controls when only one type remains even with a stale filter", () => {
+    const onSearch = vi.fn();
+    render(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "article" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    expect(screen.queryByLabelText("Type")).toBeNull();
+    expect(screen.getByText("No pages of this type")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all pages" }));
+    expect(onSearch).toHaveBeenCalledWith({ type: undefined });
+  });
+  it("offers the other sort direction on mobile", () => {
+    const onSearch = vi.fn();
+    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ sort: "title" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    fireEvent.click(screen.getByRole("button", { name: "Descending" }));
+    expect(onSearch).toHaveBeenCalledWith({ sort: "title", order: "desc" });
+  });
+
+  it("keeps type controls for a filtered list and clears the filter", async () => {
+    const onSearch = vi.fn();
+    render(<DataPageTable rows={rows} workspaceSlug="acme" search={{ type: "blank" }} onSearch={onSearch} getOfflineStatus={() => "none"} />);
+    expect(screen.getByRole("columnheader", { name: "Type" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Second" })).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Type" }));
+    fireEvent.click(await screen.findByRole("option", { name: "All types", hidden: true }));
+    expect(onSearch).toHaveBeenCalledWith({ type: undefined });
+  });
+  it("hides the type column when a selected type is the only remaining type", () => {
+    render(<DataPageTable rows={[rows[0]]} workspaceSlug="acme" search={{ type: "blank" }} onSearch={vi.fn()} getOfflineStatus={() => "none"} />);
+    expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+  });
+
 });

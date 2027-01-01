@@ -17995,3 +17995,7 @@ msgstr "顯示所有頁面"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 msgid "We couldn't load your pages."
 msgstr "無法載入您的頁面。"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "Loading pages"
+msgstr "正在載入頁面"

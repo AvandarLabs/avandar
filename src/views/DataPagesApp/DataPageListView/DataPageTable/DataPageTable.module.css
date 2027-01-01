@@ -7,6 +7,7 @@
 .head { min-height: 32px; border-bottom: 1px solid var(--ava-border-default); text-align: start; color: var(--mantine-color-neutral-7); font-size: var(--mantine-font-size-xs); }
 .head button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .row { position: relative; min-height: 48px; border-bottom: 1px solid var(--ava-border-default); transition: background 140ms; }
+.row[data-has-facts="true"] { min-height: 64px; }
 .row:hover { background: var(--mantine-color-neutral-1); }
 .row td { padding: var(--mantine-spacing-xs); min-width: 0; }
 .titleCell { overflow: hidden; }
@@ -14,9 +15,11 @@
 .title::after { content: ""; position: absolute; inset: 0; }
 .facts, .mobileFacts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mantine-color-neutral-7); font-size: 13px; }
 .detail { color: var(--mantine-color-neutral-8); font-size: 14px; }
-.mobileSort, .mobileFacts { display: none; }
+.mobileSort, .mobileFacts, .headLabel { display: none; }
 @media (max-width: 48em) {
-  .mobileSort, .mobileFacts { display: block; }
-  .head, .detail, .facts { display: none; }
+  .mobileSort { display: flex; align-items: end; gap: var(--mantine-spacing-xs); }
+  .mobileFacts, .headLabel { display: block; }
+  .head { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .head button, .detail, .facts { display: none; }
   .row, .table[data-types="true"] .row { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 64px; }
 }

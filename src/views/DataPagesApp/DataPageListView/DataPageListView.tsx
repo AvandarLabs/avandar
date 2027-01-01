@@ -294,11 +294,36 @@ export function DataPageListView({
   );
 }
 
-function NewDataPageList({ dataPages, workspaceSlug, search = {}, onSearch = () => {}, isLoading, error, onRetry, state }: Props & { state: DataPageListViewState }): ReactNode {
+function NewDataPageList({
+  dataPages,
+  workspaceSlug,
+  search = {},
+  onSearch = () => {},
+  isLoading,
+  error,
+  onRetry,
+  state,
+}: Props & { state: DataPageListViewState }): ReactNode {
   const workspace = useCurrentWorkspace();
+  const { t } = useLingui();
   const { rows, getOfflineStatus } = useDataPageRows(dataPages, workspace.id);
-  if (isLoading) return <Stack aria-busy="true">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} height={48} />)}</Stack>;
-  if (error) return <div><p><Trans>We couldn't load your pages.</Trans></p><Button onClick={onRetry}><Trans>Try again</Trans></Button></div>;
-  if (dataPages.length === 0) return <DataPageListEmptyState isCreatePending={state.isCreatePending} isCreateDisabled={state.isCreateDisabled} onCreateDataPage={state.onCreateDataPage} />;
+  if (isLoading) {
+    return (
+      <Stack aria-busy="true" aria-label={t`Loading pages`}>
+        {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} height={48} />)}
+      </Stack>
+    );
+  }
+  if (error) {
+    return (
+      <div>
+        <p><Trans>We couldn't load your pages.</Trans></p>
+        <Button onClick={onRetry}><Trans>Try again</Trans></Button>
+      </div>
+    );
+  }
+  if (dataPages.length === 0) {
+    return <DataPageListEmptyState isCreatePending={state.isCreatePending} isCreateDisabled={state.isCreateDisabled} onCreateDataPage={state.onCreateDataPage} />;
+  }
   return <DataPageTable rows={rows} workspaceSlug={workspaceSlug} search={search} onSearch={onSearch} getOfflineStatus={getOfflineStatus} />;
 }

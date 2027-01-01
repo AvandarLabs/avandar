@@ -121,14 +121,14 @@ function _makeDataPage(ownerId: string): DataPage.T {
   } as DataPage.T;
 }
 
-function _renderList(dataPages: readonly DataPage.T[]) {
+function _renderList(dataPages: readonly DataPage.T[], extra: { isLoading?: boolean; error?: unknown; onRetry?: () => void } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const invalidate = vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
-      <DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" />
+      <DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" {...extra} />
     </QueryClientProvider>,
   );
   return { client, invalidate };
@@ -265,4 +265,19 @@ it("does not call a new-format page fully available offline", () => {
       localDatasetIds: new Set(),
     }),
   ).toBe("none");
+});
+
+it("shows loading rows instead of an empty state when enabled", () => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  _renderList([], { isLoading: true });
+  expect(screen.getByLabelText("Loading pages")).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByText("No dashboards to show")).toBeNull();
+});
+it("offers a retry when the page list fails", () => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  const retry = vi.fn();
+  _renderList([], { error: new Error("failed"), onRetry: retry });
+  expect(screen.getByText("We couldn't load your pages.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledOnce();
 });

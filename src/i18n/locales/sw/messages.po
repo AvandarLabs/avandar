@@ -18766,3 +18766,7 @@ msgstr "Onyesha kurasa zote"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 msgid "We couldn't load your pages."
 msgstr "Hatukuweza kupakia kurasa zako."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "Loading pages"
+msgstr "Inapakia kurasa"
