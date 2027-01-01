@@ -237,17 +237,19 @@ function _makeTable({
   );
 }
 
-function _makeListQueryClient(): QueryClient {
+function _makeListQueryClient(hasCachedRoles: boolean): QueryClient {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 6 * 60_000 } },
   });
-  client.setQueryData(
-    PermissionsClient.QueryKeys.getMemberAppRoles({
-      workspaceId: WORKSPACE,
-      userId: mocks.accountId as User.Id,
-    }),
-    makeDataPageRoles(mocks.canCreateDataPage),
-  );
+  if (hasCachedRoles) {
+    client.setQueryData(
+      PermissionsClient.QueryKeys.getMemberAppRoles({
+        workspaceId: WORKSPACE,
+        userId: mocks.accountId as User.Id,
+      }),
+      makeDataPageRoles(mocks.canCreateDataPage),
+    );
+  }
   return client;
 }
 
@@ -256,16 +258,18 @@ export function renderList({
   rows = [OWN_ROW],
   search = {},
   direction = "ltr",
+  hasCachedRoles = true,
 }: Readonly<{
   rows?: DataPageRow[];
   search?: DataPageListSearch;
   direction?: "ltr" | "rtl";
+  hasCachedRoles?: boolean;
 }>): {
   client: QueryClient;
   trigger: HTMLElement;
   refreshRows: (pages: DataPageRow[]) => void;
 } {
-  const client = _makeListQueryClient();
+  const client = _makeListQueryClient(hasCachedRoles);
   const makeTable = (pages: DataPageRow[]): ReactElement => {
     return _makeTable({ pages, search });
   };

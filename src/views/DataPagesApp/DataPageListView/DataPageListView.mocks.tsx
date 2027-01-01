@@ -58,7 +58,8 @@ vi.mock("./DataPageRowMenu/useCanEditDataPage", () => {
       return {
         canEdit: true,
         canCopy: true,
-        canCreate: true,
+        canOfferCopy: true,
+        isCopyUnconfirmed: false,
         isChecking: false,
         isUnavailable: false,
       };

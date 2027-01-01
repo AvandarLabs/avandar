@@ -15,12 +15,13 @@ type Permissions = {
 };
 
 type MenuPermissions = Permissions & {
-  canCreate: boolean;
+  canOfferCopy: boolean;
+  isCopyUnconfirmed: boolean;
   isChecking: boolean;
   isUnavailable: boolean;
 };
 
-function useCanCreate(active: boolean): boolean {
+function useCopyWorkspaceRole(active: boolean) {
   const userId = useCurrentUser()?.id;
   const { id: workspaceId, ownerId } = useCurrentWorkspace();
   const owner = userId !== undefined && ownerId === userId;
@@ -28,15 +29,22 @@ function useCanCreate(active: boolean): boolean {
     workspaceId,
     userId,
     // A workspace admin can change the member's role between menu openings.
-    useQueryOptions: { enabled: active && !!userId && !owner, staleTime: 0 },
+    useQueryOptions: {
+      enabled: active && !!userId && !owner,
+      staleTime: 0,
+      notifyOnChangeProps: active ? undefined : [],
+    },
   });
-  if (owner || !roles.isSuccess || roles.fetchStatus !== "idle") {
-    return owner;
+  const isCopyUnconfirmed =
+    !owner && (!roles.isSuccess || roles.fetchStatus !== "idle");
+  if (owner || roles.data === undefined) {
+    return { canOfferCopy: true, isCopyUnconfirmed };
   }
-  return Permissions.rolesMatrixHasPermission({
+  const canOfferCopy = Permissions.rolesMatrixHasPermission({
     roles: roles.data,
     permissionKey: "data_pages__can_edit_data_page",
   });
+  return { canOfferCopy, isCopyUnconfirmed };
 }
 
 async function _readPermissions(
@@ -70,7 +78,9 @@ export function useCanEditDataPage(
   const { row, isOpen } = options;
   const accountId = useCurrentUser()?.id;
   const isOnline = useIsOnline();
-  const canCreate = useCanCreate(isOpen && isOnline);
+  const { canOfferCopy, isCopyUnconfirmed } = useCopyWorkspaceRole(
+    isOpen && isOnline,
+  );
   const {
     dataPage: { id: dataPageId },
     isKnownToBeEditable: known,
@@ -90,8 +100,9 @@ export function useCanEditDataPage(
 
   return {
     canEdit: known || permission.data?.canEdit === true,
-    canCopy: canCreate && (known || permission.data?.canCopy === true),
-    canCreate,
+    canCopy: canOfferCopy && (known || permission.data?.canCopy === true),
+    canOfferCopy,
+    isCopyUnconfirmed,
     isChecking: isOnline && !known && permission.isFetching,
     isUnavailable: !isOnline || (!known && (!accountId || permission.isError)),
   };

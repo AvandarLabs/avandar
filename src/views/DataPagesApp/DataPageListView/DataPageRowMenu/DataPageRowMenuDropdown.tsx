@@ -19,7 +19,8 @@ type Props = {
   setIsTypeMenuOpen: (open: boolean) => void;
   canEdit: boolean;
   canCopy: boolean;
-  canCreate: boolean;
+  canOfferCopy: boolean;
+  isCopyUnconfirmed: boolean;
   isChecking: boolean;
   isUnavailable: boolean;
   copyDataPage: (dataPage: DataPage.T) => void;
@@ -39,9 +40,9 @@ export function DataPageRowMenuDropdown(props: Readonly<Props>): ReactNode {
         dataPageId={row.dataPage.id}
       />
       {platform === "web" &&
-      (canCopy || (props.canCreate && actionsDisabled)) ? (
+      (canCopy || (props.canOfferCopy && actionsDisabled)) ? (
         <Menu.Item
-          disabled={actionsDisabled}
+          disabled={actionsDisabled || props.isCopyUnconfirmed}
           leftSection={loader}
           onClick={() => {
             return props.copyDataPage(row.dataPage);
