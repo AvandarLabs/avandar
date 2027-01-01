@@ -9,6 +9,13 @@ import type {
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /**
+ * Whether the columns and saved settings the pages show are what the last
+ * read returned. While they are being read again, or could not be, the pages
+ * keep what they had.
+ */
+export type FlowSetupStatus = "current" | "reading" | "failed";
+
+/**
  * What every page of Find locations reads. It exists only once the dataset's
  * columns and saved settings are known.
  */
@@ -32,6 +39,12 @@ export type FindLocationsContextValue = {
    * longer be read: show the pages only once this is known.
    */
   saved: SavedAddressSettings | null;
+
+  /** Nothing may be agreed to unless this is "current". */
+  setupStatus: FlowSetupStatus;
+
+  /** Reads the columns and saved settings again after a failed read. */
+  readSetupAgain: () => void;
   onRunStarted: ((jobId: BackgroundJob.Id) => void) | undefined;
   onClose: () => void;
 };

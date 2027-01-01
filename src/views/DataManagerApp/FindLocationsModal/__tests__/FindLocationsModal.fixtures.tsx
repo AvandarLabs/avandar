@@ -34,6 +34,8 @@ export function createTestContextValue(
       saved: overrides.saved ?? null,
     }),
     saved: null,
+    setupStatus: "current",
+    readSetupAgain: vi.fn(),
     onRunStarted: vi.fn(),
     onClose: vi.fn(),
     ...overrides,

@@ -43,10 +43,11 @@ function _authorizeTestLocationReads(): void {
 
 /**
  * The app's real saved-settings query, with only the reads behind it faked,
- * so authorization and `select` behave as they do in the app.
+ * so authorization and `select` behave as they do in the app. Every read asks
+ * `readSaved`, so a test can change or break what the server answers.
  */
-export function makeSavedSettingsQuery(
-  saved: SavedAddressSettings | null,
+export function makeSettingsQueryFromServer(
+  readSaved: () => Promise<SavedAddressSettings | null>,
 ): CatalogQuery<DatasetGeocodingBinding.T | null> {
   _authorizeTestLocationReads();
   CatalogReads.setDependenciesForTest({
@@ -61,7 +62,7 @@ export function makeSavedSettingsQuery(
       return { id, workspaceId: TEST_WORKSPACE_ID } as Dataset.T;
     },
     getGeocodingBindingByDatasetId: async () => {
-      return saved ?? undefined;
+      return (await readSaved()) ?? undefined;
     },
     assertMembershipFn: async () => {
       return TEST_USER_ID as User.Id;
@@ -71,6 +72,15 @@ export function makeSavedSettingsQuery(
     },
   });
   return CatalogReads.getGeocodingBindingQuery(TEST_DATASET_ID);
+}
+
+/** The app's real saved-settings query over a server that answers `saved`. */
+export function makeSavedSettingsQuery(
+  saved: SavedAddressSettings | null,
+): CatalogQuery<DatasetGeocodingBinding.T | null> {
+  return makeSettingsQueryFromServer(async () => {
+    return saved;
+  });
 }
 
 /**

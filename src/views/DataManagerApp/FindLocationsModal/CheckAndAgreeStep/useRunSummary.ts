@@ -9,14 +9,18 @@ import type {
   AddressSettingsDraft,
   RunSummary,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
-import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
+import type {
+  FindLocationsContextValue,
+  FlowSetupStatus,
+} from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 
 /**
  * What the "Check and agree" page knows about the run.
  *
  * - `choiceMissing`: the dataset no longer has one of the chosen columns, or
  *   no country is chosen. Only the address page can fix that.
- * - `failed`: the addresses or the lookups left could not be read.
+ * - `failed`: the saved settings, the addresses or the lookups left could
+ *   not be read.
  */
 export type RunSummaryState =
   | { status: "choiceMissing" }
@@ -94,15 +98,18 @@ function _makeState(options: {
   summary: RunSummary | undefined;
   isChoiceMissing: boolean;
   isError: boolean;
+  setupStatus: FlowSetupStatus;
 }): RunSummaryState {
-  const { summary } = options;
+  const { setupStatus, summary } = options;
   if (options.isChoiceMissing) {
     return { status: "choiceMissing" };
   }
-  if (options.isError) {
+  if (options.isError || setupStatus === "failed") {
     return { status: "failed" };
   }
-  return summary === undefined
+  // A count for settings that may have changed could miss that a run would
+  // discard locations.
+  return summary === undefined || setupStatus === "reading"
     ? { status: "counting" }
     : { status: "ready", summary };
 }
@@ -124,7 +131,8 @@ export function useRunSummary(
 ): RunSummaryState {
   const { agreedSummary, draft } = options;
   const context = useFindLocationsContext();
-  const { choices, datasetId, saved, services, userId, workspaceId } = context;
+  const { choices, datasetId, saved, services, setupStatus, userId } = context;
+  const { workspaceId } = context;
   const request = _makeCountRequest({ choices, draft, saved });
   const [summary, , queryResult] = useQuery({
     queryKey: [
@@ -139,7 +147,10 @@ export function useRunSummary(
       }
       return _countRun({ datasetId, services, workspaceId, request });
     },
-    enabled: request !== undefined && agreedSummary === undefined,
+    enabled:
+      request !== undefined &&
+      agreedSummary === undefined &&
+      setupStatus === "current",
     // Address text is never persisted, and is dropped once nothing shows it.
     meta: { persist: false },
     gcTime: 0,
@@ -149,6 +160,7 @@ export function useRunSummary(
         summary,
         isChoiceMissing: request === undefined,
         isError: queryResult.isError,
+        setupStatus,
       })
     : { status: "ready", summary: agreedSummary };
 }
