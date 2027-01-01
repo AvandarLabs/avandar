@@ -312,6 +312,65 @@ describe("DesktopAuthProvider", () => {
     ]);
   });
 
+  it.each(["sign-in", "sign-out"] as const)(
+    "drops a refresh started while a %s is pending, once that succeeds",
+    async (operation) => {
+      const replyDeferred = _createDeferred<unknown>();
+      const getSessionStarted = _createDeferred<void>();
+      const getSessionDeferred = _createDeferred<{
+        session: Session | null;
+      }>();
+      const { sentChannels } = _installFakeIpcBridge({
+        [AuthContracts.signIn.name]: () => {
+          return replyDeferred.promise;
+        },
+        [AuthContracts.signOut.name]: () => {
+          return replyDeferred.promise;
+        },
+        [AuthContracts.refreshIfNeeded.name]: () => {
+          return { refreshed: true };
+        },
+        [AuthContracts.getSession.name]: () => {
+          // Only the first read, made by the stale refresh, is held open.
+          const isStaleRead = !sentChannels
+            .slice(0, -1)
+            .includes(AuthContracts.getSession.name);
+          getSessionStarted.resolve();
+          return isStaleRead ? getSessionDeferred.promise : { session: null };
+        },
+      });
+      const events = _recordAuthEvents();
+      const transition =
+        operation === "sign-in"
+          ? DesktopAuthProvider.signIn({
+              kind: "password",
+              email: SECOND_USER_SESSION.email,
+              password: "secret",
+            })
+          : DesktopAuthProvider.signOut();
+      await vi.waitFor(() => {
+        expect(sentChannels).toHaveLength(1);
+      });
+      const staleRefresh = DesktopAuthProvider.refreshIfNeeded();
+      await getSessionStarted.promise;
+      replyDeferred.resolve(
+        operation === "sign-in"
+          ? _makeSignInReply(SECOND_USER_SESSION)
+          : { ok: true },
+      );
+      await transition;
+      const laterRefresh = DesktopAuthProvider.refreshIfNeeded();
+      expect(laterRefresh).not.toBe(staleRefresh);
+      getSessionDeferred.resolve({ session: COMMITTED_SESSION });
+      await Promise.all([staleRefresh, laterRefresh]);
+      expect(events).toEqual([
+        operation === "sign-in"
+          ? { session: SECOND_USER_SESSION, reason: "signed-in" }
+          : { session: undefined, reason: "signed-out" },
+      ]);
+    },
+  );
+
   it("coalesces overlapping refreshIfNeeded calls into a single IPC refresh and one token-refreshed notification", async () => {
     const refreshDeferred = _createDeferred<{ refreshed: boolean }>();
     const { sentChannels } = _installFakeIpcBridge({

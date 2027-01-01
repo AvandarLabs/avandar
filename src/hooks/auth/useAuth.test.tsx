@@ -278,6 +278,28 @@ describe("useAuth LocationReadScope integration", () => {
     unmount();
   });
 
+  it("refuses a location read when the desktop platform never becomes ready", async () => {
+    isDesktopHostMock.mockReturnValue(true);
+    readSessionForAuthMock.mockResolvedValue({ kind: "unavailable" });
+    const assertMembershipFn = vi.fn();
+    const { unmount } = await _mountUseAuth();
+
+    await expect(
+      LocationReadScope.authorizeDatasetRead({
+        workspaceId: WORKSPACE_ID,
+        datasetId: DATASET_A,
+        waitForPlatformFn: async () => {
+          throw new Error("desktop platform timeout");
+        },
+        assertMembershipFn,
+      }),
+    ).rejects.toThrow("desktop platform timeout");
+
+    expect(assertMembershipFn).not.toHaveBeenCalled();
+    expect(LocationReadScope.getAuthenticatedUserId()).toBeUndefined();
+    unmount();
+  });
+
   it("notifies LocationReadScope on browser online reconnect", async () => {
     const onReconnectSpy = vi.spyOn(LocationReadScope, "onReconnect");
     const { unmount } = await _mountUseAuth();

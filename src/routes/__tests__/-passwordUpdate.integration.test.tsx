@@ -14,8 +14,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { Route as ProfileRoute } from "@/routes/_auth/$workspaceSlug/profile";
 import { Route as WorkspaceRoute } from "@/routes/_auth/$workspaceSlug/route";
@@ -28,6 +30,25 @@ import type { AvaRouterRootContext } from "@/config/AvaRouter";
 
 const authFetch = vi.hoisted(() => {
   return vi.fn<typeof fetch>();
+});
+
+const captcha = vi.hoisted((): { token: string | undefined } => {
+  return { token: undefined };
+});
+
+vi.mock("@/lib/captcha/useCaptcha", () => {
+  return {
+    useCaptcha: () => {
+      return {
+        captchaWidget: undefined,
+        runWithCaptchaToken: (
+          run: (captchaToken: string | undefined) => Promise<unknown>,
+        ) => {
+          return run(captcha.token);
+        },
+      };
+    },
+  };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -89,6 +110,15 @@ function _sessionResponse(): Response {
     expires_in: 3600,
     token_type: "bearer",
     user: USER,
+  });
+}
+
+function _getPasswordSignInBodies(): unknown[] {
+  return authFetch.mock.calls.flatMap(([input, init]) => {
+    const url = new URL(String(input));
+    return url.searchParams.get("grant_type") === "password"
+      ? [JSON.parse(String(init?.body))]
+      : [];
   });
 }
 
@@ -226,6 +256,8 @@ describe("password update navigation", () => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     authFetch.mockReset();
+    captcha.token = undefined;
+    __setIpcBridgeForTests(undefined);
   });
 
   it("returns to Profile without waiting for the follow-up sign-in", async () => {
@@ -321,6 +353,33 @@ describe("password update navigation", () => {
       expect((await AuthClient.getCurrentSession())?.user.id).toBe(USER.id);
     },
   );
+
+  it("signs in once with the saved email, new password and captcha token", async () => {
+    const send = vi.fn();
+    __setIpcBridgeForTests({ send, once: vi.fn() });
+    await AuthClient.signIn({ email: USER.email, password: "initial" });
+    _mountRoutes();
+    captcha.token = "fake-captcha-token";
+    await screen.findByRole("button", { name: "Update password" });
+    authFetch.mockClear();
+
+    const { response } = await _submitPasswordUpdate();
+    expect(JobSession.getSnapshot().scope).toBeUndefined();
+    await act(async () => {
+      response.resolve(_sessionResponse());
+    });
+    expect(await screen.findByText("Home")).toBeInTheDocument();
+
+    expect(_getPasswordSignInBodies()).toEqual([
+      {
+        email: USER.email,
+        password: "updated",
+        gotrue_meta_security: { captcha_token: "fake-captcha-token" },
+      },
+    ]);
+    expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER.id);
+    expect(send).not.toHaveBeenCalled();
+  });
 
   it("redirects signed-out visitors and returns to sign-in on sign-out", async () => {
     _mountRoutes();
