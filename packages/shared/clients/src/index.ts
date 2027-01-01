@@ -14,6 +14,7 @@ export type { UpsertOptions } from "@clients/ModelCrudClient/ModelCrudClient.typ
 
 // Supabase client
 export { createSupabaseCrudClient } from "@clients/SupabaseCrudClient/createSupabaseCrudClient.ts";
+export { awaitSupabaseReadResponse } from "@clients/SupabaseCrudClient/awaitSupabaseReadResponse.ts";
 export type { AnySupabaseCrudModelSpec } from "@clients/SupabaseCrudClient/SupabaseCrudClient.types.ts";
 export type { SupabaseCrudClient } from "@clients/SupabaseCrudClient/SupabaseCrudClient.types.ts";
 export type { SupabaseCrudModelSpec } from "@clients/SupabaseCrudClient/SupabaseCrudClient.types.ts";

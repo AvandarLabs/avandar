@@ -230,20 +230,26 @@ describe("PublishSettingsClient", () => {
     ).rejects.toBeInstanceOf(PublishSettingsConflictError);
   });
 
-  it.each(["get", "save"])(
-    "propagates access errors on %s",
-    async (operation) => {
+  it("propagates access errors on save", async () => {
+    const error = { code: "42501", message: "permission denied" };
+    maybeSingle.mockResolvedValue({ data: null, error });
+    await expect(
+      PublishSettingsClient.savePublishSettings({
+        dashboardId,
+        settings,
+        expectedUpdatedAt: token,
+      }),
+    ).rejects.toBe(error);
+  });
+
+  it.each([401, 403])(
+    "keeps the HTTP status when the server answers %s on get",
+    async (status) => {
       const error = { code: "42501", message: "permission denied" };
-      maybeSingle.mockResolvedValue({ data: null, error });
-      const promise =
-        operation === "get"
-          ? PublishSettingsClient.getPublishSettings({ dashboardId })
-          : PublishSettingsClient.savePublishSettings({
-              dashboardId,
-              settings,
-              expectedUpdatedAt: token,
-            });
-      await expect(promise).rejects.toBe(error);
+      maybeSingle.mockResolvedValue({ data: null, error, status });
+      await expect(
+        PublishSettingsClient.getPublishSettings({ dashboardId }),
+      ).rejects.toMatchObject({ ...error, status });
     },
   );
 });

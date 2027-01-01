@@ -1,4 +1,7 @@
-import { createServiceClient } from "@avandar/clients";
+import {
+  awaitSupabaseReadResponse,
+  createServiceClient,
+} from "@avandar/clients";
 import { withLogger } from "@avandar/logger";
 import { withQueryHooks } from "@avandar/query-hooks";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
@@ -43,14 +46,16 @@ async function getPublishSettings({
 }: Readonly<
   GetParams & { dbClient: AvaSupabaseDBClient }
 >): Promise<SavedPublishSettings> {
-  const { data, error } = await dbClient
-    .from("data_pages__publish_settings")
-    .select("settings, updated_at")
-    .eq("data_page_id", dashboardId)
-    .maybeSingle();
-  if (error) {
-    throw error;
-  }
+  const data = await awaitSupabaseReadResponse<{
+    settings: Json;
+    updated_at: string;
+  } | null>(
+    dbClient
+      .from("data_pages__publish_settings")
+      .select("settings, updated_at")
+      .eq("data_page_id", dashboardId)
+      .maybeSingle(),
+  );
   return data === null
     ? { settings: PublishSettings.makeEmpty(), updatedAt: undefined }
     : readRow(data);

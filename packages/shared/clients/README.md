@@ -157,6 +157,14 @@ The returned client extends `ModelCrudClient` with `setDBClient(newClient)`
 for swapping out the underlying Supabase client (used to seed data with an
 admin client during tests).
 
+### `awaitSupabaseReadResponse(query)`
+
+Awaits a PostgREST read built by hand, for a query the CRUD client cannot
+express, and returns its `data`. A failed read throws a `PostgrestError` that
+keeps the numeric HTTP `status`, which `.throwOnError()` drops, so a caller can
+tell a refusal (401 or 403) from another failure. Pass the query without
+`.throwOnError()`.
+
 ### `withSupabaseClient(client, initializer)`
 
 Lower-level helper used internally to attach a `setDBClient` method to any
