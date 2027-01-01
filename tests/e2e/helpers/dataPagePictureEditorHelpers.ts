@@ -291,8 +291,14 @@ export async function addHeaderPictureWithKeyboard({
   file,
   alt,
 }: Readonly<AddHeaderPictureWithKeyboardOptions>): Promise<void> {
-  const add = page.getByRole("button", { name: label, exact: true });
-  await expect(add).toBeEnabled();
+  const setup = page.getByRole("button", { name: "Page setup" });
+  await _tabTo({ page, target: setup, tab });
+  await page.keyboard.press("Enter");
+  const toggle = page.getByRole("switch", { name: label, exact: true });
+  await _tabTo({ page, target: toggle, tab });
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Escape");
+  const add = page.getByRole("button", { name: /Choose a picture/ });
   await _tabTo({ page, target: add, tab });
   await _choosePicture({
     page,

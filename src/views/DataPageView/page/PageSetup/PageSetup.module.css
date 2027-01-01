@@ -1,0 +1,24 @@
+.panel { font-size: 14px; }
+.section { font-size: 13px; font-weight: 650; margin-block-end: 4px; }
+.widthRow { display: flex; align-items: center; gap: 8px; height: 36px; border: 0; padding: 0 4px; cursor: pointer; }
+.selected { font-weight: 500; }
+.note { color: var(--mantine-color-dimmed); font-size: 13px; margin-inline-start: auto; }
+.phoneNote { display: none; font-size: 13px; color: var(--mantine-color-dimmed); }
+@media (max-width: 36em) { .phoneNote { display: block; } }
+.switch { min-height: 36px; display: flex; align-items: center; }
+.switch :global(.mantine-Switch-body) { width: 100%; flex-direction: row-reverse; justify-content: space-between; align-items: center; }
+.switch :global(.mantine-Switch-label) { display: flex; align-items: center; gap: 8px; padding: 0; font-size: 14px; }
+.hint { font-size: 13px; color: var(--mantine-color-dimmed); }
+.look { display: flex; align-items: center; justify-content: space-between; margin-block: 8px; }
+.colors { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.colors [role="radiogroup"] { display: flex; gap: 5px; }
+.color { --ground: var(--ava-surface-raised); --accent: var(--mantine-color-primary-7); width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--ava-border-strong); background: var(--ground); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.color span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.color[aria-checked="true"] { outline: 2px solid var(--mantine-color-primary-6); outline-offset: 2px; }
+.color[data-theme="ocean"] { --ground: #f4f8fb; --accent: #0e7490; }
+.color[data-theme="forest"] { --ground: #f5f8f4; --accent: #15803d; }
+.color[data-theme="rose"] { --ground: #fdf2f8; --accent: #be185d; }
+.color[data-theme="amber"] { --ground: #fffbeb; --accent: #b45309; }
+.color[data-theme="graphite"] { --ground: #f8fafc; --accent: #1f2937; }
+.serif { font-family: "Source Serif Pro", serif; }
+.mono { font-family: "IBM Plex Mono", monospace; }

@@ -7,10 +7,6 @@
   max-inline-size: 280px;
 }
 
-header:has([data-add-header-picture]) .headerPictureSlotLogo {
-  margin-block-end: 28px;
-}
-
 .headerPictureSlotCover :global([data-picture-preview]) img {
   block-size: 260px;
   inline-size: 100%;

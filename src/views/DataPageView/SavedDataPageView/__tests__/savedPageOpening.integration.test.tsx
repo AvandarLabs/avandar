@@ -37,12 +37,11 @@ it("opens a stored draft through the edit route without stealing title focus", a
   );
   expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
 });
-it("enables the cover and logo actions when a saved draft opens", async () => {
+it("offers page setup when a saved draft opens", async () => {
   await openSavedPage();
   expect(
-    await screen.findByRole("button", { name: "Add a cover picture" }),
+    await screen.findByRole("button", { name: "Page setup" }),
   ).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Add a logo" })).toBeEnabled();
 });
 it("focuses the end of a copied title only on the initial opening", async () => {
   await openSavedPage({ startInTitle: true });

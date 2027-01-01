@@ -23,7 +23,7 @@ it.each([
     .spyOn(DataPagePictureClient, "upload")
     .mockReturnValue(pending.promise);
   try {
-    const { session, storage, start, view } = createHeaderPicturesFixture();
+    const { session, storage, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
     start.mockRestore();
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
@@ -90,11 +90,7 @@ it.each([
     fireEvent.click((await view.findAllByText("Remove")).at(-1)!);
     expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
     expect(view.queryByText(message)).toBeNull();
-    expect(
-      view.getByRole("button", {
-        name: part === "cover" ? "Add a cover picture" : "Add a logo",
-      }),
-    ).toBeTruthy();
+    expect(view.getByRole("button", { name: "Page setup" })).toBeTruthy();
     upload.mockRestore();
   },
 );
@@ -114,7 +110,7 @@ it.each([
       } else {
         upload.mockResolvedValue({ status: "refused", reason: "wrong_type" });
       }
-      const { editor, storage, start, view } = createHeaderPicturesFixture();
+      const { editor, storage, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
       start.mockRestore();
       fireEvent.change(view.getByRole("textbox", { name: "Page title" }), {
         target: { value: "Before adding the picture" },
@@ -139,16 +135,13 @@ it.each([
         getDataPageAttribute(editor.state, "header")[part],
       ).toBeUndefined();
       expect(view.queryByText(message)).toBeNull();
-      expect(
-        view.getByRole("button", {
-          name: part === "cover" ? "Add a cover picture" : "Add a logo",
-        }),
-      ).toBeTruthy();
+      expect(view.getByRole("button", { name: "Page setup" })).toBeTruthy();
       act(() => {
         editor.commands.undo();
       });
       expect(getDataPageAttribute(editor.state, "header")).toEqual({
-        title: "",
+        title: "Before adding the picture",
+        [part]: { picture: null, alt: "" },
       });
     } finally {
       upload.mockRestore();

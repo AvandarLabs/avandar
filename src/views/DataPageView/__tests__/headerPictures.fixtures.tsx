@@ -8,6 +8,7 @@ import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
+import { PageSetupButton } from "@/views/DataPageView/page/PageSetup/PageSetupButton";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
 import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -69,9 +70,10 @@ export function createHeaderPicturesFixture({
   } as DataPageEditorSession;
   const view = render(
     <I18nProvider i18n={i18n}>
-      <MantineProvider>
+      <MantineProvider env="test">
         <QueryClientProvider client={new QueryClient()}>
           <DataPageEditorSessionContext.Provider value={session}>
+            <PageSetupButton />
             <PageHeader />
           </DataPageEditorSessionContext.Provider>
         </QueryClientProvider>

@@ -323,14 +323,14 @@ test("cover and logo added and described with the keyboard survive reload", asyn
   await addHeaderPictureWithKeyboard({
     page,
     tab,
-    label: "Add a cover picture",
+    label: "Cover picture",
     file: cover,
     alt: coverAlt,
   });
   await addHeaderPictureWithKeyboard({
     page,
     tab,
-    label: "Add a logo",
+    label: "Logo",
     file: logo,
     alt: logoAlt,
   });
@@ -479,4 +479,20 @@ test("keyboard adds a picture to a canvas and an open row spot", async ({ page, 
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Page content")).toBeFocused();
   await expect(rowSpot.locator("xpath=ancestor::*[@data-tile-id][1]")).toHaveClass(/ProseMirror-selectednode/);
+});
+
+test("page setup width works from the keyboard", async ({ page, pictureDraft }) => {
+  await pictureDraft.open(await pictureDraft.seed());
+  const setup = page.getByRole("button", { name: "Page setup" });
+  await setup.focus();
+  await page.keyboard.press("Enter");
+  const selected = page.getByRole("radio", { name: /Standard/ });
+  for (let press = 0; press < 20 && !(await selected.evaluate((element) => element === document.activeElement)); press += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(selected).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: /Full window/ })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(setup).toBeFocused();
 });

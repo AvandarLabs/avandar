@@ -157,7 +157,10 @@ test("native PNG drops on the header and stopped page are canceled", async ({
     file: await makeSmallPicture({ page, width: 31, color: "red" }),
   });
   const title = page.getByRole("textbox", { name: "Page title" });
-  const cover = page.getByRole("button", { name: "Add a cover picture" });
+  await page.getByRole("button", { name: "Page setup" }).click();
+  await page.getByRole("switch", { name: "Cover picture" }).check();
+  await page.keyboard.press("Escape");
+  const cover = page.getByRole("button", { name: /Choose a picture/ });
   const editor = page.getByRole("textbox", { name: "Page content" });
 
   await _expectCanceledFileDrop({ target: title, filePath });

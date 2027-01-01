@@ -17,7 +17,7 @@ afterEach(cleanupHeaderPicturesFixtures);
 it.each(["cover", "logo"] as const)(
   "adds a %s with one undo while keeping a newer title",
   (part) => {
-    const { editor, start, view } = createHeaderPicturesFixture();
+    const { editor, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
     const file = new File(["picture"], "picture.png", { type: "image/png" });
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
@@ -40,6 +40,7 @@ it.each(["cover", "logo"] as const)(
     });
     expect(getDataPageAttribute(editor.state, "header")).toEqual({
       title: "New title",
+      [part]: { picture: null, alt: "" },
     });
   },
 );
@@ -47,7 +48,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "ignores a %s upload after editability or account changes",
   (part) => {
-    const { editor, storage, start, view } = createHeaderPicturesFixture();
+    const { editor, storage, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
     const file = new File(["picture"], "picture.png", { type: "image/png" });
     const input = view.container.querySelector<HTMLInputElement>(
       `input[data-header-picture-input="${part}"]`,
@@ -57,13 +58,13 @@ it.each(["cover", "logo"] as const)(
     act(() => {
       start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 });
     });
-    expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
     storage.expectedAccountId = "account" as User.Id;
     editor.setEditable(false);
     act(() => {
       start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 });
     });
-    expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
   },
 );
 
@@ -176,7 +177,7 @@ it.each(["cover", "logo"] as const)(
 it.each(["cover", "logo"] as const)(
   "checks the live saver before applying a %s upload",
   async (part) => {
-    const { editor, session, start, view } = createHeaderPicturesFixture();
+    const { editor, session, start, view } = createHeaderPicturesFixture({ header: { title: "", [part]: { picture: null, alt: "" } } });
     const { saver } = setUpSavingTest([{ status: "stale" }]);
     session.saving = { ...session.saving, getSnapshot: saver.getSnapshot };
     const input = view.container.querySelector<HTMLInputElement>(
@@ -191,7 +192,7 @@ it.each(["cover", "logo"] as const)(
     act(() => {
       start.mock.calls[0]![0].onStored({ fileId: "new", width: 1, height: 1 });
     });
-    expect(getDataPageAttribute(editor.state, "header")[part]).toBeUndefined();
+    expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
     saver.dispose();
   },
 );

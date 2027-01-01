@@ -21,7 +21,7 @@ import type { RefObject } from "react";
 /** Identifies the cover or logo field that HeaderPicture edits. */
 export type HeaderPicturePart = "cover" | "logo";
 
-const HEADER_UPLOAD_KEYS = { cover: Symbol("cover"), logo: Symbol("logo") };
+export const HEADER_UPLOAD_KEYS = { cover: Symbol("cover"), logo: Symbol("logo") };
 
 type HeaderPictureFile = {
   upload: PictureUpload | undefined;
