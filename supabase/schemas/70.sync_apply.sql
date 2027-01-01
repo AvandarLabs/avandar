@@ -47,6 +47,7 @@ declare
   v_applying boolean := false;
   v_is_early boolean;
   v_kept_early integer[] := '{}';
+  v_changed_early integer[] := '{}';
   v_position integer;
   v_index integer;
   v_change jsonb;
@@ -307,7 +308,9 @@ begin
     -- A delete can take along a record that a later change deletes as well.
     -- So just before the first delete, every later one is compared and keeps
     -- what it did not know. One whose record is still there in its own turn
-    -- starts over, because changes in between count too.
+    -- starts over, because changes in between count too. So a strict one that
+    -- differs here is refused in its own turn, if it still differs or if its
+    -- record is gone by then.
     for v_change,v_position,v_is_early in
       select c.value,c.position,turn.is_early
       from (
@@ -339,6 +342,9 @@ begin
         if v_kind='update' then v_data := v_data-v_pk; end if;
       end if;
       if v_kind in ('update','delete') and v_current is null then
+        if v_position=any(v_changed_early) then
+          raise exception using errcode='AV001',message='changed';
+        end if;
         -- Deleting what is already deleted is done, also when an earlier
         -- change of this request removed it. What that delete did not know
         -- was kept before the removal.
@@ -360,7 +366,9 @@ begin
       -- added since does not refuse a save that was waiting.
       if v_strict and (v_from='{}'::jsonb or exists(select 1 from jsonb_object_keys(v_from) k
         where jsonb_strip_nulls(v_current->k) is distinct from jsonb_strip_nulls(v_from->k))) then
-        raise exception using errcode='AV001',message='changed';
+        if not v_is_early then raise exception using errcode='AV001',message='changed'; end if;
+        v_changed_early := v_changed_early || v_position;
+        continue;
       end if;
       v_child_changed := false;
       v_child_links := '{}';
@@ -408,9 +416,14 @@ begin
         v_child_digest := encode(sha256(convert_to(v_child_rows::text,'UTF8')),'hex');
         if v_child->>'digest' is distinct from v_child_digest then
           v_child_changed := true;
-          if v_strict then raise exception using errcode='AV001',message='changed'; end if;
+          if v_strict and not v_is_early then raise exception using errcode='AV001',message='changed'; end if;
         end if;
       end loop;
+      -- Only a strict delete that is compared ahead of its turn gets here.
+      if v_strict and v_child_changed then
+        v_changed_early := v_changed_early || v_position;
+        continue;
+      end if;
       if v_kind='delete' then
         if not has_table_privilege(v_rel,'DELETE') then
           raise exception using errcode='AV001',message='forbidden';

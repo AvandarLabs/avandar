@@ -1037,6 +1037,19 @@ begin
   end;
 end;
 $$;
+/** What Ben sees of a record once his changes are saved, without saving them. */
+create function pg_temp.seen_after (p_changes jsonb, p_table text, p_key uuid) returns jsonb language plpgsql as $$
+declare v_seen jsonb;
+begin
+  begin
+    if pg_temp.outcome('ben', p_changes) <> 'accepted' then raise exception 'the save was refused'; end if;
+    v_seen := pg_temp.seen('ben', 'desktop', p_table, p_key);
+    raise exception using errcode = 'AV002';
+  exception when sqlstate 'AV002' then return v_seen;
+  end;
+end;
+$$;
+create temporary table listed_case as select concept, pg_temp.seen('ben', 'desktop', 'individuals', pg_temp.id_of('case')) as listed from gone;
 create temporary table expected as select jsonb_build_array('accepted', kept, '["$row newer by ana"]'::jsonb, kept) as answer
 from (select '["$row newer by ana", "children:comments:0 ? by nobody"]'::jsonb as kept) v;
 savepoint renamed;
@@ -1048,6 +1061,17 @@ select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(concept), pg_
   'and accepted when it names the newer case') from gone;
 select is(pg_temp.kept(), '[]', 'which keeps nothing');
 rollback to savepoint renamed;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(listed, true))) -> 0, '"accepted"',
+  'or when it also lists the comments of the case') from listed_case;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(jsonb_set(listed, '{children,0,digest}', to_jsonb(repeat('0', 64))), true))),
+  '["changed", [], [], []]', 'but not when it lists other comments') from listed_case;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(listed), pg_temp.removal(pg_temp.seen_after(
+  jsonb_build_array(pg_temp.removal(listed)), 'concepts', pg_temp.id_of('concept')), true))), '["accepted", [], [], []]',
+  'a case and then a strict delete of its case type without that case are accepted') from listed_case;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(listed), pg_temp.removal(pg_temp.seen('ben', 'desktop', 'concepts', pg_temp.id_of('concept')), true))) -> 0,
+  '"changed"', 'a strict delete that still lists the deleted case is refused') from listed_case;
+select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(item, true))), '["changed", [], [], []]',
+  'a strict delete of a newer case is refused after any other delete') from gone;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(longitude))) -> 1,
   '["$row newer by ana", "children:datasets__geocoding_bindings:0 ? by nobody"]',
   'a column that goes with its sibling is kept as well') from gone;
