@@ -92,6 +92,95 @@ fn a_late_value_that_its_type_would_change_is_listed() {
     }
 }
 
+/// The engine cuts some of these texts. Others it cannot write to the result,
+/// which has no negative interval, none with a part of a millisecond and no more
+/// than 2^32 milliseconds beside the days.
+#[test]
+fn a_time_or_an_interval_that_would_change_is_listed() {
+    for (data_type, kept, changed) in [
+        (
+            "TIME",
+            [
+                ("10:30", "10:30:00"),
+                ("1:2:3", "01:02:03"),
+                ("10:30:", "10:30:00"),
+                ("10:30:00.", "10:30:00"),
+                (" 10:30:00.123456 ", "10:30:00.123456"),
+            ]
+            .as_slice(),
+            [
+                "10:30:00:15",
+                "10:30:00.5.7",
+                "10:30:00.5:7",
+                "10:30:005",
+                "10:30:00Z",
+                "100:30",
+            ]
+            .as_slice(),
+        ),
+        (
+            "INTERVAL",
+            &[
+                ("1:30", "01:30:00"),
+                ("1193:02:47.295", "1193:02:47.295"),
+                ("0:00:01.5000000", "00:00:01.5"),
+                ("5.5", "00:00:05.5"),
+                ("1 day 02:00:00", "1 day 02:00:00"),
+                (
+                    "@ 2 Years 3 mons 1day2hours ",
+                    "2 years 3 months 1 day 02:00:00",
+                ),
+                ("1.5 hours", "01:30:00"),
+                ("1.25 days 0.5 m", "1 day 06:00:30"),
+                ("1.25 years", "1 year 3 months"),
+                ("1.5 months", "1 month 15 days"),
+                ("2000 us", "00:00:00.002"),
+            ],
+            &[
+                "1193:02:47.296",
+                "1500:00:00",
+                "2000 hours",
+                "0:00:01.000500",
+                "0:00:01.0000004",
+                "1:30:00 PM",
+                "1:30:00:15",
+                "1:30:005",
+                "1:30:00 ago",
+                "1 day ago",
+                "-1:30:00",
+                "1 month -1 day",
+                "1.0005 seconds",
+                "1.0000001 seconds",
+                "1.0005 ms",
+                "999.5 us",
+                "1.3 years",
+                "0.33 months",
+                "unknown",
+            ],
+        ),
+    ] {
+        let options = CsvOptions {
+            columns: vec![column("id", "BIGINT"), column("v", data_type)],
+            ..CsvOptions::default()
+        };
+        let texts = kept.iter().map(|(text, _)| text).chain(changed);
+        let rows: Vec<_> = texts.map(|text| format!("1,{text}\n")).collect();
+
+        let (rows, listed) = last_rows(&format!("id,v\n{}", rows.concat()), options, kept.len());
+
+        let expected: Vec<_> = kept
+            .iter()
+            .map(|(_, value)| format!(r#"["1","{value}"]"#))
+            .collect();
+        assert_eq!(rows, expected);
+        let expected: Vec<_> = changed
+            .iter()
+            .map(|text| ["CAST".to_owned(), format!("1,{text}")])
+            .collect();
+        assert_eq!(listed, expected);
+    }
+}
+
 #[test]
 fn all_rows_that_are_kept_out_are_counted() {
     let importer = importer();
@@ -208,11 +297,16 @@ fn notes_between_a_title_and_the_header_are_left_out_too() {
 
 /// The engine would take the first row for the header, and it would be lost.
 #[test]
-fn a_header_that_looks_like_a_note_is_not_left_out_without_a_word() {
+fn a_header_is_not_left_out_with_the_notes_without_a_word() {
     let importer = importer();
     let rows = "1,a,5\n".repeat(30);
     let columns = ["id", "name", "score"].map(|name| column(name, "VARCHAR"));
-    for above in ["Survey\n#,name,score\n", "Survey\n#,name,score\nReport\n"] {
+    for above in [
+        "Survey\n#,name,score\n",
+        "Survey\n#,name,score\nReport\n",
+        // The quote takes the header and a row into the note.
+        "Survey\n# Sizes, \"nominal\nid,name,score\n1,a\"\n",
+    ] {
         let file = admit_csv(&importer, format!("{above}{rows}# end\n"));
         for columns in [&[], columns.as_slice()] {
             let options = CsvOptions {

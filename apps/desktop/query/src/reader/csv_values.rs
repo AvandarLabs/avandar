@@ -16,6 +16,26 @@ pub(super) const TEXTS_TABLE: &str = "import_texts";
 /// after it.
 const WIDE_NUMBER: &str = "DECIMAL(38, 15)";
 
+/// The texts that a cast to `TIME` reads to their end.
+const TIME_TEXT: &str = r"\s*[0-9]+:[0-9]{1,2}(:([0-9]{1,2}([.][0-9]*)?)?)?\s*";
+
+/// The texts that a cast to `INTERVAL` reads to their end, in any letter case and
+/// without a sign: numbers with units, and then a time or a number of seconds.
+/// The engine cuts some fractions of a unit, so only these are here:
+/// - zeros, of any unit
+/// - of weeks, days, hours, minutes and seconds, as long as a microsecond is the
+///   smallest part
+/// - quarters of a year, and half a month
+const INTERVAL_TEXT: &str = concat!(
+    r"\s*@?\s*((",
+    r"[0-9]+([.]0*)?\s*[a-z]+",
+    r"|[0-9]+[.][0-9]{1,6}0*\s*([hsw][a-z]*|d(ays?)?|m(in(ute)?s?)?)",
+    r"|[0-9]+[.](25|5|75)0*\s*y[a-z]*",
+    r"|[0-9]+[.]50*\s*mon[a-z]*",
+    r")\s*)*([0-9]+([.][0-9]{0,3}0*)?",
+    r"|[0-9]+:[0-9]{1,2}(:([0-9]{1,2}([.][0-9]{0,3}0*)?)?)?)?\s*"
+);
+
 /// The statements over [`TEXTS_TABLE`].
 pub(super) struct Statements {
     pub(super) create: String,
@@ -146,7 +166,18 @@ impl Conversion {
             }
             ("TIME", ..) => {
                 // The cast leaves out anything else, such as a day, `PM` or `+02`.
-                let is_same = format!("regexp_full_match({text}, '\\s*[0-9:.]+\\s*')");
+                let is_same = format!("regexp_full_match({text}, '{TIME_TEXT}')");
+                (value, is_same)
+            }
+            ("INTERVAL", ..) => {
+                // Parquet has whole milliseconds, and 32 bits for those that
+                // are not in the days.
+                let is_same = format!(
+                    "regexp_full_match({text}, '{INTERVAL_TEXT}', 'i') \
+                     AND microsecond({value}) % 1000 = 0 \
+                     AND hour({value}) * 3600000 + minute({value}) * 60000 \
+                     + microsecond({value}) // 1000 < 4294967296"
+                );
                 (value, is_same)
             }
             _ => (value, "true".into()),

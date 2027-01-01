@@ -92,11 +92,12 @@ struct Detected {
 
 impl Detected {
     /// Reports whether the row that was read last is a note that the engine did
-    /// not get. One that can be the header refuses the file, because the engine
-    /// then took the row below it for the header.
+    /// not get. One that can be the header, or have it in a quoted cell, refuses
+    /// the file. The engine then took a row below it for the header.
     const fn leaves_out(&self, row: &Row, rows: &Rows<'_>) -> Result<bool, ImportError> {
         let is_left_out = self.skips_notes && row.is_note;
-        if is_left_out && rows.num_cells() == self.names.len() {
+        let has_many_lines = row.lines.first < row.lines.last;
+        if is_left_out && (has_many_lines || rows.num_cells() == self.names.len()) {
             return Err(ImportError::BrokenFile);
         }
         Ok(is_left_out)
