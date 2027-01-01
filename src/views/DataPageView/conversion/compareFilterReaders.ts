@@ -185,7 +185,11 @@ function _findConvertedFilter({
   });
   const convertedId =
     related.find((change) => {
-      return change.kind === "id_changed";
+      return (
+        ref.scope === "local" &&
+        change.kind === "id_changed" &&
+        change.blockId === mappedOwner
+      );
     })?.convertedFilterId ?? ref.id;
   const filters =
     ref.scope === "page"

@@ -120,7 +120,7 @@ export function makeConversionReport(
         .join("\n"),
       `Computed column charts: ${computed}`,
       `## Charts whose numbers may change\n\n${_makeChangeTable({ sorted, kinds: ["numbers_may_change", "share_of_total", "filter_text_pattern"] })}`,
-      `## Charts that stop following a filter\n\n${_makeChangeTable({ sorted, kinds: ["filter_not_followed"] })}`,
+      `## Charts that stop following a filter\n\n${_makeChangeTable({ sorted, kinds: ["filter_not_followed", "filter_kept_in_query"] })}`,
       `## Merged filters\n\n${_makeChangeTable({ sorted, kinds: ["filter_merged"] })}`,
       `## Pages\n\n${sorted
         .map((page) => {

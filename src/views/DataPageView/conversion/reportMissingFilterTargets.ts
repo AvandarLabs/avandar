@@ -52,14 +52,29 @@ type MissingFilterOptions = {
 };
 
 function _wasFilterRemoved({
+  filter,
   ref,
   changes,
   related,
 }: Readonly<{
+  filter: StoredFilter | undefined;
   ref: FilterRef;
   changes: readonly ConversionChange[];
   related: readonly ConversionChange[];
 }>): boolean {
+  if (filter) {
+    return (
+      ref.scope === "page" &&
+      related.some((change) => {
+        return (
+          change.kind === "filter_removed" &&
+          change.filterRef !== undefined &&
+          change.blockId === ref.ownerId
+        );
+      })
+    );
+  }
+
   const pageBlockRemoved =
     ref.scope === "page" &&
     changes.some((change) => {
@@ -87,7 +102,7 @@ function _handledRemoval(
 ): boolean {
   const { filter, related, changes, ref, expectedTargets, mismatches } =
     options;
-  const wasRemoved = !filter && _wasFilterRemoved({ ref, changes, related });
+  const wasRemoved = _wasFilterRemoved({ filter, ref, changes, related });
   if (filter || wasRemoved || expectedTargets.length) {
     return wasRemoved;
   }

@@ -204,6 +204,15 @@ it("credits only merged targets when a partially merged page filter is deleted",
         rawSql: `SELECT county FROM "${DATASET_ID}"`,
       }),
       makeChart({
+        id: "third",
+        version: 0,
+        rawSql: `SELECT county FROM "${DATASET_ID}"`,
+        globalFilterSubscription: {
+          mode: "selected",
+          subscribedFilterIds: ["a"],
+        },
+      }),
+      makeChart({
         id: "second",
         version: 0,
         rawSql: `SELECT county FROM "${otherId}"`,

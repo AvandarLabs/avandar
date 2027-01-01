@@ -64,8 +64,8 @@ it("reports totals, escaped names, and changes by severity", () => {
           { kind: "filter_merged", detail: "Kept A over B" },
           {
             kind: "filter_kept_in_query",
-            blockId: "chart",
-            detail: "Computed",
+            blockId: "fixed-only",
+            detail: "Fixed predicate remains in the query",
           },
         ],
       },
@@ -78,7 +78,14 @@ it("reports totals, escaped names, and changes by severity", () => {
   expect(report).toContain("Different numbers");
   expect(report).toContain("Stops");
   expect(report).toContain("Kept A over B");
-  expect(report).toContain("Computed column charts: 1");
+  expect(report).toContain("Computed column charts: 2");
+  const stopped = report
+    .split("## Charts that stop following a filter")[1]
+    ?.split("## Merged filters")[0];
+  expect(stopped).toContain("| One\\| Two | chart | Stops |");
+  expect(stopped).toContain(
+    "| One\\| Two | fixed-only | Fixed predicate remains in the query |",
+  );
   expect(report.indexOf("failed")).toBeLessThan(report.lastIndexOf("same"));
 });
 
