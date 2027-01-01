@@ -277,6 +277,39 @@ describe("createWorkspaceDataPageStore", () => {
     }
   });
 
+  it("keeps the list's type when the last unanswered selection repeats an earlier one", async () => {
+    const { store, client } = setUpWorkspaceStore();
+    await store.load();
+    client.saveDraft.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect((await store.save(PAGE, 4, "article")).status).toBe("failed");
+    expect((await store.save(PAGE, 4, "dashboard")).status).toBe("failed");
+    expect((await store.save(PAGE, 4, "article")).status).toBe("failed");
+    client.getDraft.mockResolvedValueOnce({
+      ...DRAFT,
+      revision: 5,
+      pageType: "donor_report",
+    });
+    client.saveDraft
+      .mockResolvedValueOnce({ status: "stale" })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+
+    await expect(store.save(PAGE, 4, "article")).resolves.toEqual({
+      status: "saved",
+      revision: 5,
+    });
+    expect(client.saveDraft).toHaveBeenCalledTimes(4);
+    await expect(store.save(PAGE, 5, "article")).resolves.toEqual({
+      status: "saved",
+      revision: 6,
+    });
+    expect(client.saveDraft).toHaveBeenLastCalledWith({
+      dataPageId: DATA_PAGE_ID,
+      document: PAGE,
+      expectedRevision: 5,
+      expectedAccountId: ACCOUNT_ID,
+    });
+  });
+
   it("sends a new editor selection after recovering a save with the list's type", async () => {
     const { store, client } = setUpWorkspaceStore();
     await store.load();

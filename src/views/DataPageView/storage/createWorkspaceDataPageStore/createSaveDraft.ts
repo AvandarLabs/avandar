@@ -33,18 +33,17 @@ export function recordUnconfirmedSave(options: {
   const { documentHash, selectedType, requestedType, baseType } = sent;
   const expectedStoredType = requestedType ?? baseType;
   const recorded = attempt.unconfirmed.get(documentHash) ?? [];
-  const isAlreadyRecorded = recorded.some((candidate) => {
+  // Keep distinct candidates in order of their most recent attempt.
+  const olderCandidates = recorded.filter((candidate) => {
     return (
-      candidate.selectedType === selectedType &&
-      candidate.expectedStoredType === expectedStoredType
+      candidate.selectedType !== selectedType ||
+      candidate.expectedStoredType !== expectedStoredType
     );
   });
-  if (!isAlreadyRecorded) {
-    attempt.unconfirmed.set(documentHash, [
-      ...recorded,
-      { selectedType, expectedStoredType },
-    ]);
-  }
+  attempt.unconfirmed.set(documentHash, [
+    ...olderCandidates,
+    { selectedType, expectedStoredType },
+  ]);
 }
 
 function _acceptAcknowledgment(options: {
