@@ -4,7 +4,7 @@
 //! schedules -- --nocapture`. With `SYNC_SIMULATION_SEED=41` in front, the largest
 //! test runs only the schedule of that seed and prints its steps.
 
-#[path = "support/simulation.rs"]
+#[path = "support/simulation/mod.rs"]
 mod simulation;
 
 use std::collections::BTreeMap;

@@ -315,7 +315,10 @@ impl LocalPostgresTransport {
         let response_text: String = tx
             .query_one(rpc, &[&payload_str])
             .map_err(|error| {
-                make_delivery_error(&error, "upstream connection dropped during sync rpc")
+                make_delivery_error_from_postgres_error(
+                    &error,
+                    "upstream connection dropped during sync rpc",
+                )
             })?
             .get(0);
         if route == Route::Apply
@@ -324,7 +327,10 @@ impl LocalPostgresTransport {
             barrier.trigger_if(BarrierPoint::AfterDispatch);
         }
         tx.commit().map_err(|error| {
-            make_delivery_error(&error, "upstream connection dropped during commit")
+            make_delivery_error_from_postgres_error(
+                &error,
+                "upstream connection dropped during commit",
+            )
         })?;
 
         Ok(response_text.into_bytes())
@@ -420,7 +426,10 @@ fn encode_hex(bytes: &[u8]) -> String {
 
 /// Reads what a failed request says about the edit in it. Without an error code
 /// the connection is gone, and the server may have stored the edit.
-fn make_delivery_error(error: &postgres::Error, without_code: &str) -> DeliveryError {
+fn make_delivery_error_from_postgres_error(
+    error: &postgres::Error,
+    without_code: &str,
+) -> DeliveryError {
     error.as_db_error().map_or_else(
         || DeliveryError::unknown(without_code),
         |error| {

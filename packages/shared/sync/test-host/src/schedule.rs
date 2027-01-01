@@ -12,7 +12,7 @@ pub enum DueSync {
     /// Something changed or a time has come. A failed edit keeps waiting.
     Planned,
     /// The server may be reachable again, so a failed edit is sent without
-    /// waiting any longer.
+    /// waiting any longer, unless the server asked for that wait.
     Signalled,
 }
 

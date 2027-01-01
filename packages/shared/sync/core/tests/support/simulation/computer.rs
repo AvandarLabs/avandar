@@ -6,23 +6,23 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::Instant;
 
-use serde_json::json;
 use sync_core::OperationState::{self, Accepted, Refused, Sending, Waiting};
 use sync_core::pull::{PullRequestState, PullStep, install, prepare};
 use sync_core::send::{SendAttempt, claim, next_send_at, settle};
 use sync_core::store::Resolution;
 use sync_core::{
     ApplyResponse, ApplyStatus, Change, Core, DeliveryError, Operation, OperationRecord,
-    PullResponse, Read, SyncError,
+    PullResponse, SyncError,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
 
 use super::faults;
 use super::line::{Edit, Line, Moved};
-use super::records::{RecordKey, Rows, TABLES, WORKSPACE, catalog, describe_record, number};
-use super::server::Server;
+use super::records::{Rows, WORKSPACE, catalog, number};
 use super::{Check, Rule, Step, Violation};
+
+mod checks;
 
 /// A store that was opened once and closed. Creating its tables again for each
 /// computer would take a large part of the time of a schedule.
@@ -142,8 +142,8 @@ impl Computer {
         }
         let has_to_wait = next_send_at(&self.core).is_some_and(|time| self.now < time);
         let may_send = self.in_flight.is_none() && !has_to_wait;
-        let next = self.line.next_to_send().filter(|_| may_send);
-        let expected = next.map(|edit| edit.id);
+        let next_edit = self.line.next_to_send().filter(|_| may_send);
+        let expected = next_edit.map(|edit| edit.id);
         let attempt = claim(&mut self.core, self.now);
         let attempt = attempt.map_err(|error| self.unexpected("claim", &error))?;
         let claimed = attempt.as_ref().map(SendAttempt::operation_id);
@@ -444,112 +444,6 @@ impl Computer {
         Ok(())
     }
 
-    /// Compares the store with everything that the person decided and the server
-    /// answered.
-    pub fn check(&self, server: &Server) -> Step {
-        self.check_applied(server)?;
-        self.check_line()?;
-        let missing = self
-            .line
-            .find_edit_without_its_record(|record| server.has_known(record));
-        if let Some((id, record)) = missing {
-            let (edit, record) = (number(id), describe_record(&record));
-            let detail = format!("may send edit {edit} before {record} exists");
-            return Err(self.violation(Check::RecordComesFirst, &detail));
-        }
-        self.compare_rows(&self.line.rows())
-    }
-
-    /// The server has each accepted edit once, and none that was refused or taken
-    /// back.
-    fn check_applied(&self, server: &Server) -> Step {
-        let in_line = self.line.edits.iter().map(|edit| (edit.id, edit.state));
-        let expected = in_line.filter_map(|(id, state)| match state {
-            Accepted => Some((id, 1)),
-            Sending => None,
-            _ => Some((id, 0)),
-        });
-        for (id, count) in expected.chain(self.taken_back.iter().map(|id| (*id, 0))) {
-            let found = server.num_applied(id);
-            if found != count {
-                let edit = number(id);
-                let detail = format!("has edit {edit}, applied {found} times and not {count}");
-                return Err(self.violation(Check::AppliedOnce, &detail));
-            }
-        }
-        Ok(())
-    }
-
-    fn check_line(&self) -> Step {
-        let stored = self.operations()?;
-        let stored_ids: Vec<_> = stored.iter().map(|edit| edit.operation_id).collect();
-        let edits = &self.line.edits;
-        if let Some(lost) = edits.iter().find(|edit| !stored_ids.contains(&edit.id)) {
-            let detail = format!("lost edit {}", number(lost.id));
-            return Err(self.violation(Check::NoEditDisappears, &detail));
-        }
-        let ids: Vec<_> = edits.iter().map(|edit| edit.id).collect();
-        if stored_ids != ids {
-            let (found, expected) = (describe_ids(&stored_ids), describe_ids(&ids));
-            let detail = format!("has the line {found}, not {expected}");
-            return Err(self.violation(Check::OrderHolds, &detail));
-        }
-        for (edit, stored) in edits.iter().zip(&stored) {
-            let is_unsent = |state| matches!(state, Waiting | Sending);
-            // Which of these two it is shows in what happens to the edit.
-            let is_same_state =
-                edit.state == stored.state || is_unsent(edit.state) && is_unsent(stored.state);
-            if !is_same_state || edit.blocked_by != stored.blocked_by {
-                let (found, by) = (stored.state, stored.blocked_by.map(number));
-                let (expected, expected_by) = (edit.state, edit.blocked_by.map(number));
-                let detail = format!(
-                    "has edit {} as {found:?} by {by:?}, not {expected:?} by {expected_by:?}",
-                    number(edit.id)
-                );
-                return Err(self.violation(Check::OrderHolds, &detail));
-            }
-            if edit.seq != stored.seq || edit.request_bytes != stored.request_bytes {
-                let detail = format!("changed the place or bytes of edit {}", number(edit.id));
-                return Err(self.violation(Check::OrderHolds, &detail));
-            }
-        }
-        Ok(())
-    }
-
-    /// Fails unless the screen shows exactly these rows.
-    pub fn compare_rows(&self, expected: &Rows) -> Step {
-        let shown = self.read_rows()?;
-        if shown == *expected {
-            return Ok(());
-        }
-        let records: BTreeSet<_> = shown.keys().chain(expected.keys()).collect();
-        let differs = |record: &&RecordKey| shown.get(*record) != expected.get(*record);
-        let differences = records.into_iter().filter(differs).map(|record| {
-            let (found, expected) = (json!(shown.get(record)), json!(expected.get(record)));
-            let record = describe_record(record);
-            format!("{record} as {found}, not {expected}")
-        });
-        let detail = format!("shows {}", differences.collect::<Vec<_>>().join("; "));
-        Err(self.violation(Check::RowsAgree, &detail))
-    }
-
-    fn read_rows(&self) -> Result<Rows, Violation> {
-        let mut shown = Rows::new();
-        for (table, _) in TABLES {
-            let rows = self.core.read(Read::table(table));
-            for row in rows.map_err(|error| self.unexpected("read", &error))? {
-                let key = row["id"].as_str().expect("a key").to_owned();
-                shown.insert((table.to_owned(), key), row);
-            }
-        }
-        Ok(shown)
-    }
-
-    fn operations(&self) -> Result<Vec<OperationRecord>, Violation> {
-        let operations = self.core.operations();
-        operations.map_err(|error| self.unexpected("list of edits", &error))
-    }
-
     fn violation(&self, check: Check, detail: &str) -> Violation {
         let detail = format!("{} {detail}", self.name);
         Violation { check, detail }
@@ -566,6 +460,11 @@ impl Computer {
         let edit = number(id);
         let detail = format!("answers {answer:?} to {call} edit {edit}, which was {state:?}");
         self.violation(Check::CallsAnswerAsDesigned, &detail)
+    }
+
+    fn operations(&self) -> Result<Vec<OperationRecord>, Violation> {
+        let operations = self.core.operations();
+        operations.map_err(|error| self.unexpected("list of edits", &error))
     }
 }
 

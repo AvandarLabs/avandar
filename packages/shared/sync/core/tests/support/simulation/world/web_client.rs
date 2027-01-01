@@ -15,20 +15,9 @@ impl World {
     /// Changes something without an operation. Returns `false` if the chosen
     /// change is not possible.
     pub(super) fn web_step(&mut self) -> bool {
-        let lines = self.computers.iter().map(|computer| &computer.line);
-        let (wanted, event): (Vec<RecordKey>, _) = match self.random.below(10) {
-            0..=2 => {
-                let accepted = lines.flat_map(|line| &line.edits);
-                let accepted = accepted.filter(|edit| edit.state == Accepted);
-                let records = accepted.flat_map(|edit| changed_records(&edit.changes));
-                let on_server = records.filter(|record| self.server.rows().contains_key(record));
-                (on_server.collect(), Event::WebEditOfAcceptedRecord)
-            }
-            3..=4 => {
-                let refused = lines.flat_map(Line::hidden_records);
-                let missing = refused.filter(|record| !self.server.rows().contains_key(record));
-                (missing.collect(), Event::WebCreatesRefusedRecord)
-            }
+        let (wanted, event) = match self.random.below(10) {
+            0..=2 => (self.accepted_records(), Event::WebEditOfAcceptedRecord),
+            3..=4 => (self.refused_records(), Event::WebCreatesRefusedRecord),
             5 => {
                 let table = self.random.pick(&TABLES).expect("a table").0;
                 let create = self.choose_create(table);
@@ -61,6 +50,24 @@ impl World {
         };
         self.web_change(&change);
         true
+    }
+
+    /// Records of accepted edits that the server still has.
+    fn accepted_records(&self) -> Vec<RecordKey> {
+        let lines = self.computers.iter().map(|computer| &computer.line);
+        let accepted = lines.flat_map(|line| &line.edits);
+        let accepted = accepted.filter(|edit| edit.state == Accepted);
+        let records = accepted.flat_map(|edit| changed_records(&edit.changes));
+        let on_server = records.filter(|record| self.server.rows().contains_key(record));
+        on_server.collect()
+    }
+
+    /// Records of refused edits that the server does not have.
+    fn refused_records(&self) -> Vec<RecordKey> {
+        let lines = self.computers.iter().map(|computer| &computer.line);
+        let refused = lines.flat_map(Line::hidden_records);
+        let missing = refused.filter(|record| !self.server.rows().contains_key(record));
+        missing.collect()
     }
 
     pub(super) fn web_change(&mut self, change: &Change) {

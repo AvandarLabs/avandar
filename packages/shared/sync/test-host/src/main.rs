@@ -289,13 +289,16 @@ impl HostState {
     }
 
     /// Like [`Self::sync_in_turn`], without waiting until a failed edit may be
-    /// sent again.
+    /// sent again, unless the server asked for that wait.
     fn send_in_turn(
         &self,
         attempt: impl Fn(&Store) -> Result<(), SyncError>,
     ) -> Result<(), SyncError> {
         self.sync_in_turn(|store| {
-            self.retry_now(store)?;
+            self.with_core(store, |core| {
+                retry_now(core);
+                Ok(())
+            })?;
             attempt(store)
         })
     }
@@ -309,13 +312,6 @@ impl HostState {
             send_times.extend(send_at.ok().flatten());
         }
         self.schedule.plan_sends(&send_times);
-    }
-
-    fn retry_now(&self, store: &Store) -> Result<(), SyncError> {
-        self.with_core(store, |core| {
-            retry_now(core);
-            Ok(())
-        })
     }
 
     /// Syncs soon when a signal means that the server may have changed
@@ -988,8 +984,8 @@ const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
         SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream stored nothing",
         SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
         SyncError::InvalidResponse { .. } => "invalid server response",
-        SyncError::StorageFull => "no space left to store data",
-        SyncError::StorageDamaged => "stored data is damaged",
+        SyncError::StorageFull(_) => "no space left to store data",
+        SyncError::StorageDamaged(_) => "stored data is damaged",
         SyncError::Storage(_) => "local storage error",
         SyncError::Json(_) => "JSON encoding error",
     }
@@ -1006,8 +1002,8 @@ const fn shared_error_code(err: &SyncError) -> Option<(u16, &'static str)> {
         SyncError::TableBusy { .. } => Some((503, "table_busy")),
         SyncError::RequestTooLarge => Some((413, "request_too_large")),
         SyncError::SendSuperseded => Some((409, "send_superseded")),
-        SyncError::StorageFull => Some((507, "storage_full")),
-        SyncError::StorageDamaged => Some((500, "storage_damaged")),
+        SyncError::StorageFull(_) => Some((507, "storage_full")),
+        SyncError::StorageDamaged(_) => Some((500, "storage_damaged")),
         _ => None,
     }
 }

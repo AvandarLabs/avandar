@@ -11,21 +11,14 @@ use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[expect(dead_code, reason = "only other tests change rows before an answer")]
-#[path = "comparison_server.rs"]
+#[path = "../comparison_server.rs"]
 mod comparison_server;
-#[path = "simulation/computer.rs"]
 mod computer;
-#[path = "simulation/faults.rs"]
 mod faults;
-#[path = "simulation/line.rs"]
 mod line;
-#[path = "simulation/random.rs"]
 mod random;
-#[path = "simulation/records.rs"]
 mod records;
-#[path = "simulation/server.rs"]
 mod server;
-#[path = "simulation/world.rs"]
 mod world;
 
 use world::World;

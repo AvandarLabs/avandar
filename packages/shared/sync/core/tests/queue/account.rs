@@ -107,9 +107,9 @@ fn a_refused_account_edit_can_be_corrected() {
 }
 
 /// Refuses the first edit of a line, saves another and lets it fail.
-fn stop_line(core: &mut Core, next: Operation) {
+fn stop_line(core: &mut Core, stopping_operation: Operation) {
     refuse_next(core, "forbidden");
-    core.submit(next).expect("save");
+    core.submit(stopping_operation).expect("save");
     let server = Answers(|_: &Value| Err(DeliveryError::unknown("timeout")));
     send_next(core, &server).expect_err("the reply is lost");
     assert!(next_send_at(core).is_some());

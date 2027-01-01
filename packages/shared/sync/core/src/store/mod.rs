@@ -25,16 +25,20 @@ use crate::send::scheduler::SendLine;
 /// JSON object representing a single typed table row.
 pub type Row = Map<String, Value>;
 
+mod dependencies;
+mod overlay;
 mod queue;
 mod repair;
+mod stored;
 mod timestamps;
 
-pub(crate) use queue::{ClaimedOperation, in_flight_operation_id, replay_operations};
-use queue::{
-    enqueue, find_changed_records, load_operation_by_id, load_rows_of_blocked, record_change,
-    show_hidden_edits, show_remaining_edits,
-};
+use dependencies::find_changed_records;
+pub(crate) use overlay::replay_operations;
+use overlay::{load_rows_of_blocked, show_hidden_edits, show_remaining_edits};
+pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
+use queue::{enqueue, record_change};
 pub use repair::Resolution;
+use stored::load_operation_by_id;
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
@@ -194,10 +198,11 @@ pub struct OperationRecord {
     /// Position of the refused change in the operation, from 0, if the server
     /// named one.
     pub refused_change: Option<u32>,
-    /// The refused operation that this one depends on, if blocked.
+    /// The refused operation that blocked this one, if blocked.
     pub blocked_by: Option<Uuid>,
-    /// Whether sending keeps failing. A failure counts if the server answered or
-    /// the outcome is unknown. The operation is never dropped.
+    /// Whether sending keeps failing. A request that got no answer does not
+    /// count, and neither does a reply that asks for a newer app. The operation
+    /// is never dropped.
     pub has_repeated_failures: bool,
 }
 
@@ -487,8 +492,8 @@ pub enum SyncError {
     /// new list before asking again.
     #[error("the edits that depend on this one have changed")]
     DependentsChanged,
-    /// Only a waiting edit can be undone. The server may have any other, or has
-    /// answered it.
+    /// Only a waiting edit can be undone. A blocked one is discarded instead,
+    /// and the server may have any other or has answered it.
     #[error("edit is not waiting to be sent")]
     NotUndoable,
     /// Only a refused edit can be corrected, and only a refused or blocked one
@@ -553,10 +558,10 @@ pub enum SyncError {
     },
     /// The disk has no space left. Nothing was stored.
     #[error("no space left to store data")]
-    StorageFull,
+    StorageFull(#[source] rusqlite::Error),
     /// The database file is damaged or is not a database.
     #[error("stored data is damaged")]
-    StorageDamaged,
+    StorageDamaged(#[source] rusqlite::Error),
     /// Any other `SQLite` storage error.
     #[error("sqlite storage error ({})", sqlite_error_label(.0))]
     Storage(#[source] rusqlite::Error),
@@ -573,8 +578,10 @@ pub enum SyncError {
 impl From<rusqlite::Error> for SyncError {
     fn from(error: rusqlite::Error) -> Self {
         match error.sqlite_error_code() {
-            Some(ErrorCode::DiskFull) => Self::StorageFull,
-            Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => Self::StorageDamaged,
+            Some(ErrorCode::DiskFull) => Self::StorageFull(error),
+            Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => {
+                Self::StorageDamaged(error)
+            }
             _ => Self::Storage(error),
         }
     }
@@ -1899,11 +1906,7 @@ fn save_operation(
         show_hidden_edits(tx, catalog, &records, seq - 1)?;
     }
     for change in &operation.changes {
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: change.table.clone(),
-            })?;
+        let table_spec = catalog.require_table(&change.table)?;
         snapshot_base_row_if_absent(tx, table_spec, change.key)?;
         apply_new_change(tx, table_spec, catalog, change, &submitted_at)?;
     }
@@ -1926,11 +1929,7 @@ fn ensure_records_are_new(
         if change.kind != ChangeKind::Insert {
             continue;
         }
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: change.table.clone(),
-            })?;
+        let table_spec = catalog.require_table(&change.table)?;
         let is_repeated = !created.insert((&change.table, change.key));
         if is_repeated || load_row_by_pk(tx, table_spec, change.key)?.is_some() {
             return Err(SyncError::RowAlreadyExists {
@@ -2144,11 +2143,7 @@ fn load_rows_for_changes(
 ) -> Result<Vec<Row>, SyncError> {
     let mut rows = Vec::with_capacity(changes.len());
     for change in changes {
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: change.table.clone(),
-            })?;
+        let table_spec = catalog.require_table(&change.table)?;
         if let Some(row) = load_row_by_pk(tx, table_spec, change.key)? {
             rows.push(row);
         }
@@ -2326,7 +2321,10 @@ mod tests {
             .expect("make every attempt grow the store");
         limit_disk(core, 0);
         let result = claim(core, Instant::now());
-        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert!(
+            matches!(result, Err(SyncError::StorageFull(_))),
+            "{result:?}"
+        );
         assert_eq!(pause(core), Some(PauseReason::NoSpace));
     }
 
@@ -2348,7 +2346,10 @@ mod tests {
         let bytes = attempt.request_bytes().to_vec();
         limit_disk(&core, 0);
         let result = settle(&mut core, attempt, Ok(refusal.clone()), Instant::now());
-        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert!(
+            matches!(result, Err(SyncError::StorageFull(_))),
+            "{result:?}"
+        );
         assert_eq!(pause(&core), Some(PauseReason::NoSpace));
 
         limit_disk(&core, 1000);
@@ -2419,7 +2420,10 @@ mod tests {
 
         let result = core.submit(create_items(&core, Uuid::new_v4(), 1000));
 
-        assert!(matches!(result, Err(SyncError::StorageFull)), "{result:?}");
+        assert!(
+            matches!(result, Err(SyncError::StorageFull(_))),
+            "{result:?}"
+        );
         assert_eq!(core.operations().expect("operations"), before);
         assert_eq!(core.change_seq(), change_seq);
         let num_items: i64 = core
@@ -2448,13 +2452,13 @@ mod tests {
             let error = ffi::Error::new(code);
             SyncError::from(rusqlite::Error::SqliteFailure(error, None))
         };
-        assert!(matches!(error(ffi::SQLITE_FULL), SyncError::StorageFull));
+        assert!(matches!(error(ffi::SQLITE_FULL), SyncError::StorageFull(_)));
         for damaged in [
             ffi::SQLITE_CORRUPT,
             ffi::SQLITE_CORRUPT_INDEX,
             ffi::SQLITE_NOTADB,
         ] {
-            assert!(matches!(error(damaged), SyncError::StorageDamaged));
+            assert!(matches!(error(damaged), SyncError::StorageDamaged(_)));
         }
         for other in [ffi::SQLITE_BUSY, ffi::SQLITE_IOERR, ffi::SQLITE_READONLY] {
             assert!(matches!(error(other), SyncError::Storage(_)));

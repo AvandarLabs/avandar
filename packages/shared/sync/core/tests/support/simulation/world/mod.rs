@@ -1,10 +1,7 @@
 //! Chooses each step from the seed and carries it out.
 
-#[path = "world/choices.rs"]
 mod choices;
-#[path = "world/edits.rs"]
 mod edits;
-#[path = "world/web_client.rs"]
 mod web_client;
 
 use std::collections::BTreeSet;
@@ -155,22 +152,25 @@ impl World {
                 let result = self.choose_unknown_result();
                 self.settle(index, in_flight, Delivery::Unknown(result))?;
             }
-            _ if in_flight.reply.is_none() => {
-                self.note(index, "stores nothing with this attempt");
-                self.trace.count(Event::NothingStored);
-                let id = in_flight.attempt.operation_id();
-                let result = match self.random.below(3) {
-                    0 => Err(DeliveryError::never_sent("offline")),
-                    1 => Err(DeliveryError::from_database_code("40001", "try again")),
-                    _ => Ok(json!({"operationId": id, "status": "update_required"})
-                        .to_string()
-                        .into_bytes()),
-                };
-                self.settle(index, in_flight, Delivery::NothingStored(result))?;
-            }
+            _ if in_flight.reply.is_none() => self.store_nothing(index, in_flight)?,
             _ => self.receive_reply(index, in_flight)?,
         }
         Ok(true)
+    }
+
+    /// Ends an attempt that the computer can tell stored nothing.
+    fn store_nothing(&mut self, index: usize, in_flight: InFlight) -> Result<(), Violation> {
+        self.note(index, "stores nothing with this attempt");
+        self.trace.count(Event::NothingStored);
+        let id = in_flight.attempt.operation_id();
+        let result = match self.random.below(3) {
+            0 => Err(DeliveryError::never_sent("offline")),
+            1 => Err(DeliveryError::from_database_code("40001", "try again")),
+            _ => Ok(json!({"operationId": id, "status": "update_required"})
+                .to_string()
+                .into_bytes()),
+        };
+        self.settle(index, in_flight, Delivery::NothingStored(result))
     }
 
     fn claim(&mut self, index: usize) -> Result<bool, Violation> {

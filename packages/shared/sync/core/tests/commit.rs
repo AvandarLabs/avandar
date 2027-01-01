@@ -1087,7 +1087,7 @@ fn a_damaged_store_is_reported_as_such_and_left_alone() {
     std::fs::write(&db_path, damaged).expect("write a damaged store");
     let result = Core::open(&db_path, fixture_catalog()).map(drop);
     assert!(
-        matches!(result, Err(SyncError::StorageDamaged)),
+        matches!(result, Err(SyncError::StorageDamaged(_))),
         "{result:?}"
     );
     assert_eq!(std::fs::read(&db_path).expect("read the file"), damaged);

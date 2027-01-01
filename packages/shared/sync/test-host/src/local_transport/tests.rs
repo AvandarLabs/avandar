@@ -7,7 +7,10 @@ use postgres::{Config, NoTls};
 use sync_core::DeliveryError;
 use uuid::Uuid;
 
-use super::{LocalPostgresTransport, TransportError, make_delivery_error, validated_sqlstate};
+use super::{
+    LocalPostgresTransport, TransportError, make_delivery_error_from_postgres_error,
+    validated_sqlstate,
+};
 
 const AUTHENTICATED: &[u8] = b"R\0\0\0\x08\0\0\0\0";
 const READY: &[u8] = b"Z\0\0\0\x05I";
@@ -64,7 +67,7 @@ fn only_an_answer_about_the_edit_itself_says_that_nothing_was_stored() {
         (Some("40001"), false),
         (Some("23505"), false),
     ] {
-        let error = make_delivery_error(&query_error(code), "no answer");
+        let error = make_delivery_error_from_postgres_error(&query_error(code), "no answer");
         let expected = code.map_or_else(
             || "no answer".to_owned(),
             |code| format!("postgres sqlstate {code}"),

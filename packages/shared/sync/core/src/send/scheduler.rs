@@ -18,7 +18,8 @@ const UPDATE_RETRY: Duration = Duration::from_mins(5);
 const MIN_REPEATED_FAILURES: u32 = 5;
 
 /// Progress of one line of edits between two sends. Only memory holds it, so
-/// a restart tries again at once.
+/// a restart tries again at once. Each `Core` holds one, which claiming and
+/// settling an edit update.
 #[derive(Debug, Default)]
 pub struct SendLine {
     /// The attempt that still waits for its settlement.
@@ -141,7 +142,7 @@ impl SendLine {
 
     /// Pauses the line if `error` means that the disk is full.
     pub const fn note_full_disk(&mut self, error: &SyncError) {
-        if matches!(error, SyncError::StorageFull) {
+        if matches!(error, SyncError::StorageFull(_)) {
             self.is_disk_full = true;
         }
     }
@@ -151,6 +152,7 @@ impl SendLine {
         self.wait_until = self.server_wait_until;
     }
 
+    /// Returns when the wait after a failure ends.
     pub const fn wait_until(&self) -> Option<Instant> {
         self.wait_until
     }

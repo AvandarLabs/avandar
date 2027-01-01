@@ -9,11 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::{Connection, Transaction};
 use uuid::Uuid;
 
+use super::dependencies::{find_dependents, load_changed_records};
+use super::overlay::show_remaining_edits;
 use super::queue::{
-    decode_request, enqueue, find_dependents, has_unsettled_operation, load_changed_records,
-    load_later_unsent_seqs, load_operation_by_id, load_seqs, parse_stored_id, record_change,
-    show_remaining_edits,
+    enqueue, has_unsettled_operation, load_later_unsent_seqs, load_seqs, record_change,
 };
+use super::stored::{decode_request, load_operation_by_id, parse_stored_id};
 use super::{
     Catalog, ChangeEvent, Core, Operation, OperationState, Row, SyncError, ValidatedChange,
     ValidatedOperation, apply_overlay_change, save_operation, snapshot_base_row_if_absent,
@@ -92,7 +93,8 @@ impl Core {
     /// # Errors
     ///
     /// Changes nothing and returns [`SyncError::NotRefused`] if the edit is in
-    /// another state, or [`SyncError::StoreRemoved`] if the workspace was removed.
+    /// another state, [`SyncError::StoreRemoved`] if the workspace was removed,
+    /// or another [`SyncError`] if storage fails.
     /// A correction returns [`SyncError::CorrectionMismatch`] if it changes other
     /// records, [`SyncError::OperationIdReused`] if its ID is not new, or the
     /// error of [`Core::submit`] that a new save would return. A discard returns
@@ -218,16 +220,9 @@ struct Moves {
 
 /// Returns the operations that must move when `removed` leave the line.
 ///
-/// Those that depend on a corrected one follow the correction. Without one nothing
-/// does, because everything that depends on a discarded or undone operation is
-/// removed with it.
-///
-/// An operation stays blocked when a pull brings the record that it was blocked
-/// for, although it depends on the removed ones no longer. It can be sent now, but
-/// not from its old place: if a later edit of the same record was sent, the visible
-/// row would show that one and the server would end with this one. So it moves,
-/// together with every unsent operation after it. They keep their order, so a newer
-/// value still wins and each record still comes before the operations that use it.
+/// Those that depend on a corrected one follow the correction. Without one
+/// nothing does, because everything that depends on a discarded or undone
+/// operation is removed with it.
 fn find_moves(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -240,6 +235,13 @@ fn find_moves(
         BTreeSet::new()
     };
     let others = removed | &behind_correction;
+    // An operation stays blocked when a pull brings the record that it was
+    // blocked for, although it depends on the removed ones no longer. It can be
+    // sent now, but not from its old place: if a later edit of the same record
+    // was sent, the visible row would show that one and the server would end
+    // with this one. So it moves, together with every unsent operation after
+    // it. They keep their order, so a newer value still wins and each record
+    // still comes before the operations that use it.
     let mut released = BTreeSet::new();
     for seq in removed {
         released.extend(load_seqs(
@@ -379,11 +381,7 @@ fn append_moved_operation(
         return Ok(seq);
     }
     for change in &operation.changes {
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or_else(|| SyncError::UnknownTable {
-                table: change.table.clone(),
-            })?;
+        let table_spec = catalog.require_table(&change.table)?;
         snapshot_base_row_if_absent(tx, table_spec, change.key)?;
         apply_overlay_change(
             tx,

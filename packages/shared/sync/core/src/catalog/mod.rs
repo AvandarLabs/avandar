@@ -295,6 +295,13 @@ impl Catalog {
     pub fn table(&self, name: &str) -> Option<&TableSpec> {
         self.tables.iter().find(|table| table.name == name)
     }
+
+    /// Finds a table that a change names.
+    pub(crate) fn require_table(&self, name: &str) -> Result<&TableSpec, SyncError> {
+        self.table(name).ok_or_else(|| SyncError::UnknownTable {
+            table: name.to_owned(),
+        })
+    }
 }
 
 #[derive(Deserialize)]

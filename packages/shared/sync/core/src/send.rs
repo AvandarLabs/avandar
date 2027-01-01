@@ -231,8 +231,9 @@ pub const fn retry_now(core: &mut Core) {
     core.send_line.skip_wait();
 }
 
-/// Sends the next edit while holding the core for the whole exchange, without
-/// waiting after an earlier failure.
+/// Sends the next edit while holding the core for the whole exchange. It skips
+/// the wait after an earlier failure, but not a longer one that the server asked
+/// for.
 ///
 /// Use it only where nothing else needs the core, such as in tests. Other hosts
 /// call [`claim`] and [`settle`] around their own requests.
