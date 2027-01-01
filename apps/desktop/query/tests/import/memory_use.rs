@@ -6,7 +6,8 @@ use std::{
 };
 
 use super::{
-    workbook_files::{Archive, SHEET_END, frame, sheet_start, spread},
+    parquet::select_texts,
+    workbook_files::{Archive, SHEET_END, different_texts, frame, sheet_start, spread},
     *,
 };
 
@@ -116,25 +117,31 @@ fn text_of_cell(number: u64) -> String {
     format!("case {:016x}", spread(number))
 }
 
+/// The texts of [`text_of_cell`] for every cell of a table.
+fn texts_of_cells(size: Size) -> impl Iterator<Item = String> {
+    (0..size.rows * size.columns).map(text_of_cell)
+}
+
 /// Writes a workbook with a header and a cell in every place of its table.
-/// `cell` gets the number of the cell and adds it to the row. With
-/// `shared_texts`, each cell can name a text of its own by that number.
+/// `cell` gets the number of the cell and adds it to the row. `shared_texts` is
+/// empty, or has a text for each cell, which the cell can name by its number.
 fn write_large_workbook(
     path: &Path,
     size: Size,
-    shared_texts: bool,
+    shared_texts: impl IntoIterator<Item = String>,
     cell: impl Fn(&mut String, u64),
 ) {
     let mut archive = Archive::new(BufWriter::new(fs::File::create(path).unwrap()));
     for (name, bytes) in frame(std::iter::once("Large")) {
         archive.add(&name, &bytes);
     }
-    if shared_texts {
+    let mut shared_texts = shared_texts.into_iter().peekable();
+    if shared_texts.peek().is_some() {
         let num_texts = size.rows * size.columns;
         archive.start("xl/sharedStrings.xml");
         write!(archive, "<sst uniqueCount=\"{num_texts}\">").unwrap();
-        for text in 0..num_texts {
-            write!(archive, "<si><t>{}</t></si>", text_of_cell(text)).unwrap();
+        for text in shared_texts {
+            write!(archive, "<si><t>{text}</t></si>").unwrap();
         }
         archive.write_all(b"</sst>").unwrap();
     }
@@ -162,7 +169,7 @@ fn write_large_workbook(
 fn a_large_workbook_of_numbers_and_dates_is_imported_in_bounded_memory() {
     let importer = importer();
     let path = importer.files().join("numbers.xlsx");
-    write_large_workbook(&path, LARGE, false, |row, number| {
+    write_large_workbook(&path, LARGE, [], |row, number| {
         let digits = spread(number);
         match number % 3 {
             0 => write!(row, "<c><v>{}</v></c>", digits % 1_000_000_000),
@@ -187,7 +194,7 @@ fn a_large_workbook_of_numbers_and_dates_is_imported_in_bounded_memory() {
 fn a_large_workbook_of_different_texts_is_imported_in_bounded_memory() {
     let importer = importer();
     let path = importer.files().join("texts.xlsx");
-    write_large_workbook(&path, LARGE, true, |row, number| {
+    write_large_workbook(&path, LARGE, texts_of_cells(LARGE), |row, number| {
         write!(row, "<c t=\"s\"><v>{number}</v></c>").unwrap();
     });
 
@@ -238,11 +245,23 @@ fn a_wide_csv_is_imported_and_opened_in_bounded_memory() {
 fn a_wide_workbook_is_imported_and_opened_in_bounded_memory() {
     let importer = importer();
     let path = importer.files().join("wide.xlsx");
-    write_large_workbook(&path, WIDE, true, |row, number| {
+    write_large_workbook(&path, WIDE, texts_of_cells(WIDE), |row, number| {
         write!(row, "<c t=\"s\"><v>{number}</v></c>").unwrap();
     });
 
     import_and_open("Wide workbook of texts", &importer, &path, WIDE.rows);
+}
+
+/// Writes a Parquet file in a session with room for all its rows, which the
+/// engine has in memory before it writes them.
+fn store_large_parquet(importer: &Fixture, select: &str, options: &str) -> PathBuf {
+    let limits = Limits {
+        memory_bytes: 8 * 1024 * MEBIBYTE,
+        helper_memory_bytes: 16 * 1024 * MEBIBYTE,
+        ..Limits::for_import()
+    };
+    let bytes = importer.parquet_with(limits, &format!("COPY ({select})"), options);
+    importer.store("large.parquet", &bytes)
 }
 
 /// All rows are in one row group, which the engine cannot read at once.
@@ -257,20 +276,11 @@ fn a_wide_parquet_file_is_imported_and_opened_in_bounded_memory() {
             format!("'case ' || lpad(to_hex({number}), 16, '0') AS \"column {column}\"")
         })
         .collect();
-    let bytes = importer.parquet_with(
-        // The engine has all rows in memory before it writes them.
-        Limits {
-            memory_bytes: 8 * 1024 * MEBIBYTE,
-            helper_memory_bytes: 16 * 1024 * MEBIBYTE,
-            ..Limits::for_import()
-        },
-        &format!(
-            "COPY (SELECT {} FROM range({NUM_ROWS}) numbers(i))",
-            texts.join(", ")
-        ),
-        ", ROW_GROUP_SIZE 40960",
+    let select = format!(
+        "SELECT {} FROM range({NUM_ROWS}) numbers(i)",
+        texts.join(", ")
     );
-    let path = importer.store("wide.parquet", &bytes);
+    let path = store_large_parquet(&importer, &select, ", ROW_GROUP_SIZE 40960");
 
     import_and_open("Wide Parquet of texts", &importer, &path, NUM_ROWS);
 }
@@ -286,9 +296,146 @@ fn a_workbook_at_both_limits_is_imported_and_opened_in_bounded_memory() {
     };
     let importer = importer();
     let path = importer.files().join("limits.xlsx");
-    write_large_workbook(&path, size, false, |row, number| {
+    write_large_workbook(&path, size, [], |row, number| {
         write!(row, "<c><v>{}</v></c>", spread(number) % 1_000_000_000).unwrap();
     });
 
     import_and_open("Workbook at both limits", &importer, &path, size.rows);
+}
+
+/// Writes a CSV with a header and, in each row, the cells that `row` returns.
+fn write_csv(path: &Path, num_columns: u64, num_rows: u64, row: impl FnMut(u64) -> String) {
+    let mut file = BufWriter::new(fs::File::create(path).unwrap());
+    let names: Vec<_> = (0..num_columns)
+        .map(|column| format!("column {column}"))
+        .collect();
+    writeln!(file, "{}", names.join(",")).unwrap();
+    for line in (0..num_rows).map(row) {
+        writeln!(file, "{line}").unwrap();
+    }
+    file.flush().unwrap();
+}
+
+/// Imports a CSV of 5,000 rows and 500 columns whose cells hold `texts` in turn.
+fn import_repeated_texts(name: &str, texts: &[String]) {
+    const NUM_ROWS: u64 = 5_000;
+    const NUM_COLUMNS: u64 = 500;
+    let importer = importer();
+    let path = importer.files().join("repeated.csv");
+    let num_texts = texts.len() as u64;
+    write_csv(&path, NUM_COLUMNS, NUM_ROWS, |row| {
+        let cells: Vec<_> = (0..NUM_COLUMNS)
+            .map(|column| {
+                let number = (row * 7 + column) % num_texts;
+                texts[usize::try_from(number).unwrap()].as_str()
+            })
+            .collect();
+        cells.join(",")
+    });
+
+    import_and_report(name, &importer, &path, NUM_ROWS);
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_csv_of_repeated_short_texts_is_imported_in_bounded_memory() {
+    let texts: Vec<_> = (0..100).map(|number| format!("text {number}")).collect();
+
+    import_repeated_texts("CSV of 100 short texts", &texts);
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_csv_of_repeated_long_texts_is_imported_in_bounded_memory() {
+    let texts: Vec<_> = different_texts(50, 200).collect();
+
+    import_repeated_texts("CSV of 50 texts of 200 bytes", &texts);
+}
+
+/// Takes 1 GB of disk space.
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_csv_of_long_rows_is_imported_in_bounded_memory() {
+    const NUM_ROWS: u64 = 20_000;
+    let importer = importer();
+    let path = importer.files().join("long.csv");
+    let mut texts = different_texts(NUM_ROWS, 50_000);
+    write_csv(&path, 1, NUM_ROWS, |_| texts.next().unwrap());
+
+    import_and_report("CSV of long rows", &importer, &path, NUM_ROWS);
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_workbook_of_long_texts_is_imported_in_bounded_memory() {
+    const SIZE: Size = Size {
+        rows: 50_000,
+        columns: 1,
+    };
+    let importer = importer();
+    let path = importer.files().join("long.xlsx");
+    let texts = different_texts(SIZE.rows, 8_000);
+    write_large_workbook(&path, SIZE, texts, |row, number| {
+        write!(row, "<c t=\"s\"><v>{number}</v></c>").unwrap();
+    });
+
+    import_and_report("Workbook of long texts", &importer, &path, SIZE.rows);
+}
+
+/// Imports a Parquet file that holds the rows of `select`.
+fn import_parquet(name: &str, select: &str, num_rows: u64) {
+    let importer = importer();
+    let path = store_large_parquet(&importer, select, "");
+
+    import_and_report(name, &importer, &path, num_rows);
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_parquet_file_of_long_texts_is_imported_in_bounded_memory() {
+    const NUM_ROWS: u64 = 50_000;
+
+    import_parquet(
+        "Parquet of long texts",
+        &select_texts(1, NUM_ROWS, 8_000),
+        NUM_ROWS,
+    );
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_parquet_file_with_long_texts_after_short_ones_is_imported_in_bounded_memory() {
+    const NUM_ROWS: u64 = 80_000;
+    let half = NUM_ROWS / 2;
+    let long = select_texts(1, NUM_ROWS, 8_000);
+    let select = format!(
+        "SELECT CASE WHEN split_part(text_0, ' ', 1)::BIGINT < {half} THEN 'short' \
+         ELSE text_0 END AS text FROM ({long})"
+    );
+
+    import_parquet("Parquet of short, then long texts", &select, NUM_ROWS);
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_parquet_file_of_texts_in_500_columns_is_imported_in_bounded_memory() {
+    const NUM_ROWS: u64 = 5_000;
+
+    import_parquet(
+        "Parquet of 500 columns",
+        &select_texts(500, NUM_ROWS, 100),
+        NUM_ROWS,
+    );
+}
+
+#[ignore = "run it alone, in a release build"]
+#[test]
+fn a_parquet_file_of_texts_in_91_columns_is_imported_in_bounded_memory() {
+    const NUM_ROWS: u64 = 20_000;
+
+    import_parquet(
+        "Parquet of 91 columns",
+        &select_texts(91, NUM_ROWS, 400),
+        NUM_ROWS,
+    );
 }

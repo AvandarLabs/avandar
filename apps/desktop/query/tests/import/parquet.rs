@@ -18,7 +18,7 @@ fn wide_select(num_columns: usize, num_rows: usize) -> String {
 
 /// Selects `num_rows` rows of texts with more than `text_bytes` bytes each, which
 /// start with the number of the row and a space. They are all different.
-fn select_texts(num_columns: usize, num_rows: u64, text_bytes: usize) -> String {
+pub fn select_texts(num_columns: usize, num_rows: u64, text_bytes: usize) -> String {
     let texts: Vec<_> = (0..num_columns)
         .map(|column| {
             format!(
