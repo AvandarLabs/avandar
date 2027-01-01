@@ -4,6 +4,7 @@ import type { DecorationSet } from "@tiptap/pm/view";
 import { describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
+import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 
@@ -21,7 +22,7 @@ describe("LayoutStyles", () => {
   });
 
   it("decorates only a wide block directly on the page", () => {
-    const doc = LayoutPages.make(["#a", { row: [["#b"], ["c"]] }]);
+    const doc = LayoutPages.make(["#a", { row: [["#b", "inside"], ["c"]] }]);
     const editor = new Editor({ element: document.createElement("div"), extensions: [...createDataPageNodes(), LayoutStyles.extension], content: doc.toJSON() });
     try {
       const pagePosition = LayoutPages.find(editor.state.doc, "#a");
@@ -37,6 +38,20 @@ describe("LayoutStyles", () => {
       expect(page.some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(true);
       expect(nested.some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(false);
       expect(editor.state.doc.nodeAt(nestedPosition)?.attrs.wide).toBe(true);
+      const intoColumn = editor.state.tr;
+      expect(BlockMoves.moveBlock(intoColumn, { from: pagePosition, target: { type: "insert", position: nestedPosition } })).toBe(true);
+      editor.view.dispatch(intoColumn);
+      const inColumn = LayoutPages.find(editor.state.doc, "#a");
+      expect(editor.state.doc.nodeAt(inColumn)?.attrs.wide).toBe(true);
+      const columnDecorations = plugin.props.decorations!.call(plugin, editor.state)! as DecorationSet;
+      expect(columnDecorations.find(inColumn, inColumn + 1).some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(false);
+      const ontoPage = editor.state.tr;
+      expect(BlockMoves.moveBlock(ontoPage, { from: inColumn, target: { type: "insert", position: 0 } })).toBe(true);
+      editor.view.dispatch(ontoPage);
+      const backOnPage = LayoutPages.find(editor.state.doc, "#a");
+      expect(editor.state.doc.nodeAt(backOnPage)?.attrs.wide).toBe(true);
+      const movedDecorations = plugin.props.decorations!.call(plugin, editor.state)! as DecorationSet;
+      expect(movedDecorations.find(backOnPage, backOnPage + 1).some((decoration) => { return (decoration as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-page-wide"] === ""; })).toBe(true);
     } finally { editor.destroy(); }
   });
 

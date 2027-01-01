@@ -16,6 +16,8 @@ describe("WideBlockActions", () => {
       const position = LayoutPages.find(editor.state.doc, "#a");
       const context = () => { return { state: editor.state, position, node: editor.state.doc.nodeAt(position)! }; };
       expect(action.getState(context())).toBeUndefined();
+      editor.view.dispatch(editor.state.tr.setDocAttribute("style", { ...editor.state.doc.attrs.style, width: "full" }));
+      expect(action.getState(context())).toBeUndefined();
       editor.view.dispatch(editor.state.tr.setDocAttribute("style", { ...editor.state.doc.attrs.style, width: "narrow" }));
       expect(action.getState(context())).toBe("enabled");
       expect(action.isOn?.(context())).toBe(false);
@@ -51,11 +53,18 @@ describe("WideBlockActions", () => {
       expect(WideBlockActions[0]!.getState({ state: editor.state, position: 0, node: editor.state.doc.nodeAt(0)! })).toBe("enabled");
     } finally { editor.destroy(); }
   });
-  it("does not offer wide on a paragraph or a chart in a column", () => {
-    const editor = new Editor({ element: document.createElement("div"), extensions: createDataPageNodes(), content: LayoutPages.make(["a", { row: [["#a"], ["b"]] }]).toJSON() });
+  it("does not offer width for a list on a narrow page", () => {
+    const editor = new Editor({ element: document.createElement("div"), extensions: createDataPageNodes(), content: "<ul><li><p>Item</p></li></ul>" });
     try {
       editor.view.dispatch(editor.state.tr.setDocAttribute("style", { ...editor.state.doc.attrs.style, width: "narrow" }));
-      ["a", "#a"].forEach((id) => {
+      expect(WideBlockActions[0]!.getState({ state: editor.state, position: 0, node: editor.state.doc.nodeAt(0)! })).toBeUndefined();
+    } finally { editor.destroy(); }
+  });
+  it("does not offer wide on a paragraph or a chart in a column", () => {
+    const editor = new Editor({ element: document.createElement("div"), extensions: createDataPageNodes(), content: LayoutPages.make(["a", { row: [["#a"], ["b"]] }, { box: ["inside"] }]).toJSON() });
+    try {
+      editor.view.dispatch(editor.state.tr.setDocAttribute("style", { ...editor.state.doc.attrs.style, width: "narrow" }));
+      ["a", "#a", "box-page-2"].forEach((id) => {
         const position = LayoutPages.find(editor.state.doc, id);
         expect(WideBlockActions[0]!.getState({ state: editor.state, position, node: editor.state.doc.nodeAt(position)! })).toBeUndefined();
       });
