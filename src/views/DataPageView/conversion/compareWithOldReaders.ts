@@ -136,6 +136,16 @@ function _mapOldChartIds({
   });
 }
 
+function _inLegacyReadingOrder(config: unknown): unknown {
+  if (!isPlainObject(config)) {
+    return config;
+  }
+  const { root, content, zones } = config;
+  // The raw and upgraded walks pair occurrences by position. Keep the
+  // original props objects so visibility and allocated IDs still match.
+  return { root, content, zones };
+}
+
 /** Reports unexplained differences from the legacy readers. */
 export function compareWithOldReaders(
   options: Readonly<{
@@ -154,11 +164,13 @@ export function compareWithOldReaders(
   const maps = gadgets.filter((block) => {
     return block.kind === "map";
   });
-  const oldNodes = collectDataVizNodes(config);
+  const orderedConfig = _inLegacyReadingOrder(config);
+  const oldNodes = collectDataVizNodes(orderedConfig);
   const upgraded = upgradeStoredConfig(config);
-  const upgradedNodes = collectDataVizNodes(
-    upgraded.status === "ready" ? upgraded.page : config,
-  );
+  const upgradedNodes =
+    upgraded.status === "ready"
+      ? collectDataVizNodes(_inLegacyReadingOrder(upgraded.page))
+      : oldNodes;
   const chartIds = _getConvertedIds({ visible, changes, type: "DataViz" });
   const mappings = _mapOldChartIds({ oldNodes, chartIds });
   const mapIds = _getConvertedIds({ visible, changes, type: "Map" });
@@ -173,6 +185,7 @@ export function compareWithOldReaders(
     ...compareMapReaders({ config, visible, suppressed, maps, mapIds }),
     ...compareFilterReaders({
       ...options,
+      config: orderedConfig,
       charts,
       gadgets,
       mappings,

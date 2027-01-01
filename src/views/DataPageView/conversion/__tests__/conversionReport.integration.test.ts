@@ -1,5 +1,6 @@
 /** Comparisons and reports for converted pages in the Node runtime. */
 import { assert, expect, it } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { compareWithOldReaders } from "../compareWithOldReaders";
 import { convertAvaPageConfig } from "../convertAvaPageConfig";
 import {
@@ -266,3 +267,75 @@ it("escapes a backslash before a pipe in table cells", () => {
     "| A\\\\\\|B | c | risk |",
   );
 });
+
+it.for(["content first", "zones first"])(
+  "pairs visible chart queries and filter fields with $0",
+  (order) => {
+    const detachedDataset = "00000000-0000-4000-8000-000000000002";
+    const visible = makeChart({
+      id: "visible",
+      version: 0,
+      vizType: "table",
+      vizConfig: { vizType: "table" },
+      rawSql: `SELECT county, cases FROM "${DATASET_ID}"`,
+      localFilters: [{
+        id: "own",
+        label: "Cases",
+        columnName: "cases",
+        mode: "select_single",
+        defaultValue: "",
+        optionsRaw: "",
+      }],
+    });
+    const detached = makeChart({
+      id: "detached",
+      version: 0,
+      rawSql: `SELECT beds FROM "${detachedDataset}"`,
+    });
+    const { root, content } = makeConfig({
+      version: 5,
+      content: [makeFilter(), visible],
+    });
+    const zones = { detached: [detached] };
+    const config = order === "content first"
+      ? { root, content, zones }
+      : { root, zones, content };
+    const fields = {
+      datasets: { [DATASET_ID]: ["county", "cases"], [detachedDataset]: ["beds"] },
+      caseTypes: {},
+    };
+    const result = convertAvaPageConfig({ config, name: "Page", fields });
+    assert(result.status === "converted");
+    expect(compareWithOldReaders({ config, ...result, fields })).toEqual([]);
+
+    const wrongQuery = DataPageDocument.mapBlocks(result.document, (block) => {
+      return block.type === "gadget" && block.id === "visible"
+        ? {
+            ...block,
+            settings: {
+              query: { sql: `SELECT beds FROM "${detachedDataset}"` },
+              columns: { keyedBy: "columnName", vizConfig: { vizType: "table" } },
+            },
+          }
+        : block;
+    });
+    expect(compareWithOldReaders({ config, ...result, fields, document: wrongQuery })).toEqual([
+      `Missing dataset ${DATASET_ID} in chart visible`,
+      `Unexpected dataset ${detachedDataset} in chart visible`,
+    ]);
+
+    const wrongField = DataPageDocument.mapBlocks(result.document, (block) => {
+      return block.type === "gadget" && block.id === "visible"
+        ? {
+            ...block,
+            ownFilters: block.ownFilters?.map((filter) => {
+              return { ...filter, targets: [{ datasetId: DATASET_ID, columnName: "county" }] };
+            }),
+          }
+        : block;
+    });
+    expect(compareWithOldReaders({ config, ...result, fields, document: wrongField })).toEqual([
+      "Missing filter field cases (local own on visible)",
+    ]);
+  },
+);
