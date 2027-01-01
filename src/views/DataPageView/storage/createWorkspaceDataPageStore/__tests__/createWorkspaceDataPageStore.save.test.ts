@@ -15,6 +15,42 @@ import type { User } from "$/models/User/User";
 
 describe("createWorkspaceDataPageStore", () => {
   it.each(["article", "blank"] as const)(
+    "recovers an unanswered omitted-type write after an acknowledged selection leaves the stored type %s",
+    async (storedTypeAfterSelection) => {
+      const { store, client } = setUpWorkspaceStore();
+      let stored = DRAFT;
+      let loseReply = false;
+      client.getDraft.mockImplementation(async () => stored);
+      client.saveDraft.mockImplementation(async ({ document, expectedRevision, pageType }) => {
+        if (expectedRevision !== stored.revision) {
+          return { status: "stale" };
+        }
+        const revision = expectedRevision + 1;
+        const storedType = revision === 5 ? storedTypeAfterSelection : pageType ?? stored.pageType;
+        stored = { ...stored, document: DataPageDocument.toJson(document), revision, pageType: storedType };
+        if (loseReply) {
+          loseReply = false;
+          throw new TypeError("Failed to fetch");
+        }
+        return { status: "saved", revision };
+      });
+      await store.load();
+      await expect(store.save(PAGE, 4, "article")).resolves.toEqual({ status: "saved", revision: 5 });
+      const changed = { ...PAGE, header: { title: "More cases" } };
+      loseReply = true;
+      await expect(store.save(changed, 5, "article")).resolves.toEqual({ status: "failed" });
+      await expect(store.save(changed, 5, "article")).resolves.toEqual({ status: "saved", revision: 6 });
+      await expect(store.save(changed, 6, "article")).resolves.toEqual({ status: "saved", revision: 7 });
+      expect(stored.pageType).toBe(storedTypeAfterSelection);
+      expect(client.saveDraft.mock.calls.slice(1).map(([request]) => Object.hasOwn(request, "pageType"))).toEqual([false, false, false]);
+      expect(client.getDraft.mock.calls).toHaveLength(3);
+
+      await expect(store.save(changed, 7, "donor_report")).resolves.toEqual({ status: "saved", revision: 8 });
+      expect(stored.pageType).toBe("donor_report");
+    },
+  );
+
+  it.each(["article", "blank"] as const)(
     "keeps a competing same-account type after an unanswered type-omitting save and a %s retry",
     async (retryType) => {
       const { store, client } = setUpWorkspaceStore();
@@ -35,7 +71,7 @@ describe("createWorkspaceDataPageStore", () => {
     },
   );
 
-  it("keeps a competing type even when it equals a prior acknowledged but skipped selection", async () => {
+  it.each([4, 5])("preserves a competing type after a claimed selection when the base type read returns revision %i", async (baseRevision) => {
     const { store, client } = setUpWorkspaceStore();
     await store.load();
     client.saveDraft
@@ -43,6 +79,7 @@ describe("createWorkspaceDataPageStore", () => {
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce({ status: "stale" });
     await store.save(PAGE, 4, "article");
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: baseRevision, pageType: "blank" });
     await expect(store.save(PAGE, 5, "article")).resolves.toEqual({ status: "failed" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 6, pageType: "article" });
     await expect(store.save(PAGE, 5, "article")).resolves.toEqual({
@@ -230,6 +267,7 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("counts a save as done when its answer was lost despite stored key order", async () => {
     const { store, client } = setUpWorkspaceStore();
+    await store.load();
     client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     expect(await store.save(PAGE, 4, "blank")).toEqual({ status: "failed" });
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
@@ -248,6 +286,7 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("saves newer typing from the revision whose answer was lost", async () => {
     const { store, client } = setUpWorkspaceStore();
+    await store.load();
     client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await store.save(PAGE, 4, "blank");
     client.saveDraft
@@ -274,6 +313,7 @@ describe("createWorkspaceDataPageStore", () => {
     "does not write over an identical draft by $author after a lost answer",
     async ({ updatedBy }) => {
       const { store, client } = setUpWorkspaceStore();
+      await store.load();
       client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
       await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
       client.getDraft.mockResolvedValueOnce({
@@ -301,6 +341,7 @@ describe("createWorkspaceDataPageStore", () => {
     "retries from the recovered revision after a second lost answer (%s)",
     async (outcome) => {
       const { store, client } = setUpWorkspaceStore();
+      await store.load();
       const changed = { ...PAGE, header: { title: "More cases" } };
       let stored = DRAFT;
       client.getDraft.mockImplementation(async () => {
@@ -355,6 +396,7 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("never treats a rejected write as its own after a failed conflict read", async () => {
     const { store, client } = setUpWorkspaceStore();
+    await store.load();
     client.saveDraft.mockResolvedValue({ status: "stale" });
     client.getDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await expect(store.save(PAGE, 4, "blank")).resolves.toEqual({ status: "failed" });
@@ -371,6 +413,7 @@ describe("createWorkspaceDataPageStore", () => {
     "refuses a newer draft not confirmed by the lost save: %j",
     async (stored) => {
       const { store, client } = setUpWorkspaceStore();
+      await store.load();
       client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
       await store.save(PAGE, 4, "blank");
       client.saveDraft.mockResolvedValueOnce({ status: "stale" });
@@ -394,6 +437,7 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("recognizes a closing handoff when the restored tab checks its revision", async () => {
     const { store, client } = setUpWorkspaceStore();
+    await store.load();
     expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(true);
     expect(client.saveDraftWhileClosing).toHaveBeenCalledExactlyOnceWith({
       dataPageId: DATA_PAGE_ID,
@@ -411,6 +455,7 @@ describe("createWorkspaceDataPageStore", () => {
 
   it("does not claim another save when the closing handoff was refused", async () => {
     const { store, client } = setUpWorkspaceStore();
+    await store.load();
     client.saveDraftWhileClosing.mockReturnValueOnce(false);
     expect(store.saveWhileClosing?.(PAGE, 4, "blank")).toBe(false);
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });

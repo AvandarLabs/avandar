@@ -88,7 +88,14 @@ describe("useDataPageSaving", () => {
     const accountId = "34000000-0000-4000-8000-000000000003" as User.Id;
     const dataPageId = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
     const client = {
-      getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>(),
+      getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>().mockResolvedValueOnce({
+        dataPageId,
+        document: DataPageDocument.toJson(DataPageDocument.makeEmpty()),
+        revision: 4,
+        updatedAt: new Date().toISOString(),
+        updatedBy: accountId,
+        pageType: "blank",
+      }),
       saveDraft: vi
         .fn<DataPageDraftClientApi["saveDraft"]>()
         .mockResolvedValueOnce({ status: "stale" })
@@ -107,6 +114,7 @@ describe("useDataPageSaving", () => {
         return accountId;
       },
     });
+    await store.load();
     const { change, result } = setUpSavingTest({ store });
     change();
     expect(dispatchBrowserUnload().defaultPrevented).toBe(true);

@@ -41,15 +41,28 @@ type WorkspaceDataPageStoreOptions = {
 type PendingSave = {
   editorRevision: number;
   expectedRevision: number;
-  unconfirmed: Map<string, Set<DataPageType>>;
-  acknowledged?: DraftSaveIdentity & { revision: number };
+  unconfirmed: Map<string, DraftTypeEvidence[]>;
+  observedBaseRevision?: number;
+  acknowledged?: AcknowledgedDraftSave;
 };
 
-type DraftSaveIdentity = { documentHash: string; pageType: DataPageType };
+type DraftSaveIdentity = { documentHash: string; selectedType: DataPageType };
+
+type DraftSaveAttempt = DraftSaveIdentity & {
+  requestedType: DataPageType | undefined;
+  baseType: DataPageType | undefined;
+};
+
+type AcknowledgedDraftSave = DraftSaveAttempt & { revision: number };
+
+type DraftTypeEvidence = {
+  selectedType: DataPageType;
+  expectedStoredType: DataPageType;
+};
 
 type DraftTypeState = {
   lastSent: DataPageType;
-  isLastSentStored: boolean;
+  base?: { revision: number; pageType: DataPageType | undefined };
 };
 
 type AccountFailure = Extract<
@@ -84,18 +97,31 @@ function _makePendingSave(revision: number): PendingSave {
 
 function _recordUnconfirmedSave(
   attempt: PendingSave,
-  sent: Readonly<DraftSaveIdentity>,
-  typeState: Readonly<DraftTypeState>,
+  sent: Readonly<DraftSaveAttempt>,
 ): void {
-  const { documentHash, pageType } = sent;
-  // A type-omitting request gives no type evidence if an earlier acknowledgment
-  // could have skipped the editor's selected type under a publish claim.
-  if (pageType === typeState.lastSent && !typeState.isLastSentStored) {
+  const { documentHash, selectedType, requestedType, baseType } = sent;
+  const expectedStoredType = requestedType ?? baseType;
+  if (expectedStoredType === undefined) {
     return;
   }
-  const types = attempt.unconfirmed.get(documentHash) ?? new Set<DataPageType>();
-  types.add(pageType);
-  attempt.unconfirmed.set(documentHash, types);
+  const recorded = attempt.unconfirmed.get(documentHash) ?? [];
+  const isAlreadyRecorded = recorded.some((candidate) => {
+    return candidate.selectedType === selectedType && candidate.expectedStoredType === expectedStoredType;
+  });
+  if (!isAlreadyRecorded) {
+    attempt.unconfirmed.set(documentHash, [...recorded, { selectedType, expectedStoredType }]);
+  }
+}
+
+function _acceptAcknowledgment(
+  typeState: DraftTypeState,
+  acknowledged: Readonly<AcknowledgedDraftSave>,
+): void {
+  const { selectedType, requestedType, baseType, revision } = acknowledged;
+  // A snapshot transition can acknowledge the draft while skipping its type.
+  const pageType = requestedType === undefined || requestedType === baseType ? baseType : undefined;
+  typeState.lastSent = selectedType;
+  typeState.base = { revision, pageType };
 }
 
 function _trackAccount(
@@ -167,24 +193,36 @@ function _writeDraft(
     resources: Readonly<DraftStoreResources>;
     document: DataPageDocument.T;
     expectedRevision: number;
-    pageType: DataPageType;
+    requestedType: DataPageType | undefined;
   }>,
 ): Promise<SaveDraftResult | { status: "refused" } | undefined> {
-  const { resources, document, expectedRevision, pageType } = options;
-  const { dataPageId, client, accountId, typeState } = resources;
+  const { resources, document, expectedRevision, requestedType } = options;
+  const { dataPageId, client, accountId } = resources;
   return client
     .saveDraft({
       dataPageId,
       document,
       expectedRevision,
       expectedAccountId: accountId,
-      ...(pageType !== typeState.lastSent ? { pageType } : {}),
+      ...(requestedType === undefined ? {} : { pageType: requestedType }),
     })
     .catch((error: unknown) => {
       if (isDataPageEditRefusal(error)) {
         return { status: "refused" } as const;
       }
       Logger.warn("The page could not be saved", { dataPageId, error });
+      return undefined;
+    });
+}
+
+function _readDraftForSave(
+  resources: Readonly<DraftStoreResources>,
+): Promise<DataPageDraft | undefined> {
+  const { client, dataPageId, accountId } = resources;
+  return client
+    .getDraft({ dataPageId, expectedAccountId: accountId, includePageType: true })
+    .catch((error: unknown) => {
+      Logger.warn("The page could not be read for saving", { dataPageId, error });
       return undefined;
     });
 }
@@ -203,15 +241,14 @@ function _createSaveDraft(
     // Stored JSON may have the same keys in a different order.
     const sent = {
       documentHash: hashKey([DataPageDocument.toJson(document)]),
-      pageType,
+      selectedType: pageType,
     };
     const { acknowledged } = attempt;
     if (acknowledged) {
       // This revision belongs to the account that has just been confirmed.
-      typeState.isLastSentStored &&= typeState.lastSent === acknowledged.pageType;
-      typeState.lastSent = acknowledged.pageType;
+      _acceptAcknowledgment(typeState, acknowledged);
       refreshLists();
-      if (acknowledged.documentHash === sent.documentHash && acknowledged.pageType === pageType) {
+      if (acknowledged.documentHash === sent.documentHash && acknowledged.selectedType === pageType) {
         clearPending();
         return { status: "saved", revision: acknowledged.revision };
       }
@@ -220,24 +257,48 @@ function _createSaveDraft(
       attempt.unconfirmed.clear();
     }
     const { expectedRevision } = attempt;
+    const requestedType = pageType === typeState.lastSent ? undefined : pageType;
+    const base = typeState.base;
+    if (
+      requestedType === undefined &&
+      base?.revision === expectedRevision &&
+      base.pageType === undefined &&
+      attempt.observedBaseRevision !== expectedRevision
+    ) {
+      // An omitted type preserves the stored value at the revision it writes.
+      const observed = await _readDraftForSave(resources);
+      const afterRead = await getAccountFailure();
+      if (afterRead) {
+        return afterRead;
+      }
+      attempt.observedBaseRevision = expectedRevision;
+      if (observed?.revision === expectedRevision && observed.updatedBy === resources.accountId) {
+        base.pageType = observed.pageType;
+      }
+    }
+    const write: DraftSaveAttempt = {
+      ...sent,
+      requestedType,
+      baseType: base?.revision === expectedRevision ? base.pageType : undefined,
+    };
     const result = await _writeDraft({
       resources,
       document,
       expectedRevision,
-      pageType,
+      requestedType,
     });
     const afterWrite = await getAccountFailure();
     if (afterWrite?.status === "stale") {
       return afterWrite;
     }
     if (result === undefined) {
-      _recordUnconfirmedSave(attempt, sent, typeState);
+      _recordUnconfirmedSave(attempt, write);
       return { status: "failed" };
     }
     if (afterWrite) {
       if (result.status === "saved" || result.status === "saved-awaiting-account") {
         // A claim can skip the type write despite acknowledging the revision.
-        attempt.acknowledged = { ...sent, revision: result.revision };
+        attempt.acknowledged = { ...write, revision: result.revision };
       }
       return afterWrite;
     }
@@ -246,10 +307,7 @@ function _createSaveDraft(
       return result;
     }
     if (result.status === "saved" || result.status === "saved-awaiting-account") {
-      // A snapshot transition can save the draft while skipping the type write.
-      // Only a later change of type sends it again after this acknowledgment.
-      typeState.isLastSentStored &&= typeState.lastSent === pageType;
-      typeState.lastSent = pageType;
+      _acceptAcknowledgment(typeState, { ...write, revision: result.revision });
       clearPending();
       refreshLists();
       return { status: "saved", revision: result.revision };
@@ -279,22 +337,12 @@ async function _reconcileDraftSave(
   options: Readonly<ReconcileDraftOptions>,
 ): Promise<SaveDataPageResult> {
   const { resources, attempt, expectedRevision, sent, retry } = options;
-  const { client, dataPageId, accountId, account, refreshLists, typeState } =
-    resources;
+  const { accountId, account, refreshLists, typeState } = resources;
   const { getAccountFailure, clearPending } = account;
   const { unconfirmed } = attempt;
   // A single snapshot keeps recovery from comparing a new draft to a cached
   // page row.
-  const stored = await client
-    .getDraft({
-      dataPageId,
-      expectedAccountId: accountId,
-      includePageType: true,
-    })
-    .catch((error: unknown) => {
-      Logger.warn("The page could not be saved", { dataPageId, error });
-      return undefined;
-    });
+  const stored = await _readDraftForSave(resources);
   const afterRead = await getAccountFailure();
   if (afterRead) {
     return afterRead;
@@ -311,21 +359,24 @@ async function _reconcileDraftSave(
     return { status: "stale", updatedBy: stored.updatedBy };
   }
   const storedHash = hashKey([stored.document]);
-  const unconfirmedTypes = unconfirmed.get(storedHash);
-  if (!unconfirmedTypes) {
+  const candidates = unconfirmed.get(storedHash);
+  if (!candidates) {
     return { status: "stale", updatedBy: stored.updatedBy };
   }
   const confirmedType = stored.pageType;
   if (confirmedType === undefined) {
     return { status: "failed" };
   }
-  if (!unconfirmedTypes.has(confirmedType)) {
+  const [matching, competing] = candidates.filter(({ expectedStoredType }) => {
+    return expectedStoredType === confirmedType;
+  });
+  if (!matching || competing) {
     return { status: "stale", updatedBy: stored.updatedBy };
   }
-  typeState.lastSent = confirmedType;
-  typeState.isLastSentStored = true;
+  typeState.lastSent = matching.selectedType;
+  typeState.base = { revision: stored.revision, pageType: confirmedType };
   refreshLists();
-  if (storedHash === sent.documentHash && confirmedType === sent.pageType) {
+  if (storedHash === sent.documentHash && matching.selectedType === sent.selectedType) {
     clearPending();
     return { status: "saved", revision: stored.revision };
   }
@@ -375,7 +426,7 @@ async function _loadDraft(
     throw new Error("The page has no readable metadata");
   }
   typeState.lastSent = pageType;
-  typeState.isLastSentStored = draft.pageType !== undefined;
+  typeState.base = { revision: draft.revision, pageType: draft.pageType };
   const parsedDraft = DataPageDocument.fromJson(draft.document, {
     isGadgetReadable,
   });
@@ -417,19 +468,24 @@ function _handoffDraft(
   if (attempt.acknowledged !== undefined) {
     return false;
   }
-  const sent = {
+  const { expectedRevision } = attempt;
+  const requestedType = pageType === typeState.lastSent ? undefined : pageType;
+  const base = typeState.base;
+  const sent: DraftSaveAttempt = {
     documentHash: hashKey([DataPageDocument.toJson(document)]),
-    pageType,
+    selectedType: pageType,
+    requestedType,
+    baseType: base?.revision === expectedRevision ? base.pageType : undefined,
   };
   const handedOver = client.saveDraftWhileClosing({
     dataPageId,
     document,
-    expectedRevision: attempt.expectedRevision,
+    expectedRevision,
     expectedAccountId: accountId,
-    ...(pageType !== typeState.lastSent ? { pageType } : {}),
+    ...(requestedType === undefined ? {} : { pageType: requestedType }),
   });
   if (handedOver) {
-    _recordUnconfirmedSave(attempt, sent, typeState);
+    _recordUnconfirmedSave(attempt, sent);
   }
   return handedOver;
 }
@@ -463,7 +519,7 @@ export function createWorkspaceDataPageStore(
     client,
     dataPageId,
     getPageType,
-    typeState: { lastSent: "blank", isLastSentStored: true },
+    typeState: { lastSent: "blank" },
     refreshLists: () => {
       _refreshPageLists({ queryClient, workspaceId });
     },
