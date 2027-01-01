@@ -167,20 +167,25 @@ describe("a run that finished", () => {
     expect(onFinished).toHaveBeenCalledTimes(2);
   });
 
-  it("tells a watcher that opens after the run was refreshed", async () => {
-    const authorize = allowDatasetRead();
+  it("tells a watcher that opens later without reading the views again", async () => {
+    allowDatasetRead();
     await _signInWithRun(() => {
       return [FINISHED_ROW];
+    });
+    const { queryFn } = showQuery({
+      queryClient,
+      queryKey: LOCATED_KEYS.found,
     });
     const { unmount } = _mountWatchers();
     await advanceTimers(0);
     unmount();
     onFinished.mockClear();
+    const readsAfterRefresh = queryFn.mock.calls.length;
 
     _mountWatchers();
     await advanceTimers(0);
 
-    expect(authorize).toHaveBeenCalledTimes(1);
+    expect(queryFn).toHaveBeenCalledTimes(readsAfterRefresh);
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 });
@@ -233,6 +238,29 @@ describe("a run whose outcome cannot be shown", () => {
     await advanceTimers(5_000);
 
     expect(queryFn).toHaveBeenCalledTimes(1);
+    expect(onFinished).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing when access ended after the run was refreshed", async () => {
+    const authorize = allowDatasetRead();
+    await _signInWithRun(() => {
+      return [FINISHED_ROW];
+    });
+    const { unmount } = _mountWatchers();
+    await advanceTimers(0);
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    unmount();
+    onFinished.mockClear();
+    authorize.mockRejectedValue(
+      new WorkspaceRelationsDeniedError({
+        workspaceId: WORKSPACE_ID,
+        deniedDatasetIds: [LOCATED_ID],
+      }),
+    );
+
+    _mountWatchers();
+    await advanceTimers(5_000);
+
     expect(onFinished).not.toHaveBeenCalled();
   });
 

@@ -18,6 +18,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
+import { GeocodingAllowanceClient } from "@/clients/datasets/GeocodingAllowanceClient/GeocodingAllowanceClient";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -210,7 +211,7 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     noHbHook.unmount();
   });
 
-  it("stops on terminal and marks only that dataset's records stale", async () => {
+  it("stops on terminal and marks stale what the run changed, not another dataset", async () => {
     const endProps = {
       status: "succeeded" as const,
       progress_current: 4,
@@ -259,12 +260,15 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     replyRow = makeJobRow(endProps);
     await advanceTimers(2_000);
     const readsAtEnd = harness.getById.mock.calls.length;
+    const { workspaceId } = makeJobModel();
     const expected = [
       keysA.foundKey,
       keysA.settingsKey,
       // Every column list that names the dataset, so not one list's exact key.
       keysA.columnsKey.slice(0, 2),
       keysA.datasetKey,
+      [workspaceId, "mapLayerData"],
+      GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),
     ];
     const done = { job: makeJobModel(endProps), isActive: false };
     expect(hook.current).toEqual(done);

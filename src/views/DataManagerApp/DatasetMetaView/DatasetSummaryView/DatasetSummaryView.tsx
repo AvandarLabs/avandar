@@ -46,7 +46,6 @@ export function DatasetSummaryView({
     workspaceId: workspace.id,
     useQueryOptions: {
       staleTime: Infinity,
-      refetchOnMount: false,
       retry: false,
       refetchOnWindowFocus: false,
     },

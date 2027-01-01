@@ -87,6 +87,22 @@ export async function signIn(
   return await signInForJobs(userId, fetchImpl);
 }
 
+/**
+ * The ticket of a desktop session that stays current until mocks are restored.
+ */
+export function makeDesktopTicket(): JobTicket {
+  vi.spyOn(JobSession, "isCurrent").mockReturnValue(true);
+  return {
+    scope: {
+      platform: "desktop",
+      userId: OWNER_ID,
+      generation: 1,
+      mainGeneration: 1,
+    },
+    revision: 1,
+  };
+}
+
 /** The ticket the server's answer "this person can read it" turns into. */
 export function makeReadTicket(): LocationReadScopeTicket {
   return LocationReadScope.capture({

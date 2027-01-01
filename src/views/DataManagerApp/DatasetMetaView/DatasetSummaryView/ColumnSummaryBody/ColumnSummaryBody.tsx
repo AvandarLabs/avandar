@@ -18,7 +18,6 @@ type Props = {
 
 const SUMMARY_QUERY_OPTIONS = {
   staleTime: Infinity,
-  refetchOnMount: false,
   refetchOnWindowFocus: false,
   retry: false,
 } as const;

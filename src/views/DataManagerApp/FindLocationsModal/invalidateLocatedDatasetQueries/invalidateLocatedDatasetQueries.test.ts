@@ -26,10 +26,10 @@ import {
   getJobTicket,
   LOCATED_ID,
   LOCATED_KEYS,
+  makeDesktopTicket,
   makeReadTicket,
   OTHER_ID,
   OTHER_WORKSPACE_ID,
-  OWNER_ID,
   showQuery,
   signIn,
   WORKSPACE_ID,
@@ -264,16 +264,7 @@ describe("who a refresh reads for", () => {
   it("marks the dataset stale on the desktop, whose own copy it cannot update", async () => {
     const authorize = allowDatasetRead();
     const shown = await _showReadViews(METADATA_VIEWS);
-    vi.spyOn(JobSession, "isCurrent").mockReturnValue(true);
-    ticket = {
-      scope: {
-        platform: "desktop",
-        userId: OWNER_ID,
-        generation: 1,
-        mainGeneration: 1,
-      },
-      revision: 1,
-    };
+    ticket = makeDesktopTicket();
 
     await expect(_refresh()).rejects.toThrow();
 
@@ -326,8 +317,9 @@ describe("a refresh that fails", () => {
 });
 
 describe("one refresh per finished run", () => {
-  it("shares one refresh between everyone who watched the run", async () => {
-    const authorize = allowDatasetRead();
+  it("reads the views once for everyone who watched the run", async () => {
+    allowDatasetRead();
+    const shown = await _showReadViews(ALL_VIEWS);
 
     await Promise.all([
       _refresh(JOB_ID),
@@ -335,7 +327,9 @@ describe("one refresh per finished run", () => {
     ]);
     await _refresh(JOB_ID);
 
-    expect(authorize).toHaveBeenCalledTimes(1);
+    shown.forEach(({ queryFn }) => {
+      expect(queryFn).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("refreshes again after every saved edit, which names no run", async () => {

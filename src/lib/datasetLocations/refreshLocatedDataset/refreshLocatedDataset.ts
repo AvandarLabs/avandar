@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { noop, promiseMapSequential } from "@avandar/utils";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   DATASET_ROW_FILTER,
@@ -13,6 +13,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Query, QueryClient, QueryFilters } from "@tanstack/react-query";
 
 /** The dataset whose locations changed, and the session that changed them. */
@@ -24,16 +25,21 @@ export type RefreshLocatedDatasetContext = Readonly<{
   jobId?: BackgroundJob.Id;
 }>;
 
-type RefreshStep = Readonly<{
+type RefreshTarget = Readonly<{
   queryClient: QueryClient;
-  /** Throws once the session or the access the refresh began under ended. */
-  assertCurrent: () => void;
+  context: RefreshLocatedDatasetContext;
 }>;
+
+type RefreshStep = RefreshTarget &
+  Readonly<{
+    /** Whether the person is known to have access to the dataset right now. */
+    canRead: () => boolean;
+  }>;
 
 /** The refreshes of finished runs, by session and run. */
 type JobRefreshes = Readonly<{
   finished: Set<string>;
-  running: Map<string, Readonly<{ revision: number; done: Promise<void> }>>;
+  running: Map<string, Readonly<{ revision: number; done: Promise<unknown> }>>;
 }>;
 
 const jobRefreshesByClient = new WeakMap<QueryClient, JobRefreshes>();
@@ -44,20 +50,43 @@ function _assertTicketCurrent(ticket: Readonly<JobTicket>): void {
   }
 }
 
+function _assertCanRead(canRead: () => boolean): void {
+  if (!canRead()) {
+    throw new Error("Access to the dataset ended before it was refreshed");
+  }
+}
+
+/** The queries that show the dataset's locations, rows, or lookups left. */
+function _getAffectedFilters(
+  context: RefreshLocatedDatasetContext,
+): QueryFilters[] {
+  return [
+    ...Object.values(getLocatedDatasetRecordFilters(context.datasetId)),
+    DATASET_ROW_FILTER,
+    ...getWorkspaceLocationFilters(context.workspaceId),
+  ];
+}
+
+function _findAffectedQueries(options: RefreshTarget): Query[] {
+  return _getAffectedFilters(options.context).flatMap((filter) => {
+    return options.queryClient.getQueryCache().findAll(filter);
+  });
+}
+
 /** Throws when a query on screen still shows what it read before. */
 function _assertReadAgain(
   options: Readonly<{
     queryClient: QueryClient;
     filters: QueryFilters;
-    wasFailing?: ReadonlySet<Query>;
+    failedBefore?: ReadonlySet<Query>;
   }>,
 ): void {
-  const { queryClient, filters, wasFailing } = options;
+  const { queryClient, filters, failedBefore } = options;
   const isLeftBehind = queryClient
     .getQueryCache()
     .findAll({ ...filters, type: "active" })
     .some((query) => {
-      return query.state.isInvalidated && !wasFailing?.has(query);
+      return query.state.isInvalidated && !failedBefore?.has(query);
     });
   if (isLeftBehind) {
     throw new Error("A view of the dataset could not be refreshed");
@@ -65,31 +94,71 @@ function _assertReadAgain(
 }
 
 /**
- * Marks the dataset's own records stale without reading them, so nothing is
- * requested for a person who can no longer read the dataset.
+ * Marks each affected query still reading stale again once it answers. Its
+ * read began before the change, and answering clears the mark it has now. A
+ * view showing that answer reads again, if the person can still read.
  */
-async function _markRecordsStale(
-  options: RefreshStep & Readonly<{ datasetId: Dataset.Id }>,
-): Promise<void> {
-  const { assertCurrent, datasetId, queryClient } = options;
-  const filters = getLocatedDatasetRecordFilters(datasetId);
-  await queryClient.cancelQueries(filters.found);
-  assertCurrent();
-  await promiseMapSequential(
-    [filters.found, filters.settings, filters.columns, filters.dataset],
-    async (filter) => {
-      await queryClient.invalidateQueries({ ...filter, refetchType: "none" });
-      assertCurrent();
-    },
+function _markStaleOnceAnswered(options: RefreshStep): void {
+  const { canRead, queryClient } = options;
+  _findAffectedQueries(options)
+    .filter((query) => {
+      return query.state.fetchStatus !== "idle";
+    })
+    .forEach(({ promise, queryKey }) => {
+      void promise?.then(() => {
+        return queryClient.invalidateQueries({
+          queryKey,
+          exact: true,
+          refetchType: canRead() ? "active" : "none",
+        });
+      }, noop);
+    });
+}
+
+/**
+ * Marks everything the change affects stale without reading it, so nothing is
+ * requested for a person who can no longer read the dataset, and a refresh
+ * that fails leaves nothing old marked fresh.
+ */
+async function _markStale(options: RefreshStep): Promise<void> {
+  const { context, queryClient } = options;
+  const { found } = getLocatedDatasetRecordFilters(context.datasetId);
+  // A view waiting for its first read keeps it, so that it still gets an
+  // answer when this refresh goes no further.
+  await queryClient.cancelQueries({ ...found, type: "inactive" });
+  _assertTicketCurrent(context.ticket);
+  _markStaleOnceAnswered(options);
+  await Promise.all(
+    _getAffectedFilters(context).map((filter) => {
+      return queryClient.invalidateQueries({ ...filter, refetchType: "none" });
+    }),
   );
 }
 
+/**
+ * Starts the reads that marking the settings and found locations stale
+ * stopped. A view left with neither an answer nor a read would wait forever,
+ * and each of these reads checks access for itself.
+ */
+function _restartStoppedReads(options: RefreshTarget): void {
+  const { context, queryClient } = options;
+  const { found, settings } = getLocatedDatasetRecordFilters(context.datasetId);
+  [settings, found].forEach((filter) => {
+    void queryClient.refetchQueries({
+      ...filter,
+      type: "active",
+      fetchStatus: "idle",
+      predicate: ({ state }) => {
+        return state.status === "pending";
+      },
+    });
+  });
+}
+
 /** Reads the records on screen again, settings before what depends on them. */
-async function _rereadRecords(
-  options: RefreshStep & Readonly<{ datasetId: Dataset.Id }>,
-): Promise<void> {
-  const { assertCurrent, datasetId, queryClient } = options;
-  const filters = getLocatedDatasetRecordFilters(datasetId);
+async function _rereadRecords(options: RefreshStep): Promise<void> {
+  const { canRead, context, queryClient } = options;
+  const filters = getLocatedDatasetRecordFilters(context.datasetId);
   await promiseMapSequential(
     [filters.settings, filters.found, filters.columns, filters.dataset],
     async (filter) => {
@@ -97,7 +166,7 @@ async function _rereadRecords(
       // keep its old answer. Other code may be awaiting a read nobody shows.
       await queryClient.cancelQueries({ ...filter, type: "active" });
       await queryClient.invalidateQueries(filter);
-      assertCurrent();
+      _assertCanRead(canRead);
       _assertReadAgain({ queryClient, filters: filter });
     },
   );
@@ -109,22 +178,11 @@ async function _rereadRecords(
  * that showed it would otherwise wait forever.
  */
 async function _rereadRows(
-  options: RefreshStep & Readonly<{ workspaceId: Workspace.Id }>,
+  options: RefreshStep & Readonly<{ failedBefore: ReadonlySet<Query> }>,
 ): Promise<void> {
-  const { assertCurrent, queryClient, workspaceId } = options;
-  const workspaceFilters = getWorkspaceLocationFilters(workspaceId);
+  const { canRead, context, failedBefore, queryClient } = options;
+  const workspaceFilters = getWorkspaceLocationFilters(context.workspaceId);
   const filters = [DATASET_ROW_FILTER, ...workspaceFilters];
-  // A view that failed before, such as a query with a mistake in it, fails
-  // again for its own reason and says nothing about this refresh.
-  const wasFailing = new Set(
-    filters
-      .flatMap((filter) => {
-        return queryClient.getQueryCache().findAll(filter);
-      })
-      .filter((query) => {
-        return query.state.status === "error";
-      }),
-  );
   await Promise.all(
     filters.map((filter) => {
       return queryClient.cancelQueries(filter);
@@ -136,25 +194,18 @@ async function _rereadRows(
       return queryClient.invalidateQueries(filter);
     }),
   ]);
-  assertCurrent();
+  _assertCanRead(canRead);
   filters.forEach((filter) => {
-    _assertReadAgain({ queryClient, filters: filter, wasFailing });
+    _assertReadAgain({ queryClient, filters: filter, failedBefore });
   });
 }
 
-async function _runRefresh(
-  queryClient: QueryClient,
-  context: RefreshLocatedDatasetContext,
-): Promise<void> {
+/** Asks the server whether this person can read the dataset now. */
+async function _confirmAccess(
+  options: RefreshTarget,
+): Promise<LocationReadScopeTicket> {
+  const { context, queryClient } = options;
   const { datasetId, ticket, workspaceId } = context;
-  const assertSession = () => {
-    _assertTicketCurrent(ticket);
-  };
-  await _markRecordsStale({
-    queryClient,
-    datasetId,
-    assertCurrent: assertSession,
-  });
   if (ticket.scope.platform === "desktop") {
     // The desktop app reads its own copy of these records and cannot update
     // it on request, so reading again now would show the old locations.
@@ -164,18 +215,44 @@ async function _runRefresh(
     ...getDatasetAccessFilter(workspaceId),
     refetchType: "none",
   });
-  assertSession();
+  _assertTicketCurrent(ticket);
   const readTicket = await LocationReadScope.authorizeDatasetRead({
     workspaceId,
     datasetId,
   });
-  const assertCurrent = () => {
-    assertSession();
-    LocationReadScope.assertCurrent(readTicket);
+  _assertTicketCurrent(ticket);
+  LocationReadScope.assertCurrent(readTicket);
+  return readTicket;
+}
+
+async function _runRefresh(options: RefreshTarget): Promise<void> {
+  const { ticket } = options.context;
+  // A view that failed before and shows nothing, such as a query with a
+  // mistake in it, fails again for its own reason and says nothing about this
+  // refresh. Stopping a read can make another one fail, so look first.
+  const failedBefore = new Set(
+    _findAffectedQueries(options).filter(({ state }) => {
+      return state.status === "error" && state.data === undefined;
+    }),
+  );
+  let readTicket: LocationReadScopeTicket | undefined;
+  const canRead = () => {
+    return (
+      readTicket !== undefined &&
+      isJobTicketCurrent(ticket) &&
+      LocationReadScope.isCurrent(readTicket)
+    );
   };
-  assertCurrent();
-  await _rereadRecords({ queryClient, datasetId, assertCurrent });
-  await _rereadRows({ queryClient, workspaceId, assertCurrent });
+  const step = { ...options, canRead };
+  await _markStale(step);
+  try {
+    readTicket = await _confirmAccess(options);
+    await _rereadRecords(step);
+    await _rereadRows({ ...step, failedBefore });
+  } catch (error) {
+    _restartStoppedReads(options);
+    throw error;
+  }
 }
 
 function _getJobRefreshes(queryClient: QueryClient): JobRefreshes {
@@ -189,11 +266,7 @@ function _getJobRefreshes(queryClient: QueryClient): JobRefreshes {
 }
 
 async function _runJobRefreshOnce(
-  options: Readonly<{
-    queryClient: QueryClient;
-    context: RefreshLocatedDatasetContext;
-    jobId: BackgroundJob.Id;
-  }>,
+  options: RefreshTarget & Readonly<{ jobId: BackgroundJob.Id }>,
 ): Promise<void> {
   const { context, jobId, queryClient } = options;
   const { revision, scope } = context.ticket;
@@ -202,14 +275,19 @@ async function _runJobRefreshOnce(
     WatchedBackgroundJobsStoreScopeHelpers.makeScopeKey(scope),
     WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(jobId),
   ].join(":");
-  if (finished.has(key)) {
-    return;
-  }
   const shared = running.get(key);
   if (shared?.revision === revision) {
-    return await shared.done;
+    await shared.done;
+    return;
   }
-  const refresh = { revision, done: _runRefresh(queryClient, context) };
+  // The views of a run already refreshed are current, but the person may have
+  // lost the dataset since.
+  const refresh = {
+    revision,
+    done: finished.has(key)
+      ? _confirmAccess({ queryClient, context })
+      : _runRefresh({ queryClient, context }),
+  };
   running.set(key, refresh);
   try {
     await refresh.done;
@@ -229,8 +307,9 @@ async function _runJobRefreshOnce(
  *
  * Resolves once every view on screen shows the change. Rejects when the
  * session or access to the dataset ended, when a view could not be read again,
- * and always on the desktop. Everyone who passes the same `jobId` shares one
- * refresh, and a failed one can be tried again.
+ * and always on the desktop. What was not read again then stays marked stale.
+ * Everyone who passes the same `jobId` shares one refresh, whoever comes later
+ * only has their access checked, and a failed refresh can be tried again.
  */
 export async function refreshLocatedDataset(
   queryClient: QueryClient,
@@ -239,6 +318,6 @@ export async function refreshLocatedDataset(
   const { jobId, ticket } = context;
   _assertTicketCurrent(ticket);
   await (jobId === undefined
-    ? _runRefresh(queryClient, context)
+    ? _runRefresh({ queryClient, context })
     : _runJobRefreshOnce({ queryClient, context, jobId }));
 }

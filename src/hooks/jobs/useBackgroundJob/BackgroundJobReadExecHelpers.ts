@@ -164,7 +164,7 @@ function _declineRead(options: DeclineReadOptions): BackgroundJobReadQueryData {
 
 /**
  * Starts the refresh that every watcher of a finished run shares. Its failure
- * leaves the run finished, and leaves the dataset's records marked stale.
+ * leaves the run finished, and whatever was not read again marked stale.
  */
 function _refreshFinishedDataset(
   options: Readonly<{

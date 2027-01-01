@@ -102,7 +102,9 @@ export function FindLocationsRunWatcher({ jobId, onFinished }: Props): null {
         ticket,
         jobId,
       }).then(report, () => {
-        // The records stay marked stale, so the next view to open reads them.
+        // What was not read again stays marked stale, so the next view to open
+        // reads it. A refresh that an ending session stopped before it marked
+        // anything runs again when the session recovers.
       });
       return () => {
         isWatching = false;

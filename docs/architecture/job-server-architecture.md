@@ -450,14 +450,17 @@ payloads or active claim tokens. Offboarded members read zero rows.
 - **Refresh after a run.** The first confirmed read that shows a run with a
   `datasetId` as finished, whether or not it was seen running, calls
   `refreshLocatedDataset`. It marks the dataset's found locations, location
-  settings, columns, and own record stale, asks the server whether this person
-  can still read the dataset, and then re-reads what is on screen: those
-  records, every row query, the workspace's maps, and the lookups left.
-  Everyone who passes the same run and session shares one refresh, and a failed
-  one can be tried again. `FindLocationsRunWatcher` joins that refresh and
-  reports the run only once it succeeds. On the desktop only the stale marks
-  are set and the refresh fails, because the desktop reads its own copy of
-  these records and cannot update it on request.
+  settings, columns, and own record stale, along with every row query, the
+  workspace's maps, and the lookups left. It then asks the server whether this
+  person can still read the dataset, and re-reads what is on screen. A read
+  already in flight is marked stale again once it answers, so a refresh that
+  fails leaves nothing old marked fresh. Everyone who passes the same run and
+  session shares one refresh, and a failed one can be tried again. Once it has
+  succeeded, a later caller only has their access to the dataset checked again.
+  `FindLocationsRunWatcher` joins that refresh and reports the run only once it
+  succeeds. On the desktop only the stale marks are set and the refresh fails,
+  because the desktop reads its own copy of these records and cannot update it
+  on request.
 - **Fixture limits.** The app-side tests exercise the client, `JobSession`,
   `JobTransport`, Bun-main IPC handlers, stores, hooks, panel, lifecycle, and
   reattacher against controlled HTTP/IPC doubles and synthetic metadata
