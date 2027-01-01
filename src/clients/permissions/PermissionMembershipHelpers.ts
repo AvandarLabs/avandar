@@ -252,6 +252,22 @@ export async function saveUserGroupMemberships({
   });
 }
 
+/**
+ * Reads a member's access after `saveMemberWorkspaceRoles` wrote to it, even if
+ * a write failed. Clears the groups of a person who was removed meanwhile.
+ */
+export async function getMemberAccessAfterSave(
+  member: Parameters<typeof getStoredMemberAccess>[0],
+): Promise<StoredMemberAccess> {
+  const saved = await getStoredMemberAccess(member);
+  if (!saved.role) {
+    // The database clears the groups of a person who is removed. Clear those
+    // that this save added after that, or a new invitation would revive them.
+    await saveUserGroupMemberships({ ...member, userGroupIds: [] });
+  }
+  return saved;
+}
+
 /** Loads the user-group labels and colors available in a workspace. */
 export async function getUserGroupsFromWorkspace({
   dbClient,

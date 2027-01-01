@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, MultiSelect, Stack, Text } from "@mantine/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
@@ -19,6 +20,7 @@ import type { User } from "$/models/User/User";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
+import type { QueryKey } from "@tanstack/react-query";
 import type { Dispatch, SetStateAction } from "react";
 
 type Props = {
@@ -44,13 +46,51 @@ type EditorState = {
   onSave: () => void;
 };
 
-function useSaveMemberPermissionsMutation({
-  workspaceId,
-  member,
-  onClose,
-}: Props): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
+/** The cached reads that a save can make out of date, even one that fails. */
+function _getSavedQueryKeys({ workspaceId, member }: Props): {
+  ofLists: QueryKey[];
+  ofForm: QueryKey[];
+} {
+  const { userId } = member;
+  return {
+    ofLists: [
+      WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
+      PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
+    ],
+    ofForm: [
+      PermissionsClient.QueryKeys.getMemberAppRoles({ workspaceId, userId }),
+      PermissionsClient.QueryKeys.getMemberUserGroupIds({
+        workspaceId,
+        userId,
+      }),
+    ],
+  };
+}
+
+/** Marks the cached access as out of date, but leaves the open form alone. */
+function useInvalidateAfterFailedSave(props: Props): () => void {
+  const queryClient = useQueryClient();
+  return () => {
+    const { ofLists, ofForm } = _getSavedQueryKeys(props);
+    ofLists.forEach((queryKey) => {
+      void queryClient.invalidateQueries({ queryKey });
+    });
+    // A read of these replaces the form, which would lose the choices that the
+    // person is asked to save again. They are read the next time it opens.
+    ofForm.forEach((queryKey) => {
+      void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+    });
+  };
+}
+
+function useSaveMemberPermissionsMutation(
+  props: Props,
+): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
   const { t } = useLingui();
-  const { userId, displayName } = member;
+  const { onClose } = props;
+  const { displayName } = props.member;
+  const invalidateAfterFailedSave = useInvalidateAfterFailedSave(props);
+  const savedQueryKeys = _getSavedQueryKeys(props);
   return PermissionsClient.useSaveMemberWorkspaceRoles({
     onSuccess: () => {
       notifySuccess({ title: t`Permissions saved` });
@@ -58,6 +98,7 @@ function useSaveMemberPermissionsMutation({
     },
     onError: (error: Error) => {
       Logger.error(error, { devMsg: "Saving member permissions failed" });
+      invalidateAfterFailedSave();
       if (error instanceof WorkspaceMembershipNotFoundError) {
         notifyError({
           title: t`Permissions not saved`,
@@ -84,15 +125,7 @@ function useSaveMemberPermissionsMutation({
         message: t`Some changes may be missing. Check your internet connection, then select Save changes again.`,
       });
     },
-    queriesToInvalidate: [
-      WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
-      PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
-      PermissionsClient.QueryKeys.getMemberAppRoles({ workspaceId, userId }),
-      PermissionsClient.QueryKeys.getMemberUserGroupIds({
-        workspaceId,
-        userId,
-      }),
-    ],
+    queriesToInvalidate: [...savedQueryKeys.ofLists, ...savedQueryKeys.ofForm],
   });
 }
 

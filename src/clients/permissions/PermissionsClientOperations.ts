@@ -3,6 +3,7 @@ import { createRoleGroupWithMatrixFromRow } from "./createRoleGroupWithMatrixFro
 import { MemberAccessConflictError } from "./MemberAccessConflictError";
 import { MemberAccessPermissionError } from "./MemberAccessPermissionError";
 import {
+  getMemberAccessAfterSave,
   getRoleGroupIdFromMatrix,
   getStoredMemberAccess,
   getStoredMemberRole,
@@ -210,6 +211,11 @@ export async function saveMemberWorkspaceRoles(
   try {
     await _writeMemberAccess(deps, { ...params, storedRole: stored.role });
   } catch (error) {
+    // Some groups may be stored already. The caller needs the error of the
+    // write, so an error of this step only goes to the log.
+    await getMemberAccessAfterSave(member).catch((cleanupError: unknown) => {
+      logger.error(cleanupError, { workspaceId, userId });
+    });
     // The person saving was an admin above, so a refusal means that their own
     // role, a chosen group, or the role group has changed since.
     throw hasDatabaseErrorCode(error, PERMISSION_DENIED_CODE)
@@ -218,12 +224,7 @@ export async function saveMemberWorkspaceRoles(
   }
   // Row-level security skips a row that the person saving may no longer change
   // without an error, so only a new read shows what was saved.
-  const saved = await getStoredMemberAccess(member);
-  if (!saved.role) {
-    // The database clears the groups of a person who is removed. Clear those
-    // that this save added after that, or a new invitation would revive them.
-    await saveUserGroupMemberships({ ...member, userGroupIds: [] });
-  }
+  const saved = await getMemberAccessAfterSave(member);
   if (!_isAccessAsChosen(saved, params)) {
     throw new MemberAccessConflictError();
   }

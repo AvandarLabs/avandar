@@ -173,8 +173,11 @@ function MemberList(): JSX.Element {
   );
 }
 
-/** Uses the cache rules of the app, without its wait before a retry. */
-function _makeQueryClient(): QueryClient {
+/**
+ * Makes a cache with the rules of the app, without its wait before a retry.
+ * Pass the same one to several renders to let them share what they read.
+ */
+export function makeQueryClient(): QueryClient {
   const { queries } = AvaQueryClient.getDefaultOptions();
   return new QueryClient({
     defaultOptions: { queries: { ...queries, retryDelay: 1 } },
@@ -182,7 +185,7 @@ function _makeQueryClient(): QueryClient {
 }
 
 /** Shows the list of members, with the drawer closed. */
-export function renderMemberList(queryClient = _makeQueryClient()): void {
+export function renderMemberList(queryClient = makeQueryClient()): void {
   render(
     <QueryClientProvider client={queryClient}>
       <MemberList />
@@ -257,14 +260,10 @@ export async function addGroupWest(): Promise<void> {
   );
 }
 
-/**
- * Shows the list of members to Amara. Returns the roles that the rest of the
- * app uses for her.
- */
-export function renderMemberListToAmara(): {
+/** Reads the roles that the rest of the app uses for the signed-in person. */
+export function renderOwnRoles(queryClient: QueryClient): {
   current: ReturnType<typeof useUserAppRoles>;
 } {
-  const queryClient = _makeQueryClient();
   const { result } = renderHook(useUserAppRoles, {
     wrapper: ({ children }: { children: ReactNode }) => {
       return createElement(
@@ -274,8 +273,19 @@ export function renderMemberListToAmara(): {
       );
     },
   });
-  renderMemberList(queryClient);
   return result;
+}
+
+/**
+ * Shows the list of members to Amara. Returns the roles that the rest of the
+ * app uses for her.
+ */
+export function renderMemberListToAmara(
+  queryClient = makeQueryClient(),
+): ReturnType<typeof renderOwnRoles> {
+  const ownRoles = renderOwnRoles(queryClient);
+  renderMemberList(queryClient);
+  return ownRoles;
 }
 
 beforeEach(() => {

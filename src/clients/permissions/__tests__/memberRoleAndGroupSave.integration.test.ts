@@ -1,5 +1,5 @@
 import { createWebLogger } from "@avandar/logger";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
 import { MemberAccessPermissionError } from "@/clients/permissions/MemberAccessPermissionError";
@@ -37,6 +37,17 @@ async function _save(options: Partial<SaveParams>): Promise<void> {
       ...options,
     },
   );
+}
+
+/** Removes the member before the first group is added, then fails the next. */
+function _removeMemberThenFailSecondGroup(): void {
+  database.interruptions["POST user_group_memberships"] = () => {
+    removeMember();
+    database.interruptions["POST user_group_memberships"] = () => {
+      return Response.json({ message: "Server error" }, { status: 500 });
+    };
+    return undefined;
+  };
 }
 
 beforeEach(resetDatabase);
@@ -287,5 +298,26 @@ describe("a save of a member's role and groups that cannot complete", () => {
     ).rejects.toBeInstanceOf(MemberAccessConflictError);
     expect(getGroupEntry("west")).toBeUndefined();
     expect(getGroupEntry("elsewhere")).toBeDefined();
+  });
+
+  it("leaves no group entry when the member is removed and a later group fails", async () => {
+    _removeMemberThenFailSecondGroup();
+    await expect(
+      _save({ userGroupIds: ["north", "south", "west", "east"] }),
+    ).rejects.toThrow("Server error");
+    expect(getGroupEntry("west")).toBeUndefined();
+    expect(getGroupEntry("elsewhere")).toBeDefined();
+  });
+
+  it("fails with the error of the save when clearing the groups fails too", async () => {
+    _removeMemberThenFailSecondGroup();
+    const onClear = vi.fn(() => {
+      return Response.json({ message: "Clearing failed" }, { status: 500 });
+    });
+    database.interruptions["DELETE user_group_memberships"] = onClear;
+    await expect(
+      _save({ userGroupIds: ["north", "south", "west", "east"] }),
+    ).rejects.toThrow("Server error");
+    expect(onClear).toHaveBeenCalledOnce();
   });
 });

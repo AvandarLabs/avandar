@@ -3,21 +3,30 @@ import { Permissions } from "$/models/Permissions/Permissions";
 import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
 import { MemberAccessPermissionError } from "@/clients/permissions/MemberAccessPermissionError";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
-import { fireEvent, waitFor } from "@/test-utils";
+import { fireEvent, screen, waitFor } from "@/test-utils";
 import {
   addGroupWest,
   drawerMocks,
   getSaveButton,
+  makeQueryClient,
   openDrawer,
   pickGlobalEditor,
   readStoredGroupIds,
   renderMemberList,
   renderMemberListToAmara,
+  renderOwnRoles,
   saveAndClose,
   storedAccess,
 } from "./WorkspaceUserPermissionsDrawer.fixtures";
 
 const { GlobalEditor, GlobalViewer } = Permissions.RolesMatrix.Builtins;
+
+async function _saveAndFail(): Promise<void> {
+  fireEvent.click(await getSaveButton());
+  await waitFor(() => {
+    expect(drawerMocks.notifyError).toHaveBeenCalledOnce();
+  });
+}
 
 describe("WorkspaceUserPermissionsDrawer saving", () => {
   it("keeps a role saved earlier when only a group changes afterwards", async () => {
@@ -149,5 +158,61 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
       });
     });
     expect(await getSaveButton()).toBeEnabled();
+  });
+
+  it("takes a person who was removed off the list of members when a save fails", async () => {
+    drawerMocks.save.mockRejectedValue(new MemberAccessConflictError());
+    renderMemberList();
+    await openDrawer();
+    drawerMocks.readMembers.mockResolvedValue([]);
+    fireEvent.click(await getSaveButton());
+
+    await waitFor(() => {
+      expect(screen.queryByText("Edit Amara")).toBeNull();
+    });
+  });
+
+  it("uses people's own role as stored when a save of it fails partway", async () => {
+    const queryClient = makeQueryClient();
+    renderMemberListToAmara(queryClient);
+    await openDrawer();
+    await pickGlobalEditor();
+    drawerMocks.save.mockImplementation(async ({ targetMatrix }) => {
+      storedAccess.roleMatrix = targetMatrix;
+      throw new Error("Server error");
+    });
+    await _saveAndFail();
+
+    const ownRoles = renderOwnRoles(queryClient);
+    await waitFor(() => {
+      expect(ownRoles.current[0]).toEqual(GlobalEditor);
+    });
+  });
+
+  it("saves the same choices when a failed save is tried again", async () => {
+    drawerMocks.save.mockRejectedValueOnce(new Error("Server error"));
+    renderMemberList();
+    await openDrawer();
+    await pickGlobalEditor();
+    await addGroupWest();
+    // The drawer hides the form while it waits for a read of the role.
+    drawerMocks.readRole.mockImplementation(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+      return storedAccess.roleMatrix;
+    });
+    drawerMocks.readMembers.mockResolvedValue([]);
+    await _saveAndFail();
+    // Once the list has changed, every read that the failure caused has begun.
+    await waitFor(() => {
+      expect(screen.queryByText("Edit Amara")).toBeNull();
+    });
+    await saveAndClose();
+
+    expect(storedAccess).toEqual({
+      roleMatrix: GlobalEditor,
+      userGroupIds: ["north", "west"],
+    });
   });
 });
