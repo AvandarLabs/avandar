@@ -5,9 +5,12 @@ import { defineGadgetView } from "../defineGadgetView/defineGadgetView";
 import { EmbedAddress } from "./EmbedAddress";
 import { EmbedGadgetWidget } from "./EmbedGadgetWidget";
 import type { EmbedGadgetSettings } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
-const Settings = lazy(async () => ({
-  default: (await import("./EmbedGadgetSettings")).EmbedGadgetSettings,
-}));
+
+const Settings = lazy(async () => {
+  return {
+    default: (await import("./EmbedGadgetSettings")).EmbedGadgetSettings,
+  };
+});
 /** The embedded content view for existing pages. */
 export const EmbedGadgetView = defineGadgetView<EmbedGadgetSettings>({
   kind: "embed",

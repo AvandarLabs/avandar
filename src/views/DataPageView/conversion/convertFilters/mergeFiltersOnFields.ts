@@ -1,6 +1,7 @@
 import { getLegacyFilterValues } from "./legacyFilterValues";
 import type { DatasetField, LegacyFilter } from "./legacyFilterValues";
 
+/** A converted filter and its source label for reporting. */
 export type FilterCandidate = { filter: LegacyFilter; targets: DatasetField[] };
 
 type FilterMerge = {
@@ -10,7 +11,10 @@ type FilterMerge = {
 };
 
 /** Identifies one dataset field across legacy filters and converted targets. */
-export function getFilterFieldKey({ datasetId, columnName }: DatasetField): string {
+export function getFilterFieldKey({
+  datasetId,
+  columnName,
+}: DatasetField): string {
   return JSON.stringify([datasetId, columnName]);
 }
 
@@ -23,7 +27,9 @@ export function mergeFiltersOnFields(candidates: readonly FilterCandidate[]): {
   merges: FilterMerge[];
 } {
   const byField = new Map<string, FilterCandidate>();
-  const withStartingValue = candidates.filter(({ filter }) => getLegacyFilterValues(filter).length > 0);
+  const withStartingValue = candidates.filter(({ filter }) => {
+    return getLegacyFilterValues(filter).length > 0;
+  });
   [...withStartingValue, ...candidates].forEach((candidate) => {
     candidate.targets.forEach((target) => {
       const key = getFilterFieldKey(target);
@@ -41,7 +47,9 @@ export function mergeFiltersOnFields(candidates: readonly FilterCandidate[]): {
       if (!winning || winning === losing) {
         return true;
       }
-      const merge = merges.find((pair) => pair.losing === losing && pair.winning === winning);
+      const merge = merges.find((pair) => {
+        return pair.losing === losing && pair.winning === winning;
+      });
       if (merge) {
         merge.targets.push(target);
       } else {

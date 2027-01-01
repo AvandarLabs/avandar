@@ -27,64 +27,111 @@ type GadgetConversion = {
   changes: ConversionChange[];
 };
 
-function _convertChart(options: {
-  props: BlockProps;
-  id: string;
-}): GadgetConversion {
-  const { props, id } = options;
-  const { nlQuery, columnBindingVersion, columnBindings } = props;
-  const sql =
-    isPlainObject(nlQuery) && typeof nlQuery.rawSql === "string"
-      ? nlQuery.rawSql
-      : "";
-  const prompt = isPlainObject(nlQuery) ? nlQuery.prompt : undefined;
-  const question = readNonBlankBlockText(prompt);
-  const query = { sql, ...(question === undefined ? {} : { question }) };
+type ChartQuery = { sql: string; question?: string };
 
-  const isIdKeyed = columnBindingVersion === 1;
-  const vizConfig = readSavedChartVizConfig({ value: props.vizConfig, isIdKeyed });
+function _readChartColumns({
+  props,
+  sql,
+  query,
+}: Readonly<{ props: BlockProps; sql: string; query: ChartQuery }>) {
+  const isIdKeyed = props.columnBindingVersion === 1;
+  const vizConfig = readSavedChartVizConfig({
+    value: props.vizConfig,
+    isIdKeyed,
+  });
   const table = { vizType: "table" };
-  let columns = { keyedBy: "columnName", vizConfig: vizConfig ?? table };
-  let isUnreadable = vizConfig === undefined;
-  let bindingsCleared = false;
   if (isIdKeyed) {
-    const savedRegistry =
-      isPlainObject(columnBindings) && DataPageJson.isJsonValue(columnBindings)
-        ? (columnBindings as Record<string, Json | undefined>)
-        : undefined;
-    const idColumns = {
-      keyedBy: "columnId",
-      vizConfig: vizConfig ?? table,
-      registry: savedRegistry,
-    };
-    if (
-      savedRegistry &&
-      ChartGadgetDescriptor.open({ query, columns: idColumns })
-    ) {
-      const currentSqlKey = normalizeSqlForSubquery(sql);
-      const shouldClear =
-        currentSqlKey === "" || savedRegistry.sqlKey !== currentSqlKey;
-      bindingsCleared =
-        shouldClear &&
-        Array.isArray(savedRegistry.columns) &&
-        savedRegistry.columns.length > 0;
-      columns = shouldClear
-        ? {
-            ...idColumns,
-            registry: {
-              version: savedRegistry.version,
-              scopeKey: savedRegistry.scopeKey,
-              sqlKey: "",
-              columns: [],
-            },
-          }
-        : idColumns;
-    } else {
-      columns = { keyedBy: "columnName", vizConfig: table };
-      isUnreadable = true;
-    }
+    return _readIdKeyedChartColumns({
+      columnBindings: props.columnBindings,
+      vizConfig,
+      table,
+      query,
+      sql,
+    });
   }
+  return {
+    columns: { keyedBy: "columnName", vizConfig: vizConfig ?? table },
+    isUnreadable: vizConfig === undefined,
+    bindingsCleared: false,
+  };
+}
 
+type ReadIdKeyedChartColumnsOptions = {
+  columnBindings: unknown;
+  vizConfig: ReturnType<typeof readSavedChartVizConfig>;
+  table: { vizType: string };
+  query: ChartQuery;
+  sql: string;
+};
+
+function _clearSavedRegistry(
+  registry: Readonly<Record<string, Json | undefined>>,
+) {
+  return {
+    version: registry.version,
+    scopeKey: registry.scopeKey,
+    sqlKey: "",
+    columns: [],
+  };
+}
+
+function _readIdKeyedChartColumns({
+  columnBindings,
+  vizConfig,
+  table,
+  query,
+  sql,
+}: Readonly<ReadIdKeyedChartColumnsOptions>) {
+  const savedRegistry =
+    isPlainObject(columnBindings) && DataPageJson.isJsonValue(columnBindings)
+      ? (columnBindings as Record<string, Json | undefined>)
+      : undefined;
+  const idColumns = {
+    keyedBy: "columnId",
+    vizConfig: vizConfig ?? table,
+    registry: savedRegistry,
+  };
+  if (
+    savedRegistry &&
+    ChartGadgetDescriptor.open({ query, columns: idColumns })
+  ) {
+    const currentSqlKey = normalizeSqlForSubquery(sql);
+    const shouldClear =
+      currentSqlKey === "" || savedRegistry.sqlKey !== currentSqlKey;
+    const bindingsCleared =
+      shouldClear &&
+      Array.isArray(savedRegistry.columns) &&
+      savedRegistry.columns.length > 0;
+    const columns = shouldClear
+      ? {
+          ...idColumns,
+          registry: _clearSavedRegistry(savedRegistry),
+        }
+      : idColumns;
+    return { columns, isUnreadable: vizConfig === undefined, bindingsCleared };
+  }
+  return {
+    columns: { keyedBy: "columnName", vizConfig: table },
+    isUnreadable: true,
+    bindingsCleared: false,
+  };
+}
+
+type GetChartChangesOptions = {
+  id: string;
+  prompt: unknown;
+  sql: string;
+  isUnreadable: boolean;
+  bindingsCleared: boolean;
+};
+
+function _getChartChanges({
+  id,
+  prompt,
+  sql,
+  isUnreadable,
+  bindingsCleared,
+}: Readonly<GetChartChangesOptions>): ConversionChange[] {
   const changes: ConversionChange[] = isUnreadable
     ? [
         {
@@ -108,10 +155,40 @@ function _convertChart(options: {
     changes.push({
       blockId: id,
       kind: "chart_became_visible",
-      detail: "This chart was hidden because it had an empty question. It will now show results from its saved query.",
+      detail:
+        "This chart was hidden because it had an empty question. It will now show results from its saved query.",
     });
   }
 
+  return changes;
+}
+
+function _convertChart(options: {
+  props: BlockProps;
+  id: string;
+}): GadgetConversion {
+  const { props, id } = options;
+  const { nlQuery } = props;
+  const sql =
+    isPlainObject(nlQuery) && typeof nlQuery.rawSql === "string"
+      ? nlQuery.rawSql
+      : "";
+  const prompt = isPlainObject(nlQuery) ? nlQuery.prompt : undefined;
+  const question = readNonBlankBlockText(prompt);
+  const query = { sql, ...(question === undefined ? {} : { question }) };
+
+  const { columns, isUnreadable, bindingsCleared } = _readChartColumns({
+    props,
+    sql,
+    query,
+  });
+  const changes = _getChartChanges({
+    id,
+    prompt,
+    sql,
+    isUnreadable,
+    bindingsCleared,
+  });
   return {
     block: {
       type: "gadget",
@@ -199,7 +276,8 @@ function _convertTable(options: {
   const { data, delimiter, hasHeader } = props;
   const rows = getTableRowsFromText({
     data: typeof data === "string" ? data : "",
-    delimiter: delimiter === "tab" || delimiter === "pipe" ? delimiter : "comma",
+    delimiter:
+      delimiter === "tab" || delimiter === "pipe" ? delimiter : "comma",
   });
 
   if (rows.length === 0) {

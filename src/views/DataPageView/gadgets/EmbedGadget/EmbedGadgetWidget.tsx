@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import css from "./EmbedGadgetWidget.module.css";
 import { isWebAddress } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
+import css from "./EmbedGadgetWidget.module.css";
 import type { EmbedGadgetSettings } from "$/models/DataPage/gadgets/EmbedGadgetDescriptor/EmbedGadgetDescriptor";
 import type { GadgetWidgetProps } from "../GadgetView.types";
 import type { ReactNode } from "react";

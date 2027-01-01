@@ -12,16 +12,30 @@ export const StaticTableGadgetDescriptor =
   defineGadgetDescriptor<StaticTableGadgetSettings>({
     kind: "static_table",
     settingsSchema: Schema,
-    isReady: ({ rows }) => rows.length > 0,
-    getLoadRequest: () => ({ type: "none" }),
-    getSources: () => ({ datasetIds: [], caseTypeIds: [], mapIds: [] }),
-    getFilterFields: () => [],
-    getSelectFields: () => [],
-    getPublishNeeds: () => ({
-      type: "data",
-      datasets: [],
-      mapIds: [],
-      caseTypes: [],
-    }),
-    toPublished: (settings) => settings,
+    isReady: ({ rows }) => {
+      return rows.length > 0;
+    },
+    getLoadRequest: () => {
+      return { type: "none" };
+    },
+    getSources: () => {
+      return { datasetIds: [], caseTypeIds: [], mapIds: [] };
+    },
+    getFilterFields: () => {
+      return [];
+    },
+    getSelectFields: () => {
+      return [];
+    },
+    getPublishNeeds: () => {
+      return {
+        type: "data",
+        datasets: [],
+        mapIds: [],
+        caseTypes: [],
+      };
+    },
+    toPublished: (settings) => {
+      return settings;
+    },
   });

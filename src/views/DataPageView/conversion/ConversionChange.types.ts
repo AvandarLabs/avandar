@@ -1,4 +1,4 @@
-/** Identifies a difference for the dry-run report and the app's conversion copy. */
+/** Identifies a difference for conversion reports and messages. */
 export type ConversionChangeKind =
   | "block_hidden"
   | "block_unknown"
@@ -31,12 +31,17 @@ export type ConversionChange = {
   /** English text for the report. The app chooses its own copy from kind. */
   detail: string;
   /** Saved identity for a filter change, used by the dry-run comparison. */
-  filterRef?: { scope: "page" | "local"; ownerId: string; id: string; index?: number };
+  filterRef?: {
+    scope: "page" | "local";
+    ownerId: string;
+    id: string;
+    index?: number;
+  };
   /** Targets accounted for by a filter merge. */
-  filterTargets?: { datasetId: string; columnName: string }[];
+  filterTargets?: Array<{ datasetId: string; columnName: string }>;
   /** Previous block ID when conversion allocates a different one. */
   previousBlockId?: string;
-  /** Saved block type for a renamed block. Generated blocks have no saved type. */
+  /** Saved type of a renamed block, omitted for generated blocks. */
   previousBlockType?: string;
   /** Converted filter ID when a local filter is renamed. */
   convertedFilterId?: string;

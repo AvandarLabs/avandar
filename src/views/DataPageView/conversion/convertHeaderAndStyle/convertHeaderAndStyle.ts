@@ -24,13 +24,8 @@ function _convertWidth(options: {
   const value = Math.round(rawValue);
   // The cutoffs are halfway between 680, 880, and 1320 pixels.
   const width =
-    unit === "%" || value > 1100
-      ? "full"
-      : value > 780
-        ? "standard"
-        : "narrow";
-  const isExact =
-    unit === "%" ? value === 100 : value === 680 || value === 880;
+    unit === "%" || value > 1100 ? "full" : value > 780 ? "standard" : "narrow";
+  const isExact = unit === "%" ? value === 100 : value === 680 || value === 880;
   if (!isExact) {
     changes.push({
       kind: "width_changed",
@@ -58,8 +53,38 @@ function _readVisibleHeaderText(options: {
   return text;
 }
 
+function _convertStyle({
+  rootProps,
+  changes,
+}: Readonly<{
+  rootProps: Readonly<Record<string, unknown>>;
+  changes: ConversionChange[];
+}>): DataPageDocument.Style {
+  const width = _convertWidth({
+    rawWidth: rootProps.containerMaxWidth,
+    changes,
+  });
+  const horizontal =
+    PaddingSchema.safeParse(rootProps.horizontalPadding).data ?? "md";
+  const vertical =
+    PaddingSchema.safeParse(rootProps.verticalPadding).data ?? "lg";
+  if (horizontal !== "md" || vertical !== "lg") {
+    changes.push({
+      kind: "spacing_changed",
+      detail: `The page used ${horizontal} horizontal and ${vertical} vertical padding. It will use the standard page spacing.`,
+    });
+  }
+
+  return {
+    width,
+    theme: ThemeSchema.parse(rootProps.theme),
+    typography: TypographySchema.parse(rootProps.typography),
+  };
+}
+
 /**
- * Converts saved root props to a page header and style for `convertAvaPageConfig`.
+ * Converts saved root props to a page header and style for
+ * `convertAvaPageConfig`.
  * Returns any header text or layout changes for the dry run.
  */
 export function convertHeaderAndStyle(
@@ -93,17 +118,7 @@ export function convertHeaderAndStyle(
     changes,
   });
 
-  const width = _convertWidth({ rawWidth: rootProps.containerMaxWidth, changes });
-  const horizontal =
-    PaddingSchema.safeParse(rootProps.horizontalPadding).data ?? "md";
-  const vertical =
-    PaddingSchema.safeParse(rootProps.verticalPadding).data ?? "lg";
-  if (horizontal !== "md" || vertical !== "lg") {
-    changes.push({
-      kind: "spacing_changed",
-      detail: `The page used ${horizontal} horizontal and ${vertical} vertical padding. It will use the standard page spacing.`,
-    });
-  }
+  const style = _convertStyle({ rootProps, changes });
 
   return {
     header: {
@@ -113,11 +128,7 @@ export function convertHeaderAndStyle(
       ...(author === undefined ? {} : { author }),
       ...(date === undefined ? {} : { date }),
     },
-    style: {
-      width,
-      theme: ThemeSchema.parse(rootProps.theme),
-      typography: TypographySchema.parse(rootProps.typography),
-    },
+    style,
     changes,
   };
 }

@@ -44,46 +44,42 @@ const LegacyBoundChartFiltersSchema = LegacyChartFiltersSchema.extend({
     .array(LegacyLocalFilterSchema.extend({ columnId: z.string() }))
     .nullish(),
   globalFilterTargets: z
-    .record(z.string(), z.discriminatedUnion("kind", [
-      z.object({
-        kind: z.literal("columnId"),
-        columnId: z.string(),
-        authoringColumnName: z.string(),
-      }),
-      z.object({ kind: z.literal("columnName"), columnName: z.string() }),
-      z.object({
-        kind: z.literal("unresolved"),
-        columnName: z.string(),
-        reason: z.enum(["missing", "ambiguous"]),
-      }),
-    ]))
+    .record(
+      z.string(),
+      z.discriminatedUnion("kind", [
+        z.object({
+          kind: z.literal("columnId"),
+          columnId: z.string(),
+          authoringColumnName: z.string(),
+        }),
+        z.object({ kind: z.literal("columnName"), columnName: z.string() }),
+        z.object({
+          kind: z.literal("unresolved"),
+          columnName: z.string(),
+          reason: z.enum(["missing", "ambiguous"]),
+        }),
+      ]),
+    )
     .nullish(),
 });
 
-function _getFilterInputProblems(options: Readonly<{
-  props: unknown;
-  blockId: string;
-  schema: z.ZodType;
-}>): string[] {
+function _getFilterInputProblems(
+  options: Readonly<{
+    props: unknown;
+    blockId: string;
+    schema: z.ZodType;
+  }>,
+): string[] {
   const { props, blockId, schema } = options;
   const result = schema.safeParse(props);
-  return result.success ? [] : result.error.issues.map(({ path, message }) => {
-    return `Block ${JSON.stringify(blockId)} has invalid filter settings at ${path.join(".")}. ${message}`;
-  });
+  return result.success
+    ? []
+    : result.error.issues.map(({ path, message }) => {
+        return `Block ${JSON.stringify(blockId)} has invalid filter settings at ${path.join(".")}. ${message}`;
+      });
 }
 
-/**
- * Converts a saved dashboard to a storable data page for the conversion dry
- * run. Returns the differences to report or the reason conversion failed.
- */
-export function convertAvaPageConfig(
-  options: Readonly<{
-    config: unknown;
-    name: string;
-    /** Column names by dataset, to identify the fields legacy filters reached. */
-    fields: SourceFields;
-  }>,
-):
+type ConversionResult =
   | {
       status: "converted";
       document: DataPageDocument.T;
@@ -93,40 +89,36 @@ export function convertAvaPageConfig(
       status: "failed";
       reason: "unreadable_config" | "invalid_result";
       detail: string;
-    } {
-  const { config, name, fields } = options;
-  const upgraded = upgradeStoredConfig(config);
-  if (upgraded.status === "unreadable") {
-    return { status: "failed", reason: "unreadable_config", detail: upgraded.detail };
-  }
+    };
 
-  const { page } = upgraded;
-  const { header, style, changes: headerChanges } = convertHeaderAndStyle({
-    rootProps: page.root.props ?? {},
-    name,
-  });
+function _collectConvertedBlocks(content: readonly GenericBlock[]) {
   const filterBlocks: GenericBlock[] = [];
   const charts: LegacyChartInput[] = [];
   const filterProblems: string[] = [];
   const { blocks, changes: blockChanges } = convertBlocks({
-    content: page.content,
+    content,
     context: { isInsideColumn: false, ids: new Set() },
     onFilterFound: (block) => {
-      filterProblems.push(..._getFilterInputProblems({
-        props: block.props,
-        blockId: block.props.id,
-        schema: LegacyPageFilterSchema,
-      }));
+      filterProblems.push(
+        ..._getFilterInputProblems({
+          props: block.props,
+          blockId: block.props.id,
+          schema: LegacyPageFilterSchema,
+        }),
+      );
       filterBlocks.push(block);
     },
     onChartConverted: (source, block) => {
-      filterProblems.push(..._getFilterInputProblems({
-        props: source.props,
-        blockId: source.props.id,
-        schema: source.props.columnBindingVersion === 1
-          ? LegacyBoundChartFiltersSchema
-          : LegacyChartFiltersSchema,
-      }));
+      filterProblems.push(
+        ..._getFilterInputProblems({
+          props: source.props,
+          blockId: source.props.id,
+          schema:
+            source.props.columnBindingVersion === 1
+              ? LegacyBoundChartFiltersSchema
+              : LegacyChartFiltersSchema,
+        }),
+      );
       // The block visitor identifies charts, and filter conversion reads
       // their saved properties with fallbacks for missing legacy values.
       const props = source.props as GenericBlock["props"] &
@@ -134,14 +126,31 @@ export function convertAvaPageConfig(
       charts.push({ block, props });
     },
   });
-  if (filterProblems.length > 0) {
-    return {
-      status: "failed",
-      reason: "unreadable_config",
-      detail: filterProblems.join("\n"),
-    };
-  }
-  const { filters, chartChanges, changes: filterChanges } = convertFilters({
+  return { blocks, blockChanges, filterBlocks, charts, filterProblems };
+}
+
+type ApplyConvertedFiltersOptions = {
+  blocks: DataPageDocument.Block[];
+  header: DataPageDocument.Header;
+  style: DataPageDocument.Style;
+  filterBlocks: readonly GenericBlock[];
+  charts: readonly LegacyChartInput[];
+  fields: SourceFields;
+};
+
+function _applyConvertedFilters({
+  blocks,
+  header,
+  style,
+  filterBlocks,
+  charts,
+  fields,
+}: Readonly<ApplyConvertedFiltersOptions>) {
+  const {
+    filters,
+    chartChanges,
+    changes: filterChanges,
+  } = convertFilters({
     filterBlocks,
     charts,
     fields,
@@ -162,31 +171,132 @@ export function convertAvaPageConfig(
       const change =
         block.type === "gadget" ? chartChanges.get(block.id) : undefined;
       return change
-        ? objectFilter({ ...block, ...change }, (_key, value) => value !== undefined)
+        ? objectFilter({ ...block, ...change }, (_key, value) => {
+            return value !== undefined;
+          })
         : block;
     },
   );
-  const detachedChanges = Object.entries(page.zones ?? {}).flatMap(
-    ([zone, content]) => {
-      return getHiddenBlockChanges({
-        content,
-        detail: `The block was in a detached area (${JSON.stringify(zone)}) the page did not show.`,
-      });
-    },
-  );
+  return { document, filterChanges };
+}
+
+function _describeDetachedBlocks(
+  zones: Record<string, GenericBlock[]> | undefined,
+): ConversionChange[] {
+  return Object.entries(zones ?? {}).flatMap(([zone, content]) => {
+    return getHiddenBlockChanges({
+      content,
+      detail: `The block was in a detached area (${JSON.stringify(zone)}) the page did not show.`,
+    });
+  });
+}
+
+function _finalizeConversion({
+  document,
+  changes,
+}: Readonly<{
+  document: DataPageDocument.T;
+  changes: ConversionChange[];
+}>): ConversionResult {
   const problems = DataPageDocument.getStorageProblems(document);
   if (problems.length > 0) {
-    return { status: "failed", reason: "invalid_result", detail: problems.join("\n") };
+    return {
+      status: "failed",
+      reason: "invalid_result",
+      detail: problems.join("\n"),
+    };
   }
   return {
     status: "converted",
     document,
-    changes: [
-      ...upgraded.changes,
-      ...headerChanges,
-      ...blockChanges,
-      ...filterChanges,
-      ...detachedChanges,
-    ],
+    changes,
   };
+}
+
+function _convertHeader({
+  page,
+  name,
+}: Readonly<{
+  page: Extract<
+    ReturnType<typeof upgradeStoredConfig>,
+    { status: "ready" }
+  >["page"];
+  name: string;
+}>): ReturnType<typeof convertHeaderAndStyle> {
+  return convertHeaderAndStyle({ rootProps: page.root.props ?? {}, name });
+}
+
+function _getPageChanges({
+  upgraded,
+  headerChanges,
+  blockChanges,
+  filterChanges,
+}: Readonly<{
+  upgraded: Extract<
+    ReturnType<typeof upgradeStoredConfig>,
+    { status: "ready" }
+  >;
+  headerChanges: readonly ConversionChange[];
+  blockChanges: readonly ConversionChange[];
+  filterChanges: readonly ConversionChange[];
+}>): ConversionChange[] {
+  return [
+    ...upgraded.changes,
+    ...headerChanges,
+    ...blockChanges,
+    ...filterChanges,
+    ..._describeDetachedBlocks(upgraded.page.zones),
+  ];
+}
+
+/**
+ * Converts a saved dashboard to a storable data page for the conversion dry
+ * run. Returns the differences to report or the reason conversion failed.
+ */
+export function convertAvaPageConfig(
+  options: Readonly<{
+    config: unknown;
+    name: string;
+    /** Column names used to identify legacy filter targets. */
+    fields: SourceFields;
+  }>,
+): ConversionResult {
+  const { config, name, fields } = options;
+  const upgraded = upgradeStoredConfig(config);
+  if (upgraded.status === "unreadable") {
+    return {
+      status: "failed",
+      reason: "unreadable_config",
+      detail: upgraded.detail,
+    };
+  }
+
+  const { page } = upgraded;
+  const {
+    header,
+    style,
+    changes: headerChanges,
+  } = _convertHeader({ page, name });
+  const converted = _collectConvertedBlocks(page.content);
+  const { blockChanges, filterProblems } = converted;
+  if (filterProblems.length > 0) {
+    return {
+      status: "failed",
+      reason: "unreadable_config",
+      detail: filterProblems.join("\n"),
+    };
+  }
+  const { document, filterChanges } = _applyConvertedFilters({
+    ...converted,
+    header,
+    style,
+    fields,
+  });
+  const changes = _getPageChanges({
+    upgraded,
+    headerChanges,
+    blockChanges,
+    filterChanges,
+  });
+  return _finalizeConversion({ document, changes });
 }

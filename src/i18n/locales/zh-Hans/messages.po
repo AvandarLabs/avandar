@@ -8973,6 +8973,7 @@ msgstr "根据列名和值建议"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetWidget.tsx
 msgid "Embed"
 msgstr "嵌入"
 

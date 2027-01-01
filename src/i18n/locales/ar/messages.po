@@ -9247,6 +9247,7 @@ msgstr "مقترح استنادًا إلى اسم العمود والقيم"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetWidget.tsx
 msgid "Embed"
 msgstr "تضمين"
 

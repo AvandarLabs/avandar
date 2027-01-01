@@ -90,6 +90,13 @@ type UseGadgetResultOptions = {
   isReleased?: boolean;
 };
 
+type UseGadgetResultOutput = {
+  load: GadgetLoad | undefined;
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  retry: () => void;
+};
+
 /** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
@@ -97,12 +104,7 @@ export function useGadgetResult({
   filters,
   isReady,
   isReleased = false,
-}: Readonly<UseGadgetResultOptions>): {
-  load: GadgetLoad | undefined;
-  isLoading: boolean;
-  isPlaceholderData: boolean;
-  retry: () => void;
-} {
+}: Readonly<UseGadgetResultOptions>): UseGadgetResultOutput {
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
   const request = makeGadgetDataRequestFromBlock(block);
@@ -138,7 +140,9 @@ export function useGadgetResult({
     isLoading: !isLocal && isReady && query.isFetching,
     isPlaceholderData: !isLocal && query.isPlaceholderData,
     retry: () => {
-      if (!isLocal) void query.refetch();
+      if (!isLocal) {
+        void query.refetch();
+      }
     },
   };
 }

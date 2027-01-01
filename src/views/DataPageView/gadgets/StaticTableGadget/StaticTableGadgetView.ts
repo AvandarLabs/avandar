@@ -4,10 +4,13 @@ import { lazy } from "react";
 import { defineGadgetView } from "../defineGadgetView/defineGadgetView";
 import { StaticTableGadgetWidget } from "./StaticTableGadgetWidget";
 import type { StaticTableGadgetSettings } from "$/models/DataPage/gadgets/StaticTableGadgetDescriptor/StaticTableGadgetDescriptor";
-const Settings = lazy(async () => ({
-  default: (await import("./StaticTableGadgetSettings"))
-    .StaticTableGadgetSettings,
-}));
+
+const Settings = lazy(async () => {
+  return {
+    default: (await import("./StaticTableGadgetSettings"))
+      .StaticTableGadgetSettings,
+  };
+});
 /** The typed table view for existing pages. */
 export const StaticTableGadgetView =
   defineGadgetView<StaticTableGadgetSettings>({

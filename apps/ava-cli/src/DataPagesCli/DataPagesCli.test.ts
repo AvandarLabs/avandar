@@ -2,27 +2,36 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadEnv, spawnScript } = vi.hoisted(() => ({
-  loadEnv: vi.fn(),
-  spawnScript: vi.fn(),
-}));
+const { loadEnv, spawnScript } = vi.hoisted(() => {
+  return {
+    loadEnv: vi.fn(),
+    spawnScript: vi.fn(),
+  };
+});
 
 vi.mock("@ava-cli/AvaEnv/AvaEnv", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@ava-cli/AvaEnv/AvaEnv")>();
+  const original =
+    await importOriginal<typeof import("@ava-cli/AvaEnv/AvaEnv")>();
   return {
     ...original,
     AvaEnv: { ...original.AvaEnv, load: loadEnv },
   };
 });
 
-vi.mock("@ava-cli/utils/assertCliIsUpToDate/assertCliIsUpToDate", () => ({
-  assertCliIsUpToDate: () => true,
-}));
+vi.mock("@ava-cli/utils/assertCliIsUpToDate/assertCliIsUpToDate", () => {
+  return {
+    assertCliIsUpToDate: () => {
+      return true;
+    },
+  };
+});
 
-vi.mock("node:child_process", async (importOriginal) => ({
-  ...await importOriginal<typeof import("node:child_process")>(),
-  spawn: spawnScript,
-}));
+vi.mock("node:child_process", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("node:child_process")>()),
+    spawn: spawnScript,
+  };
+});
 
 describe("data pages CLI startup", () => {
   const originalArgv = process.argv;
@@ -46,22 +55,37 @@ describe("data pages CLI startup", () => {
     vi.restoreAllMocks();
   });
 
-  it.each([
-    ["data-pages", "convert"],
-    ["--env", "demo", "data-pages", "convert"],
-    ["data-pages", "--env", "demo", "convert"],
-  ].map((command) => ({ command })))(
+  it.each(
+    [
+      ["data-pages", "convert"],
+      ["--env", "demo", "data-pages", "convert"],
+      ["data-pages", "--env", "demo", "convert"],
+    ].map((command) => {
+      return { command };
+    }),
+  )(
     "starts $command without an env file",
     async ({ command }) => {
-      process.argv = ["node", "ava", ...command, "--dry-run", "--from-file", "export.json"];
+      process.argv = [
+        "node",
+        "ava",
+        ...command,
+        "--dry-run",
+        "--from-file",
+        "export.json",
+      ];
       spawnScript.mockImplementationOnce(() => {
         const child = new EventEmitter();
-        queueMicrotask(() => child.emit("close", 0));
+        queueMicrotask(() => {
+          return child.emit("close", 0);
+        });
         return child;
       });
 
       await import("@ava-cli/main");
-      await vi.waitFor(() => expect(spawnScript).toHaveBeenCalledOnce());
+      await vi.waitFor(() => {
+        return expect(spawnScript).toHaveBeenCalledOnce();
+      });
 
       expect(loadEnv).not.toHaveBeenCalled();
     },
@@ -69,8 +93,14 @@ describe("data pages CLI startup", () => {
   );
 
   it.each([
-    { command: ["data-pages", "copy-files", "--dry-run"], envName: "development" },
-    { command: ["--env", "convert", "data-pages", "copy-files", "--dry-run"], envName: "convert" },
+    {
+      command: ["data-pages", "copy-files", "--dry-run"],
+      envName: "development",
+    },
+    {
+      command: ["--env", "convert", "data-pages", "copy-files", "--dry-run"],
+      envName: "convert",
+    },
   ])("loads $envName for $command", async ({ command, envName }) => {
     process.argv = ["node", "ava", ...command];
 

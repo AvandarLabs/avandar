@@ -1,7 +1,7 @@
 import { isPlainObject, traverse } from "@avandar/utils";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql";
-import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { getFunctionNameFromAstNode } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlAstReaders";
+import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import {
   findChartColumnByName,
   getChartSqlIdentifier,
@@ -13,8 +13,13 @@ const GROUPING_SETS = new Set(["cube", "grouping sets", "rollup"]);
 
 function _canPushFilterIntoSelect(ast: Record<string, unknown>): boolean {
   if (
-    ast.with || ast._next || ast.set_op || ast.window ||
-    (isPlainObject(ast.limit) && Array.isArray(ast.limit.value) && ast.limit.value.length > 0) ||
+    ast.with ||
+    ast._next ||
+    ast.set_op ||
+    ast.window ||
+    (isPlainObject(ast.limit) &&
+      Array.isArray(ast.limit.value) &&
+      ast.limit.value.length > 0) ||
     (isPlainObject(ast.distinct) && ast.distinct.type === "DISTINCT ON")
   ) {
     return false;
@@ -26,6 +31,39 @@ function _canPushFilterIntoSelect(ast: Record<string, unknown>): boolean {
     }
   });
   return !hasUnsafeExpression;
+}
+
+function _keepsGroups({
+  groupBy,
+  having,
+  selected,
+}: Readonly<{
+  groupBy: unknown;
+  having: unknown;
+  selected: { index: number; field: string; name: string };
+}>): boolean {
+  if (!groupBy) {
+    return !having;
+  }
+  if (
+    !isPlainObject(groupBy) ||
+    !Array.isArray(groupBy.columns) ||
+    groupBy.columns.some((node: unknown) => {
+      return GROUPING_SETS.has(getFunctionNameFromAstNode(node) ?? "");
+    })
+  ) {
+    return false;
+  }
+  return groupBy.columns.some((node: unknown) => {
+    if (isPlainObject(node) && node.type === "number") {
+      return node.value === selected.index + 1;
+    }
+    const name = getPlainChartColumnName(node)?.toLowerCase();
+    return (
+      name === selected.field.toLowerCase() ||
+      name === selected.name.toLowerCase()
+    );
+  });
 }
 
 /**
@@ -40,13 +78,21 @@ export function isSameAsFilteringResult({
     return true;
   }
   const ast = readChartSelect(sql);
-  if (!ast || !_canPushFilterIntoSelect(ast) || !Array.isArray(ast.from) ||
-    ast.from.length !== 1 || !Array.isArray(ast.columns)) {
+  if (
+    !ast ||
+    !_canPushFilterIntoSelect(ast) ||
+    !Array.isArray(ast.from) ||
+    ast.from.length !== 1 ||
+    !Array.isArray(ast.columns)
+  ) {
     return false;
   }
   const table: unknown = ast.from[0];
-  if (!isPlainObject(table) || typeof table.table !== "string" ||
-    RelationRef.fromTableName(table.table.toLowerCase())?.kind !== "dataset") {
+  if (
+    !isPlainObject(table) ||
+    typeof table.table !== "string" ||
+    RelationRef.fromTableName(table.table.toLowerCase())?.kind !== "dataset"
+  ) {
     return false;
   }
 
@@ -63,20 +109,9 @@ export function isSameAsFilteringResult({
     return false;
   }
 
-  if (!ast.groupby) {
-    return !ast.having;
-  }
-  if (!isPlainObject(ast.groupby) || !Array.isArray(ast.groupby.columns) ||
-    ast.groupby.columns.some((node: unknown) => {
-      return GROUPING_SETS.has(getFunctionNameFromAstNode(node) ?? "");
-    })) {
-    return false;
-  }
-  return ast.groupby.columns.some((node: unknown) => {
-    if (isPlainObject(node) && node.type === "number") {
-      return node.value === selected.index + 1;
-    }
-    const name = getPlainChartColumnName(node)?.toLowerCase();
-    return name === selected.field?.toLowerCase() || name === selected.name.toLowerCase();
+  return _keepsGroups({
+    groupBy: ast.groupby,
+    having: ast.having,
+    selected: { ...selected, field: selected.field },
   });
 }

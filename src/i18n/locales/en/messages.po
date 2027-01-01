@@ -9250,6 +9250,7 @@ msgstr "Suggested from the column name and values"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetView.ts
+#: src/views/DataPageView/gadgets/EmbedGadget/EmbedGadgetWidget.tsx
 msgid "Embed"
 msgstr "Embed"
 

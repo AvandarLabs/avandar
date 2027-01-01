@@ -1,9 +1,40 @@
+import {
+  makeHeading,
+  makeGrid,
+  makeSidebarLayout,
+  makeParagraph,
+  makeQuote,
+  makeList,
+  makeCode,
+  makeDivider,
+  makeFigure,
+  makeCallout,
+  makeCard,
+  makeSection,
+  makeColumns,
+} from "./makeTextAndLayoutFixtures";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type {
   AvaPageGenericData,
   AvaPageRootProps,
   PBlockPropsRegistry,
 } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
+
+export {
+  makeHeading,
+  makeGrid,
+  makeSidebarLayout,
+  makeParagraph,
+  makeQuote,
+  makeList,
+  makeCode,
+  makeDivider,
+  makeFigure,
+  makeCallout,
+  makeCard,
+  makeSection,
+  makeColumns,
+} from "./makeTextAndLayoutFixtures";
 
 type StoredBlock = AvaPageGenericData["content"][number];
 
@@ -42,7 +73,7 @@ type ChartOptions = {
   globalFilterTargets?: unknown;
 };
 
-/** Dataset ID used in the saved chart query so readers can identify its source. */
+/** Dataset ID referenced by the saved chart query. */
 export const DATASET_ID = "00000000-0000-4000-8000-000000000001";
 
 /** Sample saved chart query for the conversion and reader tests. */
@@ -53,25 +84,36 @@ export const MAP = "00000000-0000-4000-8000-000000000002" as AvaMap.Id;
 
 /** A bar chart referencing query columns by name. */
 export const UI_BAR = {
+  /** Visualization type stored in the public chart config. */
   vizType: "bar",
+  /** Name of the query column used for categories. */
   xAxisKey: "month",
+  /** Series referencing the query column by name. */
   series: [{ renderAs: "bar", key: "cases" }],
+  /** Arrangement of bars in each category. */
   layout: "group",
+  /** Whether the chart shows a legend. */
   withLegend: false,
 } as const;
 
 /** A bar chart referencing query columns by their persisted IDs. */
 export const AVA_BAR = {
   ...UI_BAR,
+  /** Saved ID of the query column used for categories. */
   xAxisKey: "month-id",
+  /** Series referencing the query column by saved ID. */
   series: [{ renderAs: "bar", key: "cases-id" }],
 } as const;
 
 /** Bindings that connect the sample bar chart to its saved query. */
 export const BINDINGS = {
+  /** Version of the saved chart column binding format. */
   version: 1,
+  /** Saved chart ID that owns these bindings. */
   scopeKey: "chart",
+  /** Query whose output defines the saved column IDs. */
   sqlKey: SQL,
+  /** Result columns and their saved IDs. */
   columns: [
     { id: "month-id", name: "month", dataType: "varchar" },
     { id: "cases-id", name: "cases", dataType: "double" },
@@ -115,222 +157,6 @@ export function makeConfig(
       },
     },
     content: [...content],
-  };
-}
-
-/** Builds a saved heading for tests of block conversion. */
-export function makeHeading(
-  props: Readonly<Partial<BlockFixture<"HeadingBlock">["props"]>> = {},
-): BlockFixture<"HeadingBlock"> {
-  return {
-    type: "HeadingBlock",
-    props: {
-      id: "heading",
-      align: "left",
-      level: 2,
-      text: "Summary",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved paragraph for testing text or a populated layout slot. */
-export function makeParagraph(
-  props: Readonly<Partial<BlockFixture<"ParagraphBlock">["props"]>> = {},
-): BlockFixture<"ParagraphBlock"> {
-  return {
-    type: "ParagraphBlock",
-    props: {
-      id: "paragraph",
-      align: "left",
-      text: "Cases fell in March.",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved quote for testing the text and its attribution. */
-export function makeQuote(
-  props: Readonly<Partial<BlockFixture<"QuoteBlock">["props"]>> = {},
-): BlockFixture<"QuoteBlock"> {
-  return {
-    type: "QuoteBlock",
-    props: {
-      id: "quote",
-      quote: "Rates vary by county.",
-      cite: "Annual report",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved list for testing list item conversion. */
-export function makeList(
-  props: Readonly<Partial<BlockFixture<"ListBlock">["props"]>> = {},
-): BlockFixture<"ListBlock"> {
-  return {
-    type: "ListBlock",
-    props: {
-      id: "list",
-      type: "ordered",
-      items: [{ text: "Collect reports" }, { text: "Compare totals" }],
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved code block for testing code and language conversion. */
-export function makeCode(
-  props: Readonly<Partial<BlockFixture<"CodeBlock">["props"]>> = {},
-): BlockFixture<"CodeBlock"> {
-  return {
-    type: "CodeBlock",
-    props: {
-      id: "code",
-      code: "SELECT count(*) FROM cases",
-      language: "sql",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved divider for testing its position among other blocks. */
-export function makeDivider(
-  props: Readonly<Partial<BlockFixture<"DividerBlock">["props"]>> = {},
-): BlockFixture<"DividerBlock"> {
-  return { type: "DividerBlock", props: { id: "divider", ...props } };
-}
-
-/** Builds a saved picture for testing its address and descriptive text. */
-export function makeFigure(
-  props: Readonly<Partial<BlockFixture<"FigureBlock">["props"]>> = {},
-): BlockFixture<"FigureBlock"> {
-  return {
-    type: "FigureBlock",
-    props: {
-      id: "figure",
-      src: "https://example.org/county-map.png",
-      alt: "Map of counties",
-      caption: "Reporting counties",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved callout for testing its tone, title, and text. */
-export function makeCallout(
-  props: Readonly<Partial<BlockFixture<"CalloutBlock">["props"]>> = {},
-): BlockFixture<"CalloutBlock"> {
-  return {
-    type: "CalloutBlock",
-    props: {
-      id: "callout",
-      tone: "info",
-      title: "Provisional counts",
-      body: "March totals may change.",
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved card with overridable content for testing nested conversion. */
-export function makeCard(
-  props: Readonly<Partial<BlockFixture<"Card">["props"]>> = {},
-): BlockFixture<"Card"> {
-  return {
-    type: "Card",
-    props: {
-      id: "card",
-      title: "Case totals",
-      content: [makeParagraph({ id: "card-paragraph" })],
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved section for testing its content, width, and padding. */
-export function makeSection(
-  props: Readonly<Partial<BlockFixture<"Section">["props"]>> = {},
-): BlockFixture<"Section"> {
-  return {
-    type: "Section",
-    props: {
-      id: "section",
-      content: [makeParagraph({ id: "section-paragraph" })],
-      background: "subtle",
-      maxWidth: "normal",
-      padding: "md",
-      ...props,
-    },
-  };
-}
-
-/** Builds saved columns with overridable content, including unused slots. */
-export function makeColumns(
-  props: Readonly<Partial<BlockFixture<"Columns">["props"]>> = {},
-): BlockFixture<"Columns"> {
-  return {
-    type: "Columns",
-    props: {
-      id: "columns",
-      collapseAt: "sm",
-      gap: "md",
-      numColumns: 2,
-      leftSpan: 1,
-      rightSpan: 1,
-      col1: [makeParagraph({ id: "column-first" })],
-      col2: [makeParagraph({ id: "column-second" })],
-      col3: [],
-      col4: [],
-      col5: [],
-      col6: [],
-      col7: [],
-      col8: [],
-      col9: [],
-      col10: [],
-      col11: [],
-      col12: [],
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved grid for testing rows, cells, and unused slots. */
-export function makeGrid(
-  props: Readonly<Partial<BlockFixture<"Grid">["props"]>> = {},
-): BlockFixture<"Grid"> {
-  return {
-    type: "Grid",
-    props: {
-      id: "grid",
-      numRows: 2,
-      numColumns: 2,
-      gap: "md",
-      r1c1: [makeParagraph({ id: "grid-first" })],
-      r1c2: [makeParagraph({ id: "grid-second" })],
-      r2c1: [makeParagraph({ id: "grid-third" })],
-      r2c2: [makeParagraph({ id: "grid-fourth" })],
-      ...props,
-    },
-  };
-}
-
-/** Builds a saved sidebar layout for testing widths and reading order. */
-export function makeSidebarLayout(
-  props: Readonly<Partial<BlockFixture<"SidebarLayout">["props"]>> = {},
-): BlockFixture<"SidebarLayout"> {
-  return {
-    type: "SidebarLayout",
-    props: {
-      id: "sidebar-layout",
-      sidebarPosition: "left",
-      sidebarSpan: 4,
-      collapseAt: "sm",
-      gap: "md",
-      sidebar: [makeParagraph({ id: "sidebar-aside" })],
-      main: [makeParagraph({ id: "sidebar-main" })],
-      ...props,
-    },
   };
 }
 
@@ -433,6 +259,47 @@ export function makeChart(options: Readonly<ChartOptions> = {}): ChartFixture {
   };
 }
 
+function _makeUnversionedChart({
+  id,
+  prompt,
+}: Readonly<{ id: string; prompt: string }>): ChartFixture {
+  return {
+    type: "DataViz",
+    props: {
+      id,
+      prompt,
+      sql: SQL,
+      generateSqlRequestId: "",
+      sqlError: "",
+      sqlGeneratedFromPrompt: SQL,
+    },
+  };
+}
+
+function _makeVersionTwoLine({
+  id,
+  nlQuery,
+}: Readonly<{
+  id: string;
+  nlQuery: { prompt: string; rawSql: string; generations: unknown[] };
+}>): ChartFixture {
+  return {
+    type: "DataViz",
+    props: {
+      id,
+      nlQuery,
+      vizType: "line",
+      vizConfig: {
+        vizType: "line",
+        xAxisKey: "month",
+        yAxisKey: "cases",
+        curveType: "linear",
+        withLegend: false,
+      },
+    },
+  };
+}
+
 function _makeOldChart(
   options: Readonly<{ id: string; version: number | undefined }>,
 ): ChartFixture {
@@ -441,35 +308,11 @@ function _makeOldChart(
   const nlQuery = { prompt, rawSql: SQL, generations: [] };
   switch (version) {
     case undefined:
-      return {
-        type: "DataViz",
-        props: {
-          id,
-          prompt,
-          sql: SQL,
-          generateSqlRequestId: "",
-          sqlError: "",
-          sqlGeneratedFromPrompt: SQL,
-        },
-      };
+      return _makeUnversionedChart({ id, prompt });
     case 1:
       return { type: "DataViz", props: { id, nlQuery } };
     case 2:
-      return {
-        type: "DataViz",
-        props: {
-          id,
-          nlQuery,
-          vizType: "line",
-          vizConfig: {
-            vizType: "line",
-            xAxisKey: "month",
-            yAxisKey: "cases",
-            curveType: "linear",
-            withLegend: false,
-          },
-        },
-      };
+      return _makeVersionTwoLine({ id, nlQuery });
     case 3:
       return {
         type: "DataViz",
@@ -501,7 +344,7 @@ export const V2_LINE = _makeOldChart({ id: "nested", version: 2 });
 /** A version 3 chart for testing the addition of chart filters and bindings. */
 export const V3_CHART = _makeOldChart({ id: "nested", version: 3 });
 
-/** Builds a page with a top-level chart and one in a column at the given version. */
+/** Builds a versioned page with top-level and nested charts. */
 export function makeOldPage(version: number | undefined): StoredConfigFixture {
   return makeConfig({
     version,
@@ -535,4 +378,6 @@ export const ALL_BLOCKS = {
   Section: makeSection(),
   SidebarLayout: makeSidebarLayout(),
   TableBlock: makeTable(),
-} satisfies { [Type in keyof PBlockPropsRegistry]: StoredBlock & { type: Type } };
+} satisfies {
+  [Type in keyof PBlockPropsRegistry]: StoredBlock & { type: Type };
+};

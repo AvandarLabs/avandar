@@ -11,7 +11,10 @@ describe("isSameAsFilteringResult", () => {
     [`SELECT county AS place, sum(cases) FROM ${A} GROUP BY 1`, "place"],
     [`SELECT county AS place, sum(cases) FROM ${A} GROUP BY place`, "place"],
     [`SELECT DISTINCT county FROM ${A}`, "county"],
-    [`SELECT county, sum(cases) FROM ${A} GROUP BY 1 HAVING sum(cases) > 1`, "county"],
+    [
+      `SELECT county, sum(cases) FROM ${A} GROUP BY 1 HAVING sum(cases) > 1`,
+      "county",
+    ],
     [`SELECT county FROM main.${A} LIMIT 2`, "county"],
   ])("preserves numbers when filtering %s by %s", (sql, columnName) => {
     expect(isSameAsFilteringResult({ sql, columnName })).toBe(true);

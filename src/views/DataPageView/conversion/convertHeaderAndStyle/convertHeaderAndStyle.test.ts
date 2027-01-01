@@ -16,24 +16,27 @@ describe("convertHeaderAndStyle", () => {
     { unit: "px", value: 1100, width: "standard", isReported: true },
     { unit: "px", value: 1101, width: "full", isReported: true },
     { unit: "px", value: 1200, width: "full", isReported: true },
-  ])("converts $value $unit to $width", ({ unit, value, width, isReported }) => {
-    const result = convertHeaderAndStyle({
-      rootProps: { ...ROOT, containerMaxWidth: { unit, value } },
-      name: "Page",
-    });
+  ])(
+    "converts $value $unit to $width",
+    ({ unit, value, width, isReported }) => {
+      const result = convertHeaderAndStyle({
+        rootProps: { ...ROOT, containerMaxWidth: { unit, value } },
+        name: "Page",
+      });
 
-    expect(result.style.width).toBe(width);
-    const widthChange = result.changes.find(({ kind }) => {
-      return kind === "width_changed";
-    });
-    if (isReported) {
-      expect(widthChange?.detail).toEqual(
-        expect.stringContaining(`${value}${unit}`),
-      );
-    } else {
-      expect(widthChange).toBeUndefined();
-    }
-  });
+      expect(result.style.width).toBe(width);
+      const widthChange = result.changes.find(({ kind }) => {
+        return kind === "width_changed";
+      });
+      if (isReported) {
+        expect(widthChange?.detail).toEqual(
+          expect.stringContaining(`${value}${unit}`),
+        );
+      } else {
+        expect(widthChange).toBeUndefined();
+      }
+    },
+  );
 
   it("omits a hidden subtitle and keeps the title hidden", () => {
     const result = convertHeaderAndStyle({
@@ -51,7 +54,10 @@ describe("convertHeaderAndStyle", () => {
 
     expect(result.header).toEqual({ title: "Page title", hideTitle: true });
     expect(result.changes).toEqual([
-      { kind: "header_text_hidden", detail: expect.stringContaining("subtitle") },
+      {
+        kind: "header_text_hidden",
+        detail: expect.stringContaining("subtitle"),
+      },
     ]);
     expect(JSON.stringify(result)).not.toContain("Draft note");
   });

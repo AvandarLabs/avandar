@@ -257,7 +257,14 @@ it.each([
 ])("is ready immediately without loading $kind", (current) => {
   const data = _source({ key: "workspace", load: vi.fn() });
   const { result } = renderHook(
-    () => useGadgetResult({ block: current, data, filters: [], isReady: true }),
+    () => {
+      return useGadgetResult({
+        block: current,
+        data,
+        filters: [],
+        isReady: true,
+      });
+    },
     { wrapper: _wrapper },
   );
   expect(result.current).toMatchObject({

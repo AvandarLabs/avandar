@@ -4,6 +4,7 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 import type { Props as FilterPBlockProps } from "@/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlock";
 import type { DataPageFilterRecord } from "@/views/DataPagesApp/DataPageFilterStateManager/DataPageFilterStateManager";
 
+/** A filter stored in a legacy page configuration. */
 export type LegacyFilter = {
   blockId: string;
   scope: "page" | "local";
@@ -13,7 +14,11 @@ export type LegacyFilter = {
   record: DataPageFilterRecord;
 };
 
-export type DatasetField = Extract<DataPageDocument.FieldTarget, { datasetId: string }>;
+/** Field metadata used to convert a legacy filter. */
+export type DatasetField = Extract<
+  DataPageDocument.FieldTarget,
+  { datasetId: string }
+>;
 
 /** Reads the starting predicate of a legacy page or chart filter. */
 export function readLegacyFilter(
@@ -28,7 +33,8 @@ export function readLegacyFilter(
   const { mode } = props;
   const id = props.filterId ?? props.id;
   if (
-    typeof id !== "string" || !id ||
+    typeof id !== "string" ||
+    !id ||
     (mode !== "select_single" && mode !== "select_multi" && mode !== "contains")
   ) {
     return undefined;
@@ -37,14 +43,19 @@ export function readLegacyFilter(
   if (scope === "page" && !savedLabel) {
     return undefined;
   }
-  const label = scope === "local" && !savedLabel.trim() ? columnName || id : savedLabel;
-  const defaultValue = typeof props.defaultValue === "string" ? props.defaultValue : "";
+  const label =
+    scope === "local" && !savedLabel.trim() ? columnName || id : savedLabel;
+  const defaultValue =
+    typeof props.defaultValue === "string" ? props.defaultValue : "";
   const record = DataVizFilters.localFilterToRecord({
     filter: { id, label, columnName, mode, optionsRaw: "", defaultValue },
     value: DataVizFilters.parseLocalFilterDefaultValue({ defaultValue, mode }),
   });
   return {
-    blockId, scope, mode, record,
+    blockId,
+    scope,
+    mode,
+    record,
     options: DataVizFilters.parseLocalFilterOptions(
       typeof props.optionsRaw === "string" ? props.optionsRaw : "",
     ),
@@ -71,21 +82,32 @@ export function describeLegacyFilter(filter: LegacyFilter): string {
 }
 
 /** Whether dropping the first filter leaves a different starting predicate. */
-export function dropsStartingPredicate(loser: LegacyFilter, winner: LegacyFilter): boolean {
+export function dropsStartingPredicate(
+  loser: LegacyFilter,
+  winner: LegacyFilter,
+): boolean {
   const lost = new Set(getLegacyFilterValues(loser));
   if (!lost.size) {
     return false;
   }
   const kept = new Set(getLegacyFilterValues(winner));
-  return (loser.mode === "contains") !== (winner.mode === "contains") ||
-    lost.size !== kept.size || [...lost].some((value) => !kept.has(value));
+  return (
+    (loser.mode === "contains") !== (winner.mode === "contains") ||
+    lost.size !== kept.size ||
+    [...lost].some((value) => {
+      return !kept.has(value);
+    })
+  );
 }
 
 /** Stores a legacy filter's input and choice on its surviving source fields. */
 export function makeFilterFromLegacy({
   filter,
   targets,
-}: Readonly<{ filter: LegacyFilter; targets: DatasetField[] }>): DataPageDocument.Filter {
+}: Readonly<{
+  filter: LegacyFilter;
+  targets: DatasetField[];
+}>): DataPageDocument.Filter {
   const { filterId: id, label } = filter.record;
   const { mode, options } = filter;
   const defaults = getLegacyFilterValues(filter);

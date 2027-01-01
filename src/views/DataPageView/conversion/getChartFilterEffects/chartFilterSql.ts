@@ -5,7 +5,9 @@ import { columnRefName } from "$/models/queries/StructuredQuery/sqlToStructuredQ
 const PARSER = new Parser();
 
 /** Reads the outer SELECT for chart filter lineage and filter equivalence. */
-export function readChartSelect(sql: string): Record<string, unknown> | undefined {
+export function readChartSelect(
+  sql: string,
+): Record<string, unknown> | undefined {
   try {
     const parsed: unknown = PARSER.astify(sql, { database: "Postgresql" });
     const statement: unknown =
@@ -23,7 +25,9 @@ export function getChartSqlIdentifier(value: unknown): string | undefined {
   if (isString(value)) {
     return value;
   }
-  return isPlainObject(value) && isString(value.value) ? value.value : undefined;
+  return isPlainObject(value) && isString(value.value)
+    ? value.value
+    : undefined;
 }
 
 /** Reads a projection or grouping expression that is a plain column. */
@@ -31,7 +35,8 @@ export function getPlainChartColumnName(node: unknown): string | undefined {
   if (!isPlainObject(node) || node.collate || node.array_index) {
     return undefined;
   }
-  return node.type === "star" || (node.type === "column_ref" && node.column === "*")
+  return node.type === "star" ||
+    (node.type === "column_ref" && node.column === "*")
     ? "*"
     : columnRefName(node);
 }
@@ -41,9 +46,14 @@ export function findChartColumnByName<T extends { name: string }>(
   columns: readonly T[],
   name: string,
 ): T | undefined {
-  const exact = columns.filter((column) => column.name === name);
-  const matches = exact.length > 0
-    ? exact
-    : columns.filter((column) => column.name.toLowerCase() === name.toLowerCase());
+  const exact = columns.filter((column) => {
+    return column.name === name;
+  });
+  const matches =
+    exact.length > 0
+      ? exact
+      : columns.filter((column) => {
+          return column.name.toLowerCase() === name.toLowerCase();
+        });
   return matches.length === 1 ? matches[0] : undefined;
 }

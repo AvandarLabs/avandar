@@ -14,7 +14,9 @@ export function EmbedAddress({
     <TextInput
       label={<Trans>URL</Trans>}
       value={settings.url}
-      onChange={(event) => onChange({ url: event.currentTarget.value })}
+      onChange={(event) => {
+        return onChange({ url: event.currentTarget.value });
+      }}
     />
   );
 }

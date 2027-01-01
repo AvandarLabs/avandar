@@ -18,9 +18,12 @@ export function StaticTableGadgetSettings({
       <Switch
         label={<Trans>First row is a header</Trans>}
         checked={settings.hasHeaderRow}
-        onChange={(event) =>
-          onChange({ ...settings, hasHeaderRow: event.currentTarget.checked })
-        }
+        onChange={(event) => {
+          return onChange({
+            ...settings,
+            hasHeaderRow: event.currentTarget.checked,
+          });
+        }}
       />
       {showTitleControl}
     </Stack>

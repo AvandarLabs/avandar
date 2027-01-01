@@ -20,13 +20,15 @@ export function StaticTableGadgetWidget({
           </Table.Thead>
         ) : null}
         <Table.Tbody>
-          {rows.slice(hasHeaderRow ? 1 : 0).map((row, index) => (
-            <Table.Tr key={index}>
-              {row.map((cell, cellIndex) => {
-                return <Table.Td key={cellIndex}>{cell}</Table.Td>;
-              })}
-            </Table.Tr>
-          ))}
+          {rows.slice(hasHeaderRow ? 1 : 0).map((row, index) => {
+            return (
+              <Table.Tr key={index}>
+                {row.map((cell, cellIndex) => {
+                  return <Table.Td key={cellIndex}>{cell}</Table.Td>;
+                })}
+              </Table.Tr>
+            );
+          })}
         </Table.Tbody>
       </Table>
     </ScrollArea>

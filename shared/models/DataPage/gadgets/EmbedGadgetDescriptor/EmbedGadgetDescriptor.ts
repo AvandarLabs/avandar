@@ -17,16 +17,30 @@ export const EmbedGadgetDescriptor =
   defineGadgetDescriptor<EmbedGadgetSettings>({
     kind: "embed",
     settingsSchema: Schema,
-    isReady: ({ url }) => isWebAddress(url),
-    getLoadRequest: () => ({ type: "none" }),
-    getSources: () => ({ datasetIds: [], caseTypeIds: [], mapIds: [] }),
-    getFilterFields: () => [],
-    getSelectFields: () => [],
-    getPublishNeeds: () => ({
-      type: "data",
-      datasets: [],
-      mapIds: [],
-      caseTypes: [],
-    }),
-    toPublished: (settings) => settings,
+    isReady: ({ url }) => {
+      return isWebAddress(url);
+    },
+    getLoadRequest: () => {
+      return { type: "none" };
+    },
+    getSources: () => {
+      return { datasetIds: [], caseTypeIds: [], mapIds: [] };
+    },
+    getFilterFields: () => {
+      return [];
+    },
+    getSelectFields: () => {
+      return [];
+    },
+    getPublishNeeds: () => {
+      return {
+        type: "data",
+        datasets: [],
+        mapIds: [],
+        caseTypes: [],
+      };
+    },
+    toPublished: (settings) => {
+      return settings;
+    },
   });

@@ -36,7 +36,9 @@ function _isBlockArray(value: unknown): value is GenericBlock[] {
   );
 }
 
-function _isZoneRecord(value: unknown): value is Record<string, GenericBlock[]> {
+function _isZoneRecord(
+  value: unknown,
+): value is Record<string, GenericBlock[]> {
   return isPlainObject(value) && Object.values(value).every(_isBlockArray);
 }
 
@@ -76,6 +78,32 @@ function _readStoredPage(config: unknown): StoredPage {
   };
 }
 
+function _hasLegacySeriesKey({
+  vizType,
+  vizConfig,
+}: Readonly<{
+  vizType: unknown;
+  vizConfig: Record<string, unknown>;
+}>): boolean {
+  // Pie, funnel, and table have no fields that distinguish their v2 form.
+  let oldSeriesKey: unknown;
+  switch (vizType) {
+    case "radar":
+      oldSeriesKey = vizConfig.valueKey;
+      break;
+    case "bar":
+    case "line":
+    case "area":
+    case "scatter":
+    case "bubble":
+      oldSeriesKey = vizConfig.yAxisKey;
+      break;
+    default:
+      return false;
+  }
+  return typeof oldSeriesKey === "string" && oldSeriesKey.length > 0;
+}
+
 function _getLegacyChartVersion(
   props: Readonly<GenericBlock["props"]>,
 ): LegacyChartVersion | undefined {
@@ -107,25 +135,7 @@ function _getLegacyChartVersion(
     return undefined;
   }
 
-  // Pie, funnel, and table have no fields that distinguish their v2 form.
-  let oldSeriesKey: unknown;
-  switch (vizType) {
-    case "radar":
-      oldSeriesKey = vizConfig.valueKey;
-      break;
-    case "bar":
-    case "line":
-    case "area":
-    case "scatter":
-    case "bubble":
-      oldSeriesKey = vizConfig.yAxisKey;
-      break;
-    default:
-      return undefined;
-  }
-  return typeof oldSeriesKey === "string" && oldSeriesKey.length > 0
-    ? 2
-    : undefined;
+  return _hasLegacySeriesKey({ vizType, vizConfig }) ? 2 : undefined;
 }
 
 function _withSavedFilters(
@@ -150,12 +160,17 @@ function _withSavedFilters(
 }
 
 function _restoreAndReportFilters(
-  options: Readonly<{ block: GenericBlock; saved: GenericBlock; context: NestedUpgradeContext }>,
+  options: Readonly<{
+    block: GenericBlock;
+    saved: GenericBlock;
+    context: NestedUpgradeContext;
+  }>,
 ): GenericBlock {
   const { block, saved, context } = options;
   const withFilters = _withSavedFilters({ block, saved });
   if (
-    withFilters.props.globalFilterSubscription !== saved.props.globalFilterSubscription ||
+    withFilters.props.globalFilterSubscription !==
+      saved.props.globalFilterSubscription ||
     withFilters.props.localFilters !== saved.props.localFilters
   ) {
     context.changes.push({
@@ -176,7 +191,8 @@ function _upgradeNestedChart(
   }>,
 ): GenericBlock {
   const { block, saved, context } = options;
-  const { columnBindingVersion, columnBindings, globalFilterTargets } = saved.props;
+  const { columnBindingVersion, columnBindings, globalFilterTargets } =
+    saved.props;
   if (
     (columnBindingVersion !== undefined && columnBindingVersion !== 0) ||
     columnBindings !== undefined ||
@@ -193,7 +209,9 @@ function _upgradeNestedChart(
 
   // Run the old chart transforms only on charts known to need them. Older
   // page versions can also contain a chart whose settings are already current.
-  const { content: [upgraded] } = upgradeAvaPageData({
+  const {
+    content: [upgraded],
+  } = upgradeAvaPageData({
     root: {
       props: {
         title: "",
@@ -255,13 +273,58 @@ function _upgradeSlots<Block extends GenericBlock>(
   return { ...block, props: { id, ...upgradedProps } };
 }
 
+function _upgradeReadablePage({
+  stored,
+  version,
+}: Readonly<{
+  stored: ReturnType<typeof _readStoredPage>;
+  version: number | undefined;
+}>): Extract<ReturnType<typeof upgradeStoredConfig>, { status: "ready" }> {
+  const { root, content, zones } = stored;
+  const changes: ConversionChange[] = [];
+  const context = { changes };
+  // The ordinary page upgrade leaves slot and zone charts alone until V5,
+  // which only assigns their binding marker. Read their original props for
+  // the shape-specific repairs so that marker cannot hide saved bindings.
+  const page = upgradeAvaPageData(
+    zones === undefined ? { root, content } : stored,
+  );
+  const upgradedContent = page.content.map((block, index) => {
+    return _upgradeSlots({ block, saved: content[index] ?? block, context });
+  });
+  if (zones === undefined) {
+    return {
+      status: "ready",
+      page: { ...page, content: upgradedContent },
+      version,
+      changes,
+    };
+  }
+  const upgradedZones = objectValuesMap(zones, (savedBlocks, key) => {
+    return _upgradeNestedBlocks({
+      blocks: page.zones?.[key] ?? savedBlocks,
+      savedBlocks,
+      context,
+    });
+  });
+  return {
+    status: "ready",
+    // As with the root content, a detached zone can hold any Puck block.
+    page: {
+      ...page,
+      content: upgradedContent,
+      zones: upgradedZones,
+    } as AvaPageData,
+    version,
+    changes,
+  };
+}
+
 /**
  * Reads a saved Puck page for conversion. Returns the upgraded page, its
  * original version, and changes to report, or the reason it cannot be read.
  */
-export function upgradeStoredConfig(
-  config: unknown,
-):
+export function upgradeStoredConfig(config: unknown):
   | {
       status: "ready";
       page: AvaPageData;
@@ -271,7 +334,7 @@ export function upgradeStoredConfig(
   | { status: "unreadable"; detail: string } {
   try {
     const stored = _readStoredPage(config);
-    const { root, content, zones } = stored;
+    const { root } = stored;
     const version = getVersionFromAvaPageData({ root });
     if (version !== undefined && version > CURRENT_SCHEMA_VERSION) {
       return {
@@ -279,32 +342,7 @@ export function upgradeStoredConfig(
         detail: `Schema version ${version} is newer than supported version ${CURRENT_SCHEMA_VERSION}.`,
       };
     }
-    const changes: ConversionChange[] = [];
-    const context = { changes };
-    // The ordinary page upgrade leaves slot and zone charts alone until V5,
-    // which only assigns their binding marker. Read their original props for
-    // the shape-specific repairs so that marker cannot hide saved bindings.
-    const page = upgradeAvaPageData(zones === undefined ? { root, content } : stored);
-    const upgradedContent = page.content.map((block, index) => {
-      return _upgradeSlots({ block, saved: content[index] ?? block, context });
-    });
-    if (zones === undefined) {
-      return { status: "ready", page: { ...page, content: upgradedContent }, version, changes };
-    }
-    const upgradedZones = objectValuesMap(zones, (savedBlocks, key) => {
-      return _upgradeNestedBlocks({
-        blocks: page.zones?.[key] ?? savedBlocks,
-        savedBlocks,
-        context,
-      });
-    });
-    return {
-      status: "ready",
-      // As with the root content, a detached zone can hold any Puck block.
-      page: { ...page, content: upgradedContent, zones: upgradedZones } as AvaPageData,
-      version,
-      changes,
-    };
+    return _upgradeReadablePage({ stored, version });
   } catch (error) {
     return {
       status: "unreadable",

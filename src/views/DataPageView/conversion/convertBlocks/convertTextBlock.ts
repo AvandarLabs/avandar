@@ -4,14 +4,14 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 import type { ConversionChange } from "../ConversionChange.types";
 import type { GenericBlock } from "../upgradeStoredConfig/upgradeStoredConfig";
 
-/** Keeps optional text that the legacy page would show, including its spaces. */
+/** Keeps visible optional text with its original spaces. */
 export function readNonBlankBlockText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0
     ? value
     : undefined;
 }
 
-/** Gives the inline text a plain Puck block displayed with normal whitespace. */
+/** Converts plain Puck text using normal whitespace. */
 export function makeBlockTextContent(
   value: unknown,
 ): DataPageDocument.Inline[] {
@@ -47,6 +47,63 @@ function _convertList(options: {
   };
 }
 
+function _convertAlignedText({
+  block,
+  getId,
+}: Readonly<{
+  block: GenericBlock;
+  getId: () => string;
+}>): DataPageDocument.TextBlock {
+  const { props } = block;
+  const { align, level, text } = props;
+  const base = {
+    id: getId(),
+    content: makeBlockTextContent(text),
+    ...(align === "right"
+      ? { align: "end" as const }
+      : align === "center"
+        ? { align: "center" as const }
+        : {}),
+  };
+  if (block.type === "ParagraphBlock") {
+    return { ...base, type: "paragraph" };
+  }
+  return {
+    ...base,
+    type: "heading",
+    level: level === 1 || level === 3 || level === 4 ? level : 2,
+  };
+}
+
+function _convertImage({
+  props,
+  getId,
+  changes,
+}: Readonly<{
+  props: GenericBlock["props"];
+  getId: () => string;
+  changes: ConversionChange[];
+}>): DataPageDocument.ImageBlock {
+  const id = getId();
+  const url = typeof props.src === "string" ? props.src : "";
+  const caption = readNonBlankBlockText(props.caption);
+  const picture = isWebAddress(url) ? { url } : null;
+  if (picture === null) {
+    changes.push({
+      blockId: id,
+      kind: "web_address",
+      detail: `The picture's address is not an HTTP or HTTPS URL: ${JSON.stringify(url)}.`,
+    });
+  }
+  return {
+    type: "image",
+    id,
+    picture,
+    alt: typeof props.alt === "string" ? props.alt : "",
+    ...(caption === undefined ? {} : { caption }),
+  };
+}
+
 /** Converts one text or picture block, omitting a list that has no items. */
 export function convertTextBlock(
   options: Readonly<{
@@ -60,24 +117,7 @@ export function convertTextBlock(
   switch (block.type) {
     case "HeadingBlock":
     case "ParagraphBlock": {
-      const { align, level, text } = props;
-      const base = {
-        id: getId(),
-        content: makeBlockTextContent(text),
-        ...(align === "right"
-          ? { align: "end" as const }
-          : align === "center"
-            ? { align: "center" as const }
-            : {}),
-      };
-      if (block.type === "ParagraphBlock") {
-        return { ...base, type: "paragraph" };
-      }
-      return {
-        ...base,
-        type: "heading",
-        level: level === 1 || level === 3 || level === 4 ? level : 2,
-      };
+      return _convertAlignedText({ block, getId });
     }
     case "QuoteBlock": {
       const cite = readNonBlankBlockText(props.cite);
@@ -102,24 +142,7 @@ export function convertTextBlock(
     case "DividerBlock":
       return { type: "divider", id: getId() };
     case "FigureBlock": {
-      const id = getId();
-      const url = typeof props.src === "string" ? props.src : "";
-      const caption = readNonBlankBlockText(props.caption);
-      const picture = isWebAddress(url) ? { url } : null;
-      if (picture === null) {
-        changes.push({
-          blockId: id,
-          kind: "web_address",
-          detail: `The picture's address is not an HTTP or HTTPS URL: ${JSON.stringify(url)}.`,
-        });
-      }
-      return {
-        type: "image",
-        id,
-        picture,
-        alt: typeof props.alt === "string" ? props.alt : "",
-        ...(caption === undefined ? {} : { caption }),
-      };
+      return _convertImage({ props, getId, changes });
     }
     default:
       return undefined;

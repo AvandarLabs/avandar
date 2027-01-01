@@ -11,9 +11,14 @@ import { findRepoRoot } from "@ava-cli/utils/findRepoRoot";
 import { Acclimate } from "@avandar/acclimate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
+vi.mock("node:child_process", () => {
+  return { spawn: vi.fn() };
+});
 
-const ROOT_CLI = Acclimate.createCli("ava").addCommand("data-pages", DataPagesCli);
+const ROOT_CLI = Acclimate.createCli("ava").addCommand(
+  "data-pages",
+  DataPagesCli,
+);
 
 describe("ava data-pages convert", () => {
   afterEach(() => {
@@ -29,7 +34,9 @@ describe("ava data-pages convert", () => {
       args: ["data-pages", "convert", "--from-file", "export.json"],
     });
 
-    expect(stderr).toHaveBeenCalledWith(expect.stringContaining("Only a dry run is available. Add --dry-run."));
+    expect(stderr).toHaveBeenCalledWith(
+      expect.stringContaining("Only a dry run is available. Add --dry-run."),
+    );
     expect(vi.mocked(spawn)).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
@@ -37,23 +44,36 @@ describe("ava data-pages convert", () => {
   it("passes absolute paths to the script from the repo root and keeps its exit code", async () => {
     vi.mocked(spawn).mockImplementationOnce(() => {
       const child = new EventEmitter();
-      queueMicrotask(() => child.emit("close", 3));
+      queueMicrotask(() => {
+        return child.emit("close", 3);
+      });
       return child as ReturnType<typeof spawn>;
     });
 
     await Acclimate.execute(ROOT_CLI, {
       args: [
-        "data-pages", "convert", "--dry-run", "--from-file", "export with spaces.json",
-        "--out", join("private", "output"),
+        "data-pages",
+        "convert",
+        "--dry-run",
+        "--from-file",
+        "export with spaces.json",
+        "--out",
+        join("private", "output"),
       ],
     });
 
-    expect(vi.mocked(spawn)).toHaveBeenCalledWith("pnpm", [
-      "vite-script",
-      "scripts/dataPages/convertDataPagesDryRun.ts",
-      "--from-file", resolve("export with spaces.json"),
-      "--out", resolve("private", "output"),
-    ], { cwd: findRepoRoot(), stdio: "inherit" });
+    expect(vi.mocked(spawn)).toHaveBeenCalledWith(
+      "pnpm",
+      [
+        "vite-script",
+        "scripts/dataPages/convertDataPagesDryRun.ts",
+        "--from-file",
+        resolve("export with spaces.json"),
+        "--out",
+        resolve("private", "output"),
+      ],
+      { cwd: findRepoRoot(), stdio: "inherit" },
+    );
     expect(process.exitCode).toBe(3);
   });
 

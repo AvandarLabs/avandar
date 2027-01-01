@@ -3,6 +3,7 @@ import { assert, expect, it } from "vitest";
 import { render, screen, within } from "@/test-utils";
 import { StaticTableGadgetWidget } from "./StaticTableGadgetWidget";
 import type { GadgetDataSource } from "../GadgetDataSource.types";
+
 it("draws bordered rows and columns with a header and table outline", () => {
   render(
     <StaticTableGadgetWidget

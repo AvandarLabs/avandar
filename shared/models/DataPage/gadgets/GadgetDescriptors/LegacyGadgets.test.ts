@@ -1,6 +1,6 @@
 /** Opens settings-only blocks for reading and publishing. */
 import { expect, it } from "vitest";
-import { GadgetDescriptors } from "./GadgetDescriptors";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors.ts";
 
 it.each([
   ["embed", { url: "" }, false],

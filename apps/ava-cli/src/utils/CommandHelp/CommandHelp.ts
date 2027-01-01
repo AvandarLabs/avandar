@@ -38,6 +38,49 @@ export type CommandHelpOutcome = "printedHelp" | "refusedFlag" | "continue";
 const HELP_FLAGS = ["--help", "-h"] as const;
 const NO_PROMPT_FLAG = "--no-prompt";
 
+function _getLeadingWords({
+  argv,
+  rootCli,
+}: Readonly<{
+  argv: readonly string[];
+  rootCli: AnyCli;
+}>): string[] {
+  const globalOptions = objectValues(rootCli.state.globalOptionArgs);
+  const leadingWords: string[] = [];
+  // Acclimate lets global options precede any command word. Stop where a
+  // help flag, local option or the end of option parsing fixes the target.
+  let shouldSkipValue = false;
+  argv.some((token, index) => {
+    if (shouldSkipValue) {
+      shouldSkipValue = false;
+      return false;
+    }
+    if (!token.startsWith("-")) {
+      leadingWords.push(token);
+      return false;
+    }
+    const flag = token.split("=")[0];
+    if (flag === NO_PROMPT_FLAG) {
+      return false;
+    }
+    const option = globalOptions.find(({ name, aliases }) => {
+      return flag === name || aliases?.includes(flag);
+    });
+    if (option === undefined) {
+      return true;
+    }
+    if (option.type !== "boolean" && !token.includes("=")) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith("-")) {
+        return true;
+      }
+      shouldSkipValue = true;
+    }
+    return false;
+  });
+  return leadingWords;
+}
+
 function _findSpecFromArgv(
   options: Readonly<{
     argv: readonly string[];
@@ -45,35 +88,7 @@ function _findSpecFromArgv(
     rootCli: AnyCli;
   }>,
 ): CommandHelpSpec | undefined {
-  const { argv, rootCli } = options;
-  const globalOptions = objectValues(rootCli.state.globalOptionArgs);
-  const leadingWords: string[] = [];
-  // Acclimate lets global options precede any command word. Stop where a
-  // help flag, local option or the end of option parsing fixes the target.
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index] ?? "";
-    if (!token.startsWith("-")) {
-      leadingWords.push(token);
-      continue;
-    }
-    const flag = token.split("=")[0];
-    if (flag === NO_PROMPT_FLAG) {
-      continue;
-    }
-    const option = globalOptions.find(({ name, aliases }) => {
-      return flag === name || aliases?.some((alias) => alias === flag) === true;
-    });
-    if (option === undefined) {
-      break;
-    }
-    if (option.type !== "boolean" && !token.includes("=")) {
-      const value = argv[index + 1];
-      if (value === undefined || value.startsWith("-")) {
-        break;
-      }
-      index += 1;
-    }
-  }
+  const leadingWords = _getLeadingWords(options);
   return options.specs
     .filter(({ commandPath }) => {
       return commandPath.every((word, index) => {

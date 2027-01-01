@@ -13,12 +13,18 @@ type ConvertFlags = {
   out?: string;
 };
 
-async function _run({ dryRun, fromFile, out }: Readonly<ConvertFlags>): Promise<number> {
+async function _run({
+  dryRun,
+  fromFile,
+  out,
+}: Readonly<ConvertFlags>): Promise<number> {
   if (dryRun !== true) {
     throw new Error("Only a dry run is available. Add --dry-run.");
   }
   if (!fromFile) {
-    throw new Error("Pass --from-file with the JSON file from exportDataPages.sql.");
+    throw new Error(
+      "Pass --from-file with the JSON file from exportDataPages.sql.",
+    );
   }
   const repoRoot = findRepoRoot();
   if (repoRoot === undefined) {
@@ -34,13 +40,17 @@ async function _run({ dryRun, fromFile, out }: Readonly<ConvertFlags>): Promise<
   return new Promise((resolveExitCode, reject) => {
     const child = spawn("pnpm", args, { cwd: repoRoot, stdio: "inherit" });
     child.once("error", reject);
-    child.once("close", (exitCode: number | null) => resolveExitCode(exitCode ?? 1));
+    child.once("close", (exitCode: number | null) => {
+      return resolveExitCode(exitCode ?? 1);
+    });
   });
 }
 
 /** Reviews the changes from converting pages in a saved export. */
 export const ConvertDataPagesCli = Acclimate.createCli("convert")
-  .description("Read exported pages and write a report of what conversion would change.")
+  .description(
+    "Read exported pages and write a report of what conversion would change.",
+  )
   .addOption({
     name: "--dry-run",
     description: "Preview conversion without changing any pages.",
@@ -76,11 +86,14 @@ export const ConvertDataPagesCli = Acclimate.createCli("convert")
 export const ConvertDataPagesHelp: CommandHelpSpec = {
   commandPath: ["data-pages", "convert"],
   cli: ConvertDataPagesCli,
-  usage: ["ava data-pages convert --dry-run --from-file <export.json> [--out <folder>]"],
+  usage: [
+    "ava data-pages convert --dry-run --from-file <export.json> [--out <folder>]",
+  ],
   labels: { "--from-file": "<export.json>", "--out": "<folder>" },
   examples: [
     {
-      label: "ava data-pages convert --dry-run --from-file ~/data-pages-dry-run/export.json",
+      label:
+        "ava data-pages convert --dry-run --from-file ~/data-pages-dry-run/export.json",
       description: "Write a report on every exported page. Changes nothing.",
     },
   ],

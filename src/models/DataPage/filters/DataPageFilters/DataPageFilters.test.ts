@@ -9,7 +9,10 @@ const B = "dataset-b";
 
 function multi(
   defaults: string[],
-): Extract<DataPageDocument.Filter, { mode: "select_single" | "select_multi" }> {
+): Extract<
+  DataPageDocument.Filter,
+  { mode: "select_single" | "select_multi" }
+> {
   return {
     id: "f",
     label: "County",
