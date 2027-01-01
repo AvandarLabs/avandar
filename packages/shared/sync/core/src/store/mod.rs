@@ -91,8 +91,13 @@ pub struct Change {
     /// Column values that the person saw before an update or a delete. The server
     /// keeps a value that it replaces if it is another one than named here.
     ///
-    /// A delete names every column of the row. The core leaves out the time of the
-    /// last change, which an earlier edit of the same person changes too.
+    /// A delete names every column of the row, and so does an edit with
+    /// `only_if_unchanged`. For both the core leaves out what this computer cannot
+    /// know: values that the server computes while an own edit of the record is
+    /// in the line, and the times that the server sets for a record that was
+    /// created here and that no pull has brought yet. For a delete it also leaves
+    /// out the time of the last change, which an earlier edit of the same person
+    /// changes too.
     #[serde(default, skip_serializing_if = "Row::is_empty")]
     pub from: Row,
     /// Whether the server refuses the change if a value in `from` has changed.
