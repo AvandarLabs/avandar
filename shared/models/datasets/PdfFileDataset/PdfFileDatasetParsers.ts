@@ -75,8 +75,9 @@ const pdfRegionSchema = z.object({
   // Deliberately unvalidated beyond "is an object": each shape's extractor
   // owns the meaning of its own options, and validating them here would put
   // every shape's settings in one place again, which is what this
-  // restructure removed.
-  options: z.record(z.string(), z.unknown()).default({}),
+  // restructure removed. Optional, and not defaulted: an invented `{}` would
+  // differ from the stored region when a change names what the person saw.
+  options: z.record(z.string(), z.unknown()).optional(),
 });
 const pdfRegionsSchema = z.array(pdfRegionSchema).readonly();
 

@@ -3,6 +3,7 @@ import type { SupabaseCrudModelSpec } from "$/models/SupabaseCrudModelSpec.ts";
 import type { User } from "$/models/User/User.ts";
 import type { UserProfile } from "$/models/User/UserProfile.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { Json } from "$/types/database.types.ts";
 import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
@@ -43,6 +44,15 @@ export type AvaMapRead = Model.Base<
 
     /** Inert because no public route or policy consumes this column. */
     slug: string | undefined;
+
+    /**
+     * The configuration as it was read from the data store. An older version
+     * of the app may have saved it, while `config` always has the current
+     * shape. Written back instead of `config` while `config` is unedited, so
+     * that an edit or a delete names the stored value. Missing on a map that
+     * was not read from the data store.
+     */
+    storedConfig?: Json;
 
     /** Timestamp of when the map was last updated. */
     updatedAt: string;

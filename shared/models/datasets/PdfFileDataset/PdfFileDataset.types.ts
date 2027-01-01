@@ -97,9 +97,9 @@ export type PdfRegion = {
    * coordinates, header row count, merged-cell fill and ambiguity threshold
    * all live here rather than as columns, because one dataset can hold
    * regions of different shapes for which those settings mean different
-   * things or nothing at all.
+   * things or nothing at all. Missing if the region was stored without any.
    */
-  options: Readonly<Record<string, unknown>>;
+  options?: Readonly<Record<string, unknown>>;
 };
 
 /**

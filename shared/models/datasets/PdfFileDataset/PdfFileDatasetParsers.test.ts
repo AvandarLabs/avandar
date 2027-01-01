@@ -231,7 +231,7 @@ describe("PdfFileDataset region parsing", () => {
     expect(parsed.regions[0]!.isShapeUserChosen).toBeUndefined();
   });
 
-  it("defaults a region's options to an empty object when absent", () => {
+  it("adds no options to a region that was stored without them", () => {
     const parsed = PdfFileDatasetParsers.fromDBReadToModelRead({
       ...validRow,
       regions: [
@@ -245,6 +245,6 @@ describe("PdfFileDataset region parsing", () => {
       ],
     });
 
-    expect(parsed.regions[0]!.options).toEqual({});
+    expect(parsed.regions[0]).not.toHaveProperty("options");
   });
 });

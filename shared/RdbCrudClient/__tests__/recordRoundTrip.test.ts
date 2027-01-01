@@ -9,9 +9,23 @@ import {
   isPlainObject,
   makeObjectFromEntries,
   objectValues,
+  prop,
+  propEq,
 } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
+import {
+  createEmptyVersion7Json,
+  createVersion1Json,
+  createVersion2Json,
+  createVersion3Json,
+  createVersion4JsonWithLayer,
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures.ts";
+import {
+  createVersion5JsonWithGraduatedLayer,
+  createVersion6BufferJson,
+  createVersion8FeatureListJson,
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 import catalogJson from "$/sync/catalog.gen.json";
 import type { ModelCrudParserRegistry, CrudModelSpec } from "@avandar/clients";
@@ -77,8 +91,28 @@ const JSON_BY_COLUMN: Readonly<Record<string, unknown>> = {
       fragments: [{ page: 4, bbox: [0, 0, 100, 200] }],
       options: { header_rows: 1, ...JSON_VALUE },
     },
+    {
+      id: "r2",
+      label: "A region without settings",
+      shape: "grid_table",
+      detection_mode: "manual",
+      fragments: [],
+    },
   ],
 };
+
+/** A map configuration as each version of the app stored it, oldest first. */
+const MAP_CONFIGS: ReadonlyArray<Readonly<{ version: number }>> = [
+  createVersion1Json(),
+  createVersion2Json(),
+  createVersion3Json(),
+  createVersion4JsonWithLayer(),
+  createVersion5JsonWithGraduatedLayer() as { version: number },
+  createVersion6BufferJson() as { version: number },
+  createEmptyVersion7Json(),
+  createVersion8FeatureListJson() as { version: number },
+  AvaMapConfig.makeEmpty(),
+];
 
 const PARSERS_BY_MODEL_NAME = new Map(
   objectValues(
@@ -125,6 +159,11 @@ function _makeValue({
     default:
       return "";
   }
+}
+
+/** A copy of a value as JSON, which is how a record is stored. */
+function _toJsonCopy<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value));
 }
 
 function _makeStoredRow({
@@ -220,6 +259,29 @@ async function _getSeenValues({
   return operation.changes[0]!.from ?? {};
 }
 
+/** Reads a stored row, and checks that a delete names the same values. */
+async function _expectSameWhenTurnedBack({
+  table,
+  stored,
+}: Readonly<{ table: CatalogTable; stored: SyncRow }>): Promise<void> {
+  const parsers = PARSERS_BY_MODEL_NAME.get(table.modelName);
+  if (!parsers) {
+    throw new Error(`No parsers for ${table.modelName}`);
+  }
+  const record = parsers.fromDBReadToModelRead(stored);
+  const seenRows = await Promise.all(
+    [record, _toJsonCopy(record)].map((copy) => {
+      return _getSeenValues({ table, parsers, record: copy });
+    }),
+  );
+  seenRows.forEach((from) => {
+    expect(Object.keys(from).toSorted()).toEqual(
+      Object.keys(stored).toSorted(),
+    );
+    expect(_toComparable(from)).toEqual(_toComparable(stored));
+  });
+}
+
 describe("a stored record that is read and turned back", () => {
   const cases = CATALOG.tables.filter(_canBeChanged).flatMap((table) => {
     return [
@@ -229,24 +291,32 @@ describe("a stored record that is read and turned back", () => {
   });
 
   it.each(cases)("is the same in $name $kind", async ({ table, isSparse }) => {
-    const parsers = PARSERS_BY_MODEL_NAME.get(table.modelName);
-    if (!parsers) {
-      throw new Error(`No parsers for ${table.modelName}`);
-    }
-    const stored = _makeStoredRow({ table, isSparse });
+    await _expectSameWhenTurnedBack({
+      table,
+      stored: _makeStoredRow({ table, isSparse }),
+    });
+  });
 
-    const record = parsers.fromDBReadToModelRead(stored);
+  it.each(MAP_CONFIGS)(
+    "is the same for a map whose settings have version $version",
+    async (config) => {
+      const table = CATALOG.tables.find(propEq("name", "maps"))!;
+      await _expectSameWhenTurnedBack({
+        table,
+        stored: {
+          ..._makeStoredRow({ table, isSparse: false }),
+          config: _toJsonCopy(config),
+        },
+      });
+    },
+  );
 
-    const seenRows = await Promise.all(
-      [record, JSON.parse(JSON.stringify(record))].map((copy) => {
-        return _getSeenValues({ table, parsers, record: copy });
+  it("is checked for every version of the map settings", () => {
+    const { version: currentVersion } = AvaMapConfig.makeEmpty();
+    expect(MAP_CONFIGS.map(prop("version"))).toEqual(
+      Array.from({ length: currentVersion }, (_, index) => {
+        return index + 1;
       }),
     );
-    seenRows.forEach((from) => {
-      expect(Object.keys(from).toSorted()).toEqual(
-        Object.keys(stored).toSorted(),
-      );
-      expect(_toComparable(from)).toEqual(_toComparable(stored));
-    });
   });
 });

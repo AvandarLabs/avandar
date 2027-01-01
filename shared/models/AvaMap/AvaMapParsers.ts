@@ -14,6 +14,7 @@ import type { AvaMapId, AvaMapModel } from "$/models/AvaMap/AvaMap.types.ts";
 import type { User } from "$/models/User/User.ts";
 import type { UserProfile } from "$/models/User/UserProfile.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { Json } from "$/types/database.types.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -32,7 +33,8 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
-type ModelReadWithoutConfig = Omit<AvaMapModel["Read"], "config">;
+type ConfigField = "config" | "storedConfig";
+type ModelReadWithoutConfig = Omit<AvaMapModel["Read"], ConfigField>;
 type DBInsertWithoutConfig = Omit<AvaMapModel["DBInsert"], "config">;
 type DBUpdateWithoutConfig = Omit<AvaMapModel["DBUpdate"], "config">;
 
@@ -44,7 +46,7 @@ function _camelCaseMapReadRow(
 }
 
 function _snakeCaseMapInsertRow(
-  row: Omit<AvaMapModel["Insert"], "config">,
+  row: Omit<AvaMapModel["Insert"], ConfigField>,
 ): DBInsertWithoutConfig {
   const snakeCaseRow = snakeCaseKeysDeep(row) as DBInsertWithoutConfig;
   const nullableRow = undefinedsToNullsDeep(snakeCaseRow);
@@ -54,13 +56,38 @@ function _snakeCaseMapInsertRow(
 }
 
 function _snakeCaseMapUpdateRow(
-  row: Omit<AvaMapModel["Update"], "config">,
+  row: Omit<AvaMapModel["Update"], ConfigField>,
 ): DBUpdateWithoutConfig {
   const snakeCaseRow = snakeCaseKeysDeep(row) as DBUpdateWithoutConfig;
   const nullableRow = undefinedsToNullsDeep(snakeCaseRow);
   return excludeNullsExceptInProps(["description", "slug"])(
     nullableRow,
   ) as DBUpdateWithoutConfig;
+}
+
+/**
+ * Serializes the config of a map. An unedited config is returned exactly as it
+ * was stored, even if an older version of the app stored it. The data store
+ * compares it with its own copy, and an upgraded one would look like an edit.
+ */
+function _serializeConfig({
+  config,
+  storedConfig,
+}: Readonly<{
+  config: AvaMapModel["Read"]["config"];
+  storedConfig: Json | undefined;
+}>): Json {
+  const json = AvaMapConfigSchema.toJson(config);
+  if (storedConfig === undefined) {
+    return json;
+  }
+  const uneditedJson = AvaMapConfigSchema.toJson(
+    AvaMapConfigSchema.fromJson(storedConfig),
+  );
+  // Both went through the same schema, so equal configs have equal text.
+  return JSON.stringify(json) === JSON.stringify(uneditedJson)
+    ? storedConfig
+    : json;
 }
 
 /**
@@ -83,10 +110,11 @@ export const AvaMapParsers = makeParserRegistry<AvaMapModel>().build({
       ownerId: modelRow.ownerId as User.Id,
       ownerProfileId: modelRow.ownerProfileId as UserProfile.Id,
       config: AvaMapConfigSchema.fromJson(config),
+      storedConfig: config,
     });
   },
   fromModelInsertToDBInsert: (model) => {
-    const { config, ...row } = model;
+    const { config, storedConfig: _storedConfig, ...row } = model;
     const dbRow = _snakeCaseMapInsertRow(row);
 
     return {
@@ -95,16 +123,14 @@ export const AvaMapParsers = makeParserRegistry<AvaMapModel>().build({
     };
   },
   fromModelUpdateToDBUpdate: (model) => {
-    const { config, ...row } = model;
+    const { config, storedConfig, ...row } = model;
     const dbRow = _snakeCaseMapUpdateRow(row);
 
     return {
       ...dbRow,
       ...(config === undefined
         ? {}
-        : {
-            config: AvaMapConfigSchema.toJson(config),
-          }),
+        : { config: _serializeConfig({ config, storedConfig }) }),
     };
   },
 });
