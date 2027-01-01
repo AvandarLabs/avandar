@@ -15,6 +15,7 @@ import {
   vi,
 } from "vitest";
 import {
+  COLUMNS,
   EDITED_POSITION,
   FAST_DATASET_ID,
   FIRST_POSITION,
@@ -36,6 +37,7 @@ import { locatedMapMocks as mocks } from "@/clients/__tests__/dashboardMapPublic
 import {
   LOCATED_DATASET_ID,
   LOCATED_MATCH_COLUMN_ID,
+  LOCATED_STREET_COLUMN_ID,
   LOCATED_WORKSPACE_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
@@ -89,6 +91,24 @@ function _clickFirstPublishedPoint(snapshot: MapSnapshot) {
     categoryValueNames: new Map(),
   });
 }
+
+/** The located dataset's map with a popup that shows every field. */
+const ALL_FIELDS_MAP: AvaMap.T = {
+  ...LOCATED_MAP,
+  config: {
+    ...LOCATED_MAP.config,
+    layers: [
+      { ...LOCATED_LAYER, popup: { columnIds: "all", action: undefined } },
+    ],
+  },
+};
+
+/** The catalog ids that must never reach a public map file. */
+const LOCATED_CATALOG_COLUMN_IDS = COLUMNS.filter(({ datasetId }) => {
+  return datasetId === LOCATED_DATASET_ID;
+}).map(({ id }) => {
+  return id;
+});
 
 /**
  * Reads every column of the virtual dataset as a live view does, which keeps
@@ -160,6 +180,69 @@ describe("publishing maps of a located dataset", () => {
         expect(mocks.uploadDataset).not.toHaveBeenCalled();
       });
       expect(LOCATED_MAP.config).toEqual(savedConfig);
+    },
+  );
+
+  it.each([
+    ...PUBLICATIONS.map((publication) => {
+      return { ...publication, popup: "lists one field", map: LOCATED_MAP };
+    }),
+    // A limited policy refuses a popup that shows every field.
+    ...PUBLICATIONS.filter(({ policy }) => {
+      return policy === "default";
+    }).map((publication) => {
+      return {
+        ...publication,
+        popup: "shows every field",
+        map: ALL_FIELDS_MAP,
+      };
+    }),
+  ])(
+    "uploads no catalog column ID when the popup $popup on $kind under the $policy policy",
+    async ({ settings, isRepublish, map }) => {
+      mocks.map.mockResolvedValue(map);
+      await withLocatedDuckDb(async () => {
+        await publishPage({ settings, isRepublish, maps: [map] });
+
+        const body: Blob = mocks.uploadMapObject.mock.calls[0]![1];
+        const text = await body.text();
+        expect(text).toContain("location_match");
+        expect(
+          LOCATED_CATALOG_COLUMN_IDS.filter((id) => {
+            return text.includes(id);
+          }),
+        ).toEqual([]);
+      });
+    },
+  );
+
+  // A limited policy that lists the gone column refuses the page itself.
+  it.each(
+    POLICIES.filter(({ policy }) => {
+      return policy === "default";
+    }),
+  )(
+    "publishes a page whose only located layer is hidden and lost an address column under the $policy policy",
+    async ({ settings }) => {
+      const hiddenMap: AvaMap.T = {
+        ...LOCATED_MAP,
+        config: {
+          ...LOCATED_MAP.config,
+          layers: [{ ...LOCATED_LAYER, isVisible: false }],
+        },
+      };
+      mocks.map.mockResolvedValue(hiddenMap);
+      mocks.columns.mockResolvedValue(
+        COLUMNS.filter(({ id }) => {
+          return id !== LOCATED_STREET_COLUMN_ID;
+        }),
+      );
+      await withLocatedDuckDb(async () => {
+        await publishPage({ settings, maps: [hiddenMap] });
+      });
+
+      expect(mocks.uploadMapObject).toHaveBeenCalledOnce();
+      expect(mocks.commit).toHaveBeenCalledOnce();
     },
   );
 

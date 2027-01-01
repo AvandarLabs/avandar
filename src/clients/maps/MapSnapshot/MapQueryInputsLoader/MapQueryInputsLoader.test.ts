@@ -4,11 +4,15 @@ import {
   createMapPublicationFixture,
 } from "@/clients/__tests__/mapPublication.fixtures";
 import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
+import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
+import { makeLocatedDatasetsFromBindings } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { LocatedDatasetsRead } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 
 const {
@@ -54,11 +58,14 @@ vi.mock(
 function _makeLocatedRead(
   options: Readonly<{
     locatedDatasets?: ReadonlyArray<readonly [Dataset.Id, DatasetColumn.Id]>;
+    bindings?: readonly DatasetGeocodingBinding.T[];
     assertSourcesCurrent?: () => void;
   }> = {},
 ): LocatedDatasetsRead {
+  const bindings = [...(options.bindings ?? [])];
   return {
-    locatedDatasets: new Map(options.locatedDatasets),
+    bindings,
+    locatedDatasets: makeLocatedDatasetsFromBindings(bindings),
     assertSourcesCurrent: options.assertSourcesCurrent ?? vi.fn(),
   };
 }
@@ -118,7 +125,16 @@ describe("MapQueryInputsLoader", () => {
     const { dataset, datasetColumns, map } = fixture;
     // The third column plays the dataset's `location_match` column.
     const matchColumn = datasetColumns[2]!;
-    const locatedDatasets = [[dataset.id, matchColumn.id]] as const;
+    // The first two columns play the found coordinates.
+    const [latitudeColumn, longitudeColumn] = datasetColumns;
+    const binding = makeLocationSettingsForTest({
+      workspaceId: matchColumn.workspaceId,
+      datasetId: dataset.id,
+      latitudeColumnId: latitudeColumn!.id,
+      longitudeColumnId: longitudeColumn!.id,
+      matchColumnId: matchColumn.id,
+    });
+    const bindings = [binding];
     const inputs: MapQueryInputs = MapQueryInputsLoader.hydrateMapQueryInputs({
       avaMap: map,
       metadata: {
@@ -132,7 +148,7 @@ describe("MapQueryInputsLoader", () => {
 
     it("loads a located map spreading its points and querying how addresses matched", async () => {
       getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ locatedDatasets }),
+        _makeLocatedRead({ bindings }),
       );
 
       const loaded = await MapQueryInputsLoader.loadMapQueryInputs(map);
@@ -153,7 +169,7 @@ describe("MapQueryInputsLoader", () => {
 
     it("keeps every other input exactly as it was hydrated", async () => {
       getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ locatedDatasets }),
+        _makeLocatedRead({ bindings }),
       );
 
       const { config, assertLocationSourcesCurrent, ...metadata } =
@@ -202,7 +218,7 @@ describe("MapQueryInputsLoader", () => {
 
     it("refuses a match column that the workspace metadata does not list", async () => {
       getLocatedDatasetsMock.mockResolvedValue(
-        _makeLocatedRead({ locatedDatasets }),
+        _makeLocatedRead({ bindings }),
       );
 
       await expect(
@@ -211,6 +227,46 @@ describe("MapQueryInputsLoader", () => {
           inputs: { ...inputs, datasetColumns: datasetColumns.slice(0, 2) },
         }),
       ).rejects.toBeInstanceOf(IncompleteLocationSourcesError);
+    });
+
+    it.each([
+      { role: "latitude", column: datasetColumns[0]! },
+      { role: "longitude", column: datasetColumns[1]! },
+      { role: "match", column: matchColumn },
+    ])(
+      "refuses a $role column that is missing or not this dataset's own",
+      async ({ column }) => {
+        getLocatedDatasetsMock.mockResolvedValue(
+          _makeLocatedRead({ bindings }),
+        );
+        const faults: Array<DatasetColumn.T[]> = [
+          [],
+          [{ ...column, datasetId: "another" as Dataset.Id }],
+          [{ ...column, workspaceId: "another" as Workspace.Id }],
+        ];
+
+        for (const replacement of faults) {
+          getDatasetColumnsMock.mockResolvedValue(
+            datasetColumns.flatMap((candidate) => {
+              return candidate.id === column.id ? replacement : [candidate];
+            }),
+          );
+
+          await expect(
+            MapQueryInputsLoader.loadMapQueryInputs(map),
+          ).rejects.toBeInstanceOf(IncompleteLocationSourcesError);
+        }
+      },
+    );
+
+    it("loads a map whose location settings name an address column that is gone", async () => {
+      getLocatedDatasetsMock.mockResolvedValue(
+        _makeLocatedRead({ bindings }),
+      );
+
+      await expect(
+        MapQueryInputsLoader.loadMapQueryInputs(map),
+      ).resolves.toMatchObject({ datasetColumns });
     });
 
     it("leaves a dataset the publisher cannot see to the publication checks", async () => {

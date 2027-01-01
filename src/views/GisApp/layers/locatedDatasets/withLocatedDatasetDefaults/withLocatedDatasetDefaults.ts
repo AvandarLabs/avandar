@@ -9,8 +9,9 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 
 /**
- * A dataset's `location_match` column wrapped as a query column whose id is
- * the dataset column's id, so the same layer always builds the same query.
+ * A dataset's `location_match` column wrapped as a query column, for a layer
+ * whose source columns are not hydrated. Its id is the dataset column's id, so
+ * the same layer always builds the same query.
  */
 function _makeMatchQueryColumn(column: DatasetColumn.T): QueryColumn.T {
   return Model.make("QueryColumn", {
@@ -40,8 +41,13 @@ function _withMatchColumn(
   const datasetColumn = options.datasetColumns.find(
     propEq("id", matchColumnId),
   );
+  // The hydrated source column's id is the one ring labels are bound to, and
+  // it keeps the catalog column's id out of a published map.
   const queryColumn =
     queriedColumn ??
+    layer.source.sourceColumns?.find(
+      propEq("baseColumn.id", matchColumnId),
+    ) ??
     (datasetColumn ? _makeMatchQueryColumn(datasetColumn) : undefined);
   // A grouped row has no single match to show.
   const isGrouped = Object.keys(layer.source.aggregations).length > 0;

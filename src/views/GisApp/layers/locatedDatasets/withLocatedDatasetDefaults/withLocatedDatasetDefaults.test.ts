@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
 import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
@@ -186,6 +187,53 @@ describe("withLocatedDatasetDefaults", () => {
         latitudeColumnId,
         queriedMatchColumn.id,
       ]);
+    },
+  );
+
+  it.each([
+    { popup: "lists its fields", isAll: false },
+    { popup: "shows every field", isAll: true },
+  ])(
+    "keeps a ring labelled by the hydrated location_match column when its source's popup $popup",
+    ({ isAll }) => {
+      const base = createQueryableLayer();
+      const datasetId = getLayerSourceDatasetId(base)!;
+      const matchColumn = _createMatchColumn(datasetId);
+      const hydrated = QueryColumn.makeFromDatasetColumn(matchColumn);
+      const source: MapLayer.T = {
+        ...base,
+        source: {
+          ...base.source,
+          sourceColumns: [...base.source.queryColumns, hydrated],
+        },
+        popup: {
+          columnIds: isAll ? "all" : [base.source.queryColumns[0]!.id],
+          action: undefined,
+        },
+      };
+      const ring: MapLayer.T = {
+        ...createQueryableLayer(),
+        geoBinding: {
+          type: "bufferOfLayer",
+          layerId: source.id,
+          distance: 1,
+          distanceUnit: "km",
+          dissolve: false,
+          labelColumn: hydrated.id,
+        },
+      };
+      const config = withLocatedDatasetDefaults({
+        mapConfig: { ...AvaMapConfig.makeEmpty(), layers: [source, ring] },
+        locatedDatasets: new Map([[datasetId, matchColumn.id]]),
+        datasetColumns: [matchColumn],
+      });
+
+      const [queried] = getQueryLayersFromMapLayers(config.layers);
+
+      const matchColumns = queried!.source.queryColumns.filter((column) => {
+        return column.baseColumn.id === matchColumn.id;
+      });
+      expect(matchColumns.map(({ id }) => id)).toEqual([hydrated.id]);
     },
   );
 

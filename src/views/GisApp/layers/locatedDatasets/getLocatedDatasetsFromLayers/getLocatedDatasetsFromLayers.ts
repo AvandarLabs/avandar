@@ -1,4 +1,4 @@
-import { promiseMap } from "@avandar/utils";
+import { isNonNullish, prop, promiseMap } from "@avandar/utils";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { assertLocationSnapshotsCurrent } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
@@ -8,6 +8,7 @@ import {
 } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { GeocodingBindingReadWithProof } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -20,6 +21,9 @@ type VerifiedSource = GeocodingBindingReadWithProof &
 /** The located datasets of some layers, and a check that they still hold. */
 export type LocatedDatasetsRead = {
   locatedDatasets: LocatedDatasets;
+
+  /** The settings of each located dataset, as they were verified. */
+  bindings: DatasetGeocodingBinding.T[];
 
   /**
    * Throws once access to any of the datasets is retired, or its location
@@ -78,12 +82,10 @@ export async function getLocatedDatasetsFromLayers(
     _assertSourcesCurrent(sources);
   };
   assertSourcesCurrent();
+  const bindings = sources.map(prop("binding")).filter(isNonNullish);
   return {
-    locatedDatasets: makeLocatedDatasetsFromBindings(
-      sources.map(({ binding }) => {
-        return binding;
-      }),
-    ),
+    bindings,
+    locatedDatasets: makeLocatedDatasetsFromBindings(bindings),
     assertSourcesCurrent,
   };
 }

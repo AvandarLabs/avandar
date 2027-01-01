@@ -164,6 +164,41 @@ function _hydrateMapQueryInputs({
 }
 
 /**
+ * Throws unless each dataset's latitude, longitude and match columns are its
+ * own in the metadata. Address columns are not required: only a layer that
+ * queries the locations needs them, and its query refuses them itself.
+ */
+function _assertLocationOutputColumns(
+  options: Readonly<{
+    bindings: LocatedDatasetsRead["bindings"];
+    datasetColumns: readonly DatasetColumn.T[];
+  }>,
+): void {
+  options.bindings.forEach((binding) => {
+    const ownColumnIds = new Set(
+      options.datasetColumns
+        .filter((column) => {
+          return (
+            column.datasetId === binding.datasetId &&
+            column.workspaceId === binding.workspaceId
+          );
+        })
+        .map(prop("id")),
+    );
+    const outputColumnIds = [
+      binding.latitudeColumnId,
+      binding.longitudeColumnId,
+      binding.matchColumnId,
+    ];
+    if (!outputColumnIds.every((columnId) => ownColumnIds.has(columnId))) {
+      throw new Error(
+        `Dataset ${binding.datasetId} has location settings for a column that is not in the workspace metadata.`,
+      );
+    }
+  });
+}
+
+/**
  * Verifies the location settings of the datasets the publisher can see. A
  * dataset hidden from them has no settings to read, and the publication plan
  * or the layer's own query refuses it.
@@ -180,13 +215,9 @@ async function _readLocatedDatasets(
     }),
     workspaceId: avaMap.workspaceId,
   });
-  const columnIds = new Set(inputs.datasetColumns.map(prop("id")));
-  located.locatedDatasets.forEach((matchColumnId, datasetId) => {
-    if (!columnIds.has(matchColumnId)) {
-      throw new Error(
-        `Dataset ${datasetId} has location settings for a column that is not in the workspace metadata.`,
-      );
-    }
+  _assertLocationOutputColumns({
+    bindings: located.bindings,
+    datasetColumns: inputs.datasetColumns,
   });
   return located;
 }
@@ -244,7 +275,7 @@ export const MapQueryInputsLoader = {
    * map reads, so the plan covers the columns the published map queries.
    *
    * Rejects with `IncompleteLocationSourcesError` when a dataset's settings
-   * cannot be read, or name a column the metadata does not list.
+   * cannot be read, or name an output column the dataset does not have.
    */
   resolveLocatedMapQueryInputs: _resolveLocatedMapQueryInputs,
 };

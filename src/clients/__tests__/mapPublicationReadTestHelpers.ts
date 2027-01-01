@@ -127,6 +127,7 @@ beforeEach(() => {
   getMappingsMock.mockResolvedValue([]);
   getVirtualDatasetsMock.mockResolvedValue([]);
   getLocatedDatasetsMock.mockResolvedValue({
+    bindings: [],
     locatedDatasets: new Map(),
     assertSourcesCurrent: vi.fn(),
   });

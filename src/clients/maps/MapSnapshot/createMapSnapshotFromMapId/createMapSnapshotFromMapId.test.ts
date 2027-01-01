@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import { createMapPublicationFixture } from "@/clients/__tests__/mapPublication.fixtures";
+import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
@@ -120,6 +121,7 @@ describe("createMapSnapshotFromMapId", () => {
     getDatasetsMock.mockResolvedValue([]);
     getDatasetColumnsMock.mockResolvedValue([]);
     getLocatedDatasetsMock.mockResolvedValue({
+      bindings: [],
       locatedDatasets: new Map(),
       assertSourcesCurrent: vi.fn(),
     });
@@ -175,6 +177,15 @@ describe("createMapSnapshotFromMapId", () => {
     getDatasetsMock.mockResolvedValue([located.dataset]);
     getDatasetColumnsMock.mockResolvedValue(located.datasetColumns);
     getLocatedDatasetsMock.mockResolvedValue({
+      bindings: [
+        makeLocationSettingsForTest({
+          workspaceId: matchColumn.workspaceId,
+          datasetId: located.dataset.id,
+          latitudeColumnId: located.datasetColumns[0]!.id,
+          longitudeColumnId: located.datasetColumns[1]!.id,
+          matchColumnId: matchColumn.id,
+        }),
+      ],
       locatedDatasets: new Map([[located.dataset.id, matchColumn.id]]),
       assertSourcesCurrent,
     });

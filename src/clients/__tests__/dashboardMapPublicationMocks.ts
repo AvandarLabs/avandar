@@ -112,6 +112,7 @@ vi.mock(
     return {
       getLocatedDatasetsFromLayers: async () => {
         return {
+          bindings: [],
           locatedDatasets: new Map(),
           assertSourcesCurrent: () => {},
         };

@@ -82,11 +82,15 @@ describe("getLocatedDatasetsFromLayers", () => {
   it("maps located datasets and leaves out a dataset with no settings", async () => {
     const { layers, firstId } = _createTwoSources();
     const matchColumnId = uuid<DatasetColumn.Id>();
-    _saveLocationSettings([
-      makeLocationSettingsForTest({ datasetId: firstId, matchColumnId }),
-    ]);
+    const settings = makeLocationSettingsForTest({
+      datasetId: firstId,
+      matchColumnId,
+    });
+    _saveLocationSettings([settings]);
 
-    const { locatedDatasets } = await _readLocatedDatasets(layers);
+    const { locatedDatasets, bindings } = await _readLocatedDatasets(layers);
+
+    expect(bindings).toEqual([settings]);
 
     expect(Array.from(locatedDatasets.entries())).toEqual([
       [firstId, matchColumnId],

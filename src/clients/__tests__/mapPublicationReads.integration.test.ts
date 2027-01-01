@@ -24,6 +24,7 @@ import {
   dataset,
   datasetColumns,
 } from "./mapPublicationReadTestHelpers";
+import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -144,6 +145,15 @@ describe("map publication reads", () => {
         }),
       );
       getLocatedDatasetsMock.mockResolvedValue({
+        bindings: [
+          makeLocationSettingsForTest({
+            workspaceId: datasetColumns[0]!.workspaceId,
+            datasetId: dataset.id,
+            latitudeColumnId: datasetColumns[0]!.id,
+            longitudeColumnId: datasetColumns[1]!.id,
+            matchColumnId,
+          }),
+        ],
         locatedDatasets: new Map([[dataset.id, matchColumnId]]),
         assertSourcesCurrent: vi.fn(),
       });

@@ -15,6 +15,7 @@ import {
   vi,
 } from "vitest";
 import {
+  COLUMNS,
   FAST_DATASET_ID,
   LOCATED_MAP,
   POLICIES,
@@ -32,10 +33,16 @@ import {
   withLocatedDuckDb,
 } from "@/clients/__tests__/dashboardMapPublication.located.fixtures";
 import { locatedMapMocks as mocks } from "@/clients/__tests__/dashboardMapPublication.located.mocks";
-import { LOCATED_DATASET_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
+  LOCATED_DATASET_ID,
+  LOCATED_LATITUDE_COLUMN_ID,
+  LOCATED_LONGITUDE_COLUMN_ID,
+  LOCATED_MATCH_COLUMN_ID,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Mock } from "vitest";
 
 beforeAll(() => {
@@ -90,6 +97,41 @@ describe.each(POLICIES)(
               maps: [map],
               chartDatasetIds: [FAST_DATASET_ID],
             }),
+          ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
+        });
+        _expectNothingPublished(false);
+      },
+    );
+
+    it.each([
+      {
+        fault: "its latitude column is gone",
+        columnId: LOCATED_LATITUDE_COLUMN_ID,
+        replace: () => [],
+      },
+      {
+        fault: "its longitude column is gone",
+        columnId: LOCATED_LONGITUDE_COLUMN_ID,
+        replace: () => [],
+      },
+      {
+        fault: "its match column belongs to another dataset",
+        columnId: LOCATED_MATCH_COLUMN_ID,
+        replace: (column: DatasetColumn.T) => {
+          return [{ ...column, datasetId: FAST_DATASET_ID }];
+        },
+      },
+    ])(
+      "stops before claiming when $fault",
+      async ({ columnId, replace }) => {
+        mocks.columns.mockResolvedValue(
+          COLUMNS.flatMap((column) => {
+            return column.id === columnId ? replace(column) : [column];
+          }),
+        );
+        await withLocatedDuckDb(async () => {
+          await expect(
+            publishPage({ settings, maps: [LOCATED_MAP] }),
           ).rejects.toMatchObject({ name: "IncompleteLocationSourcesError" });
         });
         _expectNothingPublished(false);
