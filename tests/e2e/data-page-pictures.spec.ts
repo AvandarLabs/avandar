@@ -571,9 +571,10 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, co
   } else {
     expect(hasNativeBytes).toBe(true);
   }
-  await expect(page.locator('img[data-page-picture]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Picture without a description" })).toBeVisible({ timeout: MEDIUM_WAIT });
+  const storedLogo = page.locator("[data-header-stored-picture] img");
+  await expect(storedLogo).toHaveJSProperty("naturalWidth", 29, { timeout: MEDIUM_WAIT });
+  await expect(page.getByRole("textbox", { name: "Page content" }).locator("img[data-page-picture]")).toHaveCount(0);
   await expect.poll(async () => (await readDraft({ admin: pictureDraft.admin, dataPageId })).header?.logo?.picture, { timeout: MEDIUM_WAIT }).toMatchObject({ fileId: expect.any(String) });
   await page.reload();
-  await expect(page.getByRole("button", { name: "Picture without a description" })).toBeVisible({ timeout: MEDIUM_WAIT });
+  await expect(storedLogo).toHaveJSProperty("naturalWidth", 29, { timeout: MEDIUM_WAIT });
 });
