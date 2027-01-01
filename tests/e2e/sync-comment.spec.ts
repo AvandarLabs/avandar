@@ -401,6 +401,10 @@ test("comment adapter distinguishes failed local commit from unconfirmed send th
       title: "on a computer that already sent it",
       firstPostLocation: "computer_and_server",
     },
+    {
+      title: "on a computer that still has it after the server refused it",
+      firstPostLocation: "refused",
+    },
   ] as const
 ).forEach(({ title, firstPostLocation }) => {
   test(`an update whose answer is lost is posted once after a reload ${title}`, async ({
@@ -414,6 +418,7 @@ test("comment adapter distinguishes failed local commit from unconfirmed send th
       baseURL,
       workspaceSlug: e2eWorkerDb.workspaceSlug,
       firstPostLocation,
+      otherUserEmail: e2eWorkerDb.secondaryUser.email,
       ...e2eWorkerDb.primaryUser,
     });
   });

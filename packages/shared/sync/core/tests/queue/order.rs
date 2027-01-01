@@ -179,6 +179,24 @@ fn a_repeated_save_that_is_blocked_returns_the_same_rows_and_stays_hidden() {
 }
 
 #[test]
+fn a_repeated_save_that_was_refused_returns_no_row_and_stays_refused() {
+    let (mut core, _computer) = downloaded_core();
+    core.submit(insert_comment(COMMENT)).expect("save");
+    refuse_next(&mut core, "forbidden");
+    let before = core.operations().expect("operations");
+
+    let repeated = core.submit(insert_comment(COMMENT)).expect("the same edit");
+
+    assert_eq!((repeated.state, repeated.rows), (Refused, vec![]));
+    assert_eq!(core.operations().expect("operations"), before);
+    assert_eq!(
+        claim_id(&mut core),
+        None,
+        "a refused edit is not sent again"
+    );
+}
+
+#[test]
 fn another_create_of_a_refused_record_is_blocked() {
     let (mut core, _computer) = downloaded_core();
     core.submit(insert_comment(COMMENT)).expect("save");

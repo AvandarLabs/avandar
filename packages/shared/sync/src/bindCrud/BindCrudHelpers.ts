@@ -325,8 +325,19 @@ async function _submitSyncOperation<DBRead extends SyncRow>(options: {
 }): Promise<DBRead[]> {
   const { ctx, operation, expectedCount } = options;
   const raw = await _sendHostRequest({ ctx, request: operation });
+  const receipt = _isPlainObject(raw) ? raw : {};
+  // Only a repeated operation can be refused already. Every other state means
+  // that the edit is saved, also when it waits for another one.
+  if (receipt.state === "refused") {
+    failSyncBind({
+      code: "operation_refused",
+      message: `The server refused this operation on ${ctx.tableName}.`,
+      operationId: operation.operationId,
+      table: ctx.tableName,
+    });
+  }
   return _validateSyncRows<DBRead>({
-    rows: _isPlainObject(raw) ? raw.rows : undefined,
+    rows: receipt.rows,
     table: ctx.tableName,
     operationId: operation.operationId,
     expectedCount,
@@ -374,7 +385,10 @@ export const BindCrudHelpers = {
   /** Sends a request to a `SyncHost` and gives its failure a stable code. */
   sendHostRequest: _sendHostRequest,
 
-  /** Submits a write `Operation` to a `SyncHost` and validates reply rows. */
+  /**
+   * Submits a write `Operation` to a `SyncHost` and validates reply rows.
+   * Fails with `operation_refused` if the server refused it earlier.
+   */
   submitSyncOperation: _submitSyncOperation,
 
   /** Validates that a `SyncHost` reply holds plain row objects. */

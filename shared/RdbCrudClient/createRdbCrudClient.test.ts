@@ -443,6 +443,27 @@ describe("createRdbCrudClient insert with an intention", () => {
       expect(request).toHaveBeenCalledTimes(stored ? 2 : 1);
     },
   );
+
+  it("throws the refusal of an earlier attempt without reading the record", async () => {
+    const request = vi.fn<SyncHost["request"]>().mockResolvedValue({
+      operationId: INTENTION.operationId,
+      seq: 1,
+      state: "refused",
+      changeSeq: 2,
+      rows: [],
+    });
+    const registry: SyncTestHostRegistry = {
+      getHostForTable: () => {
+        return { request, observe: vi.fn() };
+      },
+    };
+    vi.stubGlobal(SYNC_TEST_HOST_GLOBAL_KEY, registry);
+
+    await expect(
+      _createWidgetClient().insert({ data, intention: INTENTION }),
+    ).rejects.toMatchObject({ code: "operation_refused" });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("createRdbCrudClient", () => {

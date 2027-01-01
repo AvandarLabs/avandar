@@ -35,7 +35,10 @@ export type CaseActivityAttempt = {
    */
   bodyText: string;
   bodySchemaVersion: number;
-  /** The attempt that this one replaces, because its comment was deleted. */
+  /**
+   * The attempt that this one replaces, because its comment was deleted or
+   * refused.
+   */
   replacedOperationId?: string;
 };
 
@@ -209,35 +212,36 @@ export async function beginCaseActivityAttempt(
 
 /**
  * Returns a new attempt for a text whose comment was stored by an earlier send
- * and deleted since, so that the text becomes a new comment. Keeps it on this
- * device in place of the deleted one, beside the text that the draft has now.
+ * and deleted or refused since, so that the text becomes a new comment. Keeps
+ * it on this device in place of the replaced one, beside the text that the
+ * draft has now.
  */
-export async function replaceDeletedCaseActivityAttempt(
+export async function replaceCaseActivityAttempt(
   scope: CaseActivityDraftScope | undefined,
-  update: Readonly<{ deleted: CaseActivityAttempt; bodyText: string }>,
+  update: Readonly<{ replaced: CaseActivityAttempt; bodyText: string }>,
 ): Promise<CaseActivityAttempt> {
-  const { deleted, bodyText } = update;
+  const { replaced, bodyText } = update;
   const attempt = {
-    ..._makeAttempt({ document: deleted.body, bodyText }),
-    replacedOperationId: deleted.intention.operationId,
+    ..._makeAttempt({ document: replaced.body, bodyText }),
+    replacedOperationId: replaced.intention.operationId,
   };
   if (scope === undefined) {
     return attempt;
   }
-  const isDeletedAttempt = (candidate: CaseActivityAttempt | undefined) => {
-    return candidate?.intention.operationId === deleted.intention.operationId;
+  const isReplacedAttempt = (candidate: CaseActivityAttempt | undefined) => {
+    return candidate?.intention.operationId === replaced.intention.operationId;
   };
   const stored = loadCaseActivityDraft(scope)?.attempt;
   if (
     stored &&
-    !isDeletedAttempt(stored) &&
-    isSameStoredValue({ left: stored.body, right: deleted.body })
+    !isReplacedAttempt(stored) &&
+    isSameStoredValue({ left: stored.body, right: replaced.body })
   ) {
-    // Another box found the same comment deleted and replaced it already.
+    // Another box replaced the same attempt already.
     return stored;
   }
   await _changeDraft(scope, (draft) => {
-    return draft && isDeletedAttempt(draft.attempt)
+    return draft && isReplacedAttempt(draft.attempt)
       ? { ...draft, attempt }
       : draft;
   });

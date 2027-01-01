@@ -257,7 +257,9 @@ function _createCollectionClient<
  * falls back to REST.
  *
  * An `insert` with an `intention` can be repeated after a lost answer. It then
- * returns the record that the earlier attempt created.
+ * returns the record that the earlier attempt created. If the server refused
+ * that attempt, it throws a `SyncBindError` with the code `operation_refused`,
+ * and the same data needs a new intention.
  *
  * Custom `queries` and `mutations` receive the shared Supabase client, so the
  * ones that use it directly reach Supabase REST on both platforms.

@@ -29,7 +29,7 @@ Discovers registered CRUD clients and uses their catalog to generate local SQLit
 | `SyncOperationOutcome`, `SyncOperationState`, `SyncPendingOutcome`, `SyncPendingOutcomeReader` | Describe queued operations and their outcomes. |
 | `LocalSpec`, `LocalRecords`, `LocalCrud` | Describe a model to `createLocalCrudClient`, the rows its own queries and mutations work on, and the resulting client. |
 | `LocalStore`, `LocalOwner`, `LocalScope`, `LocalRecord`, `LocalFileStore`, `LocalStoreErrorCode` | Implement storage for local records. |
-| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. `row_already_exists` means that an insert found its record on this computer, for example because an earlier attempt stored it. |
+| `SyncBindErrorCode`, `SyncBindErrorOptions` | Describe binding failure codes and diagnostic fields. `row_already_exists` means that an insert found its record on this computer, for example because an earlier attempt stored it. `operation_refused` means that the server refused an earlier attempt with the same intention: that edit stays in the queue, and the same data needs a new intention. |
 
 ## Records for this computer only
 

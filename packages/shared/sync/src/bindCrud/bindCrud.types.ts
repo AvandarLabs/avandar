@@ -62,6 +62,7 @@ export type SyncOperationOutcome =
 export type SyncBindErrorCode =
   | "local_commit_failed"
   | "row_already_exists"
+  | "operation_refused"
   | "invalid_input"
   | "unsupported_operation"
   | "not_downloaded"

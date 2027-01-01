@@ -1,4 +1,5 @@
 import { expect } from "../fixtures/e2e.fixture";
+import { getUserIdByEmail } from "../setup/e2eTestWorkspaceLifecycle";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 import { startSyncHost } from "./syncTestHost/startSyncHost";
 import { SyncTestHostCase } from "./SyncTestHostCase";
@@ -6,7 +7,10 @@ import { SyncTestHostCaseOracles } from "./SyncTestHostCaseOracles";
 import { MEDIUM_WAIT } from "./timeouts";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
 import type { TestHost } from "./syncTestHost/startSyncHost";
-import type { OpenSyncCasePageOptions } from "./SyncTestHostCase";
+import type {
+  OpenSyncCasePageOptions,
+  SeedSyncCaseContextResult,
+} from "./SyncTestHostCase";
 import type { BrowserContext, Page, Request } from "@playwright/test";
 
 const COMMENT_TEXT = "called the clinic again";
@@ -16,8 +20,13 @@ const COMMENT_TEXT = "called the clinic again";
  * - `server`: the web app sent it straight to the server.
  * - `computer`: it still waits on this computer to be sent.
  * - `computer_and_server`: this computer sent it and downloaded it again.
+ * - `refused`: this computer sent it, and keeps it because the server refused it.
  */
-export type FirstPostLocation = "server" | "computer" | "computer_and_server";
+export type FirstPostLocation =
+  | "server"
+  | "computer"
+  | "computer_and_server"
+  | "refused";
 
 /** Returns whether a page request stores a new comment. */
 function _isCommentInsert(request: Request, host: TestHost | undefined) {
@@ -61,6 +70,42 @@ async function _loseAnswerToNextCommentInsert(options: {
   };
 }
 
+/**
+ * Sends the waiting update while the author has no access to the workspace, so
+ * that the server refuses it. Another user holds the membership meanwhile.
+ */
+async function _sendWithoutAccess(
+  options: Readonly<{
+    admin: ReturnType<typeof createSupabaseAdminClient>;
+    host: TestHost;
+    setup: SeedSyncCaseContextResult;
+    otherUserEmail: string;
+  }>,
+): Promise<void> {
+  const { admin, host, setup, otherUserEmail } = options;
+  const { workspaceId, ownerId } = setup;
+  const otherUserId = await getUserIdByEmail({
+    supabaseAdminClient: admin,
+    email: otherUserEmail,
+  });
+  const moveMembership = async (users: { from: string; to: string }) => {
+    await admin
+      .from("workspace_memberships")
+      .update({ user_id: users.to })
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", users.from)
+      .select("id")
+      .single()
+      .throwOnError();
+  };
+  await moveMembership({ from: ownerId, to: otherUserId });
+  try {
+    expect((await host.sendNext()).status.refusedCount).toBe(1);
+  } finally {
+    await moveMembership({ from: otherUserId, to: ownerId });
+  }
+}
+
 async function _expectComposerText(page: Page, text: string): Promise<void> {
   await expect(
     page.getByLabel("Write an update", { exact: true }),
@@ -69,7 +114,8 @@ async function _expectComposerText(page: Page, text: string): Promise<void> {
 
 /**
  * Posts an update whose answer never reaches the page, reloads the page, posts
- * the restored draft again and asserts that one comment exists everywhere.
+ * the restored draft again and asserts that one comment exists everywhere. An
+ * update that was refused meanwhile also stays in the queue of this computer.
  */
 export async function expectRestoredDraftPostsOnce(
   options: Readonly<
@@ -77,6 +123,8 @@ export async function expectRestoredDraftPostsOnce(
       admin: ReturnType<typeof createSupabaseAdminClient>;
       workspaceSlug: string;
       firstPostLocation: FirstPostLocation;
+      /** A user who is no member of the workspace. */
+      otherUserEmail: string;
     }
   >,
 ): Promise<void> {
@@ -130,19 +178,29 @@ export async function expectRestoredDraftPostsOnce(
     if (firstPostLocation === "computer_and_server") {
       await host?.sync();
     }
+    if (firstPostLocation === "refused") {
+      const { otherUserEmail } = options;
+      await _sendWithoutAccess({ admin, host: host!, setup, otherUserEmail });
+    }
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await _expectComposerText(page, COMMENT_TEXT);
     await SyncTestHostCase.expectCaseCommentCardCount({
       page,
       text: COMMENT_TEXT,
-      count: 1,
+      count: firstPostLocation === "refused" ? 0 : 1,
     });
     await postButton.click();
     await _expectComposerText(page, "");
     await expect(postButton).toBeDisabled();
 
-    await host?.sync();
+    const synced = await host?.sync();
+    if (synced) {
+      expect(synced.status).toMatchObject({
+        waitingCount: 0,
+        refusedCount: firstPostLocation === "refused" ? 1 : 0,
+      });
+    }
     await page.reload({ waitUntil: "domcontentloaded" });
     await SyncTestHostCase.expectCaseCommentCardCount({
       page,

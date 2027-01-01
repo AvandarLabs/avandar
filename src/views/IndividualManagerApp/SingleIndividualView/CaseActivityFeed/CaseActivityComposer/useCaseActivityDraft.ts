@@ -7,7 +7,7 @@ import {
   clearPostedCaseActivityDraft,
   forgetEmptiedCaseActivityDraft,
   loadCaseActivityDraft,
-  replaceDeletedCaseActivityAttempt,
+  replaceCaseActivityAttempt,
   saveCaseActivityDraft,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
@@ -51,11 +51,11 @@ type CaseActivityDraft = {
     plainText: string,
   ) => Promise<CaseActivityAttempt>;
   /**
-   * Returns a new attempt for the text of one whose comment was deleted,
-   * after it is stored with the draft.
+   * Returns a new attempt for the text of one whose comment was deleted or
+   * refused, after it is stored with the draft.
    */
-  replaceDeletedAttempt: (
-    deleted: CaseActivityAttempt,
+  replaceAttempt: (
+    replaced: CaseActivityAttempt,
     plainText: string,
   ) => Promise<CaseActivityAttempt>;
   /** Ends the attempt that was just posted, and forgets the posted text. */
@@ -165,9 +165,9 @@ export function useCaseActivityDraft(
       flushDraft();
       return beginCaseActivityAttempt(scope, { document, bodyText: plainText });
     },
-    replaceDeletedAttempt: (deleted, plainText) => {
-      return replaceDeletedCaseActivityAttempt(scope, {
-        deleted,
+    replaceAttempt: (replaced, plainText) => {
+      return replaceCaseActivityAttempt(scope, {
+        replaced,
         bodyText: plainText,
       });
     },

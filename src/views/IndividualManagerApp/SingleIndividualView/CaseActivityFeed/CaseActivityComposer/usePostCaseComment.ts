@@ -1,3 +1,4 @@
+import { isSyncBindError } from "@avandar/sync";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CommentClient } from "@/clients/comments/CommentClient";
@@ -17,10 +18,11 @@ type PostCaseCommentOptions = {
 };
 
 /**
- * What became of an attempt. It is `deleted` when an earlier send stored the
- * comment and the member deleted it since: the text then needs a new attempt.
+ * What became of an attempt. It is `needs_new_attempt` when an earlier send
+ * stored the comment, and since then the member deleted it or the server
+ * refused it. Repeating the same attempt can then never post the text.
  */
-type PostOutcome = "posted" | "deleted" | "failed";
+type PostOutcome = "posted" | "needs_new_attempt" | "failed";
 
 type PostCaseComment = {
   /**
@@ -31,6 +33,24 @@ type PostCaseComment = {
   postComment: (attempt: CaseActivityAttempt) => Promise<PostOutcome>;
   isPosting: boolean;
 };
+
+/**
+ * Inserts the comment of an attempt. Returns whether that comment is there,
+ * and not deleted or refused since an earlier send of the attempt.
+ */
+async function _insertComment(
+  params: Parameters<typeof CommentClient.insert>[0],
+): Promise<boolean> {
+  try {
+    const { deletedAt } = await CommentClient.insert(params);
+    return deletedAt === undefined;
+  } catch (error) {
+    if (isSyncBindError(error) && error.code === "operation_refused") {
+      return false;
+    }
+    throw error;
+  }
+}
 
 /** Posts a comment to a case and refreshes only that case's feed. */
 export function usePostCaseComment(
@@ -50,14 +70,15 @@ export function usePostCaseComment(
       attempt: CaseActivityAttempt;
     }): Promise<PostOutcome> => {
       const { intention, body, bodyText, bodySchemaVersion } = attempt;
-      const { deletedAt } = await CommentClient.insert({
+      const isCommentThere = await _insertComment({
         data: { body, bodyText, bodySchemaVersion, individualId, workspaceId },
         intention,
       });
-      // If another box of this page already posted the update, the member
-      // deleted it on purpose, or that box posted it again as a new comment.
-      if (deletedAt !== undefined && !PostedCaseActivity.has(attempt)) {
-        return "deleted";
+      // If another box of this page already posted the update, the post is over:
+      // the member deleted it on purpose, the server refused it afterwards, or
+      // that box posted it again as a new comment.
+      if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
+        return "needs_new_attempt";
       }
       onPosted(attempt);
       return "posted";

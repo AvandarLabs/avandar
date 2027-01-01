@@ -33,7 +33,8 @@ export const PostedCaseActivity = {
    * words again.
    *
    * The attempt that this one replaced counts as posted too, so a box that
-   * learns later that its comment was deleted does not post the text again.
+   * learns later that its comment was deleted or refused does not post the text
+   * again.
    */
   add: (
     scope: Readonly<CaseActivityDraftScope>,

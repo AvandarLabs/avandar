@@ -1,3 +1,4 @@
+import { SyncBindError } from "@avandar/sync";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { richTextToPlainText } from "$/models/RichTextDocument/RichTextDocument";
@@ -70,6 +71,12 @@ const OTHER_CASE_COMPOSER = (
 
 /** What a repeated send finds when the comment was deleted since. */
 const DELETED_COMMENT = { deletedAt: "2027-01-01T09:00:00Z" } as Comment.T;
+
+/** What a repeated send finds when the server refused the first one since. */
+const REFUSAL = new SyncBindError({
+  code: "operation_refused",
+  message: "The server refused this operation on comments.",
+});
 
 function _storeDraft(
   options: Readonly<{ userId: string; text: string }>,
@@ -401,31 +408,55 @@ describe("CaseActivityComposer when an update is posted again", () => {
     );
   });
 
-  it("posts a new comment when the one that an earlier send stored was deleted", async () => {
-    const insert = _spyOnInsert()
-      .mockRejectedValueOnce(new Error("lost answer"))
-      .mockResolvedValueOnce(DELETED_COMMENT)
-      .mockResolvedValue({} as Comment.T);
-    render(COMPOSER, { wrapper: _wrapper });
-    _type("Called the clinic");
-    const firstAttempt = await _postAndSettle(insert);
-    fireEvent.click(screen.getByRole("button", { name: "Post" }));
-    await waitFor(() => {
-      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
-    });
+  it.each([
+    {
+      reason: "deleted",
+      answerRepeat: async () => {
+        return DELETED_COMMENT;
+      },
+    },
+    {
+      reason: "refused",
+      answerRepeat: () => {
+        return Promise.reject(REFUSAL);
+      },
+    },
+  ])(
+    "posts one new comment when the one that an earlier send stored was $reason",
+    async ({ answerRepeat }) => {
+      const insert = _spyOnInsert().mockRejectedValueOnce(
+        new Error("lost answer"),
+      );
+      const { unmount } = render(COMPOSER, { wrapper: _wrapper });
+      _type("Called the clinic");
+      const firstAttempt = await _postAndSettle(insert);
+      unmount();
+      vi.mocked(notifyError).mockClear();
+      const logError = vi.spyOn(Logger, "error");
+      insert
+        .mockImplementationOnce(answerRepeat)
+        .mockResolvedValue({} as Comment.T);
+      render(COMPOSER, { wrapper: _wrapper });
+      fireEvent.click(screen.getByRole("button", { name: "Post" }));
+      await waitFor(() => {
+        expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+      });
 
-    expect(insert).toHaveBeenCalledTimes(3);
-    const [, repeated, newAttempt] = insert.mock.calls;
-    expect(repeated![0]).toEqual(firstAttempt);
-    expect(newAttempt![0].data).toEqual(firstAttempt.data);
-    expect(newAttempt![0].intention!.recordId).not.toBe(
-      firstAttempt.intention!.recordId,
-    );
-    expect(newAttempt![0].intention!.operationId).not.toBe(
-      firstAttempt.intention!.operationId,
-    );
-    expect(_readDraftText("u1")).toBeUndefined();
-  });
+      expect(insert).toHaveBeenCalledTimes(3);
+      const [, repeated, newAttempt] = insert.mock.calls;
+      expect(repeated![0]).toEqual(firstAttempt);
+      expect(newAttempt![0].data).toEqual(firstAttempt.data);
+      expect(newAttempt![0].intention!.recordId).not.toBe(
+        firstAttempt.intention!.recordId,
+      );
+      expect(newAttempt![0].intention!.operationId).not.toBe(
+        firstAttempt.intention!.operationId,
+      );
+      expect(_readDraftText("u1")).toBeUndefined();
+      expect(notifyError).not.toHaveBeenCalled();
+      expect(logError).not.toHaveBeenCalled();
+    },
+  );
 
   it("keeps the text and its new intention when the new comment gets no answer either", async () => {
     const insert = _spyOnInsert()
@@ -725,6 +756,26 @@ describe("CaseActivityComposer when its box is opened again during a post", () =
       expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
     });
     expect(insert).toHaveBeenCalledTimes(3);
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  it("posts nothing more when a box finds the comment refused after the other posted it", async () => {
+    await _postLeaveAndReturn();
+    const secondSend = Promise.withResolvers<Comment.T>();
+    insert.mockReturnValueOnce(secondSend.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledTimes(2);
+    });
+    await _succeed();
+    await act(async () => {
+      secondSend.reject(REFUSAL);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(insert).toHaveBeenCalledTimes(2);
     expect(notifyError).not.toHaveBeenCalled();
   });
 

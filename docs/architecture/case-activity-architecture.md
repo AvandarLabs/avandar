@@ -123,6 +123,12 @@ that were sent. It is stored before the request leaves.
   IDs. It does not when this page already posted that comment from another box,
   because the deletion then came after the post, or when another box already
   posted the text again.
+- The server can refuse an update that this computer has saved. If the page never
+  learned of the save and the person posts the text again, `bindCrud` reports
+  `operation_refused`. The composer then posts the text once more with new IDs,
+  as it does for a deleted comment. The refused edit stays in the queue.
+- An update that still waits for the server, or for another edit that the server
+  refused, counts as posted.
 - An operation ID that was used for other content is always an error.
 - A successful post ends the attempt. Emptying the box keeps it beside an empty
   document only while that box is open, so that undo can bring the text back.

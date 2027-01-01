@@ -2047,6 +2047,35 @@ fn a_repeated_insert_is_told_apart_from_a_reused_operation_id() {
     host.shutdown();
 }
 
+#[test]
+fn a_repeated_insert_that_the_server_refused_returns_no_row_and_stays_in_the_queue() {
+    let workspace = held_pull::Workspace::downloaded();
+    let fixture = &workspace.fixture;
+    let host = workspace.spawn(0, |_| {});
+    let comment_id = Uuid::new_v4();
+    let unknown_individual = Uuid::new_v4();
+    let insert = comment_insert_operation(
+        fixture.workspace_id,
+        unknown_individual,
+        Uuid::new_v4(),
+        comment_id,
+        "posted",
+    );
+    let (status, first) = host.page_request(&insert);
+    assert_eq!((status, &first["state"]), (200, &json!("waiting")));
+    let (status, body) = host.control_post("/control/send-next");
+    assert_eq!((status, &body["status"]["refusedCount"]), (200, &json!(1)));
+
+    let (status, repeated) = host.page_request(&insert);
+
+    assert_eq!((status, &repeated["state"]), (200, &json!("refused")));
+    assert_eq!(repeated["rows"], json!([]));
+    assert_eq!(repeated["seq"], first["seq"]);
+    assert_eq!(list_operations(&host).len(), 1);
+    assert_eq!(fixture.comment_count(comment_id), 0);
+    host.shutdown();
+}
+
 fn assert_rejected_local_commit(host: &SpawnedHost, op: &Value, label: &str) {
     let (status, err) = host.page_request(op);
     assert_eq!(status, 422, "{label} must fail locally: {err}");
