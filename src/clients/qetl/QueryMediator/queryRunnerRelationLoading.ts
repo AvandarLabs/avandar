@@ -62,11 +62,11 @@ function _isVirtual(relation: AcquiredRelationBytes): boolean {
 }
 
 /**
- * The relations whose new bytes may be kept for later queries. Virtual rows
- * read from a source that could not be verified serve only the running query,
- * except in a session that loads every relation as stored.
+ * The virtual relations whose new rows may be kept for later queries. Rows read
+ * from a source that could not be verified serve only the running query, except
+ * in a session that loads every relation as stored.
  */
-function _getStorableRelations(
+function _getStorableVirtualRelations(
   options: Readonly<{
     datasetColumnSource: DatasetColumnSource;
     relations: readonly AcquiredRelationBytes[];
@@ -74,16 +74,16 @@ function _getStorableRelations(
 ): AcquiredRelationBytes[] {
   return options.relations.filter((relation) => {
     return (
-      options.datasetColumnSource === "stored" ||
-      !_isVirtual(relation) ||
-      relation.locationSources !== undefined
+      _isVirtual(relation) &&
+      (options.datasetColumnSource === "stored" ||
+        relation.locationSources !== undefined)
     );
   });
 }
 
 /**
- * Acquires and loads what neither tier served. New bytes are left pending on
- * the attempt, so only a query that succeeds stores them.
+ * Acquires and loads what neither tier served. New virtual rows are left
+ * pending on the attempt, so only a query that succeeds stores them.
  */
 async function _loadMissingRelations(
   options: Readonly<LoadMissingRelationsOptions>,
@@ -119,7 +119,7 @@ async function _loadMissingRelations(
     assertRequiredLocationJoinsLoaded(locationStatuses);
   }
   options.attempt.pendingWrites.push(
-    ..._getStorableRelations({
+    ..._getStorableVirtualRelations({
       datasetColumnSource: options.datasetColumnSource,
       relations: fetchedRelationBytes,
     }),
@@ -127,6 +127,7 @@ async function _loadMissingRelations(
 }
 
 type ProbeMissingRelationsOptions = {
+  attempt: QueryAttempt;
   catalog: QueryCatalog;
   datasetColumnSource: DatasetColumnSource;
   guardedVirtualSources: readonly RelationSource[];
@@ -137,23 +138,33 @@ type ProbeMissingRelationsOptions = {
   virtualHitCheck: VirtualHitCheck | undefined;
 };
 
+/** The projection each dataset's loaded view must have been built with. */
+function _getProbeProjectionKeys(
+  options: Readonly<ProbeMissingRelationsOptions>,
+): Record<string, string> | undefined {
+  const { catalog, queryOptions, runnerOptions } = options;
+  return options.datasetColumnSource === "stored"
+    ? undefined
+    : LocationProjectionKey.fromCatalogForProbe({
+        columnReplacements: catalog.columnReplacements,
+        datasetIds: queryOptions.queryDependencies,
+        locations: catalog.locations,
+        ticketsByDatasetId: catalog.ticketsByDatasetId,
+        workspaceEpoch: runnerOptions.workspaceAuthorization?.workspaceEpoch,
+        getLoadedColumns: QueryableRelationColumns.getColumns,
+        getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
+      });
+}
+
+/**
+ * Finds the datasets DuckDB cannot serve, and notes on the attempt what the
+ * query reads from the ones it can.
+ */
 async function _probeMissingRelations(
   options: Readonly<ProbeMissingRelationsOptions>,
 ): Promise<Dataset.Id[]> {
-  const { catalog, datasetColumnSource, neededByDatasetId } = options;
-  const { queryOptions, runnerOptions, scopeGuard } = options;
-  const probeKeys =
-    datasetColumnSource === "stored"
-      ? undefined
-      : LocationProjectionKey.fromCatalogForProbe({
-          columnReplacements: catalog.columnReplacements,
-          datasetIds: queryOptions.queryDependencies,
-          locations: catalog.locations,
-          ticketsByDatasetId: catalog.ticketsByDatasetId,
-          workspaceEpoch: runnerOptions.workspaceAuthorization?.workspaceEpoch,
-          getLoadedColumns: QueryableRelationColumns.getColumns,
-          getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
-        });
+  const { catalog, neededByDatasetId, queryOptions, scopeGuard } = options;
+  const probeKeys = _getProbeProjectionKeys(options);
   const guardedIds = new Set(
     options.guardedVirtualSources.map(prop("dataset.id")),
   );
@@ -177,6 +188,13 @@ async function _probeMissingRelations(
     datasetIds: queryOptions.queryDependencies,
     exceptIds: notInQueryableTier,
     onRelationFetched: queryOptions.onRelationFetched,
+  });
+  QueryAttempt.recordServedColumns({
+    attempt: options.attempt,
+    datasetIds: queryOptions.queryDependencies.filter((datasetId) => {
+      return !notInQueryableTier.includes(datasetId);
+    }),
+    neededByDatasetId,
   });
   return notInQueryableTier;
 }
@@ -276,8 +294,8 @@ type LoadedQueryRelations = Readonly<{
  * Loads each query dataset into DuckDB from the queryable tier, the storage
  * tier, or a source acquire, reading catalog and location metadata first so
  * physical column coverage and view projections share one validated snapshot.
- * Newly acquired bytes, loaded virtual views and the sources read are recorded
- * on `attempt`; nothing is stored yet.
+ * New raw bytes are stored as they arrive. New virtual rows, loaded virtual
+ * views and the sources read are recorded on `attempt` until it commits.
  */
 export async function loadQueryRelations(
   options: Readonly<{

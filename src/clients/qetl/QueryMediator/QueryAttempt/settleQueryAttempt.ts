@@ -1,6 +1,6 @@
 /**
- * How one run of a query ends: a successful run stores what it acquired, and an
- * obsolete one drops the views it loaded.
+ * How one run of a query ends: a successful run stores its new virtual rows, and
+ * an obsolete one drops the virtual views it loaded.
  */
 
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -39,8 +39,8 @@ function _assertReadsCurrent(guard: QueryAttemptGuard): void {
 }
 
 /**
- * Stores everything a successful query and its nested queries acquired, then
- * hands the caller its source check. The saved queries' rows are stored in one
+ * Stores the saved queries' rows a successful query and its nested queries
+ * produced, then hands the caller its source check. They are stored in one
  * transaction that checks the same reads, so a change or an abort while storing
  * keeps every prior row and fails the attempt.
  */

@@ -34,10 +34,10 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
+import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
-import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
 /** An upload whose location settings the tests add, change and remove. */
 export const UPLOAD_ID = LOCATED_DATASET_ID;
@@ -225,6 +225,19 @@ export async function publishLocations(
   await _invalidateCatalogAnswers();
 }
 
+/** Replaces an upload's matches, leaving every other catalog answer current. */
+export async function editMatches(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    matches: readonly GeocodedAddress.T[];
+  }>,
+): Promise<void> {
+  catalog.foundById.set(options.datasetId, options.matches);
+  await getScopeDependencies().queryClient.invalidateQueries({
+    queryKey: ["GeocodedAddressClient"],
+  });
+}
+
 /** Removes an upload's location settings and matches. */
 export async function removeLocations(datasetId: Dataset.Id): Promise<void> {
   catalog.settingsById.delete(datasetId);
@@ -273,7 +286,7 @@ export async function dropQueryableTier(
 /** Creates a workspace mediator that reads every dataset its SQL names. */
 export async function createVirtualSourceMediator(
   options: Readonly<{
-    relationCache: InMemoryRelationCache;
+    relationCache: RelationCachePort;
     principalKey?: PrincipalKey;
     userId?: User.Id;
   }>,

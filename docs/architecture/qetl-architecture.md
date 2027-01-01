@@ -133,7 +133,7 @@ flowchart TD
   H -->|"miss"| I
   G -->|"hit"| J
   H -->|"hit: load stored bytes"| J
-  I -->|"acquired bytes,<br/>stored after step 14"| J
+  I -->|"acquired bytes,<br/>raw stored at once,<br/>virtual after step 14"| J
 ```
 
 _Apart from the workspace session's per-call membership check, sessions differ
@@ -231,15 +231,17 @@ operation, with workspace `catalog` steps wrapped in `runWithLeasedScopeGuard`
 11. **`fetchRelationBytes`** (`RelationLoading.ts`). Builds a registry
     (`createRegistryForFetch.ts`), then for each source in order calls
     `acquire` with the needed set plus `growFrom`, and, when that set is a
-    finite column list, projects the result with `projectParquetBlob`.
-    Sequential on purpose. For `"source-schema"` CSV sources (Postgres tables),
-    `readRelationCsv` parses and validates the returned CSV header via
-    `readPostgresCsvHeader` and loads every returned column as `VARCHAR` in
-    header order without reading browser `dataset_columns`.
+    finite column list, projects the result with `projectParquetBlob`. A raw
+    relation is stored before the next source is read, while the query's scope
+    is still current (see "Attempts" below). Sequential on purpose. For
+    `"source-schema"` CSV sources (Postgres tables), `readRelationCsv` parses
+    and validates the returned CSV header via `readPostgresCsvHeader` and loads
+    every returned column as `VARCHAR` in header order without reading browser
+    `dataset_columns`.
 12. **`loadRelationBytes`**
     ([loadRelationBytes.ts](../../src/clients/qetl/QueryMediator/relationLoading/loadRelationBytes.ts)).
     Checks active scope, then loads every relation with `Promise.allSettled`.
-    It stores nothing: newly acquired bytes wait on the query's `QueryAttempt`.
+    It stores nothing: new virtual rows wait on the query's `QueryAttempt`.
     For each relation, it computes `getCoveredLocationJoin`
     (`relationLocationProjection.ts`), attaching `locationJoin` only when
     `relation.columns` covers every ordered `addressColumnOriginalNames`,
@@ -282,27 +284,35 @@ its location columns into the virtual Parquet bytes.
 
 **Attempts.** Each run of a query, nested or not, works in a `QueryAttempt`
 ([QueryAttempt.ts](../../src/clients/qetl/QueryMediator/QueryAttempt/QueryAttempt.ts)):
-the bytes it acquired, the virtual views it loaded, the location state it found
-per dataset, and the tickets and snapshot proofs of its nested reads. The scope
-guards of steps 8 to 14 check those nested reads too, whether or not the caller
-passed `requireCompleteLocationSources`. Two reads of one dataset that found
-different settings or matches make the attempt obsolete.
+the virtual rows it produced, the virtual views it loaded, the columns it reads
+from views loaded before it, the location state it found per dataset, and the
+tickets and snapshot proofs of its nested reads. The scope guards of steps 8 to
+14 check those nested reads too, whether or not the caller passed
+`requireCompleteLocationSources`. Two reads of one dataset that found different
+settings or matches make the attempt obsolete.
 
+- Raw bytes hold no locations and do not depend on the attempt, so they are not
+  part of it. Each raw relation is stored as soon as its bytes arrive, by
+  itself, and stays stored when the query then fails, is aborted, or is retried.
+  The write checks the query's scope before, inside, and at the end of its
+  transaction, so nothing is stored after an access removal, a sign-out, an
+  account change, or a retired ticket.
+- A nested query that loads a dataset again also covers the columns the queries
+  around it read from its view (`QueryAttempt.getColumnsToKeep`).
 - A nested query that succeeds hands its attempt to the query it ran for. It
   stores nothing and reports nothing itself.
 - The outermost query commits after its final SQL
   ([settleQueryAttempt.ts](../../src/clients/qetl/QueryMediator/QueryAttempt/settleQueryAttempt.ts)).
-  It writes the pending bytes to the storage tier, checking the whole attempt
-  before, inside, and after each write, and then calls `onLocationSourcesRead`
-  once with a check covering every read. Raw bytes do not depend on locations,
-  so each raw relation is stored by itself, first. The rows of every virtual
-  dataset then go in one transaction, checked at its start and end: a failed
-  check rolls all of them back, so every prior entry stays. Rows already
-  committed stay when only the check after the transaction fails, since they
-  were current when stored and name their sources. Any other storage failure is
-  logged and ignored.
+  It writes the pending virtual rows to the storage tier and then calls
+  `onLocationSourcesRead` once with a check covering every read. The rows of
+  every virtual dataset go in one transaction, and the whole attempt is checked
+  before it, at its start and end, and after it. A failed check inside rolls all
+  of them back, so every prior entry stays. Rows already committed stay when
+  only the check after the transaction fails, since they were current when
+  stored and name their sources. Any other storage failure is logged and
+  ignored.
 - An attempt that turns out obsolete, or loses its scope, drops its virtual
-  views under the held lease and discards its pending bytes. An obsolete attempt
+  views under the held lease and discards its pending rows. An obsolete attempt
   is retried once with a new one. Any other failure keeps the views, since their
   rows are still checked before reuse.
 
@@ -804,7 +814,8 @@ Do not break these without changing the reason they exist.
 | Confirmed `unbound` datasets keep their exact no-settings path and plain base projection key | Datasets without location settings must pay zero found-location reads, zero `ava_geo_` overhead, and zero header-inspection churn | `loadDatasetLocations.ts`, `LocationProjectionKey.ts`, `relationLocationProjection.ts` |
 | Postgres `"source-schema"` CSV acquisition types columns from the returned CSV header, not browser `dataset_columns` | Cold caches and `unread-settings` outages must not fail on missing output columns or misalign CSV column counts | `getPostgresDatasetRelation.ts`, `readRelationCsv.ts`, `duckDbParquetLoad.ts` |
 | A virtual dataset's rows are reused only while every location source behind them is verified unchanged, and rows with an unverified source are never stored | Found locations change without any change to the SQL or to an uploaded file | `virtualLocationSources.ts`, `createCurrentLocationSourceReader.ts`, `probeRelationCache`, `probeStorageRelationCache` |
-| New bytes are stored only by an outermost query that succeeded and is still current, and the rows of its virtual datasets are stored together or not at all | An obsolete, rejected, or aborted run must not replace good rows | `settleQueryAttempt.ts`, `writeStoredRelationBytes`, `DexieRelationCache.ts` (`assertCurrent` inside the transaction) |
+| New virtual rows are stored only by an outermost query that succeeded and is still current, together or not at all | An obsolete, rejected, or aborted run must not replace good rows | `settleQueryAttempt.ts`, `writeStoredRelationBytes`, `DexieRelationCache.ts` (`assertCurrent` inside the transaction) |
+| New raw bytes are stored as they arrive, while the query's scope is current, and a nested load keeps the columns the queries around it read | A failed, aborted, or retried run must not lose bytes it read or leave a view without a column a running query needs | `queryRunnerRelationAcquisition.ts`, `QueryAttempt.getColumnsToKeep` |
 | One wrapper per relation kind; declared pushdown or acquirability must have a method | Resolution must not depend on registration order; wiring errors surface when the registry is built, which is once per `fetchRelationBytes` call rather than at startup | `createRelationRegistry` |
 | A spine's key column is `VARCHAR`, loaded through CSV, and empty ids are refused | Keys compare as text; user text must not enter SQL | `loadConceptSpine.ts` |
 
@@ -1039,9 +1050,9 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/clients/__tests__ 
 | Location lookup lifecycle, CSV staging, physical header checks, and `ParquetLoadContext` | `DuckDbClient/locationLookupLifecycle/locationLookupLifecycle.test.ts`, `DuckDbClient/ParquetLoadContext/ParquetLoadContext.test.ts`, `DuckDbClient/readStoredHeaders/readStoredHeaders.test.ts`, `DuckDbClient/readDistinctAddresses/readDistinctAddresses.test.ts`, `DuckDbClient/__tests__/DuckDbClient.locationLookupLoad.test.ts`, `DuckDbClient.locationLookupTransitions.test.ts`, `DuckDbClient.locationHeaderCoverage.test.ts` |
 | Executed Node DuckDB location joins, projections, CSV round-trip, key parity, refresh, virtual TTL, and Postgres fallback | `src/clients/DuckDbClient/LocationJoinSql/__tests__/LocationJoinSql.lookupAndJoin.executed.test.ts`, `LocationJoinSql.projections.executed.test.ts`, `LocationJoinSql.csvRoundTrip.executed.test.ts`, `src/clients/DuckDbClient/AddressChainSql/AddressChainSql.executed.test.ts`, `src/clients/__tests__/locationJoinKeys.integration.executed.test.ts`, `src/clients/__tests__/locationRefresh.integration.executed.test.ts`, `src/clients/__tests__/postgresLocationFallback.integration.executed.test.ts` |
 | Platform readiness, keyset page validation, row constraints, and transient transport classification | `GeocodedAddressClient/__tests__/GeocodedAddressClient.platformReadiness.test.ts`, `GeocodedAddressClient.pageValidation.test.ts`, `GeocodedAddressClient.rowConstraints.test.ts`, `GeocodedAddressClient.transientTransport.test.ts` |
-| Location catalog snapshots, scope revocation, physical cleanup, auth transitions, and fallback | `CatalogReads/__tests__/CatalogReads.test.ts`, `CatalogReads/LocationSnapshots/LocationSnapshots.test.ts`, `CatalogReads/LocationReadScope/__tests__/LocationReadScope.authAndScope.test.ts`, `LocationReadScope.physicalInvalidation.test.ts`, `LocationReadScope.cleanupEdgeCases.test.ts`, `CatalogReads/__tests__/locationScope.integration.test.ts`, `locationScope.revocationIsolation.integration.test.ts`, `src/clients/__tests__/locationCatalog*.integration.test.ts`, `src/hooks/auth/useAuth.test.tsx` |
+| Location catalog snapshots, scope revocation, physical cleanup, auth transitions, and fallback | `CatalogReads/__tests__/CatalogReads.test.ts`, `CatalogReads.readDatasetColumns.test.ts`, `CatalogReads/LocationSnapshots/LocationSnapshots.test.ts`, `CatalogReads/LocationReadScope/__tests__/LocationReadScope.authAndScope.test.ts`, `LocationReadScope.physicalInvalidation.test.ts`, `LocationReadScope.cleanupEdgeCases.test.ts`, `CatalogReads/__tests__/locationScope.integration.test.ts`, `locationScope.revocationIsolation.integration.test.ts`, `src/clients/__tests__/locationCatalog*.integration.test.ts`, `src/hooks/auth/useAuth.test.tsx` |
 | Located views on load, physical coverage, projection reload, late account revocation, and unbound fallback | `datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns.test.ts`, `datasetLocations/LocationLookup/LocationLookup.test.ts`, `datasetLocations/LocationProjectionKey/LocationProjectionKey.test.ts`, `datasetLocations/loadDatasetLocations/__tests__/*.test.ts`, `QueryMediator/__tests__/locationColumnsOnLoad.*.test.ts`, `locationProjectionReload.integration.test.ts`, `locationUnboundColumnsFallback.integration.test.ts`, `locationLateAccountChange.*.test.ts`, `QueryMediator/__tests__/probeRelationCache.test.ts`, `src/lib/dataDictionaries/loadColumnReplacements/__tests__/loadColumnReplacements.locations.test.ts` |
-| Saved query reuse, obsolete attempts, and commit order | `relationLoading/virtualLocationSources.test.ts`, `QueryAttempt/QueryAttempt.test.ts`, `QueryMediator/__tests__/probeRelationCache.virtualSources.test.ts`, `QueryMediator.virtualConceptCache.sources.test.ts`, `locationSnapshotConsumption.savedQueries.integration.test.ts`, `DexieRelationCache.sources.test.ts`, `src/clients/__tests__/locationRefreshVirtualSources.integration.executed.test.ts`, `dashboardLocatedPublicationSourceChange.integration.executed.test.ts` |
+| Saved query reuse, obsolete attempts, and commit order | `relationLoading/virtualLocationSources.test.ts`, `QueryAttempt/QueryAttempt.test.ts`, `QueryMediator/__tests__/probeRelationCache.virtualSources.test.ts`, `QueryMediator.virtualConceptCache.sources.test.ts`, `locationSnapshotConsumption.savedQueries.integration.test.ts`, `DexieRelationCache.sources.test.ts`, `src/clients/__tests__/locationRefreshVirtualSources.integration.executed.test.ts`, `locationRefreshRawRows.integration.executed.test.ts`, `dashboardLocatedPublicationSourceChange.integration.executed.test.ts` |
 | Authorized address-chain collection, leasing, totals, selection, and TOCTOU guards | `datasetLocations/collectAddressChains/__tests__/collectAddressChains.leasing.test.ts`, `collectAddressChains.lifecycle.test.ts`, `collectAddressChains.policy.test.ts`, `collectAddressChains.selection.test.ts`, `collectAddressChains.toctouAndErrors.test.ts`, `collectAddressChains.totals.test.ts`, `QueryMediator/__tests__/QueryMediator.collectAddressChains.test.ts` |
 | Cold Postgres CSV header typing and edge physical column projection | `QueryMediator/relationLoading/readRelationCsv/readRelationCsv.test.ts`, `supabase/functions/connectors/postgres/createPostgresConnector/__tests__/datasetRelation.test.ts`, `datasetRelationErrors.test.ts`, `supabase/functions/connectors/ConnectorRoutes/ConnectorRoutes.test.ts` |
 | Stored-column readers: upload reconciliation, located dashboard snapshots, dictionary target filtering, and scope-guarded `ava_raw_` reads | `src/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns.test.ts`, `src/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard.test.ts`, `src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.test.ts`, `src/clients/dashboards/DashboardClient/__tests__/DashboardClient.getLocatedDatasetIds.test.ts`, `DashboardClient.publishLocatedSnapshots.test.ts`, `src/views/DataManagerApp/ApplyDictionariesView/getDictionaryTargetColumns/getDictionaryTargetColumns.test.ts`, `ApplyDictionariesView/__tests__/applyDictionariesRawReads.integration.test.tsx`, `ApplyDictionariesView/useApplyDictionariesData.test.tsx`, `useDatasetProfiles.test.ts`, `usePreviewRows.test.ts`, `useUnmatchedValues.test.ts`, `src/components/dataDictionaries/CodeListPopover/__tests__/unlabeledValueCountGating.integration.test.tsx`, `unlabeledValueCountScope.integration.test.tsx` |

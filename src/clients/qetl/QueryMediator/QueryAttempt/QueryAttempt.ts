@@ -2,7 +2,10 @@ import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCac
 import { mergeLocationSources } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualLocationSource } from "$/models/relations/RelationCachePort/RelationCachePort.types";
-import type { AcquiredRelationBytes } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type {
+  AcquiredRelationBytes,
+  NeededColumnsByDatasetId,
+} from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { ScopedLocationRead } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { QueryLocationSources } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 
@@ -16,8 +19,10 @@ export type QueryAttempt = Readonly<{
   parent: QueryAttempt | undefined;
   /** Reads behind the virtual rows used, which must stay current. */
   nestedReads: ScopedLocationRead[];
-  /** Acquired bytes to store once the outermost query succeeds. */
+  /** New virtual rows to store once the outermost query succeeds. */
   pendingWrites: AcquiredRelationBytes[];
+  /** The columns the query reads from views loaded before it, by dataset id. */
+  servedColumnsByDatasetId: Map<string, readonly string[] | "all">;
   /** Virtual datasets whose loaded view came from this attempt. */
   provisionalDatasetIds: Set<Dataset.Id>;
   /** The location state every read so far agreed on, by dataset id. */
@@ -31,6 +36,7 @@ function _create(parent: QueryAttempt | undefined): QueryAttempt {
     parent,
     nestedReads: [],
     pendingWrites: [],
+    servedColumnsByDatasetId: new Map<string, readonly string[] | "all">(),
     provisionalDatasetIds: new Set<Dataset.Id>(),
     sourceByDatasetId: new Map<string, VirtualLocationSource>(),
     sourcesByVirtualDatasetId: new Map<
@@ -83,27 +89,49 @@ function _mergeIntoParent(options: MergeIntoParentOptions): void {
   }
 }
 
-function _getPendingColumns(
+function _recordServedColumns(
+  options: Readonly<{
+    attempt: QueryAttempt;
+    datasetIds: readonly Dataset.Id[];
+    neededByDatasetId: NeededColumnsByDatasetId;
+  }>,
+): void {
+  const { attempt, datasetIds, neededByDatasetId } = options;
+  datasetIds.forEach((datasetId) => {
+    attempt.servedColumnsByDatasetId.set(
+      datasetId,
+      neededByDatasetId[datasetId] ?? "all",
+    );
+  });
+}
+
+function _getColumnsToKeep(
   options: Readonly<{ attempt: QueryAttempt; datasetId: Dataset.Id }>,
 ): readonly string[] | "all" {
   const { attempt, datasetId } = options;
   const inherited =
     attempt.parent === undefined
       ? []
-      : _getPendingColumns({ attempt: attempt.parent, datasetId });
+      : _getColumnsToKeep({ attempt: attempt.parent, datasetId });
   return attempt.pendingWrites
     .filter((relation) => {
       return relation.datasetId === datasetId;
     })
-    .reduce<readonly string[] | "all">((columns, relation) => {
-      return unionColumnSets(columns, relation.columns);
-    }, inherited);
+    .reduce<readonly string[] | "all">(
+      (columns, relation) => {
+        return unionColumnSets(columns, relation.columns);
+      },
+      unionColumnSets(
+        inherited,
+        attempt.servedColumnsByDatasetId.get(datasetId) ?? [],
+      ),
+    );
 }
 
 /**
- * Keeps a query's cache writes, loaded virtual views and source checks together
- * until it succeeds, so a failed or obsolete run commits none of them. Used by
- * the query runner and its relation loading.
+ * Keeps a query's new virtual rows, loaded virtual views and source checks
+ * together until it succeeds, so a failed or obsolete run commits none of them.
+ * Used by the query runner and its relation loading.
  */
 export const QueryAttempt = {
   /** Starts an attempt, inside `parent` when it materializes a dataset. */
@@ -122,8 +150,15 @@ export const QueryAttempt = {
   mergeIntoParent: _mergeIntoParent,
 
   /**
-   * The columns already acquired for a dataset but not stored yet, so another
-   * acquisition of it covers them too.
+   * Notes the columns the query reads from datasets DuckDB already serves, so
+   * a nested query that loads one of them again keeps those columns.
    */
-  getPendingColumns: _getPendingColumns,
+  recordServedColumns: _recordServedColumns,
+
+  /**
+   * The columns another load of a dataset must also cover: the ones this
+   * attempt and the ones around it read from its current view, and the ones
+   * they acquired but have not stored yet.
+   */
+  getColumnsToKeep: _getColumnsToKeep,
 };

@@ -72,15 +72,33 @@ it("takes nothing from a nested query that read other locations", () => {
   expect(parent.sourceByDatasetId.get(UPLOAD_ID)).toEqual(READY);
 });
 
-it("counts columns acquired by every enclosing attempt", () => {
-  const parent = QueryAttempt.create(undefined);
+it("keeps the columns every enclosing attempt acquired or reads", () => {
+  const outermost = QueryAttempt.create(undefined);
+  QueryAttempt.recordServedColumns({
+    attempt: outermost,
+    datasetIds: [UPLOAD_ID],
+    neededByDatasetId: { [UPLOAD_ID]: ["country"], [QUERY_ID]: ["total"] },
+  });
+  const parent = QueryAttempt.create(outermost);
   parent.pendingWrites.push(_makeWrite(["city"]));
   const attempt = QueryAttempt.create(parent);
   attempt.pendingWrites.push(_makeWrite(["street"]));
   expect(
-    QueryAttempt.getPendingColumns({ attempt, datasetId: UPLOAD_ID }),
-  ).toEqual(expect.arrayContaining(["city", "street"]));
+    QueryAttempt.getColumnsToKeep({ attempt, datasetId: UPLOAD_ID }),
+  ).toEqual(["city", "country", "street"]);
   expect(
-    QueryAttempt.getPendingColumns({ attempt, datasetId: QUERY_ID }),
+    QueryAttempt.getColumnsToKeep({ attempt, datasetId: QUERY_ID }),
   ).toEqual([]);
+});
+
+it("keeps every column of a dataset whose needed columns are unknown", () => {
+  const attempt = QueryAttempt.create(undefined);
+  QueryAttempt.recordServedColumns({
+    attempt,
+    datasetIds: [UPLOAD_ID],
+    neededByDatasetId: {},
+  });
+  expect(
+    QueryAttempt.getColumnsToKeep({ attempt, datasetId: UPLOAD_ID }),
+  ).toBe("all");
 });

@@ -299,7 +299,7 @@ describe("a nested source that changes after its rows were accepted", () => {
         }),
       ).rejects.toThrow("The reader left");
 
-      expect(write).not.toHaveBeenCalled();
+      expect(await _getWrittenTexts(write)).toEqual([]);
       expect(onLocationSourcesRead).not.toHaveBeenCalled();
       expect(await _readStoredText(INNER_ID)).toBe("prior rows");
       expect(await _readStoredText(OUTER_ID)).toBe("prior rows");

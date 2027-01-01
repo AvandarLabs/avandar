@@ -3,7 +3,11 @@ import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCac
 import { getRelationSources } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { QueryAttempt } from "@/clients/qetl/QueryMediator/QueryAttempt/QueryAttempt";
+import { assertQueryScopeCurrent } from "@/clients/qetl/QueryMediator/queryScopeGuards";
+import { isVirtualDefinitionKind } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
+import { writeStoredRelationBytes } from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
+import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
@@ -15,7 +19,9 @@ import type {
   RelationSource,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { QueryScopeGuardOptions } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { VirtualHitCheck } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
+import type { ILogger } from "@avandar/logger";
 
 /** Sources resolved up front for a query that validates its relations. */
 export type GuardedRelationSources = {
@@ -31,8 +37,11 @@ type AcquireRelationsOptions = GuardedRelationSources & {
   queryOptions: RunLeasedQueryOptions;
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
+  scopeGuard: QueryScopeGuardOptions;
   virtualHitCheck: VirtualHitCheck | undefined;
 };
+
+const _relationLogger: ILogger = Logger.appendName("QetlRelations");
 
 /**
  * Tells the caller each of these datasets is in hand, leaving out
@@ -116,7 +125,7 @@ async function _getUncachedRelationSources({
 
 /**
  * Columns each dataset should also cover beyond what the query needs: the ones
- * its stored entry holds, and the ones acquired but not stored yet.
+ * its stored entry holds, and the ones the queries around it still use.
  */
 function _getGrowFromColumns(
   options: Readonly<{
@@ -131,7 +140,7 @@ function _getGrowFromColumns(
         datasetId,
         unionColumnSets(
           options.storedColumnsByDatasetId[datasetId] ?? [],
-          QueryAttempt.getPendingColumns({
+          QueryAttempt.getColumnsToKeep({
             attempt: options.attempt,
             datasetId,
           }),
@@ -155,9 +164,38 @@ function _withLocationSources(
 }
 
 /**
+ * Stores a raw relation's new bytes at once. They hold no locations, so they
+ * are worth keeping whatever becomes of the query, but only while it may still
+ * read them. Virtual rows wait on the attempt instead.
+ */
+async function _storeRawRelation(
+  options: Readonly<{
+    relation: AcquiredRelationBytes;
+    runnerOptions: QetlRunnerOptions;
+    scopeGuard: QueryScopeGuardOptions;
+  }>,
+): Promise<void> {
+  const { relation, runnerOptions, scopeGuard } = options;
+  if (isVirtualDefinitionKind(relation.definition?.kind)) {
+    return;
+  }
+  const assertCurrent = () => {
+    assertQueryScopeCurrent(scopeGuard);
+  };
+  assertCurrent();
+  await writeStoredRelationBytes({
+    assertCurrent,
+    logger: _relationLogger,
+    principalKey: runnerOptions.principalKey,
+    relationCache: runnerOptions.relationCache,
+    relationsToStore: [relation],
+  });
+}
+
+/**
  * Serves the relations the storage tier holds and acquires the rest from
- * their sources. An empty uncached list skips `getRelationSources`, which
- * does not short-circuit on its own.
+ * their sources, storing new raw bytes as they arrive. An empty uncached list
+ * skips `getRelationSources`, which does not short-circuit on its own.
  */
 export async function acquireRelations(
   options: Readonly<AcquireRelationsOptions>,
@@ -197,6 +235,9 @@ export async function acquireRelations(
     neededByDatasetId: options.neededByDatasetId,
     relationSources: relationSources.concat(options.guardedVirtualSources),
     runQuery: options.runQuery,
+    onRelationAcquired: (relation) => {
+      return _storeRawRelation({ ...options, relation });
+    },
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
   return {

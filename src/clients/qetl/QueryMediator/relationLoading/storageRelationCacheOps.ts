@@ -2,7 +2,6 @@ import {
   isDefined,
   MIMEType,
   promiseMap,
-  promiseMapSequential,
   prop,
 } from "@avandar/utils";
 import { isVirtualDefinitionKind } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
@@ -254,12 +253,14 @@ function _toCacheWrite(
   };
 }
 
-function _isVirtual(relation: AcquiredRelationBytes): boolean {
-  return isVirtualDefinitionKind(relation.definition?.kind);
-}
-
-/** Stores these relations together, logging a failure of the storage itself. */
-async function _writeTogether(
+/**
+ * Best-effort write of newly acquired relations to the storage cache, all of
+ * them or none. A storage failure is logged and does not fail the query. Throws
+ * what `assertCurrent` throws once the relations may no longer be stored,
+ * keeping every prior entry. Used for each raw relation as it arrives, and for
+ * the virtual rows of a query that succeeded.
+ */
+export async function writeStoredRelationBytes(
   options: WriteStoredRelationBytesOptions,
 ): Promise<void> {
   const { assertCurrent, logger, relationCache, relationsToStore } = options;
@@ -279,29 +280,4 @@ async function _writeTogether(
       error,
     });
   }
-}
-
-/**
- * Best-effort writes of a successful query's newly acquired relations to the
- * storage cache. A storage failure is logged and does not fail the query.
- * Throws what `assertCurrent` throws once the relations may no longer be
- * stored, keeping the prior rows of every virtual dataset.
- */
-export async function writeStoredRelationBytes(
-  options: WriteStoredRelationBytesOptions,
-): Promise<void> {
-  // Raw bytes hold no locations, so each is worth keeping by itself. They are
-  // stored first, so a check that fails among them keeps every virtual entry.
-  await promiseMapSequential(
-    options.relationsToStore.filter((relation) => {
-      return !_isVirtual(relation);
-    }),
-    (relation) => {
-      return _writeTogether({ ...options, relationsToStore: [relation] });
-    },
-  );
-  await _writeTogether({
-    ...options,
-    relationsToStore: options.relationsToStore.filter(_isVirtual),
-  });
 }

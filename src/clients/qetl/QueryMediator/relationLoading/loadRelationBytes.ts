@@ -304,8 +304,7 @@ async function _retireAndThrowIfObsoleteAfterLoad(
  * Loads every relation into the queryable tier, attaching location joins only
  * when physical bytes cover every ordered address input column and retiring
  * obsolete or uncommitted views under the existing lease if scope changes or a
- * load fails. Stores nothing: newly acquired bytes are written once the query
- * they were acquired for succeeds.
+ * load fails. Stores nothing.
  *
  * Called by `RelationLoading.loadRelationBytes` during query execution.
  */
