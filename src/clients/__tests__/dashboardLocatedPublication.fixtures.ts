@@ -307,6 +307,9 @@ export async function _withNativeDuckDb(
     try {
       await run();
     } finally {
+      // Ending access queues drops that still need this open connection. One
+      // left behind would hold its dataset's lease into the next test.
+      await LocationReadScope.flushPendingCleanups();
       harness.cleanup();
     }
   });
