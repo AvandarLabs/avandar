@@ -120,8 +120,8 @@ export const DataPageFilters = {
   },
 
   /**
-   * The same filter offering another kind of choice. It keeps what it filters
-   * and, between one value and several, what it starts with.
+   * Changes how a filter accepts choices while keeping its target fields.
+   * Switching between one value and several retains its options and defaults.
    */
   withMode: (
     filter: Readonly<DataPageDocument.Filter>,
@@ -138,12 +138,13 @@ export const DataPageFilters = {
       ...(keepOutOfLinks ? { keepOutOfLinks } : {}),
     };
     const defaults = "defaults" in filter ? filter.defaults : [];
+    const options = "options" in filter ? filter.options : [];
     return match(mode)
       .with("select_single", "select_multi", (selectMode) => {
         return {
           ...base,
           mode: selectMode,
-          options: [],
+          options,
           defaults:
             selectMode === "select_single"
               ? defaults
