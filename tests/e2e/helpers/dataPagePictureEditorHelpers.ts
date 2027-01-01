@@ -100,15 +100,20 @@ async function _choosePicture({
   file: PictureFile;
   openChooser: () => Promise<void>;
 }>): Promise<void> {
-  const chooserOpened = page.waitForEvent("filechooser");
   // Waiting for the event asks the browser to catch the file chooser, but
   // does not wait until the page has taken that request. A slow page can
-  // open a native chooser first, and no event arrives. A round trip through
-  // the page runs after the request, so the chooser is caught.
-  await page.evaluate(() => {
-    return undefined;
-  });
-  const [chooser] = await Promise.all([chooserOpened, openChooser()]);
+  // open a native chooser first, and no event arrives. The chooser opens
+  // only after a round trip through the page, which runs after the request,
+  // so the chooser is caught. Both steps share one Promise.all, so a page
+  // that closes during the round trip leaves no wait unhandled.
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page
+      .evaluate(() => {
+        return undefined;
+      })
+      .then(openChooser),
+  ]);
   await chooser.setFiles(file);
 }
 
