@@ -3,7 +3,9 @@ import { Button, MultiSelect, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
+import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceAppRoleMatrixForm } from "@/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm";
 import type {
@@ -45,22 +47,36 @@ type EditorState = {
   onSave: () => void;
 };
 
-function useSaveMemberPermissionsMutation(
-  workspaceId: WorkspaceId,
-  onClose: () => void,
-): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
+function useSaveMemberPermissionsMutation({
+  workspaceId,
+  member,
+  onClose,
+}: Props): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
   const { t } = useLingui();
+  const { userId, displayName } = member;
   return PermissionsClient.useSaveMemberWorkspaceRoles({
     onSuccess: () => {
       notifySuccess({ title: t`Permissions saved` });
       onClose();
     },
     onError: (error: Error) => {
-      notifyError({ title: t`Save failed`, message: error.message });
+      Logger.error(error, { devMsg: "Saving member permissions failed" });
+      if (error instanceof WorkspaceMembershipNotFoundError) {
+        notifyError({
+          title: t`Permissions not saved`,
+          message: t`${displayName} is no longer a member of this workspace. To give them access, invite them again.`,
+        });
+        return;
+      }
+      notifyError({
+        title: t`We could not confirm that the permissions were saved`,
+        message: t`Some changes may be missing. Check your internet connection, then select Save changes again.`,
+      });
     },
     queriesToInvalidate: [
       WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
       PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
+      PermissionsClient.QueryKeys.getMemberAppRoles({ workspaceId, userId }),
     ],
   });
 }
@@ -90,7 +106,7 @@ function _submitMemberPermissions(
 }
 
 function useMemberPermissionsEditorState(props: Props): EditorState {
-  const { initialMatrix, initialTagIds, workspaceId } = props;
+  const { initialMatrix, initialTagIds } = props;
   const [rolesMatrix, setRolesMatrix] =
     useState<UserAppRolesMatrix>(initialMatrix);
   const [builtinPresetType, setBuiltinPresetType] = useState<BuiltinPresetType>(
@@ -101,10 +117,7 @@ function useMemberPermissionsEditorState(props: Props): EditorState {
     },
   );
   const [tagIds, setTagIds] = useState<string[]>([...initialTagIds]);
-  const [saveMember, isSaving] = useSaveMemberPermissionsMutation(
-    workspaceId,
-    props.onClose,
-  );
+  const [saveMember, isSaving] = useSaveMemberPermissionsMutation(props);
   return {
     rolesMatrix,
     builtinPresetType,

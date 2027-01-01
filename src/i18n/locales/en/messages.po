@@ -4042,6 +4042,10 @@ msgstr "Could not save: this map was changed somewhere else. Reload to see the "
 msgid "Aggregate only"
 msgstr "Aggregate only"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Permissions not saved"
+msgstr "Permissions not saved"
+
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 #: src/components/permissions/ShareResourceModal/useShareResourceModalState/makeDisplaySharesFromSharingState.ts
 msgid "Unknown group"
@@ -6754,7 +6758,6 @@ msgid "This entry has no values, so only its description is attached."
 msgstr "This entry has no values, so only its description is attached."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Save failed"
 msgstr "Save failed"
 
@@ -12081,6 +12084,12 @@ msgstr "When on, members of this group only get access if they already have "
 "{app} access in the workspace. When off, every member of the group gets "
 "access here, even if they normally can't open {app}."
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "{displayName} is no longer a member of this workspace. To give them "
+"access, invite them again."
+msgstr "{displayName} is no longer a member of this workspace. To give them "
+"access, invite them again."
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDividerBlockConfig.tsx
 msgid "Divider"
@@ -13817,6 +13826,10 @@ msgstr "Dates"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 2"
 msgstr "Column 2"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "We could not confirm that the permissions were saved"
+msgstr "We could not confirm that the permissions were saved"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
@@ -16397,6 +16410,12 @@ msgstr "is greater than"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/openUninstallPluginModal.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Some changes may be missing. Check your internet connection, then select "
+"Save changes again."
+msgstr "Some changes may be missing. Check your internet connection, then "
+"select Save changes again."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"

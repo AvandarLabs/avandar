@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Center, Drawer, Loader, Title } from "@mantine/core";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
-import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
@@ -11,6 +10,12 @@ import type {
   RoleGroupWithMatrix,
   UserGroupRow,
 } from "@/clients/permissions/PermissionsClient";
+
+/**
+ * Reads again each time the drawer opens. The drawer stays mounted while it is
+ * closed, so opening it is not a mount that `refetchOnMount` could act on.
+ */
+const REFETCH_ON_OPEN = { staleTime: 0 } as const;
 
 type Props = {
   isOpen: boolean;
@@ -37,16 +42,19 @@ function useMemberPermissionsDrawerData({
   member: WorkspaceMemberProfile | null;
 }): MemberPermissionsDrawerData {
   const workspace = useCurrentWorkspace();
-  const [remoteMatrix, remoteMatrixLoading] =
+  const [remoteMatrix, , remoteMatrixQuery] =
     PermissionsClient.useGetMemberAppRoles({
       workspaceId: workspace.id,
       userId: member?.userId,
-      useQueryOptions: { enabled: isOpen && member !== null },
+      useQueryOptions: {
+        ...REFETCH_ON_OPEN,
+        enabled: isOpen && member !== null,
+      },
     });
   const [userGroups = [], , userGroupsQuery] =
     PermissionsClient.useGetUserGroups({
       workspaceId: workspace.id,
-      useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, enabled: isOpen },
+      useQueryOptions: { ...REFETCH_ON_OPEN, enabled: isOpen },
     });
   return {
     workspaceId: workspace.id,
@@ -56,12 +64,17 @@ function useMemberPermissionsDrawerData({
     }),
     userGroups,
     // `isFetching`, not `isLoading`: a restored persisted cache renders
-    // immediately while the mount refetch is still in flight, and picking
+    // immediately while the refetch is still in flight, and picking
     // from a list that is about to change would drop groups the member
     // should keep.
     userGroupsFetching: userGroupsQuery.isFetching,
+    // The editor saves the role it opened with, so it waits for the refetch.
+    // A refetch that fails or pauses without a connection is not fetching, so
+    // the editor then opens with the last known role.
     isEditorReady:
-      member !== null && !remoteMatrixLoading && remoteMatrix !== undefined,
+      member !== null &&
+      !remoteMatrixQuery.isFetching &&
+      remoteMatrix !== undefined,
   };
 }
 
