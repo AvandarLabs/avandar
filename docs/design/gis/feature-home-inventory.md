@@ -73,6 +73,7 @@ never a new panel.
 | Explicit no-data rendering | Classification editor, a permanent row that cannot be removed | B |
 | Proportional symbols, sqrt-scaled, with size legend | Size controls, value column plus min and max radius plus scale | C |
 | Clustering | Cluster controls, shown when the symbology type is Cluster | C |
+| Spread points that share a location (model axis) | Switch below the symbology controls, shown for point layers drawn one mark per row; on by default for a dataset with location settings | Locations from addresses |
 | Heatmap | Heatmap controls, shown when the symbology type is Heatmap | C |
 | Disputed-boundary styling and mandatory disclaimer | Boundary styling row on fill and line layers | E |
 
