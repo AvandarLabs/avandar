@@ -1,14 +1,15 @@
-.panel { font-size: 14px; }
+.panel { --page-setup-quiet-text: var(--mantine-color-neutral-palette-6); font-size: 14px; }
+:global([data-mantine-color-scheme="dark"]) .panel { --page-setup-quiet-text: var(--mantine-color-neutral-palette-3); }
 .section { font-size: 13px; font-weight: 650; margin-block-end: 4px; }
 .widthRow { display: flex; align-items: center; gap: 8px; height: 36px; border: 0; padding: 0 4px; cursor: pointer; }
 .selected { font-weight: 500; }
-.note { color: var(--mantine-color-dimmed); font-size: 13px; margin-inline-start: auto; }
-.phoneNote { display: none; font-size: 13px; color: var(--mantine-color-dimmed); }
+.note, .phoneNote, .hint { color: var(--page-setup-quiet-text); font-size: 13px; }
+.note { margin-inline-start: auto; }
+.phoneNote { display: none; }
 @media (max-width: 36em) { .phoneNote { display: block; } }
 .switch { min-height: 36px; display: flex; align-items: center; }
 .switch :global(.mantine-Switch-body) { width: 100%; flex-direction: row-reverse; justify-content: space-between; align-items: center; }
 .switch :global(.mantine-Switch-label) { display: flex; align-items: center; gap: 8px; padding: 0; font-size: 14px; }
-.hint { font-size: 13px; color: var(--mantine-color-dimmed); }
 .look { display: flex; align-items: center; justify-content: space-between; margin-block: 8px; }
 .colors { display: flex; align-items: center; justify-content: space-between; width: 100%; }
 .colors [role="radiogroup"] { display: flex; gap: 5px; }
