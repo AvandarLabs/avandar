@@ -7,8 +7,8 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { act, fireEvent, render, screen } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
-import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
