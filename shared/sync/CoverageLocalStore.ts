@@ -1,47 +1,16 @@
 import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
+import { CoverageSyntax } from "$/sync/CoverageSyntax.ts";
 
 const DEXIE_MODULE = /(?:\/AvaDexie(?:\.ts)?$|^dexie$)/;
-
-/** Tells whether a name in a file is one of the sync package's exports. */
-function _isSyncExport(options: {
-  identifier: ts.Identifier;
-  exportedName: string;
-}): boolean {
-  const { identifier, exportedName } = options;
-  return identifier.getSourceFile().statements.some((statement) => {
-    const bindings =
-      ts.isImportDeclaration(statement) &&
-      ts.isStringLiteral(statement.moduleSpecifier) &&
-      statement.moduleSpecifier.text === "@avandar/sync"
-        ? statement.importClause?.namedBindings
-        : undefined;
-    return (
-      bindings !== undefined &&
-      ts.isNamedImports(bindings) &&
-      bindings.elements.some((binding) => {
-        return (
-          binding.name.text === identifier.text &&
-          (binding.propertyName ?? binding.name).text === exportedName
-        );
-      })
-    );
-  });
-}
-
-function _isStoreType(type: ts.TypeNode | undefined): boolean {
-  return (
-    type !== undefined &&
-    ts.isTypeReferenceNode(type) &&
-    ts.isIdentifier(type.typeName) &&
-    _isSyncExport({ identifier: type.typeName, exportedName: "LocalStore" })
-  );
-}
 
 function _isInsideStore(node: ts.Node): boolean {
   return (
     ((ts.isFunctionLike(node) || ts.isVariableDeclaration(node)) &&
-      _isStoreType(node.type)) ||
+      CoverageSyntax.isSyncType({
+        type: node.type,
+        exportedName: "LocalStore",
+      })) ||
     (node.parent !== undefined && _isInsideStore(node.parent))
   );
 }
@@ -95,7 +64,7 @@ export const CoverageLocalStore = {
     const callee = CoverageSource.unwrap(node.expression);
     return (
       ts.isIdentifier(callee) &&
-      _isSyncExport({
+      CoverageSyntax.isSyncExport({
         identifier: callee,
         exportedName: "createLocalCrudClient",
       })

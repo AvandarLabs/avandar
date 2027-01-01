@@ -80,3 +80,7 @@ export type {
   ClientCaseName,
   ClientCaseAdapter,
 } from "@sync/src/standardCases.ts";
+export type {
+  WebSaveRequest,
+  WebSaveSender,
+} from "@sync/src/WebSaveSender.types.ts";

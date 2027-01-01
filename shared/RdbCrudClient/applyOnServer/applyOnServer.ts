@@ -9,7 +9,13 @@ import { z } from "zod";
 import { SyncApplyError } from "$/RdbCrudClient/SyncApplyError.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 import type { Json } from "$/types/database.types.ts";
-import type { SyncBindErrorCode, SyncChange, SyncRow } from "@avandar/sync";
+import type {
+  SyncBindErrorCode,
+  SyncChange,
+  SyncRow,
+  WebSaveRequest,
+  WebSaveSender,
+} from "@avandar/sync";
 
 /** The request format that this page sends and the server checks. */
 const CONTRACT_VERSION = 1;
@@ -85,13 +91,6 @@ export function configureApplyOnServer(options: ApplyOnServerSupport): void {
   support = options;
 }
 
-type ApplyRequest = Readonly<{
-  contract: typeof CONTRACT_VERSION;
-  operationId: string;
-  workspaceId: string | null;
-  changes: readonly SyncChange[];
-}>;
-
 type ApplyOnServerOptions = Readonly<{
   dbClient: AvaSupabaseDBClient;
   tableName: string;
@@ -111,21 +110,29 @@ function _isSerializationFailure(error: unknown): boolean {
   );
 }
 
+/** Sends a request once. */
+const _sendRequest: WebSaveSender<AvaSupabaseDBClient> = async ({
+  dbClient,
+  request,
+}) => {
+  const p_request: unknown = request;
+  const { data } = await dbClient
+    .rpc("sync_apply", { p_request: p_request as Json })
+    .throwOnError();
+  return data;
+};
+
 /** Sends a request, and the same one again while it meets other saves. */
 async function _sendUntilSettled(
   options: Readonly<{
     dbClient: AvaSupabaseDBClient;
-    request: ApplyRequest;
+    request: WebSaveRequest;
     repeatCount?: number;
   }>,
 ): Promise<unknown> {
   const { dbClient, request, repeatCount = 0 } = options;
   try {
-    const p_request: unknown = request;
-    const { data } = await dbClient
-      .rpc("sync_apply", { p_request: p_request as Json })
-      .throwOnError();
-    return data;
+    return await _sendRequest({ dbClient, request });
   } catch (error) {
     const waitLimit = RETRY_WAIT_LIMITS_MS[repeatCount];
     if (waitLimit === undefined || !_isSerializationFailure(error)) {
@@ -159,7 +166,7 @@ async function _applyRequest(
   options: Readonly<{
     dbClient: AvaSupabaseDBClient;
     tableName: string;
-    request: ApplyRequest;
+    request: WebSaveRequest;
   }>,
 ): Promise<SyncRow[]> {
   const { dbClient, tableName, request } = options;

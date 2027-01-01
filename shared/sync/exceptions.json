@@ -45,15 +45,6 @@
     "transport": "supabase"
   },
   {
-    "file": "shared/RdbCrudClient/applyOnServer/applyOnServer.ts",
-    "symbol": "_sendUntilSettled",
-    "owner": "applyOnServer",
-    "method": "rpc",
-    "target": "sync_apply",
-    "transport": "supabase",
-    "kind": "procedure"
-  },
-  {
     "file": "shared/RdbCrudClient/createRdbCrudClient.ts",
     "symbol": "module",
     "owner": "RdbCrudClient",
