@@ -20,27 +20,22 @@ export function getNullableDatasetByIdQueryKey(
   return ["DatasetClient", "getByIdNullable", { id: datasetId }] as const;
 }
 
-async function _fetchDatasetRow(
+function _fetchDatasetRow(
   options: Readonly<{ datasetId: Dataset.Id; queryClient: QueryClient }>,
 ): Promise<Dataset.T | null> {
   const { datasetId, queryClient } = options;
-  const isScopeCurrent = LocationReadScope.captureCurrentCheck([datasetId]);
-  try {
-    return await queryClient.fetchQuery<Dataset.T | null>({
-      queryKey: getNullableDatasetByIdQueryKey(datasetId),
-      meta: { persist: false },
-      queryFn: async () => {
-        return (await DatasetClient.getById({ id: datasetId })) ?? null;
-      },
-    });
-  } catch (error) {
-    LocationReadScope.revokeAfterRefusedRead({
-      error,
-      datasetIds: [datasetId],
-      isScopeCurrent,
-    });
-    throw error;
-  }
+  return LocationReadScope.runRefusableRead({
+    datasetIds: [datasetId],
+    read: () => {
+      return queryClient.fetchQuery<Dataset.T | null>({
+        queryKey: getNullableDatasetByIdQueryKey(datasetId),
+        meta: { persist: false },
+        queryFn: async () => {
+          return (await DatasetClient.getById({ id: datasetId })) ?? null;
+        },
+      });
+    },
+  });
 }
 
 /**

@@ -109,15 +109,19 @@ export type VerifyWorkspaceSessionEntryOptions = Readonly<{
   workspaceEpochBefore: number;
 }>;
 
-/** Inputs for ending access after a read fails. */
-export type RevokeAfterRefusedReadOptions = Readonly<{
-  error: unknown;
-  /** The datasets the read asked about. */
+/** Inputs for a read that ends access when the server refuses it. */
+export type RefusableReadOptions<Data> = Readonly<{
+  /** The datasets the read asks about. */
   datasetIds: readonly Dataset.Id[];
-  /** Whether the access the read began under is still the access held now. */
-  isScopeCurrent: () => boolean;
-  /** The query running the read, kept so it reports this failure itself. */
-  query?: Query;
+  /** Sends the request. Runs again when a refusal answered an older one. */
+  read: () => Promise<Data>;
+  /**
+   * Whether the access the read began under is still the access held now.
+   * Defaults to a check of the session and datasets at the time of the call.
+   */
+  isScopeCurrent?: () => boolean;
+  /** Finds the query running the read, which reports the failure itself. */
+  getQuery?: () => Query | undefined;
 }>;
 
 /** Inputs for tracking a joined dataset loaded in DuckDB for cleanup. */

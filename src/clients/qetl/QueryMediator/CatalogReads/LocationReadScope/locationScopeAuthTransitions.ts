@@ -16,6 +16,7 @@ import {
   scopeState,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { isTicketCurrent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
+import { outdatePendingRequestsOnTokenRefresh } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/outdatedRefusals";
 import type { User } from "$/models/User/User";
 import type {
   LocationReadScopeAuthChangeOptions,
@@ -130,6 +131,7 @@ function _applySameUserTokenRefresh(
     });
     return;
   }
+  scopeState.tokenRefreshCount += 1;
   if (mirrorRefreshed) {
     if (normalizedSessionId !== undefined) {
       scopeState.authenticatedSessionId = normalizedSessionId;
@@ -140,6 +142,7 @@ function _applySameUserTokenRefresh(
   if (previousSessionId === undefined && normalizedSessionId !== undefined) {
     scopeState.authenticatedSessionId = normalizedSessionId;
   }
+  outdatePendingRequestsOnTokenRefresh();
   restartStrandedLocationQueries();
 }
 

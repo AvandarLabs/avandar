@@ -517,15 +517,25 @@ never in the persisted IndexedDB query cache:
   `LocationSnapshots` also evicts unverified entries before fetch, drops stale
   found queries on binding revision changes or unbound transitions, and
   discards stale data on unsafe failures. `AvaQueryClient` never auto-retries
-  `LocationReadScopeError` or `LocationAuthDeniedError`.
+  `LocationReadScopeError` or any read the server answered with 401 or 403.
 - **Refused reads.** When the server answers a location reader with HTTP 401,
-  `LocationReadScope.revokeAfterRefusedRead` revokes the session scope, and
-  with HTTP 403 it revokes every dataset the read named. This covers settings
-  and found locations (query loads, mounted queries, and
-  `collectAddressChains`), dataset columns (`readDatasetColumns`, which then
-  never answers from cache), and the dataset row that `readNullableDatasetById`
-  reads. A refusal that arrives after access already changed revokes nothing.
-  The mounted query that was refused ends in an error.
+  `LocationReadScope.runRefusableRead` revokes the session scope, and with HTTP
+  403 it revokes every dataset the read named. This covers settings and found
+  locations (query loads, mounted queries, and `collectAddressChains`), the
+  dataset, workspace list, and dataset list requests that authorize a mounted
+  query, dataset columns (`readDatasetColumns`, which then never answers from
+  cache), the settings that publishing a dashboard reads
+  (`getLocatedDatasetBindings`), and the settings that importing a file reads
+  (`runBackgroundParquetTranscoding`). A query that reads settings or found
+  locations fails with the sanitized refusal, also when it waited on another
+  reader's request, and a mounted query that was refused ends in an error.
+- **Outdated refusals.** The Supabase client refreshes an expired token before
+  it sends a request, so a 401 is normally final at once. A refusal is not
+  final when it answers a request sent before the same session's token was
+  refreshed (401 only), or a shared dataset, workspace, or column request sent
+  before access was revoked (`outdatedRefusals.ts`). The reader then asks once
+  more, and that answer counts. A reader whose own access changed while it
+  waited neither asks again nor revokes anything.
 - **Safe errors.** `SANITIZE_RAW_QUERY_ERRORS` redacts DuckDB logs and replaces
   caught errors with a generic message during lookup CSV import, optional
   stored-header reads, and distinct-address collection.

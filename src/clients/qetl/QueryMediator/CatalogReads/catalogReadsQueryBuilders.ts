@@ -153,7 +153,7 @@ async function _prepareAndAuthorizeBuilderQuery(
 }
 
 /** Runs a server read under `ticket`, ending access if it is refused. */
-async function _readUnderTicket<Data>(
+function _readUnderTicket<Data>(
   options: Readonly<{
     ticket: Readonly<LocationReadScopeTicket>;
     liveQuery: Query | undefined;
@@ -161,19 +161,16 @@ async function _readUnderTicket<Data>(
   }>,
 ): Promise<Data> {
   const { ticket, liveQuery, read } = options;
-  try {
-    return await read();
-  } catch (error) {
-    LocationReadScope.revokeAfterRefusedRead({
-      error,
-      datasetIds: [ticket.datasetId],
-      isScopeCurrent: () => {
-        return LocationReadScope.isCurrent(ticket);
-      },
-      query: liveQuery,
-    });
-    throw error;
-  }
+  return LocationReadScope.runRefusableRead({
+    datasetIds: [ticket.datasetId],
+    isScopeCurrent: () => {
+      return LocationReadScope.isCurrent(ticket);
+    },
+    getQuery: () => {
+      return liveQuery;
+    },
+    read,
+  });
 }
 
 async function _runBindingBuilderQueryFn(

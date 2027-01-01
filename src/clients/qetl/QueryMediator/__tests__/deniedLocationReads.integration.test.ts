@@ -8,6 +8,7 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import {
   LOCATED_DATASET_ID,
@@ -88,7 +89,13 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 });
 
 /** The server request a reader makes that the server can refuse. */
-type RefusableRequest = "columns" | "dataset" | "found" | "settings";
+type RefusableRequest =
+  | "columns"
+  | "dataset"
+  | "dataset list"
+  | "found"
+  | "settings"
+  | "workspace list";
 
 type ReaderCase = Readonly<{
   label: string;
@@ -184,6 +191,16 @@ const READERS: readonly ReaderCase[] = [
   },
   { label: "the settings query", refused: "dataset", read: _readSettingsQuery },
   {
+    label: "the settings query",
+    refused: "workspace list",
+    read: _readSettingsQuery,
+  },
+  {
+    label: "the settings query",
+    refused: "dataset list",
+    read: _readSettingsQuery,
+  },
+  {
     label: "the found locations query",
     refused: "found",
     read: _readFoundLocationsQuery,
@@ -214,8 +231,10 @@ function _getRequestMock(request: RefusableRequest) {
   return {
     columns: getColumnsMock,
     dataset: datasetGetByIdMock,
+    "dataset list": harness.assertRelationsMock,
     found: harness.getFoundMock,
     settings: harness.getBindingMock,
+    "workspace list": harness.assertMembershipMock,
   }[request];
 }
 
@@ -255,6 +274,13 @@ async function _keepAgedLocations(): Promise<void> {
   await _keepLocations(LOCATED_DATASET_ID);
   await _keepLocations(OTHER_DATASET_ID);
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + PAST_FRESHNESS_MS);
+}
+
+/** Replaces the session's token while the same session stays signed in. */
+function _refreshToken(): void {
+  LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
+    sessionId: SESSION_ID,
+  });
 }
 
 function _mountSettingsQuery() {
@@ -405,6 +431,7 @@ describe("location readers refused by the server", () => {
       const value = await requestMock({
         datasetId: LOCATED_DATASET_ID,
         id: LOCATED_DATASET_ID,
+        referencedDatasetIds: [LOCATED_DATASET_ID],
       });
       requestMock.mockClear();
       requestMock.mockReturnValueOnce(answer.promise);
@@ -463,6 +490,126 @@ describe("location readers refused by the server", () => {
   );
 });
 
+describe("location readers answered 401 after the session's token refreshed", () => {
+  it.each(READERS)(
+    "keeps access when the $refused request of $label succeeds with the new token",
+    async ({ read, refused }) => {
+      const requestMock = _getRequestMock(refused);
+      const answer = createDeferred<never>();
+      requestMock.mockReturnValueOnce(answer.promise);
+      const ticket = captureCatalogTestTicket();
+      const outcome = _settle(read());
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      _refreshToken();
+      answer.reject(_makeHttpError(401));
+
+      expect(await outcome).not.toBeInstanceOf(Error);
+      expect(LocationReadScope.isCurrent(ticket)).toBe(true);
+    },
+  );
+
+  it.each(READERS)(
+    "ends the session once when the $refused request of $label is refused with the new token too",
+    async ({ read, refused }) => {
+      const requestMock = _getRequestMock(refused);
+      const answer = createDeferred<never>();
+      requestMock.mockRejectedValue(_makeHttpError(401));
+      requestMock.mockReturnValueOnce(answer.promise);
+      const generation = LocationReadScope.getSessionGeneration();
+      const outcome = _settle(read());
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      _refreshToken();
+      answer.reject(_makeHttpError(401));
+      await outcome;
+
+      expect({
+        requests: requestMock.mock.calls.length,
+        sessionsEnded: LocationReadScope.getSessionGeneration() - generation,
+      }).toEqual({ requests: 2, sessionsEnded: 1 });
+    },
+  );
+
+  it.each(READERS)(
+    "ends access to the dataset when the $refused request of $label is answered 403 instead",
+    async ({ read, refused }) => {
+      const requestMock = _getRequestMock(refused);
+      const answer = createDeferred<never>();
+      requestMock.mockReturnValueOnce(answer.promise);
+      const ticket = captureCatalogTestTicket();
+      const outcome = _settle(read());
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      _refreshToken();
+      answer.reject(_makeHttpError(403));
+      await outcome;
+
+      expect(LocationReadScope.isCurrent(ticket)).toBe(false);
+    },
+  );
+});
+
+describe("a query load that shares a mounted query's pending request", () => {
+  it.each([
+    { refused: "settings", status: 401, mount: _mountSettingsQuery },
+    { refused: "settings", status: 403, mount: _mountSettingsQuery },
+    { refused: "found", status: 401, mount: _mountFoundLocationsQuery },
+    { refused: "found", status: 403, mount: _mountFoundLocationsQuery },
+  ] as const)(
+    "fails with the server's $status to the $refused request",
+    async ({ refused, status, mount }) => {
+      const requestMock = _getRequestMock(refused);
+      const answer = createDeferred<never>();
+      requestMock.mockReturnValue(answer.promise);
+      const { unmount } = mount();
+      await vi.waitFor(() => {
+        expect(requestMock).toHaveBeenCalled();
+      });
+
+      const outcome = _settle(_loadForQuery());
+      await _flushMacrotask();
+      answer.reject(_makeHttpError(status));
+
+      const error = await outcome;
+      expect(error).toBeInstanceOf(LocationAuthDeniedError);
+      expect(error).toMatchObject({ status });
+      expect(requestMock).toHaveBeenCalledTimes(1);
+      unmount();
+    },
+  );
+
+  it.each([
+    { refused: "settings", mount: _mountSettingsQuery },
+    { refused: "found", mount: _mountFoundLocationsQuery },
+  ] as const)(
+    "leaves the mounted $refused query failed, not loading, when its own request is refused",
+    async ({ refused, mount }) => {
+      const { observer, unmount } = mount();
+      await vi.waitFor(() => {
+        expect(observer.getCurrentResult().data).toBeDefined();
+      });
+      vi.spyOn(Date, "now").mockReturnValue(Date.now() + PAST_FRESHNESS_MS);
+      _getRequestMock(refused).mockRejectedValue(_makeHttpError(403));
+
+      await _settle(_loadForQuery());
+
+      expect(observer.getCurrentResult()).toMatchObject({
+        isError: true,
+        data: undefined,
+        fetchStatus: "idle",
+      });
+      unmount();
+    },
+  );
+});
+
 describe("the column catalog refused by the server", () => {
   it.each([401, 403])(
     "answers nothing instead of kept columns on %s",
@@ -510,14 +657,29 @@ describe("mounted location queries refused by the server", () => {
       expect(observer.getCurrentResult().isError).toBe(true);
     });
 
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
-      sessionId: SESSION_ID,
-    });
+    _refreshToken();
 
     await vi.waitFor(() => {
       expect(observer.getCurrentResult().data).toEqual(
         makeLocationSettingsForTest({ datasetId: LOCATED_DATASET_ID }),
       );
+    });
+    unmount();
+  });
+
+  it("reloads refused found locations once the same session refreshes", async () => {
+    harness.getFoundMock.mockRejectedValueOnce(_makeHttpError(401));
+    const { observer, unmount } = _mountFoundLocationsQuery();
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().isError).toBe(true);
+    });
+
+    _refreshToken();
+
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().data).toEqual([
+        makeFoundLocationForTest({ datasetId: LOCATED_DATASET_ID }),
+      ]);
     });
     unmount();
   });

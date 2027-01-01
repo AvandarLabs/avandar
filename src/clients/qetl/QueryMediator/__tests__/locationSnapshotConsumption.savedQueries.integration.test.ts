@@ -16,6 +16,7 @@ import {
 } from "vitest";
 import {
   LOCATED_PRINCIPAL_KEY,
+  LOCATED_USER_ID,
   makeFoundLocationForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
@@ -25,6 +26,7 @@ import {
   getTableOrViewNamesMock,
   installTimedLocationQueryClient,
   loadParquetMock,
+  locationSettingsGetByDatasetIdMock,
   resetLocatedCoverageTestState,
   runRawQueryMock,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
@@ -38,6 +40,7 @@ import {
   SOURCE_ID,
   SQL_BY_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/locationSnapshotConsumption.savedQueries.fixtures";
+import { makeCatalogTestDataset } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -323,6 +326,78 @@ describe("a nested source that changes after its rows were accepted", () => {
     await _runQuery();
     expect(await _readStoredText(OUTER_ID)).toBe("source version 2");
   });
+});
+
+describe("a nested source the server refuses while the outer query runs", () => {
+  /** Refuses this location request of the source to a mounted reader. */
+  async function _refuseSource(
+    options: Readonly<{ request: "found" | "settings"; status: 401 | 403 }>,
+  ): Promise<void> {
+    const { request, status } = options;
+    const isFound = request === "found";
+    const requestMock = isFound
+      ? foundLocationsGetAllByDatasetIdMock
+      : locationSettingsGetByDatasetIdMock;
+    requestMock.mockRejectedValueOnce(
+      Object.assign(new Error("refused"), { status }),
+    );
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7 * 60 * 1000);
+    await expect(
+      isFound
+        ? queryClient.fetchQuery(CatalogReads.getFoundLocationsQuery(SOURCE_ID))
+        : queryClient.fetchQuery(
+            CatalogReads.getGeocodingBindingQuery(SOURCE_ID),
+          ),
+    ).rejects.toMatchObject({ name: "LocationAuthDeniedError", status });
+  }
+
+  beforeEach(() => {
+    CatalogReads.setDependenciesForTest({
+      getDatasetById: async ({ id }) => {
+        return makeCatalogTestDataset({ id });
+      },
+      assertMembershipFn: async () => {
+        return LOCATED_USER_ID;
+      },
+      assertRelationsFn: async () => {
+        return [SOURCE_ID];
+      },
+    });
+  });
+
+  it.each(
+    PAUSES.flatMap((pause) => {
+      return (["found", "settings"] as const).flatMap((request) => {
+        return ([401, 403] as const).map((status) => {
+          return { pause, request, status };
+        });
+      });
+    }),
+  )(
+    "fails the query and keeps none of its rows after $status to the $request request during the $pause",
+    async ({ pause, request, status }) => {
+      const write = vi.spyOn(relationCache, "write");
+      const onLocationSourcesRead = vi.fn();
+      const refuse = vi.fn(async () => {
+        await _refuseSource({ request, status });
+      });
+      onPause = { at: pause, run: refuse };
+
+      await expect(
+        _runQuery({ returnType: "parquet", onLocationSourcesRead }),
+      ).rejects.toMatchObject({ name: "LocationReadScopeError" });
+      await LocationReadScope.flushPendingCleanups();
+
+      expect(refuse).toHaveBeenCalledTimes(1);
+      expect(await _getWrittenTexts(write)).toEqual([]);
+      expect(onLocationSourcesRead).not.toHaveBeenCalled();
+      expect(await _readStoredText(INNER_ID)).toBe("prior rows");
+      expect(await _readStoredText(OUTER_ID)).toBe("prior rows");
+      expect(QueryableRelationColumns.getColumns(OUTER_ID)).toBeUndefined();
+      expect(loadedTables.has(OUTER_ID)).toBe(false);
+      expect(loadedTables.has(SOURCE_ID)).toBe(false);
+    },
+  );
 });
 
 describe("saved rows being replaced in browser storage", () => {

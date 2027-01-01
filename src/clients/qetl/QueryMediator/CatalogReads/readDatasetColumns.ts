@@ -65,14 +65,13 @@ async function _fetchOrCachedOrdinary<Row>(
     options.datasetIds,
   );
   try {
-    const rows = await options.fetch();
-    return isScopeCurrent() ? rows : undefined;
-  } catch (error) {
-    LocationReadScope.revokeAfterRefusedRead({
-      error,
+    const rows = await LocationReadScope.runRefusableRead({
       datasetIds: options.datasetIds,
       isScopeCurrent,
+      read: options.fetch,
     });
+    return isScopeCurrent() ? rows : undefined;
+  } catch (error) {
     if (
       !options.allowStaleFallback ||
       !isScopeCurrent() ||

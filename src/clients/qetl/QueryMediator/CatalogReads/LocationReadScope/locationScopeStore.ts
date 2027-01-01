@@ -40,6 +40,7 @@ export type AdoptedSyncTransition = Readonly<{
 export type LocationScopeState = {
   sessionGeneration: number;
   signOutSequence: number;
+  tokenRefreshCount: number;
   workspaceAuthRevocationEpoch: number;
   authenticatedUserId: User.Id | undefined;
   lastAuthenticatedUserId: User.Id | undefined;
@@ -68,6 +69,7 @@ const defaultDependencies: LocationScopeDependencies = {
 const INITIAL_SCOPE_STATE: Readonly<LocationScopeState> = {
   sessionGeneration: 1,
   signOutSequence: 0,
+  tokenRefreshCount: 0,
   workspaceAuthRevocationEpoch: 0,
   authenticatedUserId: undefined,
   lastAuthenticatedUserId: undefined,

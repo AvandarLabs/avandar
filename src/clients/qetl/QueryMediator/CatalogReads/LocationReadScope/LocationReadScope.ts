@@ -40,7 +40,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
 import {
   captureCurrentScopeCheck,
-  revokeAfterRefusedRead,
+  runRefusableRead,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/refusedReadRevocation";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
@@ -68,7 +68,7 @@ export type {
   LocationReadScopeSessionReason,
   LocationReadScopeTestDependencies,
   LocationReadScopeTicket,
-  RevokeAfterRefusedReadOptions,
+  RefusableReadOptions,
   TrackJoinedDatasetOptions,
   VerifyWorkspaceSessionEntryOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
@@ -179,9 +179,14 @@ const authorizeDatasetReadCallbacks = {
 function _authorizeDatasetRead(
   authorizeOptions: AuthorizeDatasetReadOptions,
 ): Promise<LocationReadScopeTicket> {
-  return authorizeLocationDatasetRead({
-    authorizeOptions,
-    callbacks: authorizeDatasetReadCallbacks,
+  return runRefusableRead({
+    datasetIds: [authorizeOptions.datasetId],
+    read: () => {
+      return authorizeLocationDatasetRead({
+        authorizeOptions,
+        callbacks: authorizeDatasetReadCallbacks,
+      });
+    },
   });
 }
 
@@ -220,10 +225,10 @@ export const LocationReadScope = {
    */
   captureCurrentCheck: captureCurrentScopeCheck,
   /**
-   * Revokes the session or the named datasets when the server refused a read
-   * with HTTP 401 or 403. Every location reader reports its failures here.
+   * Runs a read, and revokes the session or the named datasets when the server
+   * refuses it with HTTP 401 or 403.
    */
-  revokeAfterRefusedRead,
+  runRefusableRead,
   /** Revokes all cached location scopes and mediators for a workspace. */
   revokeWorkspace: (workspaceId: Workspace.Id): void => {
     revokeWorkspaceScope(workspaceId);
