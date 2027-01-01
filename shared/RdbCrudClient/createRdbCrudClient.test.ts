@@ -27,6 +27,7 @@ type WidgetClient = {
   delete: (params: { id: string }) => Promise<void>;
   bulkDelete: (params: { ids: string[] }) => Promise<void>;
   getNamesFromRest: () => Promise<string[]>;
+  withLogger: () => WidgetClient;
 };
 
 const REST_WIDGET: Widget = { id: "w1", name: "from REST" };
@@ -290,6 +291,7 @@ describe("createRdbCrudClient insert with an intention", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     restFrom.mockReset();
   });
 
@@ -352,6 +354,26 @@ describe("createRdbCrudClient insert with an intention", () => {
       ).rejects.toBe(error);
     },
   );
+
+  it("logs why the record could not be read after a conflict", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const readError = new Error("connection lost");
+    _stubRestInsert({
+      insert: () => {
+        return Promise.reject(_makeUniqueViolation("widgets_pkey"));
+      },
+      read: () => {
+        return Promise.reject(readError);
+      },
+    });
+
+    await expect(
+      _createWidgetClient()
+        .withLogger()
+        .insert({ data, intention: INTENTION }),
+    ).rejects.toThrow("widgets_pkey");
+    expect(logError).toHaveBeenCalledWith(readError, expect.anything());
+  });
 
   it("throws any other error without reading the record", async () => {
     const error = Object.assign(new Error("not allowed"), { code: "42501" });

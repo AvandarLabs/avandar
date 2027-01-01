@@ -12,7 +12,6 @@ import {
   type SyncHost,
   type SyncPendingOutcome,
 } from "@avandar/sync";
-import { constant } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
@@ -170,7 +169,12 @@ async function _insertOnce<M extends AnySupabaseCrudModelSpec>(
         id: recordId as M["modelPrimaryKeyType"],
         logger: params.logger,
       })
-      .catch(constant(undefined));
+      .catch((readError: unknown) => {
+        params.logger.error(readError, {
+          devMsg: "Reading a record after an insert conflict failed",
+        });
+        return undefined;
+      });
     if (existing === undefined) {
       throw error;
     }
