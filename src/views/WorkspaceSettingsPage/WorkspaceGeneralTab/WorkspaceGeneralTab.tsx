@@ -5,7 +5,7 @@ import { useState } from "react";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
-import { WorkspaceDangerZone } from "./WorkspaceDangerZone";
+import { WorkspaceDangerZone } from "@/views/WorkspaceSettingsPage/WorkspaceDangerZone";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 

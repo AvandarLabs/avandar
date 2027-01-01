@@ -2,7 +2,7 @@ import { Tabs } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { WorkspaceBillingView } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/WorkspaceBillingView";
 import { PrivacyLogTab } from "./PrivacyLogTab/PrivacyLogTab";
-import { WorkspaceGeneralTab } from "./WorkspaceGeneralTab";
+import { WorkspaceGeneralTab } from "./WorkspaceGeneralTab/WorkspaceGeneralTab";
 import { WorkspaceLanguageTab } from "./WorkspaceLanguageTab/WorkspaceLanguageTab";
 import { WorkspacePluginsTab } from "./WorkspacePluginsTab/WorkspacePluginsTab";
 import { WorkspaceRolesTab } from "./WorkspaceRolesTab/WorkspaceRolesTab";

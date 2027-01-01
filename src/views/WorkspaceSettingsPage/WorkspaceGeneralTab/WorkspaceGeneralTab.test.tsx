@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
-import { WorkspaceGeneralTab } from "@/views/WorkspaceSettingsPage/WorkspaceGeneralTab";
+import { WorkspaceGeneralTab } from "@/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {

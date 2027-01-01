@@ -4,7 +4,7 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { act, renderHook, waitFor } from "@/test-utils";
 import { TestProviders } from "@/test-utils/TestProviders";
-import { useSavedDatasetsState } from "@/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState";
+import { useSavedDatasetsState } from "@/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { ReactNode } from "react";
