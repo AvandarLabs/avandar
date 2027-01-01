@@ -70,6 +70,7 @@ msgid "No records yet"
 msgstr "Aucun enregistrement pour le moment"
 
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Return online to view or make the page available offline."
 msgstr "Retour en ligne pour visualiser ou rendre la page disponible hors "
 "ligne."
@@ -96,6 +97,7 @@ msgid "Numbers in prose"
 msgstr "Nombres dans le texte"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormStackedLayout.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort by"
 msgstr "Trier par"
@@ -547,6 +549,9 @@ msgstr "Choisir d’autres données"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Type"
 msgstr "Type"
 
@@ -1029,6 +1034,7 @@ msgstr "Rejeter"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
@@ -2226,6 +2232,7 @@ msgstr "L’exemple n’a pas pu être lu. La colonne est tout de même remplie 
 "cette manière."
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Published to workspace"
 msgstr "Publié dans l’espace de travail"
 
@@ -2775,6 +2782,7 @@ msgstr "Naturel"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Public"
 msgstr "Public"
 
@@ -2864,6 +2872,7 @@ msgstr "{0, plural, one {Une liste contenant # élément a été ajoutée à vot
 msgid "User groups"
 msgstr "Groupes d'utilisateurs"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTable.tsx
 msgid "Actions"
 msgstr "Actions"
@@ -3214,6 +3223,10 @@ msgstr "Activez cette option pour les valeurs qui signifient qu’aucune répons
 "pas modifiées. La valeur est marquée comme manquante partout où le "
 "dictionnaire est affiché, et l’IA d’Avandar est informée qu’elle est "
 "manquante afin qu’elle ne la traite pas comme une réponse réelle."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "Usual order"
+msgstr "Ordre habituel"
 
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's save your results now"
@@ -3769,6 +3782,11 @@ msgstr "Vous économisez {discount}% par rapport à la facturation mensuelle"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
 msgid "Source values"
 msgstr "Valeurs sources"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "Last edited"
+msgstr "Dernière modification"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Built-in presets"
@@ -5169,6 +5187,7 @@ msgid "Import data"
 msgstr "Importer des données"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "Descendant"
@@ -6030,6 +6049,10 @@ msgstr "Enregistrements enregistrés pour {slotTitle}"
 msgid "Using your custom URL."
 msgstr "Utilisation de votre URL personnalisée."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "More for {title}"
+msgstr "Plus d’options pour {title}"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields.tsx
 msgid "Address"
 msgstr "Adresse"
@@ -6260,6 +6283,10 @@ msgstr "Le mode hors ligne nécessite les modèles hors ligne. Téléchargez-les
 "depuis le bouton Hors ligne sous la zone de message, ou désactivez le "
 "mode hors ligne."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Needs a connection"
+msgstr "Connexion Internet nécessaire"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Comment actions"
 msgstr "Actions sur le commentaire"
@@ -6278,6 +6305,10 @@ msgid "The dictionary failed to load. Please try again later or reach out to "
 "support."
 msgstr "Le dictionnaire n’a pas pu être chargé. Veuillez réessayer plus tard ou "
 "contacter l’assistance."
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+msgid "Today"
+msgstr "Aujourd’hui"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid "Each point moves by the same amount every time this map is opened, so a "
@@ -6388,6 +6419,11 @@ msgstr "Entrées"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Multiplied by {factor}"
 msgstr "Multiplié par {factor}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "This page is being published. Try again when that is done."
+msgstr "Cette page est en cours de publication. Réessayez une fois la "
+"publication terminée."
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Rows {rowIndexes}."
@@ -7635,6 +7671,10 @@ msgid "This entry has no values, so only its description is attached."
 msgstr "Cette entrée ne contient aucune valeur ; seule sa description est donc "
 "associée."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Who can see it"
+msgstr "Qui peut la voir"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Save failed"
@@ -7908,6 +7948,10 @@ msgstr "Conserve les valeurs d’origine dans {originalName}"
 msgid "More space above"
 msgstr "Plus d’espace au-dessus"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "You can view this page, not change it"
+msgstr "Vous pouvez consulter cette page, mais pas la modifier"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not start with"
 msgstr "ne commence pas par"
@@ -7949,6 +7993,10 @@ msgstr "Données personnelles détectées"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Coordinate validation report"
 msgstr "Rapport de validation des coordonnées"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "All types"
+msgstr "Tous les types"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and your plan's "
@@ -8242,6 +8290,7 @@ msgstr "Les résultats basés sur les règles ont été conservés."
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
 #: src/lib/hooks/browser/useOfflineGate/useOfflineGate.ts
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Unavailable offline"
 msgstr "Indisponible hors ligne"
 
@@ -8916,6 +8965,10 @@ msgstr "Quiconque dans {app}"
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Failed to delete dataset"
 msgstr "Échec de la suppression du jeu de données"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Change type"
+msgstr "Changer le type"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -9831,6 +9884,10 @@ msgstr "Déposez pour ajouter"
 msgid "Create new dashboard"
 msgstr "Créer un nouveau tableau de bord"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't make a copy. Try again."
+msgstr "Impossible de faire une copie. Réessayez."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTab.tsx
 msgid "No datasets use this dictionary yet"
 msgstr "Aucun jeu de données n’utilise encore ce dictionnaire"
@@ -9858,6 +9915,7 @@ msgstr "Créer un espace de travail"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
@@ -10062,6 +10120,10 @@ msgstr "Colonne temporelle"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel} : {0} valeurs"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "No pages of this type"
+msgstr "Aucune page de ce type"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
@@ -10118,6 +10180,11 @@ msgstr "Nouveau champ"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "Espace de travail créé avec succès !"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgid "Untitled page"
+msgstr "Page sans titre"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -10202,6 +10269,10 @@ msgstr " Pas encore publié."
 #: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "Ajouter en dessous"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Type changed to {typeLabel}"
+msgstr "Type changé en {typeLabel}"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
@@ -10580,6 +10651,10 @@ msgstr "Jeu de données chargé avec succès"
 msgid "Every status needs a name."
 msgstr "Chaque statut doit avoir un nom."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Show all pages"
+msgstr "Afficher toutes les pages"
+
 #: src/components/privacy/ConsentModal/ConsentPiiPanel.tsx
 msgid "I have legal authority to share this data with the AI provider"
 msgstr "J'ai l'autorité légale pour partager ces données avec le fournisseur "
@@ -10931,6 +11006,8 @@ msgstr "Demandez à propos de vos données..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
@@ -11226,6 +11303,10 @@ msgstr "Province ou région, nom ou code"
 msgid "Created {0}"
 msgstr "Créé le {0}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgid "Not published"
+msgstr "Non publiée"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"
@@ -11263,6 +11344,7 @@ msgid "Next: describe columns"
 msgstr "Suivant : décrire les colonnes"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
 msgid "recently"
 msgstr "récemment"
 
@@ -11834,7 +11916,12 @@ msgstr "Choisissez la source des enregistrements"
 msgid "Unique per row"
 msgstr "Unique par ligne"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't load your pages."
+msgstr "Impossible de charger vos pages."
+
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Ascending"
 msgstr "Ascendant"
@@ -11960,6 +12047,10 @@ msgstr "Échec du chargement des dictionnaires"
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "Il a peut-être été supprimé. Ouvrez-en un autre depuis Sources de "
 "données."
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This is the copy. The other page stays as it was."
+msgstr "Voici la copie. L’autre page reste inchangée."
 
 #: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "No fields found."
@@ -12167,6 +12258,10 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 msgstr "Avandar n’a pas pu joindre cet hôte et ce port. Vérifiez l’adresse et "
 "assurez-vous que le serveur autorise les connexions depuis Avandar."
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "We couldn't change the page type. Try again."
+msgstr "Impossible de changer le type de page. Réessayez."
+
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
 msgid "Not available"
@@ -12281,6 +12376,10 @@ msgstr "Supprimer {datasetName}"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove {listName}"
 msgstr "Supprimer {listName}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't open the copy. Open it from the page list."
+msgstr "Impossible d’ouvrir la copie. Ouvrez-la depuis la liste des pages."
 
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
@@ -12491,6 +12590,7 @@ msgid "Column types updated"
 msgstr "Types de colonnes mis à jour"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Partially offline"
 msgstr "Partiellement hors ligne"
 
@@ -13056,6 +13156,10 @@ msgstr "Reconnexion en cours…"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMethodControls.tsx
 msgid "Natural breaks"
 msgstr "Ruptures naturelles"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "Loading pages"
+msgstr "Chargement des pages"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "This source value is already in the list. Source values are matched "
@@ -13830,6 +13934,12 @@ msgstr "Rendre uniquement hors ligne"
 msgid "Re-apply {dictionaryName} to {datasetName}"
 msgstr "Réappliquer {dictionaryName} à {datasetName}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This page was made with a newer version of Avandar. Reload, then copy "
+"it."
+msgstr "Cette page a été créée avec une version plus récente d’Avandar. "
+"Rechargez la page, puis faites-en une copie."
+
 #: src/views/GisApp/places/usePlacesErrorMessage.ts
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "Ce jeu de données n’est pas un jeu de données de lieux ; des lieux ne "
@@ -14137,6 +14247,10 @@ msgstr "Rayon minimal"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsAccessDenied.tsx
 msgid "Access denied"
 msgstr "Accès refusé"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Make a copy"
+msgstr "Faire une copie"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Target value for {value}"
@@ -17422,6 +17536,8 @@ msgid "Save Dataset"
 msgstr "Enregistrer l'ensemble de données"
 
 #. placeholder {0}: copy.missingPictureCount
+#. placeholder {0}: result.missingPictureCount
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
 #: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
 msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
 "page.} other {# pictures could not be copied. Choose them again on this "
@@ -17762,6 +17878,10 @@ msgstr "Assistance"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ Condition"
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+msgid "Yesterday"
+msgstr "Hier"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceLocationStep.tsx
 msgid "Click the map"
@@ -18442,6 +18562,7 @@ msgstr "Statuts supprimés encore utilisés par des enregistrements"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Shared with you"
 msgstr "Partagé avec vous"
 
@@ -18870,6 +18991,7 @@ msgid "Added {columnList}"
 msgstr "Ajouté : {columnList}"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Offline ready"
 msgstr "Prêt hors ligne"
 
@@ -18980,95 +19102,3 @@ msgstr "Échec de la suppression du jeu de données : {0}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"
 msgstr "Valeur de la deuxième graduation"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Today"
-msgstr "Aujourd’hui"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Yesterday"
-msgstr "Hier"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "All types"
-msgstr "Tous les types"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Usual order"
-msgstr "Ordre habituel"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Who can see it"
-msgstr "Qui peut la voir"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Last edited"
-msgstr "Dernière modification"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Not published"
-msgstr "Non publiée"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "No pages of this type"
-msgstr "Aucune page de ce type"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Show all pages"
-msgstr "Afficher toutes les pages"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "We couldn't load your pages."
-msgstr "Impossible de charger vos pages."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "Loading pages"
-msgstr "Chargement des pages"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "More for {title}"
-msgstr "Plus d’options pour {title}"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Make a copy"
-msgstr "Faire une copie"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Change type"
-msgstr "Changer le type"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Needs a connection"
-msgstr "Connexion Internet nécessaire"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "You can view this page, not change it"
-msgstr "Vous pouvez consulter cette page, mais pas la modifier"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "We couldn't make a copy. Try again."
-msgstr "Impossible de faire une copie. Réessayez."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "This page was made with a newer version of Avandar. Reload, then copy it."
-msgstr "Cette page a été créée avec une version plus récente d’Avandar. Rechargez la page, puis faites-en une copie."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "We couldn't open the copy. Open it from the page list."
-msgstr "Impossible d’ouvrir la copie. Ouvrez-la depuis la liste des pages."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "This is the copy. The other page stays as it was."
-msgstr "Voici la copie. L’autre page reste inchangée."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
-msgid "We couldn't change the page type. Try again."
-msgstr "Impossible de changer le type de page. Réessayez."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
-msgid "This page is being published. Try again when that is done."
-msgstr "Cette page est en cours de publication. Réessayez une fois la publication terminée."
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Type changed to {typeLabel}"
-msgstr "Type changé en {typeLabel}"

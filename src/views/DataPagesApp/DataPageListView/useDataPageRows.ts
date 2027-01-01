@@ -52,7 +52,20 @@ export function useDataPageRows(dataPages: DataPage.T[], workspaceId: DataPage.T
     return LocalDraftCache.observe(rescanLocalDrafts);
   }, [userId]);
   const [datasets = []] = DatasetClient.useGetAll(where("workspace_id", "eq", workspaceId));
-  const [localDatasets = []] = LocalDatasetClient.useGetAll({ where: { userId: { eq: user?.id as User.Id }, workspaceId: { eq: workspaceId } }, useQueryOptions: { enabled: !!user } });
+  const [localDatasets = []] = LocalDatasetClient.useGetAll({
+    where: {
+      userId: { eq: user?.id as User.Id },
+      workspaceId: { eq: workspaceId },
+    },
+    // Import writes to Dexie directly. A workspace's pre-import query
+    // result may still be fresh when the person enters the page list.
+    useQueryOptions: {
+      enabled: userId !== undefined,
+      networkMode: "always",
+      refetchOnMount: "always",
+      refetchOnWindowFocus: "always",
+    },
+  });
   const [maps = []] = AvaMapClient.useGetAll(where("workspace_id", "eq", workspaceId));
   const rows = makeDataPageRows({ dataPages, drafts, currentUserId: user?.id });
   const draftIds = new Set(drafts.map((draft) => draft.dataPageId));

@@ -68,6 +68,7 @@ msgid "No records yet"
 msgstr "尚無記錄"
 
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Return online to view or make the page available offline."
 msgstr "返回線上以查看或使頁面可離線使用。"
 
@@ -93,6 +94,7 @@ msgid "Numbers in prose"
 msgstr "正文中的數字"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormStackedLayout.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort by"
 msgstr "排序依據"
@@ -510,6 +512,9 @@ msgstr "選擇其他資料"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Type"
 msgstr "類型"
 
@@ -972,6 +977,7 @@ msgstr "拒絕"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
 #: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
@@ -2101,6 +2107,7 @@ msgid "The example could not be read. The column is still filled this way."
 msgstr "無法讀取範例。欄位仍會以此方式填入。"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Published to workspace"
 msgstr "已發布至工作區"
 
@@ -2617,6 +2624,7 @@ msgstr "自然"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Public"
 msgstr "公開"
 
@@ -2701,6 +2709,7 @@ msgstr "{0, plural, one {已將含 # 個項目的清單新增至您的儀表板�
 msgid "User groups"
 msgstr "用戶組"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTable.tsx
 msgid "Actions"
 msgstr "動作"
@@ -3035,6 +3044,10 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 "won't treat it as a real answer."
 msgstr "對於代表未記錄答案的值（例如「Unknown」或 99），請開啟此選項。您的資料不會變更。字典顯示此值時會將其標記為遺漏值，並告知 "
 "Avandar 的 AI 此值為遺漏值，因此不會將其視為實際答案。"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "Usual order"
+msgstr "預設順序"
 
 #: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's save your results now"
@@ -3561,6 +3574,11 @@ msgstr "與月度計費相比，您節省了 {discount}%"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
 msgid "Source values"
 msgstr "來源值"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "Last edited"
+msgstr "上次編輯"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Built-in presets"
@@ -4883,6 +4901,7 @@ msgid "Import data"
 msgstr "匯入數據"
 
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Descending"
 msgstr "降序"
@@ -5702,6 +5721,10 @@ msgstr "已儲存 {slotTitle} 的記錄"
 msgid "Using your custom URL."
 msgstr "使用您的自訂網址。"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "More for {title}"
+msgstr "{title}的更多選項"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields.tsx
 msgid "Address"
 msgstr "地址"
@@ -5915,6 +5938,10 @@ msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "離線模式需要離線模型。請從訊息框下方的「離線」按鈕下載，或關閉離線模式。"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Needs a connection"
+msgstr "需要網路連線"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Comment actions"
 msgstr "留言操作"
@@ -5932,6 +5959,10 @@ msgstr "開始使用 {completedCount}/{totalMilestoneCount}"
 msgid "The dictionary failed to load. Please try again later or reach out to "
 "support."
 msgstr "字典載入失敗。請稍後再試，或聯絡支援團隊。"
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+msgid "Today"
+msgstr "今天"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/JitterSensitivityControl.tsx
 msgid "Each point moves by the same amount every time this map is opened, so a "
@@ -6034,6 +6065,10 @@ msgstr "項目"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Multiplied by {factor}"
 msgstr "乘以 {factor}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "This page is being published. Try again when that is done."
+msgstr "此頁面正在發布。請在發布完成後再試一次。"
 
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Rows {rowIndexes}."
@@ -7206,6 +7241,10 @@ msgstr "輸入工作區名稱以確認"
 msgid "This entry has no values, so only its description is attached."
 msgstr "此項目沒有值，因此只會附加其描述。"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Who can see it"
+msgstr "誰可以查看"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Save failed"
@@ -7468,6 +7507,10 @@ msgstr "在 {originalName} 中保留原始值"
 msgid "More space above"
 msgstr "增加上方間距"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "You can view this page, not change it"
+msgstr "你可以查看此頁面，但無法修改"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not start with"
 msgstr "開頭不是"
@@ -7505,6 +7548,10 @@ msgstr "檢測到個人數據"
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
 msgid "Coordinate validation report"
 msgstr "座標驗證報告"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
+msgid "All types"
+msgstr "所有類型"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and your plan's "
@@ -7788,6 +7835,7 @@ msgstr "已保留規則式結果。"
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
 #: src/lib/hooks/browser/useOfflineGate/useOfflineGate.ts
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "Unavailable offline"
 msgstr "離線不可用"
 
@@ -8434,6 +8482,10 @@ msgstr "在 {app} 中的任何人"
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Failed to delete dataset"
 msgstr "刪除資料集失敗"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Change type"
+msgstr "變更類型"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -9298,6 +9350,10 @@ msgstr "放開即可新增"
 msgid "Create new dashboard"
 msgstr "創建新儀表板"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't make a copy. Try again."
+msgstr "無法建立副本。請再試一次。"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTab.tsx
 msgid "No datasets use this dictionary yet"
 msgstr "尚無資料集使用此字典"
@@ -9321,6 +9377,7 @@ msgstr "創建工作區"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/editor/nodeViews/PictureBlockView/PictureBlockUploadError/PictureBlockUploadError.tsx
@@ -9515,6 +9572,10 @@ msgstr "時間欄"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel}：{0} 個值"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "No pages of this type"
+msgstr "沒有此類型的頁面"
+
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
@@ -9568,6 +9629,11 @@ msgstr "新增欄位"
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "Workspace created successfully!"
 msgstr "工作區成功建立！"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgid "Untitled page"
+msgstr "未命名頁面"
 
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
@@ -9646,6 +9712,10 @@ msgstr " 尚未發布。"
 #: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "在下方新增"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Type changed to {typeLabel}"
+msgstr "類型已變更為{typeLabel}"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
@@ -10008,6 +10078,10 @@ msgstr "資料集成功加載"
 msgid "Every status needs a name."
 msgstr "每個狀態都需要名稱。"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+msgid "Show all pages"
+msgstr "顯示所有頁面"
+
 #: src/components/privacy/ConsentModal/ConsentPiiPanel.tsx
 msgid "I have legal authority to share this data with the AI provider"
 msgstr "我有法律權限與 AI 提供者分享此數據"
@@ -10338,6 +10412,8 @@ msgstr "詢問您的數據..."
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleLine.tsx
 #: src/views/DataPageView/page/PageSetup/PageSetupTitleSwitch.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
@@ -10619,6 +10695,10 @@ msgstr "省或地區、名稱或代碼"
 msgid "Created {0}"
 msgstr "建立於 {0}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
+msgid "Not published"
+msgstr "未發佈"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"
@@ -10655,6 +10735,7 @@ msgid "Next: describe columns"
 msgstr "下一步：描述欄位"
 
 #: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
 msgid "recently"
 msgstr "最近"
 
@@ -11199,7 +11280,12 @@ msgstr "選擇記錄來源"
 msgid "Unique per row"
 msgstr "每列唯一"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't load your pages."
+msgstr "無法載入您的頁面。"
+
 #: src/views/DataExplorerApp/QueryForm/useOrderDirectionOptions.ts
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableControls.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Ascending"
 msgstr "升序"
@@ -11316,6 +11402,10 @@ msgstr "字典載入失敗"
 #: src/views/DataManagerApp/CrosswalkView/SavedCrosswalkView.tsx
 msgid "It may have been deleted. Open another one from Data Sources."
 msgstr "它可能已被刪除。請從資料來源開啟其他字典。"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This is the copy. The other page stays as it was."
+msgstr "這是副本。另一個頁面維持原樣。"
 
 #: src/views/DataPageView/page/filters/AddFilterButton/FieldPicker/FieldPicker.tsx
 msgid "No fields found."
@@ -11514,6 +11604,10 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 "the server allows connections from Avandar."
 msgstr "Avandar 無法連線至該主機和連接埠。請檢查地址，以及伺服器是否允許 Avandar 連線。"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
+msgid "We couldn't change the page type. Try again."
+msgstr "無法變更頁面類型。請再試一次。"
+
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
 #: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
 msgid "Not available"
@@ -11624,6 +11718,10 @@ msgstr "移除 {datasetName}"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove {listName}"
 msgstr "移除 {listName}"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "We couldn't open the copy. Open it from the page list."
+msgstr "無法開啟副本。請從頁面清單開啟。"
 
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 #: src/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.tsx
@@ -11827,6 +11925,7 @@ msgid "Column types updated"
 msgstr "列類型已更新"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Partially offline"
 msgstr "部分離線"
 
@@ -12359,6 +12458,10 @@ msgstr "正在重新登入…"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMethodControls.tsx
 msgid "Natural breaks"
 msgstr "自然斷點"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "Loading pages"
+msgstr "正在載入頁面"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "This source value is already in the list. Source values are matched "
@@ -13087,6 +13190,11 @@ msgstr "設為僅限離線"
 msgid "Re-apply {dictionaryName} to {datasetName}"
 msgstr "重新將 {dictionaryName} 套用至 {datasetName}"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
+msgid "This page was made with a newer version of Avandar. Reload, then copy "
+"it."
+msgstr "此頁面是用較新版本的 Avandar 建立的。請重新載入頁面，再建立副本。"
+
 #: src/views/GisApp/places/usePlacesErrorMessage.ts
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "此資料集不是地點資料集，因此無法將地點新增至其中。"
@@ -13372,6 +13480,10 @@ msgstr "最小半徑"
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsAccessDenied.tsx
 msgid "Access denied"
 msgstr "訪問被拒"
+
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
+msgid "Make a copy"
+msgstr "建立副本"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionAddInput.tsx
 msgid "Target value for {value}"
@@ -16481,6 +16593,8 @@ msgid "Save Dataset"
 msgstr "儲存資料集"
 
 #. placeholder {0}: copy.missingPictureCount
+#. placeholder {0}: result.missingPictureCount
+#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
 #: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
 msgid "{0, plural, one {# picture could not be copied. Choose it again on this "
 "page.} other {# pictures could not be copied. Choose them again on this "
@@ -16797,6 +16911,10 @@ msgstr "支援"
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ 條件"
+
+#: src/views/DataPagesApp/DataPageListView/formatLastEdited.ts
+msgid "Yesterday"
+msgstr "昨天"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceLocationStep.tsx
 msgid "Click the map"
@@ -17439,6 +17557,7 @@ msgstr "已移除紀錄仍在使用的狀態"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Shared with you"
 msgstr "與您共享"
 
@@ -17848,6 +17967,7 @@ msgid "Added {columnList}"
 msgstr "已新增 {columnList}"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgid "Offline ready"
 msgstr "已準備離線"
 
@@ -17955,95 +18075,3 @@ msgstr "刪除數據集失敗：{0}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"
 msgstr "第二個刻度值"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Today"
-msgstr "今天"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Yesterday"
-msgstr "昨天"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "All types"
-msgstr "所有類型"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Usual order"
-msgstr "預設順序"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Who can see it"
-msgstr "誰可以查看"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Last edited"
-msgstr "上次編輯"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Not published"
-msgstr "未發佈"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "No pages of this type"
-msgstr "沒有此類型的頁面"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Show all pages"
-msgstr "顯示所有頁面"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "We couldn't load your pages."
-msgstr "無法載入您的頁面。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "Loading pages"
-msgstr "正在載入頁面"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "More for {title}"
-msgstr "{title}的更多選項"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Make a copy"
-msgstr "建立副本"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Change type"
-msgstr "變更類型"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "Needs a connection"
-msgstr "需要網路連線"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/DataPageRowMenu.tsx
-msgid "You can view this page, not change it"
-msgstr "你可以查看此頁面，但無法修改"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "We couldn't make a copy. Try again."
-msgstr "無法建立副本。請再試一次。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "This page was made with a newer version of Avandar. Reload, then copy it."
-msgstr "此頁面是用較新版本的 Avandar 建立的。請重新載入頁面，再建立副本。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "We couldn't open the copy. Open it from the page list."
-msgstr "無法開啟副本。請從頁面清單開啟。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useCopyDataPageAction.tsx
-msgid "This is the copy. The other page stays as it was."
-msgstr "這是副本。另一個頁面維持原樣。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
-msgid "We couldn't change the page type. Try again."
-msgstr "無法變更頁面類型。請再試一次。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageRowMenu/useChangeDataPageTypeAction.ts
-msgid "This page is being published. Try again when that is done."
-msgstr "此頁面正在發布。請在發布完成後再試一次。"
-
-#: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTable.tsx
-msgid "Type changed to {typeLabel}"
-msgstr "類型已變更為{typeLabel}"
