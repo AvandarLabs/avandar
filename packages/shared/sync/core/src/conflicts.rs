@@ -13,8 +13,8 @@ use uuid::Uuid;
 
 use crate::catalog::{Catalog, TableSpec};
 use crate::store::{
-    ChangeKind, OperationState, RecordKey, Row, SyncError, WireChange, decode_request,
-    encode_request, format_like_postgres,
+    ChangeKind, OperationState, RecordKey, Row, SyncError, WireApplyRequest, WireChange,
+    decode_request, encode_request, format_like_postgres,
 };
 
 /// The child records that go with a deleted record, as this computer shows them.
@@ -147,6 +147,59 @@ pub(crate) struct NamedValue {
     pub(crate) actual: Value,
 }
 
+/// The values of one edit that later edits should name differently.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Corrections {
+    /// By record and field. An edit can change a field more than once, so the
+    /// values of a field are replaced in this order.
+    records: BTreeMap<RecordKey, BTreeMap<String, Vec<NamedValue>>>,
+}
+
+impl Corrections {
+    /// Adds a value behind the others of its field.
+    pub(crate) fn add(&mut self, record: RecordKey, field: String, value: NamedValue) {
+        let fields = self.records.entry(record).or_default();
+        fields.entry(field).or_default().push(value);
+    }
+
+    fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
+
+    /// Corrects the starting values of a change, and returns whether one differs
+    /// now. A change that names another value saw that one, so it keeps it.
+    fn correct(&self, change: &mut WireChange<Row>) -> bool {
+        let Some(fields) = self.records.get(&record_of(change)) else {
+            return false;
+        };
+        let mut is_corrected = false;
+        for (field, seen) in &mut change.from {
+            for value in fields.get(field).into_iter().flatten() {
+                if is_same(seen, &value.named) {
+                    seen.clone_from(&value.actual);
+                    is_corrected = true;
+                }
+            }
+        }
+        is_corrected
+    }
+
+    /// Removes the fields that a change replaces, because edits behind it start
+    /// from its values.
+    fn end_at(&mut self, change: &WireChange<Row>) {
+        let record = record_of(change);
+        let Some(fields) = self.records.get_mut(&record) else {
+            return;
+        };
+        fields.retain(|field, _| {
+            change.kind == ChangeKind::Update && !change.data.contains_key(field)
+        });
+        if fields.is_empty() {
+            self.records.remove(&record);
+        }
+    }
+}
+
 /// Makes later edits start from the values before an edit, because the server
 /// will not have its values when they arrive. `leaving` are edits that leave the
 /// line with it.
@@ -156,14 +209,14 @@ pub(crate) fn withdraw_values(
     readers: Readers,
     leaving: &BTreeSet<i64>,
 ) -> Result<(), SyncError> {
-    for change in load_changes(tx, seq)?.iter().rev() {
-        let values = replaced_values(change, |seen, saved| NamedValue {
+    let mut corrections = Corrections::default();
+    for change in load_request(tx, seq)?.changes.iter().rev() {
+        add_replaced_values(&mut corrections, change, |seen, saved| NamedValue {
             named: saved,
             actual: seen,
         });
-        correct_later_edits(tx, seq, &record_of(change), values, readers, leaving)?;
     }
-    Ok(())
+    correct_later_edits(tx, seq, corrections, readers, leaving)
 }
 
 /// Makes later edits start from the values of an edit that comes before them now.
@@ -174,23 +227,14 @@ pub(crate) fn hand_on_values(
     readers: Readers,
     skipped: &BTreeSet<i64>,
 ) -> Result<(), SyncError> {
-    for change in &load_changes(tx, seq)? {
-        let values = replaced_values(change, |seen, saved| NamedValue {
+    let mut corrections = Corrections::default();
+    for change in &load_request(tx, seq)?.changes {
+        add_replaced_values(&mut corrections, change, |seen, saved| NamedValue {
             named: seen,
             actual: saved,
         });
-        correct_later_edits(tx, seq, &record_of(change), values, readers, skipped)?;
     }
-    Ok(())
-}
-
-fn load_changes(tx: &Transaction<'_>, seq: i64) -> Result<Vec<WireChange<Row>>, SyncError> {
-    let request_bytes: Vec<u8> = tx.query_row(
-        "SELECT request_bytes FROM operations WHERE seq = ?1",
-        [seq],
-        |row| row.get(0),
-    )?;
-    Ok(decode_request::<Row>(seq, &request_bytes)?.changes)
+    correct_later_edits(tx, seq, corrections, readers, skipped)
 }
 
 fn record_of(change: &WireChange<Row>) -> RecordKey {
@@ -200,40 +244,47 @@ fn record_of(change: &WireChange<Row>) -> RecordKey {
     }
 }
 
-/// The fields that an update changes, from the value that the person saw and the
-/// one that they saved.
-fn replaced_values(
+/// Adds the fields that an update changes, from the value that the person saw and
+/// the one that they saved.
+fn add_replaced_values(
+    corrections: &mut Corrections,
     change: &WireChange<Row>,
     pair: impl Fn(Value, Value) -> NamedValue,
-) -> BTreeMap<String, NamedValue> {
-    let changed = change.data.iter().filter_map(|(field, saved)| {
-        let seen = change.from.get(field)?;
-        Some((field.clone(), pair(seen.clone(), saved.clone())))
-    });
-    changed.collect()
+) {
+    for (field, saved) in &change.data {
+        if let Some(seen) = change.from.get(field) {
+            let value = pair(seen.clone(), saved.clone());
+            corrections.add(record_of(change), field.clone(), value);
+        }
+    }
 }
 
-/// Corrects the starting values of the unsent edits after `seq` that change
-/// `record`, field by field up to the next edit of that field. An edit that names
-/// another value saw that one, so it keeps it.
+/// Corrects the starting values of the unsent edits after `seq`, field by field up
+/// to the next edit of that field. All `corrections` are of records that the edit
+/// at `seq` changes.
+///
+/// A request can hold many changes, so each one is read and stored once for all
+/// records.
 ///
 /// A shown edit was made without the blocked ones before it, so those end
 /// nothing for it.
 pub(crate) fn correct_later_edits(
     tx: &Transaction<'_>,
     seq: i64,
-    record: &RecordKey,
-    values: BTreeMap<String, NamedValue>,
+    corrections: Corrections,
     readers: Readers,
     skipped: &BTreeSet<i64>,
 ) -> Result<(), SyncError> {
-    let none = BTreeMap::new;
+    if corrections.is_empty() {
+        return Ok(());
+    }
+    let none = Corrections::default;
     let (mut for_shown, mut for_blocked) = match readers {
-        Readers::Shown => (values, none()),
-        Readers::Blocked => (none(), values),
-        Readers::All => (values.clone(), values),
+        Readers::Shown => (corrections, none()),
+        Readers::Blocked => (none(), corrections),
+        Readers::All => (corrections.clone(), corrections),
     };
-    for (later_seq, state) in load_later_edits(tx, seq, record)? {
+    for (later_seq, state) in load_later_edits(tx, seq)? {
         if for_shown.is_empty() && for_blocked.is_empty() {
             break;
         }
@@ -242,30 +293,16 @@ pub(crate) fn correct_later_edits(
         }
         let is_blocked = state == OperationState::Blocked;
         let is_unsent = is_blocked || state == OperationState::Waiting;
-        let request_bytes: Vec<u8> = tx.query_row(
-            "SELECT request_bytes FROM operations WHERE seq = ?1",
-            [later_seq],
-            |row| row.get(0),
-        )?;
-        let mut request = decode_request::<Row>(later_seq, &request_bytes)?;
+        let mut request = load_request(tx, later_seq)?;
         let mut is_corrected = false;
         for later in &mut request.changes {
-            if (&later.table, &later.key) != (&record.table, &record.key) {
-                continue;
+            if is_unsent {
+                let corrections = if is_blocked { &for_blocked } else { &for_shown };
+                is_corrected |= corrections.correct(later);
             }
-            let values = if is_blocked { &for_blocked } else { &for_shown };
-            for (field, seen) in later.from.iter_mut().filter(|_| is_unsent) {
-                if let Some(value) = values.get(field).filter(|it| is_same(seen, &it.named)) {
-                    seen.clone_from(&value.actual);
-                    is_corrected = true;
-                }
-            }
-            let is_untouched = |field: &String| {
-                later.kind == ChangeKind::Update && !later.data.contains_key(field)
-            };
-            for_blocked.retain(|field, _| is_untouched(field));
+            for_blocked.end_at(later);
             if !is_blocked {
-                for_shown.retain(|field, _| is_untouched(field));
+                for_shown.end_at(later);
             }
         }
         if is_corrected {
@@ -275,26 +312,32 @@ pub(crate) fn correct_later_edits(
     Ok(())
 }
 
-/// Later edits of a record that were not refused, in queue order.
+/// Later edits that were not refused and change a record of the edit at `seq`, in
+/// queue order.
 fn load_later_edits(
     tx: &Transaction<'_>,
     seq: i64,
-    record: &RecordKey,
 ) -> Result<Vec<(i64, OperationState)>, SyncError> {
+    // The cross joins keep this order, which looks up each record by an index.
     let mut statement = tx.prepare_cached(
-        "SELECT DISTINCT o.seq, o.state FROM operation_keys k
-         JOIN operations o ON o.seq = k.operation_seq
-         WHERE k.table_name = ?1 AND k.row_key = ?2 AND o.seq > ?3 AND o.state <> 'refused'
+        "SELECT DISTINCT o.seq, o.state FROM operation_keys own
+         CROSS JOIN operation_keys k ON k.table_name = own.table_name AND k.row_key = own.row_key
+         CROSS JOIN operations o ON o.seq = k.operation_seq
+         WHERE own.operation_seq = ?1 AND o.seq > ?1 AND o.state <> 'refused'
          ORDER BY o.seq",
     )?;
-    let rows = statement.query_map((&record.table, &record.key, seq), |row| {
-        Ok((row.get(0)?, row.get::<_, String>(1)?))
-    })?;
+    let rows = statement.query_map([seq], |row| Ok((row.get(0)?, row.get::<_, String>(1)?)))?;
     rows.map(|row| {
         let (seq, state) = row?;
         Ok((seq, OperationState::parse(&state)?))
     })
     .collect()
+}
+
+fn load_request(tx: &Transaction<'_>, seq: i64) -> Result<WireApplyRequest<Row>, SyncError> {
+    let mut statement = tx.prepare_cached("SELECT request_bytes FROM operations WHERE seq = ?1")?;
+    let request_bytes: Vec<u8> = statement.query_row([seq], |row| row.get(0))?;
+    decode_request(seq, &request_bytes)
 }
 
 /// Replaces the stored request of an operation that the server cannot have.

@@ -154,6 +154,25 @@ fn a_delete_names_every_value_but_the_change_time_and_its_child_records() {
 }
 
 #[test]
+fn a_delete_finds_its_child_records_without_reading_the_whole_table() {
+    let (mut core, computer, _server) = computer_with_dataset();
+    let delete = delete(&mut core, "datasets", DATASET);
+    let store = Connection::open(&computer.path).expect("open the store");
+    let children = sent_change(&core, delete)["children"].clone();
+    let children = children.as_array().expect("children");
+    assert_eq!(children.len(), 2);
+    for child in children {
+        let text = |name: &str| child[name].as_str().expect("a name");
+        let (table, link) = (text("table"), text("column"));
+        let sql = format!("EXPLAIN QUERY PLAN SELECT id FROM \"{table}\" WHERE \"{link}\" = ?1");
+        let plan: String = store
+            .query_row(&sql, [DATASET.to_string()], |row| row.get("detail"))
+            .expect("a query plan");
+        assert!(plan.starts_with("SEARCH"), "{table}: {plan}");
+    }
+}
+
+#[test]
 fn a_delete_of_what_the_person_saw_is_no_conflict() {
     let (mut core, _computer, server) = computer_with_dataset();
     delete(&mut core, "datasets", DATASET);

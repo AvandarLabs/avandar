@@ -16,6 +16,8 @@ mod repair;
 mod saved_rows;
 #[path = "queue/settle.rs"]
 mod settle;
+#[path = "queue/starting_values.rs"]
+mod starting_values;
 #[path = "queue/waits.rs"]
 mod waits;
 

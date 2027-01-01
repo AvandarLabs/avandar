@@ -1217,14 +1217,25 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
         tx.execute_batch(&ddl)?;
 
         if let Some(ws_col) = &table.workspace_column {
-            let idx_ddl = format!(
-                "CREATE INDEX IF NOT EXISTS \"idx_{}__{ws_col}\" ON \"{}\" (\"{ws_col}\");",
-                table.name, table.name
-            );
-            tx.execute_batch(&idx_ddl)?;
+            create_index(tx, table, ws_col)?;
         }
     }
 
+    // A delete looks up the child records that go with its record.
+    let parents = catalog.tables.iter().filter(|table| table.deletable);
+    for (child, link) in parents.flat_map(|parent| catalog.child_links(parent)) {
+        create_index(tx, child, link)?;
+    }
+
+    Ok(())
+}
+
+/// Creates the index of a column, unless it exists.
+fn create_index(tx: &Transaction<'_>, table: &TableSpec, column: &str) -> Result<(), SyncError> {
+    tx.execute_batch(&format!(
+        "CREATE INDEX IF NOT EXISTS \"idx_{}__{column}\" ON \"{}\" (\"{column}\");",
+        table.name, table.name
+    ))?;
     Ok(())
 }
 

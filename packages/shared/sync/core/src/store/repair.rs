@@ -21,7 +21,9 @@ use super::{
     SyncError, ValidatedChange, ValidatedOperation, apply_overlay_change, build_local_insert_row,
     save_operation, snapshot_base_row_if_absent, validate_operation,
 };
-use crate::conflicts::{NamedValue, Readers, correct_later_edits, hand_on_values, withdraw_values};
+use crate::conflicts::{
+    Corrections, NamedValue, Readers, correct_later_edits, hand_on_values, withdraw_values,
+};
 
 /// What a person decides about an edit that the server refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -338,6 +340,7 @@ fn hand_on_correction(
             build_local_insert_row(table_spec, catalog, change.key, &change.data, submitted_at);
         Ok::<_, SyncError>(row)
     };
+    let mut corrections = Corrections::default();
     let changes = refused.operation.changes.iter();
     for (old, new) in changes.zip(&corrected.operation.changes) {
         let (named, mut actual) = match new.kind {
@@ -345,25 +348,18 @@ fn hand_on_correction(
             ChangeKind::Update => (new.from.clone(), new.data.clone()),
             ChangeKind::Delete => continue,
         };
-        let values = named.into_iter().filter_map(|(field, named)| {
-            let actual = actual.remove(&field)?;
-            Some((field, NamedValue { named, actual }))
-        });
         let record = RecordKey {
             table: new.table.clone(),
             key: new.key.to_string(),
         };
-        let values = values.collect();
-        correct_later_edits(
-            tx,
-            corrected_seq,
-            &record,
-            values,
-            Readers::All,
-            &BTreeSet::new(),
-        )?;
+        for (field, named) in named {
+            if let Some(actual) = actual.remove(&field) {
+                corrections.add(record.clone(), field, NamedValue { named, actual });
+            }
+        }
     }
-    Ok(())
+    let skipped = BTreeSet::new();
+    correct_later_edits(tx, corrected_seq, corrections, Readers::All, &skipped)
 }
 
 /// An operation on its way to the end of the line.
