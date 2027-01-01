@@ -2,6 +2,7 @@ import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { messages as arabicMessages } from "@/i18n/locales/ar/messages";
 import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataPageTable } from "./DataPageTable";
@@ -38,6 +39,24 @@ const rows = [
 ] as DataPageRow[];
 
 describe("DataPageTable", () => {
+  it("renders both offline labels in Arabic", () => {
+    const i18n = setupI18n({ locale: "ar", messages: { ar: arabicMessages } });
+    renderTable(
+      <I18nProvider i18n={i18n}>
+        <DataPageTable
+          rows={rows}
+          workspaceSlug="acme"
+          search={{}}
+          onSearch={vi.fn()}
+          getOfflineStatus={(row) => row.dataPage.id === "a" ? "full" : "partial"}
+        />
+      </I18nProvider>,
+    );
+    const table = screen.getByRole("table");
+    expect(table).toHaveTextContent("جاهز للعمل دون اتصال");
+    expect(table).toHaveTextContent("غير متصل جزئيًا");
+  });
+
   it("describes offline availability in Swahili with list-specific wording", () => {
     const i18n = setupI18n({ locale: "sw", messages: { sw: swahiliMessages } });
     renderTable(

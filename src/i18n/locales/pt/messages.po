@@ -3072,7 +3072,7 @@ msgstr "Nada selecionado ainda"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Partially offline"
-msgstr ""
+msgstr "Parcialmente offline"
 
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
@@ -16346,7 +16346,7 @@ msgstr "Opções do bloco"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Offline ready"
-msgstr ""
+msgstr "Pronto para offline"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx

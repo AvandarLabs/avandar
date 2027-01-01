@@ -2932,7 +2932,7 @@ msgstr "尚未選取任何項目"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Partially offline"
-msgstr ""
+msgstr "部分離線"
 
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
@@ -15633,7 +15633,7 @@ msgstr "區塊選項"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Offline ready"
-msgstr ""
+msgstr "已準備離線"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx

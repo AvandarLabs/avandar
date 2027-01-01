@@ -3022,7 +3022,7 @@ msgstr "لم يتم اختيار أي شيء بعد"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Partially offline"
-msgstr ""
+msgstr "غير متصل جزئيًا"
 
 #: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
@@ -16094,7 +16094,7 @@ msgstr "خيارات الكتلة"
 #: src/views/DataPagesApp/DataPageListView/DataPageTable/DataPageTableRow.tsx
 msgctxt "Data page list"
 msgid "Offline ready"
-msgstr ""
+msgstr "جاهز للعمل دون اتصال"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
