@@ -160,6 +160,15 @@ const CSV_FILES: Readonly<Record<string, string | Buffer>> = {
     "31,25/07/26",
     "",
   ].join("\n"),
+  "open-ended-dates": [
+    "id,valid_from,valid_to",
+    "1,2024-01-15,2024-06-30",
+    "2,2024-02-01,infinity",
+    "3,-infinity,2024-12-31",
+    "4,epoch,infinity",
+    "5,1900-01-01,2025-03-31",
+    "",
+  ].join("\n"),
   "header-with-line-break":
     'Timestamp,"Name\n(first and last)"\r\n10,x\r\n11,y\r\n',
   "mixed-line-ends": "id,name\r\n1,a\n2,b\r\n3,c\n",

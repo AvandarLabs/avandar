@@ -1074,6 +1074,45 @@
       }
     },
     {
+      "name": "open-ended-dates",
+      "file": "tests/data/native-import/open-ended-dates.csv",
+      "web": {
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["valid_from", "DATE"],
+            ["valid_to", "DATE"]
+          ],
+          "rowCount": 5,
+          "rows": [
+            ["1", "2024-01-15", "2024-06-30"],
+            ["2", "2024-02-01", "1900-01-01"],
+            ["3", "1900-01-01", "2024-12-31"],
+            ["4", "1900-01-01", "1900-01-01"],
+            ["5", "1900-01-01", "2025-03-31"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The web saves the dates `infinity`, `-infinity` and `epoch` as 1900-01-01 without a word when their column has a date format, chosen or detected. The desktop saves `infinity`, `-infinity` and 1970-01-01, as in a column without a format.",
+        "table": {
+          "columns": [
+            ["id", "BIGINT"],
+            ["valid_from", "DATE"],
+            ["valid_to", "DATE"]
+          ],
+          "rowCount": 5,
+          "rows": [
+            ["1", "2024-01-15", "2024-06-30"],
+            ["2", "2024-02-01", "infinity"],
+            ["3", "-infinity", "2024-12-31"],
+            ["4", "1970-01-01", "infinity"],
+            ["5", "1900-01-01", "2025-03-31"]
+          ]
+        }
+      }
+    },
+    {
       "name": "header-with-line-break",
       "file": "tests/data/native-import/header-with-line-break.csv",
       "web": {

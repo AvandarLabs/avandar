@@ -266,7 +266,15 @@ fn moment(text: &str, format: &str) -> String {
         .iter()
         .map(|part| part.extra_digits.map_or(part.written, |_| "%f"))
         .collect();
-    let read = |text: &str| format!("TRY_STRPTIME({text}, {})", literal(&six_digits));
+    let read = |text: &str| {
+        // With a format, the engine reads these words as 1900-01-01.
+        // Testing only texts read as that day is much slower for many date columns.
+        format!(
+            r"CASE WHEN regexp_full_match({text}, '[\s\v]*(-?infinity|epoch)[\s\v]*', 'i')
+              THEN TRY_CAST({text} AS TIMESTAMP) ELSE TRY_STRPTIME({text}, {}) END",
+            literal(&six_digits)
+        )
+    };
     let fractions = parts.iter().enumerate().rev();
     let cut = fractions
         .filter_map(|(index, part)| Some((index, part.extra_digits?)))
