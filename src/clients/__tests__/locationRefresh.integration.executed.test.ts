@@ -237,6 +237,40 @@ describe("location refresh and virtual dataset integration, executed", () => {
     });
   });
 
+  it("joins found locations to a replaced file by its own columns, not those of the file before it", async () => {
+    await runWithExecutedNodeDuckDb(async ({ harness, relationCache }) => {
+      foundLocationsGetAllByDatasetIdMock.mockResolvedValue([
+        KNOWN_FOUND_LOCATION,
+        REMOVED_FOUND_LOCATION,
+      ]);
+      const rowsSql = buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]);
+      const mediator = await createExecutedLocationMediator(relationCache);
+      await _writeCachedDatasetBlob({
+        relationCache,
+        blob: await harness.writeParquetBlobFromSql(
+          `SELECT row_id, city FROM (${rowsSql})`,
+        ),
+      });
+      await mediator.runQuery({
+        rawSql: `SELECT row_id FROM "${LOCATED_DATASET_ID}"`,
+      });
+
+      await _writeCachedDatasetBlob({
+        relationCache,
+        blob: await harness.writeParquetBlobFromSql(rowsSql),
+      });
+      QueryableRelationColumns.markReloadRequired(LOCATED_DATASET_ID);
+      const result = await mediator.runQuery({
+        rawSql: `SELECT row_id, latitude, longitude, location_match FROM "${LOCATED_DATASET_ID}" ORDER BY row_id`,
+      });
+
+      expect(_projectRowTuples(result)).toEqual([
+        [1, 4.6097, -74.0817, "address"],
+        [2, -12.0464, -77.0428, "placed by hand"],
+      ]);
+    });
+  });
+
   it("rebuilds the real Node DuckDB joined view after a same-count hand edit without refetching cached bytes", async () => {
     await runWithExecutedNodeDuckDb(async ({ harness, relationCache }) => {
       let currentNow = 1_700_000_000_000;

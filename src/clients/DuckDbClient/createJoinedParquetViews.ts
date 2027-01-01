@@ -32,7 +32,6 @@ export type CreateJoinedParquetViewsOptions = LocationLookupLoadContext & {
 };
 
 type CreateJoinedViewOptions = LocationLookupLoadContext & {
-  disableExternalFileCache?: boolean;
   joinedSelectSql: string;
   viewName: string;
 };
@@ -69,23 +68,11 @@ async function _createJoinedView(
   options: Readonly<CreateJoinedViewOptions>,
 ): Promise<void> {
   const createSql = `CREATE VIEW IF NOT EXISTS ${quoteSqlIdentifier(options.viewName)} AS\n${options.joinedSelectSql}`;
-  const runCreate = async (): Promise<void> => {
-    await options.client.runRawQuery(createSql, {
-      conn: options.conn,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      [TRUSTED_INTERNAL_SQL]: true,
-    });
-  };
-  if (!options.disableExternalFileCache) {
-    await runCreate();
-    return;
-  }
-  await options.conn.query("SET enable_external_file_cache = false");
-  try {
-    await runCreate();
-  } finally {
-    await options.conn.query("SET enable_external_file_cache = true");
-  }
+  await options.client.runRawQuery(createSql, {
+    conn: options.conn,
+    datasetDuckDbLease: options.datasetDuckDbLease,
+    [TRUSTED_INTERNAL_SQL]: true,
+  });
 }
 
 async function _createJoinedViewPair(
@@ -108,7 +95,6 @@ async function _createJoinedViewPair(
       locationJoin,
       reservedNames,
     }),
-    disableExternalFileCache: true,
   });
   onViewCreated();
   await _createJoinedView({

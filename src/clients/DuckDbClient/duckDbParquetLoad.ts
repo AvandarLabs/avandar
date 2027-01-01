@@ -153,6 +153,19 @@ async function _createFallbackUnjoinedViews(
   return "missing-inputs";
 }
 
+/**
+ * Makes DuckDB forget the file bytes it kept, which turning its cache off
+ * does. It keeps them by file name, and a browser gives every registered file
+ * the same date, so a replaced file would be read with the old file's bytes.
+ * Called before anything reads the file this load registered.
+ */
+async function _forgetCachedFileBytes(
+  conn: duckdb.AsyncDuckDBConnection,
+): Promise<void> {
+  await conn.query("SET enable_external_file_cache = false");
+  await conn.query("SET enable_external_file_cache = true");
+}
+
 async function _prepareParquetSource(
   options: Readonly<LoadParquetInput>,
 ): Promise<void> {
@@ -303,6 +316,7 @@ export async function loadParquetIntoDuckDb(
   try {
     await _prepareParquetSource(options);
     conn = await client.connect();
+    await _forgetCachedFileBytes(conn);
     const locationLoadStatus = await _populateRelationViews({
       client,
       conn,

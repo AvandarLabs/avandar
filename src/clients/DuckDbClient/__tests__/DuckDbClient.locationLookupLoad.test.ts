@@ -229,15 +229,16 @@ describe("DuckDbClient location lookup parquet loads", () => {
 
     const stagingName = registerFileTextMock.mock.calls[0]?.[0] as string;
     const orderedMarkers = [
+      "sql:SET enable_external_file_cache = false",
+      "sql:SET enable_external_file_cache = true",
+      "sql:DESCRIBE SELECT * FROM read_parquet(",
       `sql:DROP VIEW IF EXISTS "ava_rows_${DATASET_ID}"`,
       `sql:DROP TABLE IF EXISTS "ava_geo_${DATASET_ID}"`,
       `sql:CREATE TABLE "ava_geo_${DATASET_ID}"`,
       `registerCsv:${stagingName}`,
       `sql:INSERT INTO "ava_geo_${DATASET_ID}"`,
       `dropFile:${stagingName}`,
-      "sql:SET enable_external_file_cache = false",
       `sql:CREATE VIEW IF NOT EXISTS "${DATASET_ID}"`,
-      "sql:SET enable_external_file_cache = true",
       `sql:CREATE VIEW IF NOT EXISTS "ava_rows_${DATASET_ID}"`,
       `sql:CREATE VIEW IF NOT EXISTS "ava_raw_${DATASET_ID}"`,
     ];
