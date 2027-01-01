@@ -203,4 +203,18 @@ describe("SpreadStackedPointsSwitch", () => {
     const [update] = onLayerChange.mock.lastCall!;
     expect(update(layer).spreadsStackedPoints).toBe(false);
   });
+
+  it("records turning it on as the author's choice", async () => {
+    saveLocationSettings({ harness, sources: [] });
+    const onLayerChange = vi.fn();
+    const { layer } = createLocatedSource();
+    _renderSwitch({ layer, onLayerChange });
+    await _waitForLookup();
+    expect(_getSwitch()).not.toBeChecked();
+
+    fireEvent.click(_getSwitch());
+
+    const [update] = onLayerChange.mock.lastCall!;
+    expect(update(layer).spreadsStackedPoints).toBe(true);
+  });
 });
