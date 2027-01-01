@@ -20,7 +20,10 @@ export type Projections = {
   columns: ReadonlyArray<Projection | undefined>;
   knownWidth: boolean;
 };
-type Relation = { name: string; projections: Projections | undefined };
+type Relation = {
+  name: string | undefined;
+  projections: Projections | undefined;
+};
 /** Projects the known field names from a dataset. */
 export function getDatasetColumns({
   datasetId,
@@ -44,7 +47,7 @@ function _getChartRelations({
   ctes: ReadonlyMap<string, Projections | undefined>;
 }>): Relation[] {
   return Array.isArray(ast.from)
-    ? ast.from.flatMap((relation: unknown) => {
+    ? ast.from.map((relation: unknown) => {
         return _getRelation({ relation, fields, ctes });
       })
     : [];
@@ -56,15 +59,22 @@ function _getRelation(
     fields: SourceFields;
     ctes: ReadonlyMap<string, Projections | undefined>;
   }>,
-): Relation[] {
+): Relation {
   const { relation, fields, ctes } = options;
   if (!isPlainObject(relation)) {
-    return [];
+    return { name: undefined, projections: undefined };
   }
   const table = getChartSqlIdentifier(relation.table)?.toLowerCase();
   const name = getChartSqlIdentifier(relation.as)?.toLowerCase() ?? table;
-  if (!name) {
-    return [];
+  if (isPlainObject(relation.expr) && isPlainObject(relation.expr.ast)) {
+    return {
+      name,
+      projections: getChartProjections({
+        ast: relation.expr.ast,
+        fields,
+        outerCtes: ctes,
+      }),
+    };
   }
   if (
     table &&
@@ -72,23 +82,11 @@ function _getRelation(
     relation.schema == null &&
     ctes.has(table)
   ) {
-    return [{ name, projections: ctes.get(table) }];
-  }
-  if (isPlainObject(relation.expr) && isPlainObject(relation.expr.ast)) {
-    return [
-      {
-        name,
-        projections: getChartProjections({
-          ast: relation.expr.ast,
-          fields,
-          outerCtes: ctes,
-        }),
-      },
-    ];
+    return { name, projections: ctes.get(table) };
   }
   const ref = table && RelationRef.fromTableName(table);
   const projections = _getDirectProjection({ ref, fields });
-  return [{ name, projections }];
+  return { name, projections };
 }
 
 function _getDirectProjection({
