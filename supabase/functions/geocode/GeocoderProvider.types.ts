@@ -6,10 +6,14 @@ export type GeocodeBiasBox = {
   north: number;
 };
 
-/** Free-text search with optional label language and geographic bias. */
+/**
+ * Free-text search with optional label language, country filter and
+ * geographic bias.
+ */
 export type GeocodeSearchInput = {
   text: string;
   lang?: string;
+  countryCode?: string;
   biasBox?: GeocodeBiasBox;
 };
 
@@ -36,6 +40,8 @@ export type GeocodeCandidate = {
   /** Distinguishes missing confidence from a reported zero. */
   hasConfidence?: boolean;
   precision?: GeocodePrecision;
+  /** Validated raw provider result type for the winning match. */
+  resultType?: string;
   matchType?: string;
   countryCode?: string;
   street?: string;

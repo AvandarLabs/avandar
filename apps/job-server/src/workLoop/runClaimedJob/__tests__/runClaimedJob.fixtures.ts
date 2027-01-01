@@ -12,12 +12,13 @@ import {
   UNRESPONSIVE_HANDLER_GRACE_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import { expect, vi } from "vitest";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type {
   JobHandler,
   JobHandlerOutcome,
   RegisteredJobHandler,
 } from "@job-server/jobHandlers/JobHandler.types";
-import type { ClaimedJob } from "@job-server/jobStore/JobStore.types";
+import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
 import type { FakeJobStore } from "@job-server/testing/createFakeJobStore";
 import type {
   NoopPayload,
@@ -70,6 +71,7 @@ type CreateRunClaimedJobHarnessOptions = {
   handler?: RegisteredJobHandler;
   handlerRun?: JobHandler<NoopPayload, NoopState>["run"];
   hasHandler?: boolean;
+  bindGeocodeRun?: JobStore["bindGeocodeRun"];
   inactivityTimeoutMs?: number;
   unresponsiveGraceMs?: number;
   finishRetryDelayMs?: number;
@@ -84,7 +86,9 @@ export function createRunClaimedJobHarness(
   shutdownController: AbortController;
   run: () => Promise<void>;
 } {
-  const jobStore = createFakeJobStore();
+  const jobStore = createFakeJobStore([], {
+    bindGeocodeRun: options.bindGeocodeRun,
+  });
   const logger = createRecordingLogger();
   const shutdownController = new AbortController();
   const handlers =
@@ -108,6 +112,57 @@ export function createRunClaimedJobHarness(
     });
   };
   return { jobStore, logger, shutdownController, run };
+}
+
+/** Builds a stub `GeocodeDatasetStore` with optional method overrides. */
+export function createStubGeocodeDatasetStore(
+  overrides: Readonly<Partial<GeocodeDatasetStore>> = {},
+): GeocodeDatasetStore {
+  return {
+    inspect: async () => {
+      return { kind: "ok", covered: [], submissions: [], lookupCount: 0 };
+    },
+    reserve: async () => {
+      return { kind: "refresh" };
+    },
+    authorize: async () => {
+      return { kind: "refresh" };
+    },
+    settle: async () => {
+      return { kind: "refused" };
+    },
+    claimReadRetry: async () => {
+      return { kind: "exhausted" };
+    },
+    upsertProviderResults: async () => {
+      return { kind: "ok", written: 0 };
+    },
+    ...overrides,
+  };
+}
+
+/** Registers a test handler backed by `NestedCheckpointState`. */
+export function createNestedCheckpointHandler(
+  options: Readonly<{
+    parseState?: (raw: unknown) => NestedCheckpointState;
+    onRun: (
+      context: Parameters<JobHandler<unknown, NestedCheckpointState>["run"]>[0],
+    ) => Promise<void> | void;
+  }>,
+): RegisteredJobHandler {
+  return registerJobHandler<unknown, NestedCheckpointState>({
+    jobType: "geocode_dataset",
+    parsePayload: (raw) => {
+      return raw;
+    },
+    parseState: options.parseState ?? parseNestedCheckpointState,
+    run: async (context) => {
+      await options.onRun(context);
+      await waitForAbort(context.shutdownSignal);
+      context.shutdownSignal.throwIfAborted();
+      return { status: "succeeded", result: {} };
+    },
+  });
 }
 
 /** Resolves when `signal` aborts. */

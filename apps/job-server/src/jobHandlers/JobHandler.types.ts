@@ -1,4 +1,5 @@
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 import type { JobServerEnv } from "@job-server/readJobServerEnv/readJobServerEnv";
 import type { JobServerSupabaseClient } from "@job-server/supabase/createJobServerSupabaseClient";
@@ -33,6 +34,11 @@ export type JobHandlerContext<Payload, State> = {
    * prolonged handler inactivity.
    */
   shutdownSignal: AbortSignal;
+  /**
+   * Claim-scoped geocoding store bound by the work loop for `geocode_dataset`
+   * runs. Absent for other job types or when a test store omits binding.
+   */
+  geocodeStore?: GeocodeDatasetStore;
 };
 
 /** Runs one job type. */

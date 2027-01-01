@@ -55,6 +55,13 @@ describe("syncable-tables manifest", () => {
     expect(isExcluded("workspaces__geocoding_usage")).toBe(true);
   });
 
+  it("keeps the server-only address lookup ledger out of the mirror", () => {
+    expect(isExcluded("geocoding_submissions")).toBe(true);
+    expect(isSyncable("geocoding_submissions")).toBe(false);
+    expect(isSyncable("datasets__geocoding_bindings")).toBe(true);
+    expect(isSyncable("datasets__geocoded_addresses")).toBe(true);
+  });
+
   it("isSyncable returns false for excluded tables", () => {
     EXCLUDED_TABLES.forEach((tableName) => {
       expect(isSyncable(tableName)).toBe(false);

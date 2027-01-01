@@ -32,7 +32,7 @@ function _isValidBiasBox(box: GeocodeBiasBox): boolean {
 export function makeGeoapifySearchParamsFromGeocodeSearchInput(
   input: Readonly<GeocodeSearchInput>,
 ): URLSearchParams {
-  const { text, lang, biasBox } = input;
+  const { text, lang, countryCode, biasBox } = input;
   const params = new URLSearchParams({
     text: text.trim(),
     limit: String(MAX_CANDIDATES),
@@ -41,6 +41,9 @@ export function makeGeoapifySearchParamsFromGeocodeSearchInput(
   });
   if (lang !== undefined) {
     params.set("lang", lang);
+  }
+  if (countryCode !== undefined) {
+    params.set("filter", `countrycode:${countryCode}`);
   }
   if (biasBox && _isValidBiasBox(biasBox)) {
     const { west, south, east, north } = biasBox;

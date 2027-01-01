@@ -29,7 +29,7 @@
  *     tables, the web-only `dexie_dbs` tracker, web GIS `maps`, and case
  *     activity (`comments`, `comment_reactions`, `comment_mentions`,
  *     `comment_gadget_refs`, `comment_revisions`, `activity_events`), and
- *     address lookup usage.
+ *     address lookup usage and submissions.
  */
 
 /**
@@ -235,6 +235,9 @@ export const EXCLUDED_TABLES = [
   // Address lookups spent per workspace per UTC day. The server writes it
   // and checks the monthly allowance against it, which needs a network.
   "workspaces__geocoding_usage",
+  // The server's record of each batch of address lookups it sends out. Only
+  // the server reads or writes it.
+  "geocoding_submissions",
 ] as const;
 
 /**

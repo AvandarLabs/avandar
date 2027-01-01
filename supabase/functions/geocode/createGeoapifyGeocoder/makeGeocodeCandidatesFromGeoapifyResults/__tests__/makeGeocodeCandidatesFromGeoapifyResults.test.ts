@@ -36,6 +36,7 @@ describe("makeGeocodeCandidatesFromGeoapifyResults", () => {
         confidence: 0.75,
         hasConfidence: true,
         precision: "building",
+        resultType: "building",
         matchType: "full_match",
         countryCode: "pe",
         street: "Avenida Tomás Valle",
@@ -110,6 +111,44 @@ describe("makeGeocodeCandidatesFromGeoapifyResults", () => {
       expect(candidate!.precision).toBe(precision);
     },
   );
+
+  it("preserves raw county resultType while keeping edge precision as region", () => {
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
+      results: [{ ...BUILDING, result_type: "county" }],
+    });
+    expect(candidate!.resultType).toBe("county");
+    expect(candidate!.precision).toBe("region");
+  });
+
+  it.each(["custom_poi-2", "a".repeat(64)])(
+    "preserves valid unknown identifier %s in resultType while precision stays unknown",
+    (rawType) => {
+      const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
+        results: [{ ...BUILDING, result_type: rawType }],
+      });
+      expect(candidate!.resultType).toBe(rawType);
+      expect(candidate!.precision).toBe("unknown");
+    },
+  );
+
+  it.each([
+    "city center",
+    "city/district",
+    "city.name",
+    "a".repeat(65),
+    "   ",
+    "",
+    123,
+  ])("omits malformed result_type %j from resultType", (rawType) => {
+    const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
+      results: [
+        { ...BUILDING, result_type: rawType, rank: { confidence: 0.6 } },
+      ],
+    });
+    expect(candidate!.resultType).toBeUndefined();
+    expect(candidate!.precision).toBe("unknown");
+    expect(candidate!.hasConfidence).toBe(true);
+  });
 
   it("cannot infer building precision from a match type or score alone", () => {
     const [candidate] = makeGeocodeCandidatesFromGeoapifyResults({
