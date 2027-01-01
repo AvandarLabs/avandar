@@ -129,11 +129,12 @@ async function _editPlaces(
     userId: session.userId,
     datasetId,
   };
-  const result = options.edit(await PlacesStore.readPlaces(target));
+  const { rows, virtualDataset } = await PlacesStore.readPlaces(target);
+  const result = options.edit(rows);
   if (result.type !== "ok") {
     return { result: result.type, isMapStale: false };
   }
-  await PlacesStore.writePlaces({ ...target, rows: result.rows });
+  await PlacesStore.writePlaces({ from: virtualDataset, rows: result.rows });
   return { result: "ok", isMapStale: await _refreshAfterWrite(target) };
 }
 
@@ -280,7 +281,7 @@ function useLoadPlace(
   return useMutation({
     mutationFn: async (variables: LoadPlaceVariables) => {
       const signedIn = _requireSignedIn(session);
-      const rows = await PlacesStore.readPlaces({
+      const { rows } = await PlacesStore.readPlaces({
         workspaceId: signedIn.workspaceId,
         userId: signedIn.userId,
         datasetId: variables.target.datasetId,

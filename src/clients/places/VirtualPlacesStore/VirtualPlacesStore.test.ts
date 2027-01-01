@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { buildPlacesValuesSql } from "@/clients/places/buildPlacesValuesSql/buildPlacesValuesSql";
 import { PLACES_DATASET_COLUMNS } from "@/clients/places/places.constants";
 import { PlacesNotEditableError } from "@/clients/places/PlacesNotEditableError";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -54,6 +56,12 @@ const TARGET = {
 
 const STORED_SQL = "SELECT * FROM (VALUES ('p1')) AS places(place_id)";
 
+const STORED_RECORD = createPartialDoubleForTest<VirtualDataset.T>({
+  datasetId: TARGET.datasetId,
+  rawSql: STORED_SQL,
+  isPlaces: true,
+});
+
 async function readPlacesError(): Promise<unknown> {
   return await VirtualPlacesStore.readPlaces(TARGET).then(
     () => {
@@ -68,9 +76,7 @@ async function readPlacesError(): Promise<unknown> {
 describe("VirtualPlacesStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getAll.mockResolvedValue([
-      { id: "virtual-row", rawSql: STORED_SQL, isPlaces: true },
-    ]);
+    mocks.getAll.mockResolvedValue([STORED_RECORD]);
   });
 
   it("creates a places dataset with the places columns and no places", async () => {
@@ -100,24 +106,29 @@ describe("VirtualPlacesStore", () => {
     });
   });
 
-  it("rewrites the stored SQL of the dataset's virtual row", async () => {
-    await VirtualPlacesStore.writePlaces({ ...TARGET, rows: [] });
-    expect(mocks.update).toHaveBeenCalledWith({
-      from: { id: "virtual-row", rawSql: STORED_SQL, isPlaces: true },
+  it("names the record its rows came from when a colleague saved in between", async () => {
+    mocks.runQuery.mockResolvedValue({ data: [] });
+    const { virtualDataset } = await VirtualPlacesStore.readPlaces(TARGET);
+    mocks.getAll.mockResolvedValue([
+      { ...STORED_RECORD, rawSql: "SELECT 'saved by a colleague'" },
+    ]);
+
+    await VirtualPlacesStore.writePlaces({ from: virtualDataset, rows: [] });
+
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({
+      from: STORED_RECORD,
       data: { rawSql: buildPlacesValuesSql([]) },
     });
   });
 
-  it("refuses to edit a virtual dataset that is not a places dataset", async () => {
+  it("refuses to read a virtual dataset that is not a places dataset", async () => {
     mocks.getAll.mockResolvedValue([
-      { id: "virtual-row", rawSql: "SELECT 1", isPlaces: false },
+      { ...STORED_RECORD, rawSql: "SELECT 1", isPlaces: false },
     ]);
-    const writing = VirtualPlacesStore.writePlaces({ ...TARGET, rows: [] });
-    await expect(writing).rejects.toThrow("is not a places dataset");
-    await expect(writing).rejects.toMatchObject({
-      reason: "not_places_dataset",
-    });
-    expect(mocks.update).not.toHaveBeenCalled();
+    const error = await readPlacesError();
+    expect(error).toBeInstanceOf(PlacesNotEditableError);
+    expect(error).toMatchObject({ reason: "not_places_dataset" });
+    expect(mocks.runQuery).not.toHaveBeenCalled();
   });
 
   it("reports rows that are not places as not editable", async () => {

@@ -108,7 +108,7 @@ const _readPlaces: PlacesStore["readPlaces"] = async (options) => {
     storedSql: virtualDataset.rawSql,
   });
   try {
-    return parsePlaceRowsFromQueryRows(rows);
+    return { rows: parsePlaceRowsFromQueryRows(rows), virtualDataset };
   } catch (error) {
     throw new PlacesNotEditableError({
       datasetId: options.datasetId,
@@ -119,9 +119,8 @@ const _readPlaces: PlacesStore["readPlaces"] = async (options) => {
 };
 
 const _writePlaces: PlacesStore["writePlaces"] = async (options) => {
-  const virtualDataset = await _getPlacesVirtualDataset(options.datasetId);
   await VirtualDatasetClient.update({
-    from: virtualDataset,
+    from: options.from,
     data: { rawSql: buildPlacesValuesSql(options.rows) },
   });
 };
@@ -151,8 +150,8 @@ function usePlacesDatasetIds(
 /**
  * A places dataset stored as a virtual dataset whose `raw_sql` is a `VALUES`
  * list. Every write replaces the whole list; callers drop cached copies of
- * the rows afterwards (see `refreshPlacesDatasetCaches`). Reads and writes
- * throw `PlacesNotEditableError` when the dataset cannot be edited as places.
+ * the rows afterwards (see `refreshPlacesDatasetCaches`). Reads throw
+ * `PlacesNotEditableError` when the dataset cannot be edited as places.
  */
 export const VirtualPlacesStore: PlacesStore = {
   createPlacesDataset: _createPlacesDataset,

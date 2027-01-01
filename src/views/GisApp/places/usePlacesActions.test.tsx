@@ -6,7 +6,8 @@ import { PlacesNotEditableError } from "@/clients/places/PlacesNotEditableError"
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { renderHook, TestProviders } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { PlaceInput, PlaceRow } from "@/clients/places/places.types";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
+import type { PlaceInput, StoredPlaces } from "@/clients/places/places.types";
 import type { PlacesNotEditableReason } from "@/clients/places/PlacesNotEditableError";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
@@ -72,6 +73,13 @@ const PLACE_INPUT: PlaceInput = {
   endsAt: undefined,
   notes: undefined,
 };
+const STORED_RECORD = createPartialDoubleForTest<VirtualDataset.T>({
+  datasetId: DATASET_ID,
+});
+const STORED_PLACE: StoredPlaces = {
+  rows: [{ ...PLACE_INPUT, placeId: "place-1" }],
+  virtualDataset: STORED_RECORD,
+};
 
 function _createApp(): GisAppState {
   return createPartialDoubleForTest<GisAppState>({
@@ -132,7 +140,10 @@ function _getFeatureActions(result: {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.readPlaces.mockResolvedValue([] satisfies PlaceRow[]);
+  mocks.readPlaces.mockResolvedValue({
+    rows: [],
+    virtualDataset: STORED_RECORD,
+  } satisfies StoredPlaces);
   mocks.writePlaces.mockResolvedValue(undefined);
   mocks.refreshPlacesDatasetCaches.mockResolvedValue(undefined);
 });
@@ -151,6 +162,41 @@ describe("usePlacesActions", () => {
     // Identity, not equality: a QueryClient keeps its state in private
     // fields, so any two clients compare as deeply equal.
     expect(refreshOptions.queryClient).toBe(AvaQueryClient);
+  });
+
+  it("names the record that the edited places were read from", async () => {
+    mocks.readPlaces.mockResolvedValue(STORED_PLACE);
+    const result = _renderActions();
+    act(() => {
+      _getFeatureActions(result).onDelete({
+        datasetId: DATASET_ID,
+        placeId: "place-1",
+      });
+    });
+    await waitFor(() => {
+      expect(mocks.writePlaces).toHaveBeenCalledExactlyOnceWith({
+        from: STORED_RECORD,
+        rows: [],
+      });
+    });
+  });
+
+  it("opens the stored place for editing", async () => {
+    mocks.readPlaces.mockResolvedValue(STORED_PLACE);
+    const app = _createApp();
+    const result = _renderActions(app);
+    act(() => {
+      _getFeatureActions(result).onEdit({
+        datasetId: DATASET_ID,
+        placeId: "place-1",
+      });
+    });
+    await waitFor(() => {
+      expect(app.placeToolState.startEdit).toHaveBeenCalledExactlyOnceWith({
+        datasetId: DATASET_ID,
+        row: STORED_PLACE.rows[0],
+      });
+    });
   });
 
   it("explains a dataset that is not a places dataset", async () => {
@@ -227,9 +273,7 @@ describe("usePlacesActions", () => {
   });
 
   it("reports a delete as done when only the map refresh fails", async () => {
-    mocks.readPlaces.mockResolvedValue([
-      { ...PLACE_INPUT, placeId: "place-1" },
-    ] satisfies PlaceRow[]);
+    mocks.readPlaces.mockResolvedValue(STORED_PLACE);
     mocks.refreshPlacesDatasetCaches.mockRejectedValue(new Error("stale"));
     const result = _renderActions();
     act(() => {
@@ -245,9 +289,7 @@ describe("usePlacesActions", () => {
   });
 
   it("closes the inspector on the place it deleted", async () => {
-    mocks.readPlaces.mockResolvedValue([
-      { ...PLACE_INPUT, placeId: "place-1" },
-    ] satisfies PlaceRow[]);
+    mocks.readPlaces.mockResolvedValue(STORED_PLACE);
     const app = _createApp();
     const result = _renderActions(app);
     act(() => {
