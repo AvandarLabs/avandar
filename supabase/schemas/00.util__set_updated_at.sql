@@ -1,11 +1,11 @@
 /**
- * Stamps the row's `updated_at` column with the current UTC time.
+ * Stamps the row's `updated_at` column with the current time.
  *
  * @returns NEW, with `updated_at` set.
  */
 create or replace function public.util__set_updated_at () returns trigger as $$
 begin
-  new.updated_at = (now() at time zone 'UTC');
+  new.updated_at = now();
   return new;
 end;
 $$ language plpgsql;

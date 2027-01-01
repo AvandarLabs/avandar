@@ -540,6 +540,20 @@ create function pg_temp.set_data_role (p_role_group text, p_role public.role_lev
   where name = p_role_group and workspace_id = 'd7100001-0000-4000-8000-000000000001' and p_role is not null;
 $$;
 
+-- The time a person got their role does not depend on the time zone of the
+-- session that stored it.
+savepoint scenario;
+set local timezone = 'Asia/Tokyo';
+select pg_temp.move_to('viewer', 'Global Editor');
+set local timezone = 'America/New_York';
+select pg_temp.move_to('editor', 'Global Viewer');
+set local timezone = 'UTC';
+select is(m.updated_at, now(), format('a role stored %s UTC has the time it was stored', v.session))
+from (values ('viewer', 'ahead of'), ('editor', 'behind')) v (name, session)
+join people p on p.name = v.name
+join public.workspace_memberships m on m.user_id = p.id;
+rollback to savepoint scenario;
+
 savepoint scenario;
 set local session_replication_role = replica;
 update public.dashboards set visibility = 'workspace', snapshot_revision = gen_random_uuid()
@@ -788,6 +802,73 @@ select is(pg_temp.apply_as('viewer', '{"table": "datasets", "key": "d7500001-000
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'a refused deletion stores no proof');
 rollback to savepoint scenario;
 
+-- Location settings own three columns. Deleting one removes the settings, and
+-- the settings take the other two with them.
+savepoint scenario;
+create temporary table location_columns as
+select c.name, c.id
+from public.datasets__geocoding_bindings b
+cross join lateral (values
+  ('latitude', b.latitude_column_id), ('longitude', b.longitude_column_id), ('match', b.match_column_id)
+) c (name, id)
+where b.dataset_id = 'd7500001-0000-4000-8000-000000000001';
+create temporary table location_settings as
+select id from public.datasets__geocoding_bindings where dataset_id = 'd7500001-0000-4000-8000-000000000001';
+grant select on location_columns to authenticated;
+
+/**
+ * Deletes one location column as the owner and returns the answers a person
+ * gets for waiting edits of the other two. Everything is undone.
+ */
+create function pg_temp.answers_beside (p_deleted text, p_person text) returns text[] language plpgsql as $$
+declare v_answers text[];
+begin
+  begin
+    perform pg_temp.delete_as('owner', 'dataset_columns', id) from location_columns where name = p_deleted;
+    select array_agg(pg_temp.apply_as(p_person, pg_temp.edit('dataset_columns', id)) ->> 'reason') into v_answers
+    from location_columns where name <> p_deleted;
+    raise exception using errcode = 'AV002';
+  exception when sqlstate 'AV002' then return v_answers;
+  end;
+end;
+$$;
+select is(pg_temp.answers_beside(name, 'editor'), array['deleted', 'deleted'],
+  format('an editor is told that the columns beside a deleted %s column are deleted', name)) from location_columns;
+select is(pg_temp.answers_beside(name, 'no-role'), array['unavailable', 'unavailable'],
+  format('a person without access learns nothing about the columns beside a deleted %s column', name)) from location_columns;
+
+savepoint location;
+select pg_temp.delete_as('owner', 'dataset_columns', id) from location_columns where name = 'latitude';
+select set_eq(
+  'select table_id, row_id from private.sync_deletion_evidence',
+  $q$select 'dataset_columns', id from location_columns union all select 'datasets__geocoding_bindings', id from location_settings$q$,
+  'a deleted location column leaves proof for the settings and all three columns, and for nothing else');
+rollback to savepoint location;
+
+select pg_temp.delete_as('owner', 'dataset_columns', id) from public.dataset_columns
+where dataset_id = 'd7500001-0000-4000-8000-000000000001' and id not in (select id from location_columns);
+select is((select count(*) from private.sync_deletion_evidence where table_id = 'dataset_columns'), 1::bigint,
+  'an ordinary column leaves proof for itself alone');
+select is((select count(*) from public.dataset_columns where id in (select id from location_columns)), 3::bigint,
+  'an ordinary column leaves the location columns in place');
+rollback to savepoint location;
+
+select is(pg_temp.apply_as('editor', jsonb_build_object('table', 'dataset_columns', 'key', id, 'kind', 'delete')) ->> 'status',
+  'refused', 'an editor cannot delete a location column') from location_columns where name = 'latitude';
+select is((select count(*) from private.sync_deletion_evidence), 0::bigint,
+  'a refused deletion of a location column stores no proof');
+rollback to savepoint location;
+
+select pg_temp.sign_in('owner');
+set local role authenticated;
+delete from public.dataset_columns where id = (select id from location_columns where name = 'latitude');
+reset role;
+select is((select count(*) from public.dataset_columns where id in (select id from location_columns)), 0::bigint,
+  'an ordinary delete of a location column removes all three');
+select is((select count(*) from private.sync_deletion_evidence), 0::bigint,
+  'an ordinary delete of a location column stores no proof');
+rollback to savepoint scenario;
+
 -- Previous writers, judged just before the record disappears.
 savepoint scenario;
 insert into public.sync_replaced_versions (workspace_id, table_id, row_id, field_name, value, previous_user_id, replacing_user_id, operation_id)
@@ -893,6 +974,8 @@ insert into public.role_groups (id, workspace_id, name) values
   ('d7800002-0000-4000-8000-000000000002', 'd7100002-0000-4000-8000-000000000002', 'Elsewhere');
 insert into public.role_group_app_roles (id, role_group_id, app, role)
 values ('d7810001-0000-4000-8000-000000000001', 'd7800001-0000-4000-8000-000000000001', 'data_sources', 'viewer');
+insert into public.data_pages__publish_settings (data_page_id, settings)
+values ('d7700001-0000-4000-8000-000000000001', '{"version": 1, "slices": {"now": {}}}');
 create temporary table scopes (position int, name text, workspace text);
 insert into scopes values
   (1, 'its own workspace', 'd7100001-0000-4000-8000-000000000001'), (2, 'no scope', null),
@@ -902,7 +985,9 @@ insert into conflicts values
   (1, 'a role right', 'admin', '{"table": "role_group_app_roles", "key": "d7810001-0000-4000-8000-000000000001", "kind": "update",
     "from": {"role": "admin"}, "data": {"role": "editor"}}'),
   (3, 'a workspace name', 'owner', '{"table": "workspaces", "key": "d7100001-0000-4000-8000-000000000001", "kind": "update",
-    "from": {"name": "Older"}, "data": {"name": "Mine"}}');
+    "from": {"name": "Older"}, "data": {"name": "Mine"}}'),
+  (5, 'publish settings', 'owner', '{"table": "data_pages__publish_settings", "key": "d7700001-0000-4000-8000-000000000001", "kind": "update",
+    "from": {"settings": {"version": 1, "slices": {"before": {}}}}, "data": {"settings": {"version": 1, "slices": {"after": {}}}}}');
 insert into conflicts
 select 2, 'a group membership', 'admin', jsonb_build_object('table', 'user_group_memberships', 'key', id, 'kind', 'delete',
   'from', '{"created_at": "2020-01-01T00:00:00Z"}'::jsonb) from public.user_group_memberships;

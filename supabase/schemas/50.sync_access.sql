@@ -104,7 +104,10 @@ from
   authenticated,
   service_role;
 
-/** The workspace of a synced record, from the record or its parent. */
+/**
+ * The workspace of a record, from the record or its parent. It also answers
+ * for a record that is only read online but can have a kept version.
+ */
 create or replace function private.sync_access__workspace_id (p_table_id text, p_row jsonb) returns uuid language plpgsql stable
 set
   search_path = '' as $$
@@ -122,6 +125,12 @@ begin
       select ug.workspace_id
       from public.user_groups ug
       where ug.id = (p_row ->> 'user_group_id')::uuid
+    );
+  elsif p_table_id = 'data_pages__publish_settings' then
+    return (
+      select d.workspace_id
+      from public.dashboards d
+      where d.id = (p_row ->> 'data_page_id')::uuid
     );
   end if;
   return p_row ->> 'workspace_id';
@@ -553,9 +562,9 @@ from
 
 /**
  * Stores proof for eligible records about to be deleted, including eligible
- * foreign-key cascades. Each table needs a read rule and a single UUID key.
- * Call before the delete in the same transaction so a failed delete rolls
- * back its proof.
+ * foreign-key cascades and the columns that go with location settings. Each
+ * table needs a read rule and a single UUID key. Call before the delete in
+ * the same transaction so a failed delete rolls back its proof.
  *
  * A function that deletes synced records for a person calls this directly. A
  * step that deletes and rewrites records internally should not.
@@ -678,6 +687,18 @@ begin
   from public.workspaces w
   where w.id = any (v_workspace_ids)
   on conflict (workspace_id, deleted_at) do nothing;
+
+  -- Location settings own three columns, and a trigger on the settings deletes
+  -- them. No foreign key leads from the settings to those columns.
+  if p_table_id = 'datasets__geocoding_bindings' then
+    perform private.sync_deletion_evidence__capture ('dataset_columns', array(
+      select unnest(array[
+        b.latitude_column_id, b.longitude_column_id, b.match_column_id
+      ])
+      from public.datasets__geocoding_bindings b
+      where b.id = any (v_captured)
+    ));
+  end if;
 
   for v_child in
     select
