@@ -206,6 +206,27 @@ fn notes_between_a_title_and_the_header_are_left_out_too() {
     }
 }
 
+/// The engine would take the first row for the header, and it would be lost.
+#[test]
+fn a_header_that_looks_like_a_note_is_not_left_out_without_a_word() {
+    let importer = importer();
+    let rows = "1,a,5\n".repeat(30);
+    let columns = ["id", "name", "score"].map(|name| column(name, "VARCHAR"));
+    for above in ["Survey\n#,name,score\n", "Survey\n#,name,score\nReport\n"] {
+        let file = admit_csv(&importer, format!("{above}{rows}# end\n"));
+        for columns in [&[], columns.as_slice()] {
+            let options = CsvOptions {
+                columns: columns.to_vec(),
+                ..CsvOptions::default()
+            };
+
+            let result = convert_csv(&importer, file, options);
+
+            assert_eq!(result.err(), Some(ImportError::BrokenFile), "{above:?}");
+        }
+    }
+}
+
 #[test]
 fn skipped_lines_can_hold_anything() {
     for (above, skip_rows) in [

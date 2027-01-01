@@ -9,7 +9,7 @@ use std::{fs::File, io::Read, iter, ops::Range};
 
 use avandar_query::{CsvDialect, ImportError};
 
-use super::csv_dialect::QUOTE;
+use super::{csv_dialect::QUOTE, unreadable};
 
 /// How much of the file is in memory at once. Tests have small pieces, so every
 /// mark also lies across two of them.
@@ -82,7 +82,8 @@ impl Marks {
 #[derive(Clone, Copy, PartialEq)]
 enum Place {
     CellStart,
-    /// After one space at the start of a cell, where a quote still opens it.
+    /// After one space at the start of a cell, where a quote still opens it. The
+    /// space is not text yet.
     OneSpace,
     /// In a cell without quotes around it.
     Plain,
@@ -90,6 +91,8 @@ enum Place {
     Delimiter {
         num_bytes: usize,
         is_after_quote: bool,
+        /// Whether the cell has nothing before these bytes.
+        starts_cell: bool,
     },
     Quoted,
     /// After an escape inside quotes that is not the quote.
@@ -286,7 +289,7 @@ impl<'a> Rows<'a> {
             Read::by_ref(&mut self.file)
                 .take(PIECE_BYTES)
                 .read_to_end(&mut self.piece)
-                .map_err(|_| ImportError::SourceUnreadable)?;
+                .map_err(unreadable)?;
             if self.offset == 0 && self.piece.starts_with(BYTE_ORDER_MARK) {
                 self.read = BYTE_ORDER_MARK.len();
                 self.offset = BYTE_ORDER_MARK.len() as u64;
@@ -310,11 +313,6 @@ impl<'a> Rows<'a> {
         self.first_byte = None;
         self.text.clear();
         self.ends.clear();
-    }
-
-    /// Where the text of the current cell starts.
-    fn cell_start(&self) -> usize {
-        self.ends.last().copied().unwrap_or(0)
     }
 
     fn end_cell(&mut self) {
@@ -386,6 +384,7 @@ impl<'a> Rows<'a> {
     /// only a comment.
     fn end_row(&mut self, end: u64) -> Result<Option<Row>, ImportError> {
         self.leave_delimiter()?;
+        self.keep_space();
         if self.place != Place::Comment {
             self.end_cell();
         } else if self.ends.is_empty() {
@@ -418,12 +417,14 @@ impl<'a> Rows<'a> {
     }
 
     fn take_outside_quotes(&mut self, byte: u8) -> Result<(), ImportError> {
-        let (before, is_after_quote) = match self.place {
+        let (before, is_after_quote, starts_cell) = match self.place {
             Place::Delimiter {
                 num_bytes,
                 is_after_quote,
-            } => (num_bytes, is_after_quote),
-            place => (0, matches!(place, Place::Closed | Place::ClosedSpaces)),
+                starts_cell,
+            } => (num_bytes, is_after_quote, starts_cell),
+            Place::Closed | Place::ClosedSpaces => (0, true, false),
+            place => (0, false, place == Place::CellStart),
         };
         let num_bytes = self.marks.delimiter_bytes(before, byte);
         if num_bytes == 0 {
@@ -431,11 +432,14 @@ impl<'a> Rows<'a> {
             self.place = self.place_after(byte)?;
             return Ok(());
         }
-        self.give_back(before + 1 - num_bytes, is_after_quote)?;
+        self.keep_space();
+        let num_given_back = before + 1 - num_bytes;
+        self.give_back(num_given_back, is_after_quote)?;
         self.place = if num_bytes < self.marks.delimiter.len() {
             Place::Delimiter {
                 num_bytes,
                 is_after_quote,
+                starts_cell: starts_cell && num_given_back == 0,
             }
         } else {
             self.end_cell();
@@ -454,30 +458,36 @@ impl<'a> Rows<'a> {
                     // Spaces can be delimiters, and then there are cells.
                     self.ends.clear();
                 } else {
+                    self.keep_space();
                     self.end_cell();
                 }
                 Place::Comment
             }
             Place::CellStart | Place::OneSpace if is_quote => {
-                self.text.truncate(self.cell_start());
                 self.cell_line = self.line;
                 Place::Quoted
             }
+            Place::CellStart if byte == b' ' => Place::OneSpace,
             Place::Closed if is_quote && self.marks.escape == byte => {
                 self.push(byte);
                 Place::Quoted
             }
             Place::Closed | Place::ClosedSpaces if byte == b' ' => Place::ClosedSpaces,
             Place::Closed | Place::ClosedSpaces => return Err(self.broken_line()),
-            place => {
+            _ => {
+                self.keep_space();
                 self.push(byte);
-                if place == Place::CellStart && byte == b' ' {
-                    Place::OneSpace
-                } else {
-                    Place::Plain
-                }
+                Place::Plain
             }
         })
+    }
+
+    /// Keeps the space at the start of a cell once no quote can open it.
+    fn keep_space(&mut self) {
+        if self.place == Place::OneSpace {
+            self.push(b' ');
+            self.place = Place::Plain;
+        }
     }
 
     /// Goes back to the cell when a delimiter does not go on.
@@ -485,15 +495,18 @@ impl<'a> Rows<'a> {
         if let Place::Delimiter {
             num_bytes,
             is_after_quote,
+            starts_cell,
         } = self.place
         {
-            self.give_back(num_bytes, is_after_quote)?;
-            self.place = if is_after_quote {
-                Place::ClosedSpaces
-            } else if self.text[self.cell_start()..] == *b" " {
+            self.place = if starts_cell && self.marks.delimiter[..num_bytes] == *b" " {
                 Place::OneSpace
             } else {
-                Place::Plain
+                self.give_back(num_bytes, is_after_quote)?;
+                if is_after_quote {
+                    Place::ClosedSpaces
+                } else {
+                    Place::Plain
+                }
             };
         }
         Ok(())
@@ -690,22 +703,37 @@ mod tests {
     #[test]
     fn a_row_with_too_much_text_is_read_to_its_end() {
         let long = "x".repeat(MOST_ROW_BYTES);
-        for (row, is_too_long) in [
-            (long.clone(), false),
-            (format!("{long}x"), true),
+        let almost = &long[1..];
+        for (delimiter, row, is_too_long) in [
+            ("||", long.clone(), false),
+            ("||", format!("{long}x"), true),
             // A delimiter is no text, but its first byte alone is.
-            (format!("{long}||"), false),
-            (format!("{long}||||"), false),
-            (format!("{long}|"), true),
-            (format!("{long}||a|b||c"), true),
-            (format!("\"{long}\n\"\"\"||\"a\""), true),
+            ("||", format!("{long}||"), false),
+            ("||", format!("{long}||||"), false),
+            ("||", format!("{long}|"), true),
+            ("||", format!("{long}||a|b||c"), true),
+            ("||", format!("\"{long}\n\"\"\"||\"a\""), true),
+            // A space is text, unless a quote opens the cell after it.
+            (",", format!("{long}, \"\""), false),
+            ("||", format!("{long}|| \"\"||"), false),
+            (" | ", format!("{long} |  \"\""), false),
+            (",", format!("{long}, "), true),
+            (" | ", format!("{long} |  "), true),
+            // Which quote opens a cell does not depend on what is kept.
+            (" | ", format!("{long}x |  \"p\nq | r\""), true),
+            ("||", format!("{almost}|| x|\"y"), true),
+            ("||", format!("{almost}|| a \"b"), true),
+            (" | ", format!("{almost} |  a \"b"), true),
         ] {
-            let text = format!("{row}\n1||b\n");
+            let text = format!("{row}\n1{delimiter}b\n");
 
-            let (table, places) = read_text(&text, &dialect("||", QUOTE, QUOTE)).unwrap();
+            let result = read_text(&text, &dialect(delimiter, QUOTE, QUOTE));
 
+            let end = &row[row.len() - 9..];
+            let (table, places) = result.expect(end);
+            assert_eq!(table.len(), 2, "{delimiter:?}, {end:?}");
             assert_eq!(table[1], ["1", "b"]);
-            assert_eq!(places[0].is_too_long, is_too_long);
+            assert_eq!(places[0].is_too_long, is_too_long, "{delimiter:?}, {end:?}");
             assert_eq!(places[0].bytes, 0..row.len() as u64);
             assert!(!places[1].is_too_long);
         }

@@ -90,6 +90,19 @@ struct Detected {
     skips_notes: bool,
 }
 
+impl Detected {
+    /// Reports whether the row that was read last is a note that the engine did
+    /// not get. One that can be the header refuses the file, because the engine
+    /// then took the row below it for the header.
+    const fn leaves_out(&self, row: &Row, rows: &Rows<'_>) -> Result<bool, ImportError> {
+        let is_left_out = self.skips_notes && row.is_note;
+        if is_left_out && rows.num_cells() == self.names.len() {
+            return Err(ImportError::BrokenFile);
+        }
+        Ok(is_left_out)
+    }
+}
+
 struct CsvFile<'a> {
     reader: &'a Reader<'a>,
     text: &'a Utf8Text,
@@ -308,7 +321,7 @@ impl<'a> Table<'a> {
             while num_left > 0
                 && let Some(row) = rows.next()?
             {
-                if !(detected.skips_notes && row.is_note) {
+                if !detected.leaves_out(&row, &rows)? {
                     num_left -= 1;
                 }
             }
@@ -339,7 +352,7 @@ impl<'a> Table<'a> {
         let header = loop {
             match self.rows.next()? {
                 Some(row) if row.bytes.is_empty() && !is_unnamed => {}
-                Some(row) if row.is_note && detected.skips_notes => {
+                Some(row) if detected.leaves_out(&row, &self.rows)? => {
                     self.num_lines_above = self.rows.num_lines();
                 }
                 row => break row,
