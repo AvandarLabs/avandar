@@ -67,7 +67,11 @@ function _getPortalMenus(options: {
   const slashMenu = listId
     ? document.getElementById(listId)?.closest<HTMLElement>("[data-slash-menu]")
     : null;
-  return [...menus, slashMenu];
+  const setupId = frame
+    ?.querySelector("[data-page-setup-trigger]")
+    ?.getAttribute("aria-controls");
+  const setup = setupId ? document.getElementById(setupId) : null;
+  return [...menus, slashMenu, setup];
 }
 
 function _lockEditorPage(editor: Editor): () => void {

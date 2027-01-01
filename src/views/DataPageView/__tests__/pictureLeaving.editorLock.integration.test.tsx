@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
+import { HEADER_UPLOAD_KEYS } from "@/views/DataPageView/pictures/HeaderPicture/useHeaderPicture";
 import { PictureBlockUpdates } from "@/views/DataPageView/pictures/PictureBlockUpdates/PictureBlockUpdates";
 import { startPicture } from "./pictureLeavingFixtures";
 import {
@@ -312,4 +313,69 @@ it("locks the open slash menu and toolbar during a guarded save", async () => {
     pending.resolve({ status: "failed" });
     await vi.advanceTimersByTimeAsync(0);
   });
+});
+
+it("locks the open Page setup portal and preserves its cover upload until Stay", async () => {
+  const upload =
+    Promise.withResolvers<
+      Awaited<ReturnType<typeof DataPagePictureClient.upload>>
+    >();
+  const pending =
+    Promise.withResolvers<Awaited<ReturnType<DataPageStore["save"]>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:cover");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const { router } = await openConflictEditor({
+    save: () => {
+      return pending.promise;
+    },
+    withPortals: true,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Page setup" }));
+  const setup = await screen.findByRole("dialog", { name: "Page setup" });
+  const cover = within(setup).getByRole("switch", { name: "Cover picture" });
+  const narrow = within(setup).getByRole("radio", { name: /^Narrow/ });
+  const { editor } = conflictFixtureState.session!;
+  const frame = editor.view.dom.closest("[data-data-page-editor]")!;
+  expect(frame.contains(setup)).toBe(false);
+  vi.useFakeTimers();
+  fireEvent.click(cover);
+  fireEvent.change(frame.querySelector('input[data-header-picture-input="cover"]')!, {
+    target: { files: [new File(["cover"], "cover.png", { type: "image/png" })] },
+  });
+  const { uploads } = editor.storage.pictureFiles;
+  expect(uploads.get(HEADER_UPLOAD_KEYS.cover)?.status).toBe("working");
+  act(() => {
+    void router.navigate({ href: "/next" });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  expect.soft(setup.inert).toBe(true);
+  fireEvent.click(narrow);
+  fireEvent.click(cover);
+  expect.soft(editor.state.doc.attrs.style.width).toBe("standard");
+  expect.soft(editor.state.doc.attrs.header.cover).toEqual({ picture: null, alt: "" });
+  expect.soft(uploads.get(HEADER_UPLOAD_KEYS.cover)?.status).toBe("working");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  const warning = screen.getByRole("dialog", { name: "We couldn't confirm your last save" });
+  expect(warning.contains(document.activeElement)).toBe(true);
+  fireEvent.click(within(warning).getByRole("button", { name: "Stay" }));
+  await act(async () => {
+    pending.resolve({ status: "failed" });
+    upload.resolve({ status: "stored", fileId: "cover.png", width: 20, height: 20 });
+    await vi.advanceTimersByTimeAsync(250);
+  });
+  expect(router.state.location.pathname).toBe("/");
+  expect(setup.inert).toBe(false);
+  expect(editor.state.doc.attrs.header.cover?.picture).toEqual({ fileId: "cover.png" });
+  fireEvent.click(narrow);
+  expect(editor.state.doc.attrs.style.width).toBe("narrow");
 });

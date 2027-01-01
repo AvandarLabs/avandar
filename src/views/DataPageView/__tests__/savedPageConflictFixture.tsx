@@ -1,5 +1,5 @@
 import { I18nProvider } from "@lingui/react";
-import { MantineProvider } from "@mantine/core";
+import { createTheme, MantineProvider, Popover } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createBrowserHistory,
@@ -87,6 +87,13 @@ const PAGE = {
   name: "Meals",
 } as DataPageIdentity;
 
+// The portal should stay visible in a DOM without browser layout.
+const portalTheme = createTheme({
+  components: {
+    Popover: Popover.extend({ defaultProps: { hideDetached: false, transitionProps: { duration: 0 } } }),
+  },
+});
+
 beforeEach(() => {
   state.accountId = "account-a";
   vi.spyOn(DataPageDraftClient, "createPageCopy").mockRejectedValue(
@@ -172,6 +179,7 @@ async function _open(
     dev?: boolean;
     save?: DataPageStore["save"];
     browser?: boolean;
+    withPortals?: boolean;
   } = {},
 ) {
   const store = _createConflictStore(options.save);
@@ -189,7 +197,10 @@ async function _open(
   });
   render(
     <I18nProvider i18n={i18n}>
-      <MantineProvider env="test">
+      <MantineProvider
+        env={options.withPortals ? "default" : "test"}
+        theme={options.withPortals ? portalTheme : undefined}
+      >
         <QueryClientProvider client={client}>
           <RouterProvider router={router} />
         </QueryClientProvider>

@@ -22,7 +22,7 @@ export function PageSetupButton(): ReactNode {
   const restored = useRef<Partial<Record<HeaderPart, DataPageDocument.Header>>>({});
   if (isReadOnly) return null;
   const canChange = () => {
-    if (editor.isDestroyed || !editor.isEditable || isReadOnly) return false;
+    if (editor.isDestroyed || !editor.isEditable || isReadOnly || editor.view.dom.closest("[inert]")) return false;
     const { status } = saving.getSnapshot();
     return status !== "stale" && status !== "refused";
   };
@@ -40,7 +40,9 @@ export function PageSetupButton(): ReactNode {
     if (isOn) scrollToHeader();
   };
   return <Popover opened={opened} onChange={setOpened} position="bottom-start" width={280} shadow="md" trapFocus returnFocus>
-    <Popover.Target><Button variant="subtle" color="neutral" size="compact-sm" leftSection={<IconSettings size={16} />} onClick={() => setOpened(!opened)}>{t`Page setup`}</Button></Popover.Target>
+    <Popover.Target><Button variant="subtle" color="neutral" size="compact-sm" leftSection={<IconSettings size={16} />} data-page-setup-trigger="" onClick={() => {
+      if (opened || canChange()) setOpened(!opened);
+    }}>{t`Page setup`}</Button></Popover.Target>
     <Popover.Dropdown><PageSetupPanel header={header} style={style} showTitle={Boolean(header.hideTitle)} coverSwitch={coverSwitch} onPart={changePart} onTitle={(isOn, wasFocused) => {
       if (!canChange()) return;
       if (isOn && wasFocused) coverSwitch.current?.focus();
