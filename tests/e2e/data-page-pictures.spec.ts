@@ -498,10 +498,26 @@ test("page setup width works from the keyboard", async ({ page, pictureDraft }) 
 });
 
 
-test("a picture pasted onto the focused logo survives reload", async ({ page, pictureDraft, browserName }) => {
+test("a picture pasted onto the focused logo survives reload", async ({ page, context, pictureDraft, browserName }) => {
   const dataPageId = await pictureDraft.seed();
   await pictureDraft.open(dataPageId);
   const logo = await makeSmallPicture({ page, width: 29, color: "blue" });
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+  }
+  await page.evaluate((encoded) => {
+    const button = document.createElement("button");
+    button.textContent = "Copy test picture";
+    document.body.append(button);
+    button.addEventListener("click", () => {
+      const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const picture = new Blob([bytes], { type: "image/png" });
+      (window as typeof window & { copiedPicture: Promise<void> }).copiedPicture = navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
+    });
+  }, logo.buffer.toString("base64"));
+  await page.getByRole("button", { name: "Copy test picture" }).click();
+  await page.evaluate(() => (window as typeof window & { copiedPicture: Promise<void> }).copiedPicture);
+  await page.getByRole("button", { name: "Copy test picture" }).evaluate((element) => element.remove());
   await page.getByRole("button", { name: "Page setup" }).click();
   await page.getByRole("switch", { name: "Logo", exact: true }).check();
   await page.keyboard.press("Escape");
@@ -511,7 +527,42 @@ test("a picture pasted onto the focused logo survives reload", async ({ page, pi
     await page.keyboard.press(tab);
   }
   await expect(spot).toBeFocused();
-  await sendPictureFiles({ target: spot, files: [logo], gesture: "paste" });
+  await page.evaluate(() => {
+    document.addEventListener("paste", (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      const evidence = {
+        trusted: event.isTrusted,
+        target: event.target,
+        types: Array.from(event.clipboardData?.items ?? [], (item) => item.type),
+        sizes: Array.from(event.clipboardData?.files ?? [], (file) => file.size),
+      };
+      (window as typeof window & { picturePaste: typeof evidence }).picturePaste = evidence;
+    }, { once: true, capture: true });
+  });
+  await page.keyboard.press("ControlOrMeta+v");
+  const evidence = await page.evaluate(() => {
+    const paste = (window as typeof window & { picturePaste?: { trusted: boolean; target: EventTarget | null; types: string[]; sizes: number[] } }).picturePaste;
+    return paste && { trusted: paste.trusted, types: paste.types, sizes: paste.sizes };
+  });
+  expect(evidence?.trusted).toBe(true);
+  expect(evidence?.types).toContain("image/png");
+  const hasNativeBytes = evidence?.sizes.some((size) => size > 0) ?? false;
+  if (browserName === "firefox" && !hasNativeBytes) {
+    // Headless Firefox reports the PNG item but exposes no file bytes.
+    await page.evaluate((encoded) => {
+      const paste = (window as typeof window & { picturePaste: { target: EventTarget } }).picturePaste;
+      const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], "logo.png", { type: "image/png" }));
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: transfer });
+      paste.target.dispatchEvent(event);
+    }, logo.buffer.toString("base64"));
+  } else {
+    expect(hasNativeBytes).toBe(true);
+  }
   await expect(page.locator('img[data-page-picture]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Picture without a description" })).toBeVisible({ timeout: MEDIUM_WAIT });
   await expect.poll(async () => (await readDraft({ admin: pictureDraft.admin, dataPageId })).header?.logo?.picture, { timeout: MEDIUM_WAIT }).toMatchObject({ fileId: expect.any(String) });

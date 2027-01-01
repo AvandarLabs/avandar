@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PictureFileClipboard } from "../../PictureFilesExtension/PictureFileClipboard";
 import type { DOMAttributes } from "react";
 
@@ -8,9 +8,34 @@ export function useHeaderPictureFiles({ canAdd, onFile }: {
   onFile: (file: File) => void;
 }): {
   isDropTarget: boolean;
-  handlers: Pick<DOMAttributes<HTMLElement>, "onDragOver" | "onDragLeave" | "onDrop" | "onPaste">;
+  handlers: Pick<DOMAttributes<HTMLElement>, "onDragOver" | "onDragLeave" | "onDrop" | "onPaste" | "onFocus" | "onBlur">;
 } {
   const [isDropTarget, setDropTarget] = useState(false);
+  const [focusedSpot, setFocusedSpot] = useState<HTMLElement | null>(null);
+  const pasteFile = useCallback((clipboard: DataTransfer | null, document: Document, preventDefault: () => void) => {
+    if (!clipboard || PictureFileClipboard.hasHtmlText({ document, clipboard }) || clipboard.getData("text/plain")) {
+      return;
+    }
+    const file = clipboard.files[0];
+    if (file && canAdd()) {
+      preventDefault();
+      onFile(file);
+    }
+  }, [canAdd, onFile]);
+  useEffect(() => {
+    if (!focusedSpot) {
+      return;
+    }
+    const document = focusedSpot.ownerDocument;
+    const onPaste = (event: ClipboardEvent) => {
+      if ((event.target !== document && event.target !== document.body) || document.activeElement !== focusedSpot) {
+        return;
+      }
+      pasteFile(event.clipboardData, document, () => event.preventDefault());
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [focusedSpot, pasteFile]);
   return {
     isDropTarget,
     handlers: {
@@ -33,18 +58,18 @@ export function useHeaderPictureFiles({ canAdd, onFile }: {
         const file = event.dataTransfer.files[0];
         if (file && canAdd()) { onFile(file); }
       },
+      onFocus: (event) => {
+        const spot = event.currentTarget.querySelector<HTMLElement>("[data-picture-spot]");
+        if (spot === event.target) {
+          setFocusedSpot(spot);
+        }
+      },
+      onBlur: () => { setFocusedSpot(null); },
       onPaste: (event) => {
         if (!event.currentTarget.querySelector("[data-picture-spot]")?.contains(event.currentTarget.ownerDocument.activeElement)) {
           return;
         }
-        if (PictureFileClipboard.hasHtmlText({ document: event.currentTarget.ownerDocument, clipboard: event.clipboardData }) || event.clipboardData.getData("text/plain")) {
-          return;
-        }
-        const file = event.clipboardData.files[0];
-        if (file && canAdd()) {
-          event.preventDefault();
-          onFile(file);
-        }
+        pasteFile(event.clipboardData, event.currentTarget.ownerDocument, () => event.preventDefault());
       },
     },
   };

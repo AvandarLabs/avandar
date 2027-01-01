@@ -293,7 +293,7 @@ it.each(["cover", "logo"] as const)(
     act(() => { editor.commands.undo(); });
     expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
     const restored = view.getByRole("button", { name: /Choose a picture/ });
-    restored.focus();
+    act(() => { restored.focus(); });
     fireEvent.paste(restored, { clipboardData: { files: [file], getData: () => "" } });
     expect(start).toHaveBeenCalledTimes(2);
   },
@@ -303,7 +303,7 @@ it.each(["cover", "logo"] as const)("leaves text paste alone on %s", (part) => {
   const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
   const spot = view.getByRole("button", { name: /Choose a picture/ });
   const file = new File(["x"], "x.png", { type: "image/png" });
-  spot.focus();
+  act(() => { spot.focus(); });
   for (const files of [[], [file]]) {
     const event = new Event("paste", { bubbles: true, cancelable: true });
     Object.defineProperty(event, "clipboardData", { value: { files, getData: (type: string) => type === "text/html" ? "<p>Text</p>" : "Text" } });
@@ -340,7 +340,7 @@ it.each(["cover", "logo"] as const)("keeps the %s description through paste and 
   fireEvent.change(description, { target: { value: "A view" } });
   fireEvent.blur(description);
   const spot = view.getByRole("button", { name: /Choose a picture/ });
-  spot.focus();
+  act(() => { spot.focus(); });
   fireEvent.paste(spot, { clipboardData: { files: [new File(["x"], "x.png")], getData: () => "" } });
   expect(start).toHaveBeenCalledOnce();
   act(() => start.mock.calls[0]![0].onStored({ fileId: "one", width: 1, height: 1 }));
@@ -419,4 +419,44 @@ it.each(["cover", "logo"] as const)("shows a validation error for a PDF dropped 
     await storage.uploads.waitUntilIdle();
     expect(getDataPageAttribute(editor.state, "header")[part]).toEqual({ picture: null, alt: "" });
   } finally { session.mockRestore(); }
+});
+
+it.each(["cover", "logo"] as const)("accepts a document-targeted paste only while the empty %s spot has focus", (part) => {
+  const { start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  const file = new File(["x"], "x.png", { type: "image/png" });
+  const paste = (target: EventTarget) => {
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { files: [file], getData: () => "" } });
+    fireEvent(target, event);
+    return event;
+  };
+  act(() => { spot.focus(); });
+  expect(paste(document.body).defaultPrevented).toBe(true);
+  expect(start).toHaveBeenCalledOnce();
+  expect(paste(view.getByRole("textbox", { name: "Describe this picture" })).defaultPrevented).toBe(false);
+  expect(start).toHaveBeenCalledOnce();
+  act(() => { view.getByRole("textbox", { name: "Describe this picture" }).focus(); });
+  expect(paste(document.body).defaultPrevented).toBe(false);
+  expect(start).toHaveBeenCalledOnce();
+  act(() => { spot.focus(); });
+  expect(paste(spot).defaultPrevented).toBe(true);
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
+it.each(["cover", "logo"] as const)("keeps text and blocked document pastes out of the focused %s", (part) => {
+  const { session, start, view } = createHeaderPicturesFixture({ header: { title: "Title", [part]: { picture: null, alt: "" } } });
+  const spot = view.getByRole("button", { name: /Choose a picture/ });
+  act(() => { spot.focus(); });
+  const file = new File(["x"], "x.png", { type: "image/png" });
+  const paste = (text: string) => {
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { files: [file], getData: (type: string) => type === "text/html" ? text : "" } });
+    fireEvent(document.body, event);
+    return event;
+  };
+  expect(paste("<p>Text</p>").defaultPrevented).toBe(false);
+  session.saving = { ...session.saving, getSnapshot: () => ({ status: "stale" }) } as typeof session.saving;
+  expect(paste("").defaultPrevented).toBe(false);
+  expect(start).not.toHaveBeenCalled();
 });
