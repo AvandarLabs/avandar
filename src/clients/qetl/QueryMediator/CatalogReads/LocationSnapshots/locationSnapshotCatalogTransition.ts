@@ -58,8 +58,8 @@ export function invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
 
 /**
  * Reports whether `datasetId` is an ordinary unjoined dataset, confirmed
- * unbound or with settings never yet published, whose snapshot epochs should
- * remain unchanged across the active catalog-only cache transition (including
+ * unbound (whatever its epochs) or with settings never yet published, whose
+ * snapshot epochs should remain unchanged across the active catalog-only cache transition (including
  * paired `setState` + `removed` notifications and cached unbound empty found
  * queries).
  */
@@ -74,17 +74,18 @@ export function isOrdinaryUnboundCatalogTransition(
     return false;
   }
   const { datasetId, kind, queryProof } = options;
+  const knownRevision = getKnownBindingRevision(datasetId);
   if (
     LocationReadScope.getTrackedJoinedDatasetIds().includes(datasetId) ||
-    getDatasetSnapshotEpoch(datasetId) !== 0 ||
-    getDatasetFoundEpoch(datasetId) !== 0
+    (knownRevision !== null &&
+      (getDatasetSnapshotEpoch(datasetId) !== 0 ||
+        getDatasetFoundEpoch(datasetId) !== 0))
   ) {
     return false;
   }
   if (preservedOrdinaryUnboundDatasetIds.has(datasetId)) {
     return true;
   }
-  const knownRevision = getKnownBindingRevision(datasetId);
   const isConfirmedUnbound = knownRevision === null;
   // Zero epochs and no known revision mean no settings were ever published,
   // so no query holds a proof to retire. Advancing here would only make a

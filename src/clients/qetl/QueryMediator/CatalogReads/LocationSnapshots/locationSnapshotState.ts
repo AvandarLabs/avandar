@@ -183,17 +183,20 @@ export function advanceAllTrackedSnapshotEpochs(): void {
 
 /**
  * Advances epochs for bound, found-tracked, or joined datasets on catalog
- * reconnect/mirror-refresh without disturbing ordinary no-settings queries.
+ * reconnect/mirror-refresh. Unjoined datasets confirmed to have no settings
+ * are left alone, whatever their epochs.
  */
 export function advanceCatalogTransitionSnapshotEpochs(
   joinedDatasetIds: readonly Dataset.Id[],
 ): void {
   const targetIds = new Set<Dataset.Id>(joinedDatasetIds);
   _getTrackedEpochAndRevisionIds().forEach((id) => {
+    const knownRevision = knownBindingRevisionByDatasetId.get(id);
     if (
-      (datasetSnapshotEpochById.get(id) ?? 0) > 0 ||
-      (datasetFoundEpochById.get(id) ?? 0) > 0 ||
-      (knownBindingRevisionByDatasetId.get(id) ?? null) !== null
+      knownRevision !== null &&
+      ((datasetSnapshotEpochById.get(id) ?? 0) > 0 ||
+        (datasetFoundEpochById.get(id) ?? 0) > 0 ||
+        knownRevision !== undefined)
     ) {
       targetIds.add(id);
     }
