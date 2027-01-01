@@ -7337,6 +7337,12 @@ msgstr "es cualquiera de"
 msgid "Update combined dataset"
 msgstr "Actualizar conjunto de datos combinado"
 
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Points at the same location fan out around it on the map. Their saved "
+"locations do not change."
+msgstr "Los puntos en la misma ubicación se abren en abanico a su alrededor en "
+"el mapa. Sus ubicaciones guardadas no cambian."
+
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "Nuevo mapa"
@@ -17018,6 +17024,10 @@ msgstr "Agregue al menos una serie con una columna X y una columna Y para "
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
 msgid "Quote"
 msgstr "Cita"
+
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Spread points that share a location"
+msgstr "Separar los puntos que comparten una ubicación"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"

@@ -7194,6 +7194,12 @@ msgstr "أيٌّ من"
 msgid "Update combined dataset"
 msgstr "تحديث مجموعة البيانات المدمجة"
 
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Points at the same location fan out around it on the map. Their saved "
+"locations do not change."
+msgstr "تنتشر النقاط الواقعة في الموقع نفسه حوله على الخريطة. ولا تتغير مواقعها "
+"المحفوظة."
+
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "خريطة جديدة"
@@ -16695,6 +16701,10 @@ msgstr "أضف سلسلة واحدة على الأقل تحتوي على عمو�
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
 msgid "Quote"
 msgstr "اقتباس"
+
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Spread points that share a location"
+msgstr "توزيع النقاط التي تشترك في الموقع نفسه"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
