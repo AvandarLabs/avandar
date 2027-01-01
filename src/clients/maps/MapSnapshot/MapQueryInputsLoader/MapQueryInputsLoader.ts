@@ -6,6 +6,7 @@ import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 import { getLayerSourceDatasetId } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
 import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
@@ -201,11 +202,9 @@ async function _resolveLocatedMapQueryInputs({
     avaMap,
     inputs,
   }).catch((cause: unknown) => {
-    throw new MapPublishInputError({
-      mapId: avaMap.id,
-      mapName: avaMap.name,
-      cause,
-    });
+    // The fix is in the data's location settings or the connection, not in
+    // the map's layers, which is where `MapPublishInputError` sends people.
+    throw Object.assign(new IncompleteLocationSourcesError(), { cause });
   });
   return {
     ...inputs,
@@ -244,8 +243,8 @@ export const MapQueryInputsLoader = {
    * inputs, leaving their metadata as it is. Call it before planning what a
    * map reads, so the plan covers the columns the published map queries.
    *
-   * Rejects with `MapPublishInputError` when a dataset's settings may not be
-   * read, or name a column the metadata does not list.
+   * Rejects with `IncompleteLocationSourcesError` when a dataset's settings
+   * cannot be read, or name a column the metadata does not list.
    */
   resolveLocatedMapQueryInputs: _resolveLocatedMapQueryInputs,
 };

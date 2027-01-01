@@ -5,6 +5,7 @@ import {
 } from "@/clients/__tests__/mapPublication.fixtures";
 import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { MapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
@@ -189,18 +190,14 @@ describe("MapQueryInputsLoader", () => {
       expect(resolved.assertLocationSourcesCurrent).toThrow(changed);
     });
 
-    it("names the map when its location settings may not be read", async () => {
+    it("reports incomplete locations when location settings cannot be read", async () => {
       const cause = new LocationReadScopeError("dataset-epoch-mismatch");
       getLocatedDatasetsMock.mockRejectedValue(cause);
 
-      await expect(
-        MapQueryInputsLoader.loadMapQueryInputs(map),
-      ).rejects.toMatchObject({
-        name: "MapPublishInputError",
-        mapId: map.id,
-        mapName: map.name,
-        cause,
-      });
+      const load = MapQueryInputsLoader.loadMapQueryInputs(map);
+
+      await expect(load).rejects.toBeInstanceOf(IncompleteLocationSourcesError);
+      await expect(load).rejects.toMatchObject({ cause });
     });
 
     it("refuses a match column that the workspace metadata does not list", async () => {
@@ -213,11 +210,7 @@ describe("MapQueryInputsLoader", () => {
           avaMap: map,
           inputs: { ...inputs, datasetColumns: datasetColumns.slice(0, 2) },
         }),
-      ).rejects.toMatchObject({
-        name: "MapPublishInputError",
-        mapId: map.id,
-        mapName: map.name,
-      });
+      ).rejects.toBeInstanceOf(IncompleteLocationSourcesError);
     });
 
     it("leaves a dataset the publisher cannot see to the publication checks", async () => {
