@@ -151,6 +151,8 @@ pub(super) struct Rows<'a> {
     /// Whether the row has nothing but spaces so far.
     is_blank: bool,
     is_too_long: bool,
+    /// How many escapes in the quoted cells of the row are text.
+    num_kept_escapes: usize,
     /// The first byte of the row, unless that is a line end.
     first_byte: Option<u8>,
     /// The text of all cells of the row, and where each one ends.
@@ -179,6 +181,7 @@ impl<'a> Rows<'a> {
             is_after_return: false,
             is_blank: true,
             is_too_long: false,
+            num_kept_escapes: 0,
             first_byte: None,
             text: Vec::new(),
             ends: Vec::new(),
@@ -247,16 +250,19 @@ impl<'a> Rows<'a> {
     }
 
     /// Leaves out the next lines that start with [`NOTE`], whatever they hold,
-    /// and the empty ones between and after them. Returns how many these are.
-    pub(super) fn skip_notes(&mut self) -> Result<u32, ImportError> {
-        let mut num_lines = 0;
+    /// and the empty ones between and after them. Returns how many these are, and
+    /// how many of them are above the last note.
+    pub(super) fn skip_notes(&mut self) -> Result<(u32, u32), ImportError> {
+        let (mut num_lines, mut num_above_last) = (0, 0);
         loop {
             if self.is_after_return && self.peek()? == Some(b'\n') {
                 self.step();
             }
             self.is_after_return = false;
-            if !matches!(self.peek()?, Some(NOTE | b'\n' | b'\r')) {
-                return Ok(num_lines);
+            match self.peek()? {
+                Some(NOTE) => num_above_last = num_lines,
+                Some(b'\n' | b'\r') => {}
+                _ => return Ok((num_lines, num_above_last)),
             }
             self.skip_lines(1)?;
             num_lines += 1;
@@ -273,6 +279,30 @@ impl<'a> Rows<'a> {
 
     pub(super) const fn num_cells(&self) -> usize {
         self.ends.len()
+    }
+
+    /// Writes the row that was read last in another way, if the engine would read
+    /// other cells than these. It leaves out an escape before any character.
+    pub(super) fn quoted_again(&self) -> Option<Vec<u8>> {
+        if self.num_kept_escapes == 0 {
+            return None;
+        }
+        let Marks { quote, escape, .. } = self.marks;
+        let mut row = Vec::new();
+        for (index, cell) in self.cells().enumerate() {
+            if index > 0 {
+                row.extend_from_slice(&self.marks.delimiter);
+            }
+            row.push(quote);
+            for &byte in cell {
+                if byte == quote || byte == escape {
+                    row.push(escape);
+                }
+                row.push(byte);
+            }
+            row.push(quote);
+        }
+        Some(row)
     }
 
     /// How many lines of the file ended before the next row.
@@ -310,6 +340,7 @@ impl<'a> Rows<'a> {
         self.row_line = self.line;
         self.is_blank = true;
         self.is_too_long = false;
+        self.num_kept_escapes = 0;
         self.first_byte = None;
         self.text.clear();
         self.ends.clear();
@@ -329,6 +360,14 @@ impl<'a> Rows<'a> {
             self.text.push(byte);
         } else {
             self.is_too_long = true;
+        }
+    }
+
+    /// Keeps the escape before the current byte, which it does not change.
+    fn keep_escape(&mut self) {
+        if self.place == Place::QuotedEscape {
+            self.num_kept_escapes += 1;
+            self.push(self.marks.escape);
         }
     }
 
@@ -365,6 +404,7 @@ impl<'a> Rows<'a> {
     fn take_line_end(&mut self, byte: u8, end: u64) -> Result<Option<Row>, ImportError> {
         self.is_after_return = byte == b'\r';
         let row = if matches!(self.place, Place::Quoted | Place::QuotedEscape) {
+            self.keep_escape();
             self.push(byte);
             self.place = Place::Quoted;
             None
@@ -407,6 +447,9 @@ impl<'a> Rows<'a> {
             Place::Quoted if byte == self.marks.quote => self.place = Place::Closed,
             Place::Quoted if byte == self.marks.escape => self.place = Place::QuotedEscape,
             Place::Quoted | Place::QuotedEscape => {
+                if byte != self.marks.quote && byte != self.marks.escape {
+                    self.keep_escape();
+                }
                 self.push(byte);
                 self.place = Place::Quoted;
             }
@@ -783,8 +826,13 @@ mod tests {
             *text += " ";
         }
         *text += quote;
-        for character in cell.chars() {
-            if quote.contains(character) || escape.contains(character) {
+        let is_mark = |character| quote.contains(character) || escape.contains(character);
+        let mut characters = cell.chars().peekable();
+        while let Some(character) = characters.next() {
+            // Before any other character, an escape can stand alone.
+            let is_clear =
+                !quote.contains(character) && characters.peek().is_some_and(|&next| !is_mark(next));
+            if is_mark(character) && !(is_clear && random.once_in(2)) {
                 *text += escape;
             }
             text.push(character);

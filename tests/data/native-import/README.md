@@ -72,6 +72,12 @@ how many it has. In a sheet, one value far to the right makes a table that wide.
 The web has no limit for columns. The Rust tests use a smaller limit, so
 `expected.json` has no sample for this either.
 
+Both apps cut the digits of a second after the sixth, and say nothing. Their type
+for a time has no room for more.
+
+The desktop lists the rows that it leaves out above a header. A list is not part
+of `expected.json`, so the Rust tests check it.
+
 More are not there because no known program writes such a file. The Rust tests
 build these workbooks. The desktop refuses the whole file, and the web reads it:
 

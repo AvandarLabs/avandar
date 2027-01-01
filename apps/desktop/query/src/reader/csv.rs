@@ -25,7 +25,7 @@ use super::{
         SAMPLE_ROWS, Sniffed, dialect_from_options, has_zero_byte, is_known_type, merged,
         sniff_arguments,
     },
-    csv_rows::{MOST_ROW_BYTES, Marks, Row, RowLines, Rows},
+    csv_rows::{MOST_ROW_BYTES, Marks, NOTE, Row, RowLines, Rows},
     csv_values::{Statements, TEXTS_TABLE},
     group_rows, not_kept,
     parquet::table_of,
@@ -77,30 +77,88 @@ fn are_valid_columns(columns: &[Column]) -> bool {
     })
 }
 
+/// Which rows at the start of a file the engine gets to detect its options.
+#[derive(Clone, Copy, PartialEq)]
+enum SampleRows {
+    All,
+    /// Without the rows that start with [`NOTE`]. Only the last one of those above
+    /// the table stays, because it can be the header.
+    LastNote,
+    /// Without any row that starts with [`NOTE`].
+    NoNotes,
+    /// Only rows with as many cells as the first one that is not empty.
+    SameWidth,
+}
+
 /// What is known about a file before its rows are read.
 struct Detected {
-    /// Counts the rows above the table, and not yet their lines.
+    /// Its `skip_rows` is not that of the file yet.
     dialect: CsvDialect,
     /// The names of the columns in the file, whatever the person chose.
     names: Vec<String>,
-    /// How many lines stand above these rows, when there are notes.
+    sample_rows: SampleRows,
+    /// How many lines at the start of the file are not in the sample, because
+    /// they are notes or empty.
     num_note_lines: u32,
-    /// Whether the notes between these rows and the header do not count. The
-    /// engine did not get them.
-    skips_notes: bool,
+    /// How many rows of the sample the engine left out above the header.
+    num_rows_above: u32,
 }
 
 impl Detected {
-    /// Reports whether the row that was read last is a note that the engine did
-    /// not get. One that can be the header, or have it in a quoted cell, refuses
-    /// the file. The engine then took a row below it for the header.
-    const fn leaves_out(&self, row: &Row, rows: &Rows<'_>) -> Result<bool, ImportError> {
-        let is_left_out = self.skips_notes && row.is_note;
+    /// Reports whether the row is a note that the engine did not get.
+    fn is_unseen(&self, row: &Row) -> bool {
+        row.is_note
+            && match self.sample_rows {
+                SampleRows::All | SampleRows::SameWidth => false,
+                SampleRows::LastNote => row.lines.first != u64::from(self.num_note_lines) + 1,
+                SampleRows::NoNotes => true,
+            }
+    }
+
+    /// Reports whether the header itself starts with [`NOTE`]. No other note can
+    /// be the header then.
+    fn has_note_as_header(&self) -> bool {
+        let name = self.names.first();
+        name.is_some_and(|name| name.as_bytes().first() == Some(&NOTE))
+    }
+
+    /// Checks the row that was read last, which is above the header. A note that
+    /// can be the header, or have it in a quoted cell, refuses the file. The
+    /// engine then took a row below it for the header.
+    fn check_note(&self, row: &Row, rows: &Rows<'_>) -> Result<(), ImportError> {
         let has_many_lines = row.lines.first < row.lines.last;
-        if is_left_out && (has_many_lines || rows.num_cells() == self.names.len()) {
+        let can_have_header = has_many_lines || rows.num_cells() == self.names.len();
+        if row.is_note && can_have_header && !self.has_note_as_header() {
             return Err(ImportError::BrokenFile);
         }
-        Ok(is_left_out)
+        Ok(())
+    }
+}
+
+/// What the engine made of one sample.
+struct Attempt {
+    result: Result<Detected, Failure>,
+    /// Whether a broken quotation mark ended the sample.
+    is_cut: bool,
+}
+
+impl Attempt {
+    /// Reports whether the engine found nothing in the sample that fits the
+    /// options. The reason can be in the file.
+    fn is_undetected(&self) -> bool {
+        matches!(&self.result, Err(Failure::Engine(error)) if !is_refused_option(error))
+    }
+
+    /// The escape to try when nobody chose one: what the engine found, or a
+    /// backslash when the usual marks break.
+    fn other_escape(&self) -> Option<String> {
+        if let Ok(Detected { dialect, .. }) = &self.result
+            && dialect.escape != dialect.quote
+        {
+            return dialect.escape.clone();
+        }
+        let can_help = self.is_cut && (self.result.is_ok() || self.is_undetected());
+        can_help.then(|| "\\".into())
     }
 }
 
@@ -120,6 +178,7 @@ impl CsvFile<'_> {
         }?;
         let (num_lines_above, rounded_numbers) = (table.num_lines_above, table.rounded_numbers);
         let num_rejected_rows = table.num_rejected_rows;
+        let num_rows_above = table.num_rows_above;
         drop(table);
         Ok(Imported {
             columns,
@@ -131,6 +190,7 @@ impl CsvFile<'_> {
                 }),
                 rounded_numbers,
                 num_rejected_rows,
+                num_rows_above,
                 // The library reads them from their table.
                 rejected_rows: Vec::new(),
             }),
@@ -140,93 +200,228 @@ impl CsvFile<'_> {
     /// Detects what the person did not choose.
     fn detect(&self) -> Result<Detected, Failure> {
         let chosen = dialect_from_options(self.options);
-        let mut result = self.sniff(&chosen, false);
-        if is_undetected(&result) && chosen.comment.is_none() {
-            // Notes have other cells than the rows of the table. The ones below
-            // its header are rows that do not fit, so the person sees them.
-            let without_notes = self.sniff(&chosen, true);
-            if !is_undetected(&without_notes) {
-                result = without_notes;
+        let attempt = self.detect_with(&chosen);
+        if self.options.escape.is_none()
+            && let Some(escape) = attempt.other_escape()
+        {
+            let escaped = self.detect_with(&CsvDialect {
+                escape: Some(escape),
+                ..chosen.clone()
+            });
+            if escaped.result.is_ok() && !escaped.is_cut {
+                return escaped.result;
             }
         }
-        if is_undetected(&result) {
+        if attempt.is_undetected() {
             // The engine says only that nothing fits. A broken quotation mark
             // says more.
             let mut rows = self.rows(&chosen)?;
             rows.skip_lines(chosen.skip_rows)?;
             while rows.next()?.is_some() {}
         }
-        result
+        attempt.result
     }
 
-    /// Follows `sniffCsvWithDuckDb`. The detection is without notes when
-    /// `leaves_out_notes` is set.
-    fn sniff(&self, chosen: &CsvDialect, leaves_out_notes: bool) -> Result<Detected, Failure> {
+    /// Detects what `chosen` leaves out.
+    fn detect_with(&self, chosen: &CsvDialect) -> Attempt {
+        let mut attempt = self.sniff(chosen, SampleRows::All);
+        if self.options.skip_rows.is_some() {
+            return self.detect_from_first_row(chosen, attempt);
+        }
+        if chosen.comment.is_none() {
+            // Notes have other cells than the rows of the table. The ones below
+            // its header are rows that do not fit, so the person sees them.
+            for sample_rows in [SampleRows::LastNote, SampleRows::NoNotes] {
+                if !attempt.is_undetected() {
+                    break;
+                }
+                let without_notes = self.sniff(chosen, sample_rows);
+                if !without_notes.is_undetected() {
+                    attempt = without_notes;
+                }
+            }
+        }
+        attempt
+    }
+
+    /// Detects the table that starts where the person says. The engine looks for
+    /// a start of its own when later rows have more cells, so it then gets only
+    /// the rows that are like the first one. The others are listed later.
+    fn detect_from_first_row(&self, chosen: &CsvDialect, attempt: Attempt) -> Attempt {
+        let marks = match &attempt.result {
+            Ok(Detected {
+                dialect,
+                num_rows_above: 1..,
+                ..
+            }) => CsvDialect {
+                delimiter: dialect.delimiter.clone(),
+                quote: dialect.quote.clone(),
+                escape: dialect.escape.clone(),
+                ..chosen.clone()
+            },
+            Err(_) if attempt.is_undetected() => chosen.clone(),
+            _ => return attempt,
+        };
+        let from_first_row = self.sniff(&marks, SampleRows::SameWidth);
+        let starts_there = matches!(
+            from_first_row.result,
+            Ok(Detected {
+                num_rows_above: 0,
+                ..
+            })
+        );
+        if starts_there {
+            from_first_row
+        } else {
+            attempt
+        }
+    }
+
+    /// Follows `sniffCsvWithDuckDb`, with a sample of the file.
+    fn sniff(&self, chosen: &CsvDialect, sample_rows: SampleRows) -> Attempt {
         let path = self.reader.engine.scratch().join(SAMPLE_FILE);
-        let sample = self.write_sample(chosen, leaves_out_notes, &path)?;
+        let attempt = match self.write_sample(chosen, sample_rows, &path) {
+            Ok(sample) => Attempt {
+                result: self.sniff_sample(chosen, sample_rows, &sample, &path),
+                is_cut: sample.is_cut,
+            },
+            Err(error) => Attempt {
+                result: Err(error.into()),
+                is_cut: false,
+            },
+        };
+        // The rest of the scratch folder goes later in any case.
+        let _ = fs::remove_file(&path);
+        attempt
+    }
+
+    fn sniff_sample(
+        &self,
+        chosen: &CsvDialect,
+        sample_rows: SampleRows,
+        sample: &Sample,
+        path: &Path,
+    ) -> Result<Detected, Failure> {
+        if sample_rows == SampleRows::SameWidth && sample.num_rows < 2 {
+            // The first row is a title, and no row of a table is like it.
+            return Err(ImportError::InvalidOptions.into());
+        }
         let sniffed = self.reader.value::<String>(&format!(
             "SELECT to_json(sniffed)::VARCHAR FROM sniff_csv({}, {}) sniffed",
             literal(&path.to_string_lossy()),
             sniff_arguments(chosen)
-        ));
-        // The rest of the scratch folder goes later in any case.
-        let _ = fs::remove_file(&path);
+        ))?;
         let sniffed: Sniffed =
-            serde_json::from_str(&sniffed?).map_err(|_| ImportError::BrokenFile)?;
+            serde_json::from_str(&sniffed).map_err(|_| ImportError::BrokenFile)?;
         self.reader.check_columns(sniffed.num_columns())?;
         Ok(Detected {
             names: sniffed.names(),
+            sample_rows,
+            num_note_lines: sample.num_note_lines,
+            num_rows_above: sniffed.num_rows_above(),
             dialect: CsvDialect {
                 newline_delimiter: self.line_end_at(sample.first_row_end)?,
                 ..merged(self.options, sniffed)
             },
-            num_note_lines: sample.num_note_lines,
-            skips_notes: leaves_out_notes && self.options.skip_rows.is_none(),
         })
     }
 
     /// Writes the first rows as they stand in the file, each with `\n` after it,
     /// and without the lines that the person skips. Rows that are too long for
-    /// the engine are left out. It counts their quotes and delimiters too.
+    /// the engine are left out. It counts their quotes and delimiters too. A row
+    /// of which it would read other cells is written in another way.
     fn write_sample(
         &self,
         chosen: &CsvDialect,
-        leaves_out_notes: bool,
+        sample_rows: SampleRows,
         path: &Path,
     ) -> Result<Sample, ImportError> {
         let mut file = BufWriter::new(File::create_new(path).map_err(unwritable)?);
         let mut rows = self.rows(chosen)?;
         rows.skip_lines(chosen.skip_rows)?;
         let mut sample = Sample::default();
-        if leaves_out_notes && self.options.skip_rows.is_none() {
-            sample.num_note_lines = rows.skip_notes()?;
+        if matches!(sample_rows, SampleRows::LastNote | SampleRows::NoNotes) {
+            let (num_lines, num_above_last) = rows.skip_notes()?;
+            sample.num_note_lines = num_lines;
+            if sample_rows == SampleRows::LastNote {
+                sample.num_note_lines = num_above_last;
+                rows = self.rows(chosen)?;
+                rows.skip_lines(num_above_last)?;
+            }
         }
         let mut text = self.text.read()?;
+        let mut first_width = None;
         // The engine looks at half of them, so it knows that more follow.
         for number in 0..2 * SAMPLE_ROWS {
             let row = match rows.next() {
                 Ok(Some(row)) => row,
+                Ok(None) => break,
                 // Where a row ends after a broken quotation mark is not known.
-                Ok(None) | Err(ImportError::BrokenLine { .. }) => break,
+                Err(ImportError::BrokenLine { .. }) => {
+                    sample.is_cut = true;
+                    break;
+                }
                 Err(error) => return Err(error),
             };
             if number == 0 {
                 sample.first_row_end = row.bytes.end;
             }
-            let length = row.bytes.end - row.bytes.start;
-            let is_too_long = row.is_too_long || length >= MOST_ROW_BYTES as u64;
-            if is_too_long || (leaves_out_notes && row.is_note) {
+            let quoted = rows.quoted_again();
+            let length = quoted
+                .as_ref()
+                .map_or(row.bytes.end - row.bytes.start, |row| row.len() as u64);
+            if row.is_too_long || length >= MOST_ROW_BYTES as u64 {
                 continue;
             }
-            text.seek(SeekFrom::Start(row.bytes.start))
-                .map_err(unreadable)?;
-            let mut row = Read::by_ref(&mut text).take(length);
-            // These bytes were read a moment ago, so a failure is about writing.
-            io::copy(&mut row, &mut file).map_err(unwritable)?;
+            let num_cells = rows.num_cells();
+            let is_in_sample = match sample_rows {
+                SampleRows::All => true,
+                SampleRows::LastNote => !row.is_note || number == 0,
+                SampleRows::NoNotes => !row.is_note,
+                SampleRows::SameWidth => {
+                    length > 0 && *first_width.get_or_insert(num_cells) == num_cells
+                }
+            };
+            if !is_in_sample {
+                continue;
+            }
+            if let Some(quoted) = quoted {
+                file.write_all(&quoted).map_err(unwritable)?;
+            } else {
+                text.seek(SeekFrom::Start(row.bytes.start))
+                    .map_err(unreadable)?;
+                let mut row = Read::by_ref(&mut text).take(length);
+                // These bytes were read a moment ago, so a failure is about
+                // writing.
+                io::copy(&mut row, &mut file).map_err(unwritable)?;
+            }
             file.write_all(b"\n").map_err(unwritable)?;
+            sample.num_rows += 1;
         }
         file.flush().map_err(unwritable)?;
         Ok(sample)
+    }
+
+    /// Checks the lines at the start of the file that are not in the sample. One
+    /// with a broken quotation mark is a note like any other.
+    fn check_first_notes(&self, detected: &Detected) -> Result<(), ImportError> {
+        if detected.has_note_as_header() {
+            return Ok(());
+        }
+        let mut rows = self.rows(&detected.dialect)?;
+        // A row with more than one line does not pass.
+        for line in 1..=detected.num_note_lines {
+            match rows.next() {
+                Ok(Some(row)) => detected.check_note(&row, &rows)?,
+                Ok(None) => break,
+                Err(ImportError::BrokenLine { .. }) => {
+                    rows = self.rows(&detected.dialect)?;
+                    rows.skip_lines(line)?;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
     }
 
     /// Reads the file from its first byte.
@@ -259,9 +454,12 @@ impl CsvFile<'_> {
     /// Says why the engine did not read the file. Without choices of the person
     /// the options are always good, so it can only be the file.
     fn reason(&self, error: duckdb::Error) -> ImportError {
-        // A comma can be chosen too, and then the dialect is still the default.
-        let has_choices = self.options.delimiter.is_some()
-            || dialect_from_options(self.options) != dialect_from_options(&CsvOptions::default());
+        let defaults = dialect_from_options(&CsvOptions::default());
+        // A comma or no line to skip can be chosen too, and then the dialect is
+        // still the default.
+        let has_choices = dialect_from_options(self.options) != defaults
+            || self.options.delimiter.is_some()
+            || self.options.skip_rows.is_some();
         if has_choices && is_about_options(&error) {
             ImportError::InvalidOptions
         } else {
@@ -274,6 +472,9 @@ impl CsvFile<'_> {
 #[derive(Default)]
 struct Sample {
     num_note_lines: u32,
+    num_rows: u32,
+    /// Whether a broken quotation mark ended it.
+    is_cut: bool,
     /// Where the first row of the sample ends in the file.
     first_row_end: u64,
 }
@@ -290,6 +491,7 @@ struct Table<'a> {
     part_rows: u64,
     rounded_numbers: u64,
     num_rejected_rows: u64,
+    num_rows_above: u64,
     rejects: Vec<Reject>,
 }
 
@@ -302,7 +504,7 @@ struct Reject {
     text: String,
     /// The index of the column that it is about.
     column: Option<usize>,
-    /// What the engine calls it.
+    /// What the engine calls it, if it has a name for it.
     reason: &'static str,
 }
 
@@ -317,15 +519,8 @@ impl<'a> Table<'a> {
         if file.options.skip_rows.is_some() {
             rows.skip_lines(dialect.skip_rows)?;
         } else {
+            file.check_first_notes(detected)?;
             rows.skip_lines(detected.num_note_lines)?;
-            let mut num_left = dialect.skip_rows;
-            while num_left > 0
-                && let Some(row) = rows.next()?
-            {
-                if !detected.leaves_out(&row, &rows)? {
-                    num_left -= 1;
-                }
-            }
         }
         let mut table = Self {
             file,
@@ -336,12 +531,38 @@ impl<'a> Table<'a> {
             part_rows: 0,
             rounded_numbers: 0,
             num_rejected_rows: 0,
+            num_rows_above: 0,
             rejects: Vec::new(),
         };
+        if file.options.skip_rows.is_none() {
+            table.skip_rows_above(detected)?;
+        }
         if dialect.has_header {
             table.read_header(detected)?;
         }
         Ok(table)
+    }
+
+    /// Lists the rows that the engine left out above the header, such as a title
+    /// or the first rows of a table that got more columns later. Notes and empty
+    /// lines are no rows.
+    fn skip_rows_above(&mut self, detected: &Detected) -> Result<(), ImportError> {
+        let mut num_left = detected.num_rows_above;
+        while num_left > 0
+            && let Some(row) = self.rows.next()?
+        {
+            detected.check_note(&row, &self.rows)?;
+            if detected.is_unseen(&row) {
+                continue;
+            }
+            num_left -= 1;
+            if !row.is_note && !row.bytes.is_empty() {
+                self.num_rows_above += 1;
+                self.list_row(row, "ABOVE HEADER", None)?;
+            }
+        }
+        self.num_lines_above = self.rows.num_lines();
+        Ok(())
     }
 
     /// Leaves out the header. Refuses the file when the engine found the names
@@ -353,7 +574,8 @@ impl<'a> Table<'a> {
         let header = loop {
             match self.rows.next()? {
                 Some(row) if row.bytes.is_empty() && !is_unnamed => {}
-                Some(row) if detected.leaves_out(&row, &self.rows)? => {
+                Some(row) if detected.is_unseen(&row) => {
+                    detected.check_note(&row, &self.rows)?;
                     self.num_lines_above = self.rows.num_lines();
                 }
                 row => break row,
@@ -454,10 +676,7 @@ impl<'a> Table<'a> {
             num_rows += 1;
             if let Some((reason, column)) = self.shape_fault(&row) {
                 self.num_rejected_rows += 1;
-                if self.rejects.len() < MOST_REJECTS {
-                    let reject = self.reject(row.lines, row.bytes, column, reason)?;
-                    self.rejects.push(reject);
-                }
+                self.list_row(row, reason, column)?;
                 continue;
             }
             let mut texts = Vec::with_capacity(num_columns);
@@ -493,6 +712,20 @@ impl<'a> Table<'a> {
             let is_wider = surplus.any(|cell| !cell.is_empty());
             is_wider.then_some(("TOO MANY COLUMNS", None))
         }
+    }
+
+    /// Adds a row to the list, unless that is full.
+    fn list_row(
+        &mut self,
+        row: Row,
+        reason: &'static str,
+        column: Option<usize>,
+    ) -> Result<(), ImportError> {
+        if self.rejects.len() < MOST_REJECTS {
+            let reject = self.reject(row.lines, row.bytes, column, reason)?;
+            self.rejects.push(reject);
+        }
+        Ok(())
     }
 
     /// Adds the first `most` texts of the part that do not fit their columns.
@@ -595,12 +828,6 @@ fn message_of(error: &duckdb::Error) -> &str {
         duckdb::Error::DuckDBFailure(_, Some(message)) => message,
         _ => "",
     }
-}
-
-/// Reports whether the engine found nothing in the sample that fits the options.
-/// The reason can be in the file.
-fn is_undetected(result: &Result<Detected, Failure>) -> bool {
-    matches!(result, Err(Failure::Engine(error)) if !is_refused_option(error))
 }
 
 /// Reports whether the engine refuses an option, or finds nothing in the file

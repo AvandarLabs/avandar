@@ -144,6 +144,22 @@ const CSV_FILES: Readonly<Record<string, string | Buffer>> = {
   ].join("\n"),
   "notes-below-the-table":
     "id,name,score\n1,a,5\n2,b,6\n3,c,7\n# source: survey\n",
+  "header-like-a-note": "#id,name,score\n1,a,5\n2,b,6\n3,c,7\n4,d,8\n# end\n",
+  "lone-backslash": [
+    "id,path",
+    String.raw`1,"C:\temp"`,
+    String.raw`2,"say \"hi\""`,
+    String.raw`3,"a\\b"`,
+    "",
+  ].join("\n"),
+  "short-year": [
+    "id,day",
+    ...Array.from({ length: 30 }, (_, index) => {
+      return `${index + 1},25/07/2026`;
+    }),
+    "31,25/07/26",
+    "",
+  ].join("\n"),
   "header-with-line-break":
     'Timestamp,"Name\n(first and last)"\r\n10,x\r\n11,y\r\n',
   "mixed-line-ends": "id,name\r\n1,a\n2,b\r\n3,c\n",

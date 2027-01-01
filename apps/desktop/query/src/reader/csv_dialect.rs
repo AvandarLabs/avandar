@@ -68,6 +68,11 @@ pub(super) struct Sniffed {
 }
 
 impl Sniffed {
+    /// How many rows of the sample are above the header.
+    pub(super) const fn num_rows_above(&self) -> u32 {
+        self.skip_rows
+    }
+
     pub(super) fn names(&self) -> Vec<String> {
         let names = self.columns.iter().map(|column| column.name.clone());
         names.collect()

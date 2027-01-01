@@ -884,6 +884,127 @@
       }
     },
     {
+      "name": "header-like-a-note",
+      "file": "tests/data/native-import/header-like-a-note.csv",
+      "web": {
+        "table": {
+          "columns": [["1", "BIGINT"], ["a", "VARCHAR"], ["5", "BIGINT"]],
+          "rowCount": 3,
+          "rows": [["2", "b", "6"], ["3", "c", "7"], ["4", "d", "8"]]
+        }
+      },
+      "desktop": {
+        "reason": "The engine takes the header for a comment, because another line starts with # too, and the web does not notice. The desktop keeps the header.",
+        "table": {
+          "columns": [["#id", "BIGINT"], ["name", "VARCHAR"], ["score", "BIGINT"]],
+          "rowCount": 4,
+          "rows": [["1", "a", "5"], ["2", "b", "6"], ["3", "c", "7"], ["4", "d", "8"]]
+        }
+      }
+    },
+    {
+      "name": "lone-backslash",
+      "file": "tests/data/native-import/lone-backslash.csv",
+      "options": {"escape": "\\"},
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["path", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["1", "C:temp"], ["2", "say \"hi\""], ["3", "a\\b"]]
+        }
+      },
+      "desktop": {
+        "reason": "The engine drops an escape character before any other character without a word. On the desktop it goes away only before a quotation mark or another escape character.",
+        "table": {
+          "columns": [["id", "BIGINT"], ["path", "VARCHAR"]],
+          "rowCount": 3,
+          "rows": [["1", "C:\\temp"], ["2", "say \"hi\""], ["3", "a\\b"]]
+        }
+      }
+    },
+    {
+      "name": "short-year",
+      "file": "tests/data/native-import/short-year.csv",
+      "web": {
+        "table": {
+          "columns": [["id", "BIGINT"], ["day", "DATE"]],
+          "rowCount": 31,
+          "rows": [
+            ["1", "2026-07-25"],
+            ["2", "2026-07-25"],
+            ["3", "2026-07-25"],
+            ["4", "2026-07-25"],
+            ["5", "2026-07-25"],
+            ["6", "2026-07-25"],
+            ["7", "2026-07-25"],
+            ["8", "2026-07-25"],
+            ["9", "2026-07-25"],
+            ["10", "2026-07-25"],
+            ["11", "2026-07-25"],
+            ["12", "2026-07-25"],
+            ["13", "2026-07-25"],
+            ["14", "2026-07-25"],
+            ["15", "2026-07-25"],
+            ["16", "2026-07-25"],
+            ["17", "2026-07-25"],
+            ["18", "2026-07-25"],
+            ["19", "2026-07-25"],
+            ["20", "2026-07-25"],
+            ["21", "2026-07-25"],
+            ["22", "2026-07-25"],
+            ["23", "2026-07-25"],
+            ["24", "2026-07-25"],
+            ["25", "2026-07-25"],
+            ["26", "2026-07-25"],
+            ["27", "2026-07-25"],
+            ["28", "2026-07-25"],
+            ["29", "2026-07-25"],
+            ["30", "2026-07-25"],
+            ["31", "0026-07-25"]
+          ]
+        }
+      },
+      "desktop": {
+        "reason": "The web saves a date whose year has two digits in the first century without a word. The desktop leaves the row out and lists it.",
+        "table": {
+          "columns": [["id", "BIGINT"], ["day", "DATE"]],
+          "rowCount": 30,
+          "rows": [
+            ["1", "2026-07-25"],
+            ["2", "2026-07-25"],
+            ["3", "2026-07-25"],
+            ["4", "2026-07-25"],
+            ["5", "2026-07-25"],
+            ["6", "2026-07-25"],
+            ["7", "2026-07-25"],
+            ["8", "2026-07-25"],
+            ["9", "2026-07-25"],
+            ["10", "2026-07-25"],
+            ["11", "2026-07-25"],
+            ["12", "2026-07-25"],
+            ["13", "2026-07-25"],
+            ["14", "2026-07-25"],
+            ["15", "2026-07-25"],
+            ["16", "2026-07-25"],
+            ["17", "2026-07-25"],
+            ["18", "2026-07-25"],
+            ["19", "2026-07-25"],
+            ["20", "2026-07-25"],
+            ["21", "2026-07-25"],
+            ["22", "2026-07-25"],
+            ["23", "2026-07-25"],
+            ["24", "2026-07-25"],
+            ["25", "2026-07-25"],
+            ["26", "2026-07-25"],
+            ["27", "2026-07-25"],
+            ["28", "2026-07-25"],
+            ["29", "2026-07-25"],
+            ["30", "2026-07-25"]
+          ]
+        }
+      }
+    },
+    {
       "name": "header-with-line-break",
       "file": "tests/data/native-import/header-with-line-break.csv",
       "web": {"table": {"error": "Refused"}, "preview": {"error": "Refused"}},

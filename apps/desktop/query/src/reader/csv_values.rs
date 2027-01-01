@@ -16,6 +16,9 @@ pub(super) const TEXTS_TABLE: &str = "import_texts";
 /// after it.
 const WIDE_NUMBER: &str = "DECIMAL(38, 15)";
 
+/// The numbers that a cast to [`WIDE_NUMBER`] can round.
+const ROUNDED_TEXT: &str = "[.][0-9]{15,}[1-9]|[eE]-";
+
 /// The texts that a cast to `TIME` reads to their end.
 const TIME_TEXT: &str = r"\s*[0-9]+:[0-9]{1,2}(:([0-9]{1,2}([.][0-9]*)?)?)?\s*";
 
@@ -115,7 +118,11 @@ struct Conversion {
 impl Conversion {
     /// `text` names a column of texts.
     fn new(text: &str, column: &Column, dialect: &CsvDialect) -> Self {
-        let data_type = column.data_type.to_uppercase();
+        let mut data_type = column.data_type.to_uppercase();
+        if data_type == "FLOAT" {
+            // It keeps only about seven digits of a number.
+            data_type = "DOUBLE".into();
+        }
         let cast = |data_type: &str| format!("TRY_CAST({text} AS {data_type})");
         let value = cast(&data_type);
         let (date_format, moment_format) = (&dialect.date_format, &dialect.timestamp_format);
@@ -130,14 +137,10 @@ impl Conversion {
             }
             (
                 "TINYINT" | "SMALLINT" | "INTEGER" | "BIGINT" | "HUGEINT" | "UTINYINT"
-                | "USMALLINT" | "UINTEGER" | "UBIGINT",
+                | "USMALLINT" | "UINTEGER" | "UBIGINT" | "DECIMAL",
                 ..,
             ) => {
-                let is_same = is_same_whole_number(text, &value);
-                (value, is_same)
-            }
-            ("DECIMAL", ..) => {
-                let is_same = format!("{value} = {}", cast(WIDE_NUMBER));
+                let is_same = is_same_number(text, &value);
                 (value, is_same)
             }
             ("DATE", Some(format), _) | ("TIMESTAMP", _, Some(format)) => {
@@ -182,8 +185,17 @@ impl Conversion {
             }
             _ => (value, "true".into()),
         };
+        let has_year = matches!(
+            data_type.as_str(),
+            "DATE" | "TIMESTAMP" | "TIMESTAMP_TZ" | "TIMESTAMP WITH TIME ZONE"
+        );
+        let says_the_same = if has_year {
+            format!("({says_the_same} AND {})", has_whole_year(text, &value))
+        } else {
+            says_the_same
+        };
         // Parquet has no `HUGEINT`, so the result has a `DOUBLE` in its place.
-        let has_decimals = matches!(data_type.as_str(), "DOUBLE" | "FLOAT" | "HUGEINT");
+        let has_decimals = matches!(data_type.as_str(), "DOUBLE" | "HUGEINT");
         let num_rounded = has_decimals.then(|| {
             format!(
                 "count_if(regexp_full_match(trim({text}), '[+-]?[0-9]{{16,}}') \
@@ -200,13 +212,24 @@ impl Conversion {
     }
 }
 
-/// Compares a whole number with a wider type. A `DOUBLE` has all digits of a
-/// short text, and is much faster.
-fn is_same_whole_number(text: &str, value: &str) -> String {
+/// Checks a date of the years 0 to 999. Its text must have four digits for the
+/// year, because `26` can also mean another century. What follows a colon does
+/// not count: the offset `+0200` looks like a year.
+fn has_whole_year(text: &str, value: &str) -> String {
+    format!(
+        "CASE WHEN {value} < '1000-01-01' AND {value} >= '0000-01-01' \
+         THEN regexp_matches({text}, \
+         '^([^:]*[^0-9:])?0[0-9]{{3}}([^0-9]|$)|^ *[0-9]{{8}}') ELSE true END"
+    )
+}
+
+/// Compares a whole number or a `DECIMAL` with a wider type. A `DOUBLE` has all
+/// digits of a short text, and is much faster.
+fn is_same_number(text: &str, value: &str) -> String {
     format!(
         "coalesce(CASE WHEN length({text}) < 16 THEN {value} = TRY_CAST({text} AS DOUBLE) \
-         ELSE TRY_CAST({value} AS {WIDE_NUMBER}) = TRY_CAST({text} AS {WIDE_NUMBER}) END, \
-         {})",
+         ELSE TRY_CAST({value} AS {WIDE_NUMBER}) = TRY_CAST({text} AS {WIDE_NUMBER}) \
+         AND NOT regexp_matches({text}, '{ROUNDED_TEXT}') END, {})",
         // No wider type takes `0x1F` or a number with more digits. The text can
         // only have a fraction if it has one of these.
         format_args!("NOT regexp_matches({text}, '[.]|[eE]-')")
