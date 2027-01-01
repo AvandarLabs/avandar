@@ -21,11 +21,11 @@ pub struct CsvOptions {
     /// What stands around a cell that contains a delimiter or a line end.
     pub quote: Option<String>,
     /// What stands before a quote that belongs to its cell. A blank text
-    /// switches off its detection, and is a double quote where quotes are in
-    /// use.
+    /// switches off its detection, and means the quote that is in use.
     pub escape: Option<String>,
-    /// What a line starts with that is no row. A blank text switches off its
-    /// detection, so every line can be a row.
+    /// What a line starts with that is no row. It is never detected, so a blank
+    /// text means that there is none. Notes above the table that start with `#`
+    /// are left out all the same.
     pub comment: Option<String>,
     /// Whether the first row names the columns. It does by default.
     pub has_header: Option<bool>,
@@ -113,9 +113,9 @@ pub struct CsvDetails {
     /// One entry for each error that kept a row out, up to 1,001 errors, with
     /// the start of the row and its place. `line` and `last_line` are the first
     /// and the last line of the row in the file, counted from one, also where
-    /// cells have line ends. A row with two errors has two entries, so count
-    /// different values of `line` to count lost rows. A preview has none. These
-    /// are not serialized, because pages are not text.
+    /// cells have line ends. A row with two errors has two entries, and the list
+    /// can end early, so only `num_rejected_rows` says how many rows were lost.
+    /// A preview has none. These are not serialized, because pages are not text.
     #[serde(skip)]
     pub rejected_rows: Vec<ArrowPage>,
 }

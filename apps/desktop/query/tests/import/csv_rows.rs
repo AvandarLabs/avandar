@@ -404,3 +404,17 @@ fn an_empty_line_is_a_row_only_in_a_table_with_one_column() {
         assert!(listed(&staged).is_empty());
     }
 }
+
+#[test]
+fn an_indented_comment_is_no_row_where_a_space_is_the_delimiter() {
+    let options = CsvOptions {
+        delimiter: Some(" ".into()),
+        comment: Some("#".into()),
+        ..CsvOptions::default()
+    };
+
+    let (rows, listed) = last_rows("id name\n1 a\n # note\n  # note\n2 b\n", options, 2);
+
+    assert_eq!(rows, [r#"["1","a"]"#, r#"["2","b"]"#]);
+    assert!(listed.is_empty(), "{listed:?}");
+}

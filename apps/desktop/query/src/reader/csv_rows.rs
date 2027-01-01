@@ -143,6 +143,8 @@ pub(super) struct Rows<'a> {
     /// Whether the last byte was a `\r` that ended a line. A `\n` after it
     /// belongs to the same line end.
     is_after_return: bool,
+    /// Whether the row has nothing but spaces so far.
+    is_blank: bool,
     is_too_long: bool,
     /// The text of all cells of the row, and where each one ends.
     text: Vec<u8>,
@@ -168,6 +170,7 @@ impl<'a> Rows<'a> {
             row_line: 1,
             cell_line: 1,
             is_after_return: false,
+            is_blank: true,
             is_too_long: false,
             text: Vec::new(),
             ends: Vec::new(),
@@ -203,6 +206,7 @@ impl<'a> Rows<'a> {
             self.step();
             if !matches!(byte, b'\n' | b'\r') {
                 self.take(byte)?;
+                self.is_blank &= byte == b' ';
             } else if let Some(row) = self.take_line_end(byte, end)? {
                 return Ok(Some(row));
             }
@@ -295,6 +299,7 @@ impl<'a> Rows<'a> {
         self.place = Place::CellStart;
         self.row_offset = self.offset;
         self.row_line = self.line;
+        self.is_blank = true;
         self.is_too_long = false;
         self.text.clear();
         self.ends.clear();
@@ -341,6 +346,7 @@ impl<'a> Rows<'a> {
                 }
         };
         let num_bytes = rest.iter().position(has_meaning).unwrap_or(rest.len());
+        self.is_blank = self.is_blank && rest[..num_bytes].iter().all(|byte| *byte == b' ');
         let num_kept = num_bytes.min(MOST_ROW_BYTES - self.text.len());
         self.is_too_long |= num_kept < num_bytes;
         self.text.extend_from_slice(&rest[..num_kept]);
@@ -414,7 +420,7 @@ impl<'a> Rows<'a> {
         let num_bytes = self.marks.delimiter_bytes(before, byte);
         if num_bytes == 0 {
             self.leave_delimiter()?;
-            self.place = self.place_after(byte, is_after_quote)?;
+            self.place = self.place_after(byte)?;
             return Ok(());
         }
         if is_after_quote {
@@ -442,13 +448,14 @@ impl<'a> Rows<'a> {
 
     /// Goes on with a byte that is no part of a delimiter. Returns the place
     /// after it.
-    fn place_after(&mut self, byte: u8, is_after_quote: bool) -> Result<Place, ImportError> {
+    fn place_after(&mut self, byte: u8) -> Result<Place, ImportError> {
         let is_quote = byte == self.marks.quote;
         Ok(match self.place {
             _ if self.marks.comment == Some(byte) => {
-                let is_blank = || self.text.iter().all(|byte| *byte == b' ');
-                let is_whole_line = self.ends.is_empty() && !is_after_quote && is_blank();
-                if !is_whole_line {
+                if self.is_blank {
+                    // Spaces can be delimiters, and then there are cells.
+                    self.ends.clear();
+                } else {
                     self.end_cell();
                 }
                 Place::Comment
@@ -619,6 +626,40 @@ mod tests {
         }
     }
 
+    /// The spaces can be delimiters too, and then there are cells between them.
+    #[test]
+    fn a_line_with_only_spaces_before_a_comment_is_no_row() {
+        for (delimiter, text, expected) in [
+            (",", "# note", None),
+            (",", "   # note", None),
+            (",", ",# note", Some(["", ""].as_slice())),
+            (" ", " # note", None),
+            (" ", "     # note", None),
+            ("  ", "   # note", None),
+            (" | ", "  # note", None),
+            (" ", "\"\" # note", Some(&["", ""])),
+            (" ", " a # note", Some(&["", "a", ""])),
+            (" ", "  a# note", Some(&["", "", "a"])),
+        ] {
+            for end in ["", "\n", "\r\n1\n"] {
+                let dialect = CsvDialect {
+                    comment: Some("#".into()),
+                    ..dialect(delimiter, QUOTE, QUOTE)
+                };
+
+                let (table, places) = read_text(&format!("{text}{end}"), &dialect).unwrap();
+
+                let next = end.ends_with("1\n").then_some(["1"].as_slice());
+                let expected: Vec<_> = expected.into_iter().chain(next).collect();
+                assert_eq!(table, expected, "{delimiter:?}, {text:?}, {end:?}");
+                if next.is_some() {
+                    let lines = RowLines { first: 2, last: 2 };
+                    assert_eq!(places.last().unwrap().lines, lines);
+                }
+            }
+        }
+    }
+
     #[test]
     fn two_marks_are_never_the_same() {
         for (delimiter, quote, escape, comment, is_clear) in [
@@ -752,7 +793,7 @@ mod tests {
                     text += line_end;
                     line += 1;
                 }
-                let (start, first) = (text.len() as u64, line);
+                let (start, first) = (text.len(), line);
                 let cells: Vec<_> = (0..num_columns).map(|_| random.cell()).collect();
                 for (column, cell) in cells.iter().enumerate() {
                     if column > 0 {
@@ -762,13 +803,15 @@ mod tests {
                     let breaks = cell.replace("\r\n", "\n");
                     line += breaks.matches(['\n', '\r']).count() as u64;
                 }
-                if has_comments && random.once_in(5) {
+                // After nothing but spaces it would hide the whole line.
+                let is_blank = text[start..].bytes().all(|byte| byte == b' ');
+                if has_comments && random.once_in(5) && !is_blank {
                     text += "# \" note";
                 }
                 table.push(cells);
                 places.push(Row {
                     lines: RowLines { first, last: line },
-                    bytes: start..text.len() as u64,
+                    bytes: start as u64..text.len() as u64,
                     is_too_long: false,
                 });
                 last_end = if is_mixed {
