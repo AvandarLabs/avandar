@@ -160,7 +160,9 @@ function _createFakeWriteServices(): Omit<
     cancelRun: vi.fn(async () => {
       return undefined;
     }),
-    isRunCancelled: vi.fn(async () => {return true}),
+    isRunCancelled: vi.fn(async () => {
+      return true;
+    }),
     isOwnerCurrent: vi.fn(() => {
       return true;
     }),

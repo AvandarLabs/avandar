@@ -15,6 +15,7 @@ import type {
   FindLocationsInitialStep,
   FindLocationsServices,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type { Mock } from "vitest";
 
 /** Shows the flow for the test dataset, in StrictMode as the app does. */
 export function renderFlow(
@@ -22,7 +23,7 @@ export function renderFlow(
     services: FindLocationsServices;
     initialStep?: FindLocationsInitialStep;
   }>,
-) {
+): { onRunStarted: Mock; onClose: Mock } {
   const onRunStarted = vi.fn();
   const onClose = vi.fn();
   render(

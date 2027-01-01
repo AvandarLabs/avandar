@@ -172,6 +172,9 @@ function _dispatchOp(options: {
   if (req.op.kind === "wake") {
     return { kind: "accepted", status: 204, data: null };
   }
+  if (req.op.kind !== "cancel") {
+    throw new Error(`Unexpected ${req.op.kind} op in cancel tests`);
+  }
   const jobId = req.op.jobId as BackgroundJob.Id;
   state.cancelCalls.push({ p_job_id: jobId });
   const defaultCancel = () => {

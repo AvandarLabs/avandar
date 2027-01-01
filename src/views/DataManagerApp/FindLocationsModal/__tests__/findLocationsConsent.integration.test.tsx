@@ -36,10 +36,13 @@ vi.mock(
 );
 
 /** Fake services of a dataset that has `saved` as its address settings. */
-function _createServicesWithSettings(
-  saved: SavedAddressSettings,
-  overrides: Partial<FindLocationsServices> = {},
-): FindLocationsServices {
+function _createServicesWithSettings({
+  saved,
+  overrides = {},
+}: {
+  saved: SavedAddressSettings;
+  overrides?: Partial<FindLocationsServices>;
+}): FindLocationsServices {
   return createFakeServices({
     getSavedSettingsQuery: vi.fn(() => {
       return makeSavedSettingsQuery(saved);
@@ -139,7 +142,7 @@ describe("consent to find locations", () => {
 describe("where the flow opens", () => {
   it("opens at the agreement for saved settings", async () => {
     renderFlow({
-      services: _createServicesWithSettings(makeSavedSettings()),
+      services: _createServicesWithSettings({ saved: makeSavedSettings() }),
       initialStep: "confirm",
     });
 
@@ -166,10 +169,13 @@ describe("where the flow opens", () => {
 
   it("opens at the address when a saved column is gone", async () => {
     renderFlow({
-      services: _createServicesWithSettings(makeSavedSettings(), {
-        getDatasetColumns: vi.fn(async () => {
-          return [SITE_COLUMN, STREET_COLUMN, DISTRICT_COLUMN];
-        }),
+      services: _createServicesWithSettings({
+        saved: makeSavedSettings(),
+        overrides: {
+          getDatasetColumns: vi.fn(async () => {
+            return [SITE_COLUMN, STREET_COLUMN, DISTRICT_COLUMN];
+          }),
+        },
       }),
       initialStep: "confirm",
     });

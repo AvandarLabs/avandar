@@ -37,9 +37,9 @@ export type LocationsEdgeCalls = {
 };
 
 async function _fulfillWithCors(
-  route: Route,
-  options: Readonly<{ status: number; json?: unknown }>,
+  options: Readonly<{ route: Route; status: number; json?: unknown }>,
 ): Promise<void> {
+  const { route } = options;
   const requestHeaders = await route.request().allHeaders();
   await route.fulfill({
     status: options.status,
@@ -54,11 +54,11 @@ async function _fulfillWithCors(
 }
 
 async function _answerSearch(
-  route: Route,
-  calls: LocationsEdgeCalls,
+  options: Readonly<{ route: Route; calls: LocationsEdgeCalls }>,
 ): Promise<void> {
+  const { route, calls } = options;
   if (route.request().method() === "OPTIONS") {
-    await _fulfillWithCors(route, { status: 204 });
+    await _fulfillWithCors({ route, status: 204 });
     return;
   }
   const body = route.request().postDataJSON() as {
@@ -68,10 +68,11 @@ async function _answerSearch(
   };
   calls.searchedTexts.push(body.text);
   if (body.countryCode !== "es" || body.lang !== "en") {
-    await _fulfillWithCors(route, { status: 400 });
+    await _fulfillWithCors({ route, status: 400 });
     return;
   }
-  await _fulfillWithCors(route, {
+  await _fulfillWithCors({
+    route,
     status: 200,
     json: { candidates: [buildStubCandidate(body.text)] },
   });
@@ -79,11 +80,15 @@ async function _answerSearch(
 
 /** Wakes the local job server, answering 204 as the Edge Function does. */
 async function _answerWake(
-  route: Route,
-  options: Readonly<{ calls: LocationsEdgeCalls; jobServer: E2EJobServer }>,
+  options: Readonly<{
+    route: Route;
+    calls: LocationsEdgeCalls;
+    jobServer: E2EJobServer;
+  }>,
 ): Promise<void> {
+  const { route } = options;
   if (route.request().method() === "OPTIONS") {
-    await _fulfillWithCors(route, { status: 204 });
+    await _fulfillWithCors({ route, status: 204 });
     return;
   }
   options.calls.wakeCount += 1;
@@ -92,7 +97,8 @@ async function _answerWake(
     headers: { authorization: `Bearer ${options.jobServer.secret}` },
     redirect: "error",
   });
-  await _fulfillWithCors(route, {
+  await _fulfillWithCors({
+    route,
     status: response.status === 202 ? 204 : 502,
   });
 }
@@ -107,10 +113,10 @@ export async function routeLocationsEdgeFunctions(
   const { jobServer, page } = options;
   const calls: LocationsEdgeCalls = { searchedTexts: [], wakeCount: 0 };
   await page.route("**/functions/v1/geocode/search", async (route) => {
-    await _answerSearch(route, calls);
+    await _answerSearch({ route, calls });
   });
   await page.route("**/functions/v1/jobs/wake", async (route) => {
-    await _answerWake(route, { calls, jobServer });
+    await _answerWake({ route, calls, jobServer });
   });
   return calls;
 }
@@ -134,7 +140,7 @@ export async function refuseExternalRequests(
       if (FIXTURE_HOSTNAMES.has(hostname)) {
         await route.fallback();
       } else if (BASEMAP_HOSTNAMES.has(hostname)) {
-        await _fulfillWithCors(route, { status: 200, json: EMPTY_MAP_STYLE });
+        await _fulfillWithCors({ route, status: 200, json: EMPTY_MAP_STYLE });
       } else {
         refusedHostnames.add(hostname);
         await route.abort("blockedbyclient");

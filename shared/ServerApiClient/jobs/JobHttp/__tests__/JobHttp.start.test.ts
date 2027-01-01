@@ -17,9 +17,12 @@ import { createStartGeocodeDatasetOpForTest } from "$/test-utils/createStartGeoc
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 
 function _sendStart(
-  fetchImpl: typeof fetch,
-  overrides: Readonly<Partial<Parameters<typeof JobHttp.send>[0]>> = {},
+  options: Readonly<{
+    fetchImpl: typeof fetch;
+    overrides?: Readonly<Partial<Parameters<typeof JobHttp.send>[0]>>;
+  }>,
 ): Promise<JobReply> {
+  const { fetchImpl, overrides = {} } = options;
   return JobHttp.send(
     makeSendOptions({
       op: createStartGeocodeDatasetOpForTest(),
@@ -31,11 +34,10 @@ function _sendStart(
 
 function _makeRefusalResponse(
   body: Readonly<Record<string, unknown>>,
-  status = 400,
 ): Response {
   return Response.json(
     { code: "23514", message: PRIVATE_SENTINEL, details: null, ...body },
-    { status },
+    { status: 400 },
   );
 }
 
@@ -46,7 +48,7 @@ describe("JobHttp start", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json(JOB_1_ID));
 
-    const reply = await _sendStart(fetchImpl, { op });
+    const reply = await _sendStart({ fetchImpl, overrides: { op } });
 
     expect(reply).toEqual({ kind: "started", jobId: JOB_1_ID });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -75,7 +77,7 @@ describe("JobHttp start", () => {
         .fn<typeof fetch>()
         .mockResolvedValue(_makeRefusalResponse({ hint }));
 
-      const reply = await _sendStart(fetchImpl);
+      const reply = await _sendStart({ fetchImpl });
 
       expect(reply).toEqual({ kind: "startRefused", hint, remaining: null });
       expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -101,7 +103,7 @@ describe("JobHttp start", () => {
           _makeRefusalResponse({ hint: "allowance_exceeded", details }),
         );
 
-      expect(await _sendStart(fetchImpl)).toEqual({
+      expect(await _sendStart({ fetchImpl })).toEqual({
         kind: "startRefused",
         hint: "allowance_exceeded",
         remaining,
@@ -117,7 +119,7 @@ describe("JobHttp start", () => {
       }),
     );
 
-    expect(await _sendStart(fetchImpl)).toEqual({
+    expect(await _sendStart({ fetchImpl })).toEqual({
       kind: "startRefused",
       hint: "already_running",
       remaining: null,
@@ -146,7 +148,7 @@ describe("JobHttp start", () => {
   ])("does not infer a refusal from $label", async ({ response }) => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response());
 
-    expect(await _sendStart(fetchImpl)).toEqual({
+    expect(await _sendStart({ fetchImpl })).toEqual({
       kind: "failure",
       reason: "http",
       status: 400,
@@ -162,7 +164,7 @@ describe("JobHttp start", () => {
         .fn<typeof fetch>()
         .mockResolvedValue(makeHostileResponse({ status, onRead: readSpy }));
 
-      expect(await _sendStart(fetchImpl)).toEqual({
+      expect(await _sendStart({ fetchImpl })).toEqual({
         kind: "failure",
         reason: "http",
         status,
@@ -182,7 +184,7 @@ describe("JobHttp start", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json(body));
 
-    expect(await _sendStart(fetchImpl)).toEqual({
+    expect(await _sendStart({ fetchImpl })).toEqual({
       kind: "failure",
       reason: "invalid",
       status: 200,
@@ -196,10 +198,13 @@ describe("JobHttp start", () => {
     const fetchImpl = vi.fn<typeof fetch>();
 
     expect(
-      await _sendStart(fetchImpl, {
-        op: createStartGeocodeDatasetOpForTest({
-          chains: [...chains, { ...chains[0]!, addressKey: " " }],
-        }),
+      await _sendStart({
+        fetchImpl,
+        overrides: {
+          op: createStartGeocodeDatasetOpForTest({
+            chains: [...chains, { ...chains[0]!, addressKey: " " }],
+          }),
+        },
       }),
     ).toEqual({ kind: "failure", reason: "invalid", status: 0, data: null });
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -215,9 +220,12 @@ describe("JobHttp start", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
 
     expect(
-      await _sendStart(fetchImpl, {
-        isCurrent: () => {
-          return current;
+      await _sendStart({
+        fetchImpl,
+        overrides: {
+          isCurrent: () => {
+            return current;
+          },
         },
       }),
     ).toEqual({ kind: "failure", reason: "stale", status: 0, data: null });
@@ -234,7 +242,7 @@ describe("JobHttp start", () => {
         });
       });
 
-      const pending = _sendStart(fetchImpl);
+      const pending = _sendStart({ fetchImpl });
       await vi.advanceTimersByTimeAsync(15_000);
 
       expect(await pending).toEqual({

@@ -264,14 +264,17 @@ function _makeVirtualHitCheck(
       };
 }
 
-/** Notes on the attempt what the query's loaded datasets were read from. */
+/**
+ * Notes on the attempt what the query's loaded datasets were read from, and
+ * returns what the load read.
+ */
 function _recordLoadedSources(
   options: Readonly<{
     attempt: QueryAttempt;
     catalog: QueryCatalog;
     datasetIds: readonly Dataset.Id[];
   }>,
-): QueryLocationSources {
+): LoadedQueryRelations {
   const { attempt, catalog, datasetIds } = options;
   const locationSources = collectLoadedLocationSources({
     datasetIds,
@@ -279,7 +282,29 @@ function _recordLoadedSources(
     virtualDatasetIds: new Set(Object.keys(catalog.definitionByDatasetId)),
   });
   QueryAttempt.recordSources({ attempt, sources: locationSources.sources });
-  return locationSources;
+  return {
+    locationSources,
+    snapshotProofsByDatasetId:
+      catalog.locations.snapshotProofsByDatasetId ?? {},
+  };
+}
+
+/** Resolves guarded sources while the query's scope is leased. */
+async function _readGuardedSources(
+  options: Readonly<{
+    catalog: QueryCatalog;
+    queryOptions: RunLeasedQueryOptions;
+    scopeGuard: DependencyScopeGuard;
+  }>,
+): Promise<GuardedRelationSources> {
+  const { catalog, queryOptions, scopeGuard } = options;
+  return await runWithLeasedScopeGuard({
+    ...scopeGuard,
+    snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,
+    operation: () => {
+      return getGuardedRelationSources(queryOptions);
+    },
+  });
 }
 
 /** What a query read to load its relations, and the sources behind them. */
@@ -312,12 +337,10 @@ export async function loadQueryRelations(
     ...prepared.scopeGuard,
     nestedReads: attempt.nestedReads,
   };
-  const guardedSources = await runWithLeasedScopeGuard({
-    ...scopeGuard,
-    snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,
-    operation: () => {
-      return getGuardedRelationSources(queryOptions);
-    },
+  const guardedSources = await _readGuardedSources({
+    catalog,
+    queryOptions,
+    scopeGuard,
   });
   const loadOptions = {
     ...options,
@@ -335,13 +358,9 @@ export async function loadQueryRelations(
     ...loadOptions,
     datasetIds: notInQueryableTier,
   });
-  return {
-    locationSources: _recordLoadedSources({
-      attempt,
-      catalog,
-      datasetIds: queryOptions.queryDependencies,
-    }),
-    snapshotProofsByDatasetId:
-      catalog.locations.snapshotProofsByDatasetId ?? {},
-  };
+  return _recordLoadedSources({
+    attempt,
+    catalog,
+    datasetIds: queryOptions.queryDependencies,
+  });
 }

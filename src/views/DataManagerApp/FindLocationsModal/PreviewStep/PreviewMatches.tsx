@@ -2,8 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Loader } from "@mantine/core";
 import { match } from "ts-pattern";
 import { FindLocationsCallout } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsCallout";
-import { PreviewMapLazy } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMapLazy";
-import { PreviewResultList } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultList";
+import { PreviewReadyMatches } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewReadyMatches";
 import type { PreviewLookupsState } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/usePreviewLookups";
 
 type Props = Readonly<{ lookups: PreviewLookupsState }>;
@@ -48,15 +47,7 @@ export function PreviewMatches({ lookups }: Props): JSX.Element {
       );
     })
     .with({ status: "ready" }, ({ results }) => {
-      const hasMatch = results.some((result) => {
-        return result.kind === "matched";
-      });
-      return (
-        <>
-          <PreviewResultList results={results} />
-          {hasMatch ? <PreviewMapLazy results={results} /> : null}
-        </>
-      );
+      return <PreviewReadyMatches results={results} />;
     })
     .exhaustive();
 }

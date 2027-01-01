@@ -1,6 +1,7 @@
 /**
  * Unit tests for the columns `CatalogReads.readDatasetColumns` answers with
- * when datasets that were only read apart are read together and that read fails.
+ * when datasets that were only read apart are read together and that read
+ * fails.
  */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -24,7 +25,13 @@ let harness: CatalogReadsTestHarness;
 const getColumnsMock = vi.fn<() => Promise<DatasetColumn.T[]>>();
 
 /** Columns whose street column has this name, to tell reads apart. */
-function _makeColumns(datasetId: Dataset.Id, name: string): DatasetColumn.T[] {
+function _makeColumns({
+  datasetId,
+  name,
+}: {
+  datasetId: Dataset.Id;
+  name: string;
+}): DatasetColumn.T[] {
   return makeLocatedColumnsForTest({ datasetId, street: { name } });
 }
 
@@ -54,8 +61,8 @@ afterEach(async () => {
 });
 
 it("answers a failed joint read with the columns of each separate read", async () => {
-  const first = _makeColumns(LOCATED_DATASET_ID, "street");
-  const second = _makeColumns(SECOND_ID, "avenue");
+  const first = _makeColumns({ datasetId: LOCATED_DATASET_ID, name: "street" });
+  const second = _makeColumns({ datasetId: SECOND_ID, name: "avenue" });
   await _readAt({
     columns: first,
     datasetIds: [LOCATED_DATASET_ID],
@@ -70,7 +77,7 @@ it("answers a failed joint read with the columns of each separate read", async (
 
 it("answers nothing when one of the datasets was never read", async () => {
   await _readAt({
-    columns: _makeColumns(LOCATED_DATASET_ID, "street"),
+    columns: _makeColumns({ datasetId: LOCATED_DATASET_ID, name: "street" }),
     datasetIds: [LOCATED_DATASET_ID],
     readAt: 1000,
   });
@@ -86,22 +93,34 @@ it.each([
 ])(
   "answers with a dataset's columns from %s",
   async (_newest, ownReadAt, jointReadAt, expectedName) => {
-    const second = _makeColumns(SECOND_ID, "avenue");
+    const second = _makeColumns({ datasetId: SECOND_ID, name: "avenue" });
     await _readAt({
-      columns: _makeColumns(LOCATED_DATASET_ID, "own street"),
+      columns: _makeColumns({
+        datasetId: LOCATED_DATASET_ID,
+        name: "own street",
+      }),
       datasetIds: [LOCATED_DATASET_ID],
       readAt: ownReadAt,
     });
     await _readAt({
-      columns: [..._makeColumns(LOCATED_DATASET_ID, "joint street"), ...second],
+      columns: [
+        ..._makeColumns({
+          datasetId: LOCATED_DATASET_ID,
+          name: "joint street",
+        }),
+        ...second,
+      ],
       datasetIds: [LOCATED_DATASET_ID, SECOND_ID],
       readAt: jointReadAt,
     });
-    const third = _makeColumns(THIRD_ID, "road");
+    const third = _makeColumns({ datasetId: THIRD_ID, name: "road" });
     await _readAt({ columns: third, datasetIds: [THIRD_ID], readAt: 3000 });
 
     expect(
       await CatalogReads.readDatasetColumns([LOCATED_DATASET_ID, THIRD_ID]),
-    ).toEqual([..._makeColumns(LOCATED_DATASET_ID, expectedName), ...third]);
+    ).toEqual([
+      ..._makeColumns({ datasetId: LOCATED_DATASET_ID, name: expectedName }),
+      ...third,
+    ]);
   },
 );

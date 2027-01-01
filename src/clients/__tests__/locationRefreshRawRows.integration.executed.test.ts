@@ -27,6 +27,7 @@ import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locat
 import { LOCATED_PRINCIPAL_KEY } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { RelationCacheWrite } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -210,7 +211,7 @@ it.each<[string, () => void]>([
     const { write } = relationCache;
     const writeSpy = vi
       .spyOn(relationCache, "write")
-      .mockImplementation(async (...writes) => {
+      .mockImplementation(async (...writes: readonly RelationCacheWrite[]) => {
         end();
         await write(...writes);
       });

@@ -66,10 +66,13 @@ function _assertServerIsUp(server: TestServer): void {
 }
 
 /** Services that read `server`, with the refresh the app runs after a save. */
-function _createServerServices(
-  server: TestServer,
-  overrides: Partial<FindLocationsServices> = {},
-): FindLocationsServices {
+function _createServerServices({
+  server,
+  overrides = {},
+}: {
+  server: TestServer;
+  overrides?: Partial<FindLocationsServices>;
+}): FindLocationsServices {
   const savedQuery = makeSettingsQueryFromServer(async () => {
     _assertServerIsUp(server);
     return server.saved;
@@ -136,7 +139,7 @@ describe("what the pages start from", () => {
 
   it("offers to read the dataset again after a failed read", async () => {
     const server = { saved: null, columns: TEST_COLUMNS, isDown: true };
-    renderFlow({ services: _createServerServices(server) });
+    renderFlow({ services: _createServerServices({ server }) });
     await screen.findByRole("heading", UNREADABLE);
     server.isDown = false;
 
@@ -151,9 +154,9 @@ describe("what the pages start from", () => {
 describe("when the window is opened again", () => {
   it("shows no page over old columns while the column read fails", async () => {
     let isColumnReadDown = true;
-    const services = _createServerServices(
-      { saved: null, columns: TEST_COLUMNS, isDown: false },
-      {
+    const services = _createServerServices({
+      server: { saved: null, columns: TEST_COLUMNS, isDown: false },
+      overrides: {
         getDatasetColumns: async () => {
           if (isColumnReadDown) {
             throw new Error("Made-up outage");
@@ -161,7 +164,7 @@ describe("when the window is opened again", () => {
           return TEST_COLUMNS;
         },
       },
-    );
+    });
     TEST_QUERY_CLIENT.setQueryData(
       [
         ...DatasetColumnClient.QueryKeys.getAll(),
@@ -194,20 +197,23 @@ describe("after the dataset changed under the open window", () => {
       columns: TEST_COLUMNS,
       isDown: false,
     };
-    const services = _createServerServices(server, {
-      saveSettings: async (draft) => {
-        server.saved = makeSavedSettings({
-          ...draft,
-          addressColumnIds: [...draft.addressColumnIds],
-        });
-        server.columns = [
-          ...TEST_COLUMNS,
-          LATITUDE_COLUMN,
-          LONGITUDE_COLUMN,
-          LOCATION_MATCH_COLUMN,
-          makeAddressColumn({ name: "postcode", columnIdx: 7 }),
-        ];
-        return server.saved;
+    const services = _createServerServices({
+      server,
+      overrides: {
+        saveSettings: async (draft) => {
+          server.saved = makeSavedSettings({
+            ...draft,
+            addressColumnIds: [...draft.addressColumnIds],
+          });
+          server.columns = [
+            ...TEST_COLUMNS,
+            LATITUDE_COLUMN,
+            LONGITUDE_COLUMN,
+            LOCATION_MATCH_COLUMN,
+            makeAddressColumn({ name: "postcode", columnIdx: 7 }),
+          ];
+          return server.saved;
+        },
       },
     });
     renderFlow({ services });
@@ -230,10 +236,13 @@ describe("after the dataset changed under the open window", () => {
 
   it("lets nobody agree over settings that could not be read again", async () => {
     const server = { saved: null, columns: TEST_COLUMNS, isDown: false };
-    const services = _createServerServices(server, {
-      saveSettings: async () => {
-        server.isDown = true;
-        throw new Error("Made-up unanswered save");
+    const services = _createServerServices({
+      server,
+      overrides: {
+        saveSettings: async () => {
+          server.isDown = true;
+          throw new Error("Made-up unanswered save");
+        },
       },
     });
     renderFlow({ services });
@@ -251,10 +260,13 @@ describe("after the dataset changed under the open window", () => {
 
   it("keeps the choice while settings that failed to load are read again", async () => {
     const server = { saved: null, columns: TEST_COLUMNS, isDown: false };
-    const services = _createServerServices(server, {
-      saveSettings: async () => {
-        server.isDown = true;
-        throw new Error("Made-up unanswered save");
+    const services = _createServerServices({
+      server,
+      overrides: {
+        saveSettings: async () => {
+          server.isDown = true;
+          throw new Error("Made-up unanswered save");
+        },
       },
     });
     renderFlow({ services });

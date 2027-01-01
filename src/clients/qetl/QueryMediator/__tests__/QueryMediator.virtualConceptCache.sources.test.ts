@@ -27,7 +27,10 @@ import {
   WORKSPACE_ID,
 } from "./QueryMediator.virtualConceptCacheTestHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { VirtualLocationSource } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type {
+  RelationCacheWrite,
+  VirtualLocationSource,
+} from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 // Registers the fixture's module mocks before any import above loads a client.
@@ -96,10 +99,12 @@ describe.each(["queryable", "storage"] as const)(
       const result = await query.runQuery({ rawSql: OUTER_SQL });
 
       expect(result.data).toEqual([{ value: "current collection" }]);
-      const written = query.write.mock.calls.find(([{ identity }]) => {
-        return identity.relation.id === VIRTUAL_DATASET_ID;
+      const writeCalls: ReadonlyArray<readonly RelationCacheWrite[]> =
+        query.write.mock.calls;
+      const written = writeCalls.find(([write]) => {
+        return write?.identity.relation.id === VIRTUAL_DATASET_ID;
       });
-      expect(written?.[0].locationSources).toEqual([
+      expect(written?.[0]?.locationSources).toEqual([
         expect.objectContaining({ datasetId: DATASET_ID, state: "ready" }),
       ]);
     });
@@ -118,6 +123,7 @@ describe.each(["queryable", "storage"] as const)(
           if (datasetIds.includes(DATASET_ID)) {
             throw new Error("Access was removed");
           }
+          return [...datasetIds];
         },
       });
       await expect(query.runQuery({ rawSql: OUTER_SQL })).rejects.toThrow(

@@ -289,7 +289,6 @@ async function _runLeasedCrossCheck(
       ? await _withArrowRawQuery({ config, operation: collect })
       : await collect(harness.runRawQuery);
   const foundRows = config.buildFoundRows(collected);
-  const lookupCsvText = LocationLookup.buildCsvText(foundRows);
   await harness.loadParquet({
     tableName: config.datasetId,
     blob: parquetBlob,
@@ -299,7 +298,7 @@ async function _runLeasedCrossCheck(
       addressKeySql: LocationJoinSql.buildRowAddressKeySql(
         config.addressColumns,
       ),
-      lookupCsvText,
+      lookupCsvText: LocationLookup.buildCsvText(foundRows),
       lookupRowCount: foundRows.length,
       outputColumnNames: DEFAULT_LOCATION_OUTPUTS,
     },

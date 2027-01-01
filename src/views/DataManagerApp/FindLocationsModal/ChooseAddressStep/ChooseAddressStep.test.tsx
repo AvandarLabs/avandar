@@ -48,10 +48,13 @@ function ChooseAddressHarness(props: {
   );
 }
 
-function _renderStep(
-  initialDraft: AddressSettingsDraft,
-  contextValue: FindLocationsContextValue = createTestContextValue(),
-): {
+function _renderStep({
+  initialDraft,
+  contextValue = createTestContextValue(),
+}: {
+  initialDraft: AddressSettingsDraft;
+  contextValue?: FindLocationsContextValue;
+}): {
   onNext: () => void;
   services: FindLocationsServices;
   changeContext: (overrides: Partial<FindLocationsContextValue>) => void;
@@ -106,7 +109,7 @@ describe("ChooseAddressStep", () => {
   });
 
   it("shows examples joined in the chosen column order", async () => {
-    const { services } = _renderStep(TEST_DRAFT);
+    const { services } = _renderStep({ initialDraft: TEST_DRAFT });
 
     await waitFor(() => {
       expect(_exampleTexts()[0]).toBe("Calle Falsa 123, Miraflores, Lima");
@@ -125,7 +128,7 @@ describe("ChooseAddressStep", () => {
   });
 
   it("never shows one person's example addresses to the next", async () => {
-    const { changeContext } = _renderStep(TEST_DRAFT);
+    const { changeContext } = _renderStep({ initialDraft: TEST_DRAFT });
     await waitFor(() => {
       expect(_exampleTexts()).toHaveLength(3);
     });
@@ -149,7 +152,10 @@ describe("ChooseAddressStep", () => {
         return { ...collectFromTestRows(options), chains: [] };
       }),
     });
-    _renderStep(TEST_DRAFT, createTestContextValue({ services }));
+    _renderStep({
+      initialDraft: TEST_DRAFT,
+      contextValue: createTestContextValue({ services }),
+    });
 
     expect(
       await screen.findByText(
@@ -162,7 +168,7 @@ describe("ChooseAddressStep", () => {
   });
 
   it("asks for a column when none is chosen", () => {
-    _renderStep({ ...TEST_DRAFT, addressColumnIds: [] });
+    _renderStep({ initialDraft: { ...TEST_DRAFT, addressColumnIds: [] } });
 
     expect(
       screen.getByText("Choose a column to see examples."),
@@ -170,7 +176,7 @@ describe("ChooseAddressStep", () => {
   });
 
   it("adds and removes address columns", () => {
-    _renderStep(TEST_DRAFT);
+    _renderStep({ initialDraft: TEST_DRAFT });
     const chosenList = screen.getByRole("list", {
       name: "Address columns, most specific first",
     });
@@ -186,7 +192,7 @@ describe("ChooseAddressStep", () => {
   it.each([{ button: "Move district up" }, { button: "Move district down" }])(
     "keeps focus on $button once it can go no further",
     ({ button }) => {
-      _renderStep(TEST_DRAFT);
+      _renderStep({ initialDraft: TEST_DRAFT });
       const moveButton = screen.getByRole("button", { name: button });
       moveButton.focus();
 
@@ -202,7 +208,7 @@ describe("ChooseAddressStep", () => {
   );
 
   it("moves focus to the nearest column when one is removed", () => {
-    _renderStep(TEST_DRAFT);
+    _renderStep({ initialDraft: TEST_DRAFT });
     const remove = (columnName: string) => {
       const button = screen.getByRole("button", {
         name: `Remove ${columnName}`,
@@ -222,10 +228,10 @@ describe("ChooseAddressStep", () => {
   });
 
   it("moves focus to the select when the only column there is was removed", () => {
-    _renderStep(
-      { ...TEST_DRAFT, addressColumnIds: [STREET_COLUMN.id] },
-      createTestContextValue({ columns: [STREET_COLUMN] }),
-    );
+    _renderStep({
+      initialDraft: { ...TEST_DRAFT, addressColumnIds: [STREET_COLUMN.id] },
+      contextValue: createTestContextValue({ columns: [STREET_COLUMN] }),
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Remove street" }));
 
@@ -235,9 +241,9 @@ describe("ChooseAddressStep", () => {
   });
 
   it("never offers the filled latitude, longitude, or location_match columns", () => {
-    _renderStep(
-      TEST_DRAFT,
-      createTestContextValue({
+    _renderStep({
+      initialDraft: TEST_DRAFT,
+      contextValue: createTestContextValue({
         columns: [
           ...TEST_COLUMNS,
           LATITUDE_COLUMN,
@@ -246,14 +252,16 @@ describe("ChooseAddressStep", () => {
         ],
         saved: makeSavedSettings(),
       }),
-    );
+    });
 
     // TEST_DRAFT already holds street, district, and city.
     expect(_addColumnOptionNames()).toEqual(["site"]);
   });
 
   it("waits for a country before going on", () => {
-    const { onNext } = _renderStep({ ...TEST_DRAFT, countryCode: undefined });
+    const { onNext } = _renderStep({
+      initialDraft: { ...TEST_DRAFT, countryCode: undefined },
+    });
     const nextButton = screen.getByRole("button", { name: "Next" });
 
     expect(nextButton).toBeDisabled();
@@ -286,7 +294,9 @@ describe("ChooseAddressStep", () => {
   });
 
   it("waits for a column when the dataset has none of the chosen ones", () => {
-    _renderStep({ ...TEST_DRAFT, addressColumnIds: [LATITUDE_COLUMN.id] });
+    _renderStep({
+      initialDraft: { ...TEST_DRAFT, addressColumnIds: [LATITUDE_COLUMN.id] },
+    });
 
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
@@ -297,7 +307,10 @@ describe("ChooseAddressStep", () => {
         throw new Error("The read failed");
       }),
     });
-    _renderStep(TEST_DRAFT, createTestContextValue({ services }));
+    _renderStep({
+      initialDraft: TEST_DRAFT,
+      contextValue: createTestContextValue({ services }),
+    });
 
     expect(
       await screen.findByText(
@@ -307,7 +320,7 @@ describe("ChooseAddressStep", () => {
   });
 
   it("keeps no addresses cached once the page closes", async () => {
-    _renderStep(TEST_DRAFT);
+    _renderStep({ initialDraft: TEST_DRAFT });
     await waitFor(() => {
       expect(_exampleTexts()).toHaveLength(3);
     });

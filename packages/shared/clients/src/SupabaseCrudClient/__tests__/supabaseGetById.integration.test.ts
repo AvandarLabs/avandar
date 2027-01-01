@@ -1,3 +1,4 @@
+import { createWebLogger } from "@avandar/logger";
 import { createSupabaseCrudFunctions } from "@clients/SupabaseCrudClient/createSupabaseCrudFunctions.ts";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,10 +20,16 @@ function _getRowById(fetchStub: typeof fetch): Promise<unknown> {
     dbTablePrimaryKey: "id" as never,
     dbClient,
   });
-  return crudFunctions.getById({ id: "row-1" as never });
+  return crudFunctions.getById({
+    id: "row-1" as never,
+    logger: createWebLogger({ enabled: false }),
+  });
 }
 
-function _respondWith(status: number, body: unknown): typeof fetch {
+function _respondWith({
+  status,
+  body,
+}: Readonly<{ status: number; body: unknown }>): typeof fetch {
   return async () => {
     return new Response(JSON.stringify(body), {
       status,
@@ -49,7 +56,7 @@ describe("supabaseGetById through a real PostgREST client", () => {
   ] as const)(
     "keeps the HTTP status of %s on the error it throws",
     async (_label, status, body) => {
-      const thrown = await _getRowById(_respondWith(status, body)).catch(
+      const thrown = await _getRowById(_respondWith({ status, body })).catch(
         (error: unknown) => {
           return error;
         },
@@ -61,11 +68,15 @@ describe("supabaseGetById through a real PostgREST client", () => {
 
   it("answers with the row the server returned", async () => {
     const row = { id: "row-1" };
-    expect(await _getRowById(_respondWith(200, [row]))).toEqual(row);
+    expect(
+      await _getRowById(_respondWith({ status: 200, body: [row] })),
+    ).toEqual(row);
   });
 
   it("answers undefined when no row has the ID", async () => {
-    expect(await _getRowById(_respondWith(200, []))).toBeUndefined();
+    expect(
+      await _getRowById(_respondWith({ status: 200, body: [] })),
+    ).toBeUndefined();
   });
 
   it("throws a dropped connection as the fetch failure it was", async () => {

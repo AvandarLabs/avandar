@@ -1,9 +1,12 @@
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
 function _assertNoError(
-  error: Readonly<{ message: string }> | null,
-  action: string,
+  options: Readonly<{
+    error: Readonly<{ message: string }> | null;
+    action: string;
+  }>,
 ): void {
+  const { error, action } = options;
   if (error) {
     throw new Error(`[e2e] ${action} failed: ${error.message}`);
   }
@@ -20,12 +23,15 @@ export async function assertIdleGeocodingStack(
     .from("geocoding_submissions")
     .select("submission_id")
     .limit(1);
-  _assertNoError(ledger.error, "reading the batch geocoding ledger");
+  _assertNoError({
+    error: ledger.error,
+    action: "reading the batch geocoding ledger",
+  });
   const jobs = await admin
     .from("background_jobs")
     .select("id", { count: "exact", head: true })
     .in("status", ["queued", "running"]);
-  _assertNoError(jobs.error, "counting unfinished jobs");
+  _assertNoError({ error: jobs.error, action: "counting unfinished jobs" });
   if (jobs.count !== 0) {
     throw new Error("[e2e] The job queue holds unfinished jobs");
   }
@@ -50,15 +56,21 @@ export async function retireGeocodingWork(
     .delete()
     .eq("workspace_id", workspaceId)
     .eq("dataset_id", datasetId);
-  _assertNoError(submissions.error, "deleting the test's ledger rows");
+  _assertNoError({
+    error: submissions.error,
+    action: "deleting the test's ledger rows",
+  });
   const jobs = await admin
     .from("background_jobs")
     .delete()
     .eq("dataset_id", datasetId);
-  _assertNoError(jobs.error, "deleting the test's runs");
+  _assertNoError({ error: jobs.error, action: "deleting the test's runs" });
   const usage = await admin
     .from("workspaces__geocoding_usage")
     .delete()
     .eq("workspace_id", workspaceId);
-  _assertNoError(usage.error, "deleting the test workspace's usage");
+  _assertNoError({
+    error: usage.error,
+    action: "deleting the test workspace's usage",
+  });
 }

@@ -1,8 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
 import { AddressExamples } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/AddressExamples";
-import { CountryAndLanguageFields } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryAndLanguageFields";
-import { OrderedColumnPicker } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/OrderedColumnPicker";
+import { AddressSettingsFields } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressSettingsFields";
 import { useFindLocationsContext } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
 import { FindLocationsFooter } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsFooter";
 import { FindLocationsStepHeading } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsStepHeading";
@@ -14,35 +13,6 @@ type Props = Readonly<{
   onDraftChange: (draft: AddressSettingsDraft) => void;
   onNext: () => void;
 }>;
-
-/** The address columns, most specific first, and where and how to match. */
-function AddressSettingsFields({
-  draft,
-  onDraftChange,
-}: Pick<Props, "draft" | "onDraftChange">): JSX.Element {
-  const { choices } = useFindLocationsContext();
-  return (
-    <>
-      <OrderedColumnPicker
-        choices={choices}
-        selectedColumnIds={draft.addressColumnIds}
-        onChange={(addressColumnIds) => {
-          onDraftChange({ ...draft, addressColumnIds });
-        }}
-      />
-      <CountryAndLanguageFields
-        countryCode={draft.countryCode}
-        language={draft.language}
-        onCountryChange={(countryCode) => {
-          onDraftChange({ ...draft, countryCode });
-        }}
-        onLanguageChange={(language) => {
-          onDraftChange({ ...draft, language });
-        }}
-      />
-    </>
-  );
-}
 
 /** `draft` without the columns the dataset no longer offers. */
 function _dropMissingColumns(options: {

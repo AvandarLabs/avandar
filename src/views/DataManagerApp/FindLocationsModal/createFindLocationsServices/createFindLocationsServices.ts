@@ -1,6 +1,4 @@
 import { where } from "@avandar/utils";
-import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { APIClient } from "@/clients/APIClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
@@ -10,62 +8,28 @@ import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClie
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import { followUnfinishedJobs } from "@/lib/jobs/followUnfinishedJobs";
 import { isJobTicketCurrent } from "@/lib/jobs/isJobTicketCurrent";
-import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
+import {
+  createAccessEndedError,
+  createWindowGuards,
+} from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createWindowGuards";
 import { invalidateLocatedDatasetQueries } from "@/views/DataManagerApp/FindLocationsModal/invalidateLocatedDatasetQueries/invalidateLocatedDatasetQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type {
+  WindowContext,
+  WindowGuards,
+} from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createWindowGuards";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
-import type { QueryClient } from "@tanstack/react-query";
 
-/** The dataset, person and lifetime of one open Find locations window. */
-type WindowContext = Readonly<{
-  datasetId: Dataset.Id;
-  workspaceId: Workspace.Id;
-
-  /** The ready session the window was opened in. */
-  ticket: Readonly<JobTicket>;
-
-  /** Aborts when the window closes. */
-  signal: AbortSignal;
-  queryClient: QueryClient;
-}>;
-
-/** What a call is for, which must be what the window was opened for. */
-type CallTarget = Readonly<{
-  datasetId?: Dataset.Id;
-  workspaceId?: Workspace.Id;
-}>;
-
-/** A request, and what stops it besides the end of access. */
-type GuardedOperation<Result> = Readonly<{
-  signals: readonly AbortSignal[];
-
-  /** Receives a signal that aborts when access ends, too. */
-  operation: (signal: AbortSignal) => Promise<Result>;
-}>;
-
-type WindowGuards = Readonly<{
-  /** Throws unless the window is open and was opened for `target`. */
-  assertOpenFor: (target: CallTarget) => void;
-
-  /** Also throws on the desktop or once access ended. Use before a send. */
-  assertCanSend: (target: CallTarget) => void;
-
-  /**
-   * Whether the window is still open and access still holds. Pass it to a
-   * call that waits before it sends, so the answer is the one at that time.
-   */
-  canStillSend: () => boolean;
-
-  /** `_runWithAccess` for the access the window was opened with. */
-  runWithAccess: <Result>(options: GuardedOperation<Result>) => Promise<Result>;
+/** An open window and the guards its calls go through. */
+type GuardedWindow = Readonly<{
+  context: WindowContext;
+  guards: WindowGuards;
 }>;
 
 type JobServiceName =
@@ -75,101 +39,6 @@ type JobServiceName =
   | "isRunCancelled"
   | "isOwnerCurrent"
   | "refreshRunningJobs";
-
-function _createAccessEndedError(): Error {
-  return new Error("The session or access to the dataset ended");
-}
-
-function _assertAccess(hasAccess: () => boolean): void {
-  if (!hasAccess()) {
-    throw _createAccessEndedError();
-  }
-}
-
-/**
- * Returns a check of whether the person who opened the window is still signed
- * in and has had access to its dataset ever since.
- */
-function _createAccessCheck(context: WindowContext): () => boolean {
-  const { datasetId, ticket, workspaceId } = context;
-  const getToken = () => {
-    return LocationReadScopeGuard.getToken({ workspaceId, datasetId });
-  };
-  const openingToken = getToken();
-  return () => {
-    return (
-      openingToken !== undefined &&
-      getToken() === openingToken &&
-      isJobTicketCurrent(ticket)
-    );
-  };
-}
-
-/**
- * Runs `operation`, and rejects as soon as access ends or one of `signals`
- * aborts, so a late answer is never shown to anyone.
- */
-async function _runWithAccess<Result>(
-  options: GuardedOperation<Result> & Readonly<{ hasAccess: () => boolean }>,
-): Promise<Result> {
-  const { hasAccess, operation, signals } = options;
-  _assertAccess(hasAccess);
-  const accessEnd = new AbortController();
-  const stopOnceEnded = () => {
-    if (!hasAccess()) {
-      accessEnd.abort(_createAccessEndedError());
-    }
-  };
-  const unsubscribers = [
-    JobSession.subscribe(stopOnceEnded, { passive: true }),
-    LocationReadScope.subscribe(stopOnceEnded),
-  ];
-  const signal = AbortSignal.any([...signals, accessEnd.signal]);
-  try {
-    return await runUntilAborted({
-      signal,
-      operation: () => {
-        return operation(signal);
-      },
-    });
-  } finally {
-    unsubscribers.forEach((unsubscribe) => {
-      unsubscribe();
-    });
-  }
-}
-
-function _createWindowGuards(context: WindowContext): WindowGuards {
-  const hasAccess = _createAccessCheck(context);
-  const assertOpenFor: WindowGuards["assertOpenFor"] = (target) => {
-    context.signal.throwIfAborted();
-    const { datasetId = context.datasetId, workspaceId = context.workspaceId } =
-      target;
-    if (
-      datasetId !== context.datasetId ||
-      workspaceId !== context.workspaceId
-    ) {
-      throw new Error("This window was opened for another dataset");
-    }
-  };
-  return {
-    assertOpenFor,
-    assertCanSend: (target) => {
-      assertOpenFor(target);
-      // The desktop app cannot yet show the locations a run finds.
-      if (isDesktopHost() || context.ticket.scope.platform === "desktop") {
-        throw new Error("The desktop app cannot find locations");
-      }
-      _assertAccess(hasAccess);
-    },
-    canStillSend: () => {
-      return !context.signal.aborted && hasAccess();
-    },
-    runWithAccess: (operationOptions) => {
-      return _runWithAccess({ hasAccess, ...operationOptions });
-    },
-  };
-}
 
 /**
  * Reads the dataset's columns from the server. A refusal ends access to the
@@ -187,10 +56,10 @@ function _readDatasetColumns(
 }
 
 /** The calls that read the dataset and what the workspace has left. */
-function _createReads(
-  context: WindowContext,
-  guards: WindowGuards,
-): Pick<
+function _createReads({
+  context,
+  guards,
+}: GuardedWindow): Pick<
   FindLocationsServices,
   | "getDatasetColumns"
   | "getSavedSettingsQuery"
@@ -226,11 +95,39 @@ function _createReads(
   };
 }
 
+/** Saves the agreed address settings for the person who opened the window. */
+function _createSaveSettings({
+  context,
+  guards,
+}: GuardedWindow): FindLocationsServices["saveSettings"] {
+  const { ticket } = context;
+  return async (draft) => {
+    guards.assertCanSend({ datasetId: draft.datasetId });
+    // Closing the window stops a save that was not sent yet. It does not
+    // undo one already sent, so the caller still gets its result and can
+    // refresh what shows the dataset.
+    return guards.runWithAccess({
+      signals: [],
+      operation: () => {
+        return DatasetGeocodingBindingClient.save({
+          ...draft,
+          // Another tab can sign someone else in while the session is read.
+          canSend: (sessionUserId) => {
+            return (
+              sessionUserId === ticket.scope.userId && guards.canStillSend()
+            );
+          },
+        });
+      },
+    });
+  };
+}
+
 /** The address lookup, and the save with the refresh that follows it. */
-function _createSettingsAndSearch(
-  context: WindowContext,
-  guards: WindowGuards,
-): Pick<
+function _createSettingsAndSearch({
+  context,
+  guards,
+}: GuardedWindow): Pick<
   FindLocationsServices,
   "searchAddress" | "saveSettings" | "refreshLocatedDataset"
 > {
@@ -250,26 +147,7 @@ function _createSettingsAndSearch(
       });
       return candidates;
     },
-    saveSettings: async (draft) => {
-      guards.assertCanSend({ datasetId: draft.datasetId });
-      // Closing the window stops a save that was not sent yet. It does not
-      // undo one already sent, so the caller still gets its result and can
-      // refresh what shows the dataset.
-      return guards.runWithAccess({
-        signals: [],
-        operation: () => {
-          return DatasetGeocodingBindingClient.save({
-            ...draft,
-            // Another tab can sign someone else in while the session is read.
-            canSend: (sessionUserId) => {
-              return (
-                sessionUserId === ticket.scope.userId && guards.canStillSend()
-              );
-            },
-          });
-        },
-      });
-    },
+    saveSettings: _createSaveSettings({ context, guards }),
     refreshLocatedDataset: () => {
       return invalidateLocatedDatasetQueries(queryClient, {
         datasetId,
@@ -296,7 +174,7 @@ async function _refreshRunningJobs(
   ).getUnfinishedForCurrentUser();
   signal.throwIfAborted();
   if (!isJobTicketCurrent(ticket)) {
-    throw _createAccessEndedError();
+    throw createAccessEndedError();
   }
   followUnfinishedJobs({ ticket, jobs, startedAtSequence });
 }
@@ -306,10 +184,10 @@ async function _refreshRunningJobs(
  * is sent: a run that was started must still be returned, woken, checked or
  * cancelled after the window closes.
  */
-function _createJobCalls(
-  context: WindowContext,
-  guards: WindowGuards,
-): Pick<FindLocationsServices, JobServiceName> {
+function _createJobCalls({
+  context,
+  guards,
+}: GuardedWindow): Pick<FindLocationsServices, JobServiceName> {
   const { ticket } = context;
   return {
     startRun: async (options) => {
@@ -364,11 +242,11 @@ function _createJobCalls(
 export function createFindLocationsServices(
   context: WindowContext,
 ): FindLocationsServices {
-  const guards = _createWindowGuards(context);
+  const guards = createWindowGuards(context);
   return {
-    ..._createReads(context, guards),
-    ..._createSettingsAndSearch(context, guards),
-    ..._createJobCalls(context, guards),
+    ..._createReads({ context, guards }),
+    ..._createSettingsAndSearch({ context, guards }),
+    ..._createJobCalls({ context, guards }),
     recordConsent: ({ workspaceId, userId, addressCount }) => {
       // Recorded for whoever agreed, even if they have since signed out.
       return ConsentAuditEntryClient.recordConsentDecision({

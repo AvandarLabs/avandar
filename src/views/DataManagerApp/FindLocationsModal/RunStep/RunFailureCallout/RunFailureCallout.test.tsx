@@ -3,16 +3,19 @@ import { fireEvent, render, screen } from "@/test-utils";
 import { RunFailureCallout } from "@/views/DataManagerApp/FindLocationsModal/RunStep/RunFailureCallout/RunFailureCallout";
 import type { RunStartFailure } from "@/views/DataManagerApp/FindLocationsModal/RunStep/useStartLocationsRun";
 
-function _renderCallout(
-  failure: RunStartFailure,
-  overrides: { isCheckingRunningJobs?: boolean } = {},
-) {
+function _renderCallout({
+  failure,
+  isCheckingRunningJobs = false,
+}: {
+  failure: RunStartFailure;
+  isCheckingRunningJobs?: boolean;
+}) {
   const onCheckRunningJobs = vi.fn();
   render(
     <RunFailureCallout
       failure={failure}
       startLabel="Find 12 locations"
-      isCheckingRunningJobs={overrides.isCheckingRunningJobs ?? false}
+      isCheckingRunningJobs={isCheckingRunningJobs}
       onCheckRunningJobs={onCheckRunningJobs}
     />,
   );
@@ -80,7 +83,7 @@ describe("RunFailureCallout", () => {
   ] as const)(
     "says what happened and what to do for $failure.kind",
     ({ failure, title, advice }) => {
-      const { alert } = _renderCallout(failure);
+      const { alert } = _renderCallout({ failure });
 
       expect(alert).toHaveTextContent(title);
       expect(alert).toHaveTextContent(advice);
@@ -89,7 +92,9 @@ describe("RunFailureCallout", () => {
   );
 
   it("does not ask for a sign-in when the session was renewed", () => {
-    const { alert } = _renderCallout({ kind: "session_refreshed" });
+    const { alert } = _renderCallout({
+      failure: { kind: "session_refreshed" },
+    });
 
     expect(alert).not.toHaveTextContent(/sign/i);
   });
@@ -114,8 +119,10 @@ describe("RunFailureCallout", () => {
     "gives advice that fits $remainingLookups lookups left",
     ({ remainingLookups, expected }) => {
       const { alert } = _renderCallout({
-        kind: "allowance_exceeded",
-        remainingLookups,
+        failure: {
+          kind: "allowance_exceeded",
+          remainingLookups,
+        },
       });
 
       expect(alert).toHaveTextContent("Not enough lookups left");
@@ -128,8 +135,10 @@ describe("RunFailureCallout", () => {
       "never says it did not start, with the running jobs read: %s",
       (didRefreshRunningJobs) => {
         const { alert } = _renderCallout({
-          kind: "unknown",
-          didRefreshRunningJobs,
+          failure: {
+            kind: "unknown",
+            didRefreshRunningJobs,
+          },
         });
 
         expect(alert).toHaveTextContent(
@@ -142,8 +151,10 @@ describe("RunFailureCallout", () => {
 
     it("says where to look once the running jobs were read", () => {
       const { alert } = _renderCallout({
-        kind: "unknown",
-        didRefreshRunningJobs: true,
+        failure: {
+          kind: "unknown",
+          didRefreshRunningJobs: true,
+        },
       });
 
       expect(alert).toHaveTextContent(
@@ -154,8 +165,10 @@ describe("RunFailureCallout", () => {
 
     it("offers to check again until the running jobs were read", () => {
       const { onCheckRunningJobs } = _renderCallout({
-        kind: "unknown",
-        didRefreshRunningJobs: false,
+        failure: {
+          kind: "unknown",
+          didRefreshRunningJobs: false,
+        },
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Check again" }));

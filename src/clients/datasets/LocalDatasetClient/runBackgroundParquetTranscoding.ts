@@ -74,6 +74,29 @@ async function _runDatasetRead<Data>(
   });
 }
 
+async function _readColumnsAndBinding(datasetId: DatasetId) {
+  const { DatasetColumnClient } =
+    await import("@/clients/datasets/DatasetColumnClient");
+  const { DatasetGeocodingBindingClient } =
+    await import("@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient");
+  return await Promise.all([
+    _runDatasetRead({
+      datasetId,
+      read: () => {
+        return DatasetColumnClient.getAll({
+          where: { dataset_id: { eq: datasetId } },
+        });
+      },
+    }),
+    _runDatasetRead({
+      datasetId,
+      read: () => {
+        return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
+      },
+    }),
+  ]);
+}
+
 async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
   | Readonly<{
       columns: readonly DatasetColumn.T[];
@@ -82,14 +105,10 @@ async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
   | undefined
 > {
   try {
-    // Lazy import to avoid a circular module load. These clients pull in
-    // LocalDatasetClient transitively for cloud-fetch fallbacks.
+    // Lazy import to avoid a circular module load. The catalog clients pull
+    // in LocalDatasetClient transitively for cloud-fetch fallbacks.
     const { DatasetClient } =
       await import("@/clients/datasets/DatasetClient/DatasetClient");
-    const { DatasetColumnClient } =
-      await import("@/clients/datasets/DatasetColumnClient");
-    const { DatasetGeocodingBindingClient } =
-      await import("@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient");
 
     const existingDataset = await _runDatasetRead({
       datasetId,
@@ -100,22 +119,8 @@ async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
     if (!existingDataset) {
       return undefined;
     }
-    const [existingColumns, locationSettings] = await Promise.all([
-      _runDatasetRead({
-        datasetId,
-        read: () => {
-          return DatasetColumnClient.getAll({
-            where: { dataset_id: { eq: datasetId } },
-          });
-        },
-      }),
-      _runDatasetRead({
-        datasetId,
-        read: () => {
-          return DatasetGeocodingBindingClient.getByDatasetId({ datasetId });
-        },
-      }),
-    ]);
+    const [existingColumns, locationSettings] =
+      await _readColumnsAndBinding(datasetId);
     if (!existingColumns || existingColumns.length === 0) {
       return undefined;
     }

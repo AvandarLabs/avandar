@@ -29,10 +29,13 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { getTableOrViewNames: getTableOrViewNamesMock } };
 });
 
-function _rememberView(
-  datasetId: Dataset.Id,
-  virtualSources: LoadedVirtualSources | undefined,
-): void {
+function _rememberView({
+  datasetId,
+  virtualSources,
+}: {
+  datasetId: Dataset.Id;
+  virtualSources?: LoadedVirtualSources;
+}): void {
   QueryableRelationColumns.remember({
     datasetId,
     columns: "all",
@@ -65,37 +68,37 @@ async function _probe(
 beforeEach(() => {
   QueryableRelationColumns.clear();
   getTableOrViewNamesMock.mockResolvedValue([UPLOAD_ID, QUERY_ID]);
-  _rememberView(UPLOAD_ID, undefined);
+  _rememberView({ datasetId: UPLOAD_ID });
 });
 
 it("serves a virtual view whose sources are unchanged", async () => {
-  _rememberView(QUERY_ID, [UNBOUND]);
+  _rememberView({ datasetId: QUERY_ID, virtualSources: [UNBOUND] });
   const { missing, readCurrent } = await _probe({ current: UNBOUND });
   expect(missing).toEqual([]);
   expect(readCurrent).toHaveBeenCalledExactlyOnceWith([UNBOUND]);
 });
 
 it("misses a virtual view once its source gains locations", async () => {
-  _rememberView(QUERY_ID, [UNBOUND]);
+  _rememberView({ datasetId: QUERY_ID, virtualSources: [UNBOUND] });
   expect((await _probe({ current: READY })).missing).toEqual([QUERY_ID]);
 });
 
 it.each(["unverified", undefined] as const)(
   "misses a virtual view whose sources are %s",
   async (virtualSources) => {
-    _rememberView(QUERY_ID, virtualSources);
+    _rememberView({ datasetId: QUERY_ID, virtualSources: virtualSources });
     expect((await _probe({ current: UNBOUND })).missing).toEqual([QUERY_ID]);
   },
 );
 
 it("checks a virtual view even when its definition could not be read", async () => {
-  _rememberView(QUERY_ID, [UNBOUND]);
+  _rememberView({ datasetId: QUERY_ID, virtualSources: [UNBOUND] });
   const { missing } = await _probe({ current: READY, virtualDatasetIds: [] });
   expect(missing).toEqual([QUERY_ID]);
 });
 
 it("serves datasets that are not virtual without reading sources", async () => {
-  _rememberView(QUERY_ID, undefined);
+  _rememberView({ datasetId: QUERY_ID });
   const { missing, readCurrent } = await _probe({
     current: READY,
     virtualDatasetIds: [],

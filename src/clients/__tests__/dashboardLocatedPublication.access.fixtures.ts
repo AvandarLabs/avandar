@@ -9,6 +9,7 @@ import { LOCATED_WORKSPACE_ID } from "@/clients/qetl/QueryMediator/__tests__/dat
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Mock } from "vitest";
 
 /** Publish settings with and without limits. */
 export const LIMITS = [
@@ -41,7 +42,7 @@ export async function _endAccess(
 export function _changeBefore(
   step: "mapSalt" | "claim" | "uploadDataset" | "uploadMap" | "reconcile",
   change: () => Promise<void>,
-) {
+): Mock<() => Promise<void>> {
   const changeOnce = vi.fn(change);
   const run = mocks[step].getMockImplementation();
   mocks[step].mockImplementation(async (options) => {

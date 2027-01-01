@@ -22,7 +22,9 @@ type CachedClientMock<Methods extends Record<string, MockQueryFn>> = Methods & {
   };
 };
 
-/** A key with no params is a prefix of every key of the method, as in the app. */
+/**
+ * A key with no params is a prefix of every key of the method, as in the app.
+ */
 function _makeQueryKey(
   options: Readonly<{
     clientName: string;

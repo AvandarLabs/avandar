@@ -57,7 +57,10 @@ const EXPECTED_LOCATIONS = [
 ] as const;
 
 /** Picks street then city, moving a column to prove the order is the user's. */
-async function _chooseAddress(page: Page, dialog: Locator): Promise<void> {
+async function _chooseAddress({
+  page,
+  dialog,
+}: Readonly<{ page: Page; dialog: Locator }>): Promise<void> {
   await dialog.getByRole("button", { name: "Remove street" }).click();
   await dialog.getByPlaceholder("Choose a column").click();
   await page.getByRole("option", { name: "street", exact: true }).click();
@@ -226,7 +229,7 @@ async function _followFlow(
   const dialog = page.getByRole("dialog", {
     name: "Find locations from addresses",
   });
-  await _chooseAddress(page, dialog);
+  await _chooseAddress({ page, dialog });
   await _agreeAndPreview({ dialog, calls });
   await _startRun({ dialog, calls, stub });
   await _expectRunToFinish(page);

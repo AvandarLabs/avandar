@@ -1,6 +1,6 @@
 /**
- * How one run of a query ends: a successful run stores its new virtual rows, and
- * an obsolete one drops the virtual views it loaded.
+ * How one run of a query ends: a successful run stores its new virtual rows,
+ * and an obsolete one drops the virtual views it loaded.
  */
 
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";

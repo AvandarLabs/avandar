@@ -1,31 +1,28 @@
 import { where } from "@avandar/utils";
 import { match } from "ts-pattern";
-import { GlobalAppConfig } from "$/config/GlobalAppConfig";
-import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
-import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFileDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { downloadOpenDataParquet } from "@/clients/qetl/wrappers/DatasetParquetWrapper/downloadOpenDataParquet";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type {
-  RelationCapabilities,
-  SourceVersion,
-} from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
+import type { RelationCapabilities } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type {
   AcquiredRelation,
   SourceWrapper,
 } from "$/models/relations/SourceWrapper/SourceWrapper.types";
-import type { FetchedOpenDataParquetCopy } from "@/lib/openData/fetchOpenDataParquetCopy/fetchOpenDataParquetCopy";
+import type {
+  ApiOpenDataOptions,
+  FetchedParquet,
+} from "@/clients/qetl/wrappers/DatasetParquetWrapper/downloadOpenDataParquet";
 
 type DatasetRef = Extract<RelationRef.T, { kind: "dataset" }>;
 
@@ -64,19 +61,6 @@ const CAPABILITIES = {
   grantedScope: [],
 } satisfies RelationCapabilities;
 
-type FetchedParquet = {
-  parquetBlob: Blob;
-  sourceVersion: SourceVersion | undefined;
-  maxAgeMs?: number;
-};
-
-/**
- * How long a stale Parquet copy may be served from the relation cache. Its
- * rebuild is already running, so the next load after this reads the rebuilt
- * copy.
- */
-const STALE_COPY_MAX_AGE_MS = 5 * 60_000;
-
 type DatasetParquetWrapperOptions = {
   /**
    * Fetches one dataset's Parquet bytes. Defaults to the storage and catalog
@@ -94,27 +78,7 @@ type DatasetParquetWrapperOptions = {
    * re-reading here would add a query the old dispatch never made.
    */
   getDataset?: (id: Dataset.Id) => Promise<Dataset.T>;
-
-  /**
-   * Reads an API-backed catalog listing's Parquet copy, waiting while it
-   * builds. Injected so a test drives the branch without a network.
-   */
-  fetchApiOpenDataParquetCopy?: (
-    catalogListingId: DataCatalogListing.Id,
-  ) => Promise<FetchedOpenDataParquetCopy>;
-
-  /**
-   * Merges a copy's parts, in row order, into one Parquet blob. Bound to the
-   * caller's DuckDB lease so acquisition does not race the outer query.
-   */
-  mergeParquetParts?: (partBlobs: readonly Blob[]) => Promise<Blob>;
-};
-
-/** The options that read an API-backed catalog listing. */
-type ApiOpenDataOptions = Pick<
-  DatasetParquetWrapperOptions,
-  "fetchApiOpenDataParquetCopy" | "mergeParquetParts"
->;
+} & ApiOpenDataOptions;
 
 /**
  * Reads one dataset through the cached client.
@@ -177,7 +141,7 @@ async function _isKeptOffline(options: {
     .exhaustive();
   const sourceDatasets = await LocationReadScope.runRefusableRead({
     datasetIds: [options.datasetId],
-    read: () => {
+    read: (): Promise<ReadonlyArray<{ isInCloudStorage: boolean }>> => {
       return sourceClient
         .withCache(AvaQueryClient)
         .withEnsureQueryData()
@@ -234,127 +198,6 @@ async function _readStoredFileParquet(options: {
   }
 }
 
-/**
- * Downloads a pipeline-produced `open_data` dataset from the Parquet URL its
- * catalog listing names. The catalog listing read is deliberately uncached,
- * as it is today.
- */
-async function _downloadPipelineOpenDataParquet(options: {
-  dataset: Readonly<Dataset.T>;
-  catalogListing:
-    | Readonly<{
-        canonicalUrls?: readonly string[];
-      }>
-    | null
-    | undefined;
-}): Promise<FetchedParquet> {
-  const { dataset, catalogListing } = options;
-  const parquetUrl = catalogListing?.canonicalUrls?.find((url) => {
-    return url.toLowerCase().endsWith(".parquet");
-  });
-  if (!parquetUrl) {
-    throw new Error(`No Parquet URL in catalog for dataset '${dataset.name}'`);
-  }
-  const response = await fetch(parquetUrl);
-  if (!response.ok) {
-    throw new Error(
-      `Open data Parquet download failed: ${response.statusText}`,
-    );
-  }
-  return { parquetBlob: await response.blob(), sourceVersion: undefined };
-}
-
-/** One Parquet blob holding every part of a copy, in row order. */
-async function _mergeCopyParts(
-  options: Readonly<{
-    catalogListingId: DataCatalogListing.Id;
-    copy: FetchedOpenDataParquetCopy;
-    mergeParquetParts?: DatasetParquetWrapperOptions["mergeParquetParts"];
-  }>,
-): Promise<Blob> {
-  const [firstPart, ...otherParts] = options.copy.partBlobs;
-  if (firstPart !== undefined && otherParts.length === 0) {
-    return firstPart;
-  }
-  if (!options.mergeParquetParts) {
-    throw new Error(
-      `No Parquet merge for catalog listing '${options.catalogListingId}'`,
-    );
-  }
-  return await options.mergeParquetParts(options.copy.partBlobs);
-}
-
-/** Reads an API-backed catalog listing from its Parquet copy. */
-async function _downloadApiOpenData(
-  options: Readonly<
-    ApiOpenDataOptions & {
-      catalogListingId: DataCatalogListing.Id;
-      datasetId: Dataset.Id;
-    }
-  >,
-): Promise<FetchedParquet> {
-  const { catalogListingId, fetchApiOpenDataParquetCopy } = options;
-  if (!fetchApiOpenDataParquetCopy) {
-    throw new Error(
-      `No Parquet copy fetch for catalog listing '${catalogListingId}'`,
-    );
-  }
-  const copy = await LocationReadScope.runRefusableRead({
-    datasetIds: [options.datasetId],
-    read: () => {
-      return fetchApiOpenDataParquetCopy(catalogListingId);
-    },
-  });
-  return {
-    parquetBlob: await _mergeCopyParts({ ...options, copy }),
-    sourceVersion: copy.sourceVersion,
-    maxAgeMs: copy.isStale
-      ? STALE_COPY_MAX_AGE_MS
-      : GlobalAppConfig.timing.openDataCopyMaxAgeMs,
-  };
-}
-
-/**
- * Downloads an `open_data` dataset: pipeline Parquet from its catalog URL, or
- * an API-backed listing from its Parquet copy.
- */
-async function _downloadOpenDataParquet(options: {
-  dataset: Readonly<Dataset.T>;
-  apiOptions: Readonly<ApiOpenDataOptions>;
-}): Promise<FetchedParquet> {
-  const { dataset, apiOptions } = options;
-  const sourceDatasets = await LocationReadScope.runRefusableRead({
-    datasetIds: [dataset.id],
-    read: () => {
-      return OpenDataDatasetClient.withCache(AvaQueryClient)
-        .withEnsureQueryData()
-        .getAll(where("dataset_id", "in", [dataset.id]));
-    },
-  });
-  const sourceDataset = sourceDatasets[0];
-  if (!sourceDataset) {
-    throw new Error(
-      `No open data source record for dataset '${dataset.id}' (${dataset.name})`,
-    );
-  }
-  const catalogListing = await LocationReadScope.runRefusableRead({
-    datasetIds: [dataset.id],
-    read: () => {
-      return DataCatalogListingClient.getOne(
-        where("id", "eq", sourceDataset.catalogListingId),
-      );
-    },
-  });
-  if (catalogListing?.accessKind === "api_resource") {
-    return await _downloadApiOpenData({
-      catalogListingId: catalogListing.id,
-      datasetId: dataset.id,
-      ...apiOptions,
-    });
-  }
-  return await _downloadPipelineOpenDataParquet({ dataset, catalogListing });
-}
-
 async function _fetchParquetFromSource(options: {
   ref: DatasetRef;
   getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
@@ -369,7 +212,7 @@ async function _fetchParquetFromSource(options: {
       };
     })
     .with("open_data", () => {
-      return _downloadOpenDataParquet({
+      return downloadOpenDataParquet({
         dataset,
         apiOptions: options.apiOptions,
       });

@@ -23,9 +23,11 @@ import type { DatasetIdFilter } from "./QueryMediator.concepts.fixtures";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   QetlRunnerOptions,
+  QetlRunQuery,
   WorkspaceRunnerAuthorization,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import type { Mock, MockInstance } from "vitest";
 
 /** SQL selecting from the concept backed by the virtual dataset. */
 export const CONCEPT_SQL = `SELECT * FROM "concept_${CONCEPT_ID}"`;
@@ -58,9 +60,7 @@ function _signIn(): WorkspaceRunnerAuthorization {
 
 /** Seeds an in-memory relation cache with virtual and source entries. */
 async function _seedRelationCache(
-  options: Readonly<{
-    virtualSources: readonly VirtualLocationSource[] | undefined;
-  }>,
+  virtualSources: readonly VirtualLocationSource[] | undefined,
 ): Promise<InMemoryRelationCache> {
   const relationCache = createInMemoryRelationCache();
   await relationCache.write({
@@ -73,7 +73,7 @@ async function _seedRelationCache(
     columns: "all",
     payload: MATERIALIZED_BYTES,
     staleAt: undefined,
-    locationSources: options.virtualSources,
+    locationSources: virtualSources,
   });
   await relationCache.write({
     identity: {
@@ -149,33 +149,61 @@ function _configureCachedQueryMocks(loaded: Map<string, Blob>): void {
   );
 }
 
-/**
- * Creates a runner whose virtual dataset is warm in one tier. Its rows name
- * `virtualSources`, or nothing when that is `undefined`.
- */
-export async function createCachedQuery(
+/** Loads the tables a warm tier already holds. */
+function _loadWarmViews(
   options: Readonly<{
     tier: "queryable" | "storage";
-    virtualSources?: readonly VirtualLocationSource[];
-    assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];
-    getDuckDbLeaseDatasetIds?: QetlRunnerOptions["getDuckDbLeaseDatasetIds"];
+    virtualSources: readonly VirtualLocationSource[] | undefined;
   }>,
-) {
-  const { tier, virtualSources } = options;
-  const workspaceAuthorization = _signIn();
-  const { createQetlQueryRunner } =
-    await import("@/clients/qetl/QueryMediator/queryRunner");
-  const relationCache = await _seedRelationCache({ virtualSources });
+): Map<string, Blob> {
   const loaded = new Map<string, Blob>();
-  if (tier === "queryable") {
+  if (options.tier === "queryable") {
     loaded.set(VIRTUAL_DATASET_ID, MATERIALIZED_BYTES);
     QueryableRelationColumns.remember({
       datasetId: VIRTUAL_DATASET_ID,
       columns: "all",
       staleAt: undefined,
-      virtualSources: virtualSources ?? "unverified",
+      virtualSources: options.virtualSources ?? "unverified",
     });
   }
+  return loaded;
+}
+
+type CreateCachedQueryOptions = Readonly<{
+  tier: "queryable" | "storage";
+  virtualSources?: readonly VirtualLocationSource[];
+  assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];
+  getDuckDbLeaseDatasetIds?: QetlRunnerOptions["getDuckDbLeaseDatasetIds"];
+}>;
+
+/** A runner over a warm virtual dataset, with spies on what it reads. */
+export type CachedQuery = Readonly<{
+  loaded: Map<string, Blob>;
+  relationCache: InMemoryRelationCache;
+  runQuery: QetlRunQuery;
+  planConceptRelations: Mock<
+    NonNullable<QetlRunnerOptions["planConceptRelations"]>
+  >;
+  getDuckDbLeaseConceptIds: Mock<
+    NonNullable<QetlRunnerOptions["getDuckDbLeaseConceptIds"]>
+  >;
+  readPayload: MockInstance<InMemoryRelationCache["readPayload"]>;
+  write: MockInstance<InMemoryRelationCache["write"]>;
+}>;
+
+/**
+ * Creates a runner whose virtual dataset is warm in one tier. Its rows name
+ * `virtualSources`, or nothing when that is `undefined`.
+ */
+export async function createCachedQuery(
+  options: CreateCachedQueryOptions,
+): Promise<CachedQuery> {
+  const { tier, virtualSources } = options;
+  const workspaceAuthorization = _signIn();
+  const { createQetlQueryRunner } =
+    await import("@/clients/qetl/QueryMediator/queryRunner");
+  const relationCache = await _seedRelationCache(virtualSources);
+  const loaded = _loadWarmViews({ tier, virtualSources });
   _configureCachedQueryMocks(loaded);
   const planConceptRelations = vi.fn(async ({ rawSql }: { rawSql: string }) => {
     return rawSql === CONCEPT_SQL ? [CONCEPT_PLAN] : [];

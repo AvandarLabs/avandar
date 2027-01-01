@@ -1,4 +1,4 @@
-/** A signed-in person, their dataset access, and the queries a run refreshes. */
+/** A signed-in person, dataset access, and the queries a run refreshes. */
 import { where } from "@avandar/utils";
 import { QueryObserver } from "@tanstack/react-query";
 import { vi } from "vitest";
@@ -18,6 +18,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Mock, MockInstance } from "vitest";
 
 /** The person whose run finished. */
 export const OWNER_ID = "11111111-1111-4111-8111-111111111111" as User.Id;
@@ -113,13 +114,22 @@ export function makeReadTicket(): LocationReadScopeTicket {
 }
 
 /** Lets the signed-in person read the dataset, and counts the checks. */
-export function allowDatasetRead() {
+export function allowDatasetRead(): MockInstance<
+  typeof LocationReadScope.authorizeDatasetRead
+> {
   return vi
     .spyOn(LocationReadScope, "authorizeDatasetRead")
     .mockImplementation(async () => {
       return makeReadTicket();
     });
 }
+
+/** A query on screen, and how to take it off again. */
+type ShownQuery = {
+  hide: () => void;
+  observer: QueryObserver<string>;
+  queryFn: Mock<() => Promise<string>>;
+};
 
 /** Puts a query on screen whose reads answer "read 1", "read 2" and so on. */
 export function showQuery(
@@ -128,7 +138,7 @@ export function showQuery(
     queryKey: QueryKey;
     read?: (readCount: number) => Promise<string>;
   }>,
-) {
+): ShownQuery {
   let readCount = 0;
   const queryFn = vi.fn(async () => {
     readCount += 1;

@@ -1,9 +1,8 @@
-import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Group, List, Text } from "@mantine/core";
 import { IconArrowDown, IconArrowUp, IconX } from "@tabler/icons-react";
+import { RowButton } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/OrderedColumnPicker/RowButton";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { ReactNode } from "react";
 
 type Props = Readonly<{
   column: DatasetColumn.T;
@@ -16,36 +15,6 @@ type Props = Readonly<{
   onMoveDown: () => void;
   onRemove: () => void;
 }>;
-
-function RowButton(props: {
-  id?: string;
-  label: string;
-  icon: ReactNode;
-  isDisabled?: boolean;
-  onClick: () => void;
-}): JSX.Element {
-  const { isDisabled = false } = props;
-  return (
-    <ActionIcon
-      id={props.id}
-      variant="subtle"
-      color="neutral"
-      size="sm"
-      tooltip={props.label}
-      aria-label={props.label}
-      // `data-disabled` rather than `disabled`, so a column moved as far as it
-      // goes does not drop keyboard focus from the button that moved it.
-      data-disabled={isDisabled || undefined}
-      onClick={() => {
-        if (!isDisabled) {
-          props.onClick();
-        }
-      }}
-    >
-      {props.icon}
-    </ActionIcon>
-  );
-}
 
 /** One chosen address column, with buttons to move it or remove it. */
 export function OrderedColumnRow(props: Props): JSX.Element {

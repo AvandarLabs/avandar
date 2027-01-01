@@ -5,17 +5,19 @@
 
 import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
+import {
+  EXECUTED_COLUMNS,
+  EXECUTED_DATASETS_BY_ID,
+  VIRTUAL_DATASET_ID,
+  VIRTUAL_SQL,
+} from "@/clients/__tests__/locationRefresh.executed.data";
 import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import {
-  FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,
   LOCATED_PRINCIPAL_KEY,
   LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
-  makeFoundLocationForTest,
-  makeLocatedColumnForTest,
-  makeLocatedColumnsForTest,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
@@ -25,8 +27,6 @@ import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__test
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type {
   DuckDbLoadParquetOptions,
@@ -34,50 +34,6 @@ import type {
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
-
-const ROW_ID_COLUMN_ID =
-  "33333333-3333-4333-8333-333333333309" as DatasetColumn.Id;
-const REMOVED_FOUND_ID =
-  "55555555-5555-4555-8555-555555555502" as GeocodedAddress.Id;
-
-/** Virtual dataset UUID evaluated over the located base dataset. */
-export const VIRTUAL_DATASET_ID =
-  "22222222-2222-4222-8222-222222222277" as Dataset.Id;
-/** Live-source TTL used by virtual materialization tests. */
-export const BASE_TTL_MS = 60_000;
-/** Physical row tuple matching `KNOWN_FOUND_LOCATION`. */
-export const KNOWN_ROW_SQL = `(1, '123 Main St', 'Bogota')`;
-/** Physical row tuple matching `REMOVED_FOUND_LOCATION`. */
-export const REMOVED_ROW_SQL = `(2, '456 Oak Ave', 'Lima')`;
-/** Physical row tuple absent from the stored found-location lookup. */
-export const NEW_ROW_SQL = `(3, '789 Fresh Rd', 'Quito')`;
-/** Stored provider found location for `KNOWN_ROW_SQL`. */
-export const KNOWN_FOUND_LOCATION = makeFoundLocationForTest({
-  id: FOUND_LOCATION_ID,
-  addressKey: "123 main st, bogota",
-  addressText: "123 Main St, Bogota",
-  latitude: 4.6097,
-  longitude: -74.0817,
-  precision: "address",
-  source: "provider",
-});
-/** Stored manual found location for `REMOVED_ROW_SQL`. */
-export const REMOVED_FOUND_LOCATION = makeFoundLocationForTest({
-  id: REMOVED_FOUND_ID,
-  addressKey: "456 oak ave, lima",
-  addressText: "456 Oak Ave, Lima",
-  latitude: -12.0464,
-  longitude: -77.0428,
-  precision: undefined,
-  matchedLevel: undefined,
-  confidence: undefined,
-  source: "manual",
-});
-
-const VIRTUAL_SQL = [
-  'SELECT "row_id", "street", "latitude", "longitude", "location_match"',
-  `FROM "${LOCATED_DATASET_ID}" ORDER BY "row_id"`,
-].join(" ");
 
 /** Hoisted mocks forwarding DuckDB operations to the active Node DuckDB. */
 const {
@@ -104,7 +60,10 @@ const {
   };
 });
 
-function _cachedGetAll(clientName: string, getAll: unknown) {
+function _cachedGetAll({
+  clientName,
+  getAll,
+}: Readonly<{ clientName: string; getAll: unknown }>) {
   return {
     QueryKeys: {
       getAll: (params?: unknown) => {
@@ -214,22 +173,27 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: _cachedGetAll("DatasetClient", datasetGetAllMock) };
+  return {
+    DatasetClient: _cachedGetAll({
+      clientName: "DatasetClient",
+      getAll: datasetGetAllMock,
+    }),
+  };
 });
 vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
   return {
-    CsvFileDatasetClient: _cachedGetAll(
-      "CsvFileDatasetClient",
-      csvSourceGetAllMock,
-    ),
+    CsvFileDatasetClient: _cachedGetAll({
+      clientName: "CsvFileDatasetClient",
+      getAll: csvSourceGetAllMock,
+    }),
   };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
-    VirtualDatasetClient: _cachedGetAll(
-      "VirtualDatasetClient",
-      virtualSourceGetAllMock,
-    ),
+    VirtualDatasetClient: _cachedGetAll({
+      clientName: "VirtualDatasetClient",
+      getAll: virtualSourceGetAllMock,
+    }),
   };
 });
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
@@ -273,11 +237,6 @@ vi.mock(
     };
   },
 );
-
-/** Builds a `VALUES` query producing `(row_id, street, city)` rows. */
-export function buildLocationRowsSql(rowTuples: readonly string[]): string {
-  return `SELECT * FROM (VALUES ${rowTuples.join(", ")}) AS t(row_id, street, city)`;
-}
 
 /** Creates a verified workspace mediator backed by `relationCache`. */
 export async function createExecutedLocationMediator(
@@ -330,36 +289,6 @@ function _configureExecutedLocationScope(): void {
   });
   LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
 }
-
-const EXECUTED_DATASETS_BY_ID: Record<string, Record<string, unknown>> = {
-  [LOCATED_DATASET_ID]: {
-    id: LOCATED_DATASET_ID,
-    name: "addresses",
-    sourceType: "csv_file",
-    workspaceId: LOCATED_WORKSPACE_ID,
-  },
-  [VIRTUAL_DATASET_ID]: {
-    id: VIRTUAL_DATASET_ID,
-    name: "located-view",
-    sourceType: "virtual",
-    workspaceId: LOCATED_WORKSPACE_ID,
-  },
-};
-
-const EXECUTED_COLUMNS = [
-  makeLocatedColumnForTest({
-    id: ROW_ID_COLUMN_ID,
-    originalName: "row_id",
-    name: "row_id",
-    originalDataType: "INTEGER",
-    detectedDataType: "INTEGER",
-    dataType: "bigint",
-    columnIdx: 0,
-  }),
-  ...makeLocatedColumnsForTest().map((column, index) => {
-    return { ...column, columnIdx: index + 1 };
-  }),
-];
 
 function _configureExecutedDatasetSources(): void {
   datasetGetAllMock.mockImplementation(
@@ -415,6 +344,17 @@ export async function runWithExecutedNodeDuckDb(
     }
   });
 }
+
+export {
+  BASE_TTL_MS,
+  buildLocationRowsSql,
+  KNOWN_FOUND_LOCATION,
+  KNOWN_ROW_SQL,
+  NEW_ROW_SQL,
+  REMOVED_FOUND_LOCATION,
+  REMOVED_ROW_SQL,
+  VIRTUAL_DATASET_ID,
+} from "@/clients/__tests__/locationRefresh.executed.data";
 
 export {
   acquireMock,

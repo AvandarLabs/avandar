@@ -77,6 +77,38 @@ type SeedWarmIntermediateCacheOptions = {
   sqlById: ReadonlyMap<Dataset.Id, string>;
 };
 
+async function _loadStaleRowsIntoDuckDb({
+  client,
+  datasetId,
+  staleRows,
+  virtualSources,
+}: Readonly<{
+  client: SeedWarmIntermediateCacheOptions["client"];
+  datasetId: Dataset.Id;
+  staleRows: Blob;
+  virtualSources: ReadonlyArray<
+    Readonly<{ datasetId: Dataset.Id; state: "unbound" }>
+  >;
+}>): Promise<void> {
+  await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+    datasetIds: [datasetId],
+    operation: async (datasetDuckDbLease) => {
+      await loadParquetIntoDuckDb({
+        client,
+        datasetDuckDbLease,
+        tableName: datasetId,
+        blob: staleRows,
+      });
+    },
+  });
+  QueryableRelationColumns.remember({
+    datasetId,
+    columns: "all",
+    staleAt: undefined,
+    virtualSources,
+  });
+}
+
 async function _seedWarmIntermediateCache({
   tier,
   client,
@@ -106,21 +138,10 @@ async function _seedWarmIntermediateCache({
     locationSources: virtualSources,
   });
   if (tier === "queryable") {
-    await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-      datasetIds: [intermediateDatasetId],
-      operation: async (datasetDuckDbLease) => {
-        await loadParquetIntoDuckDb({
-          client,
-          datasetDuckDbLease,
-          tableName: intermediateDatasetId,
-          blob: staleRows,
-        });
-      },
-    });
-    QueryableRelationColumns.remember({
+    await _loadStaleRowsIntoDuckDb({
+      client,
       datasetId: intermediateDatasetId,
-      columns: "all",
-      staleAt: undefined,
+      staleRows,
       virtualSources,
     });
   }

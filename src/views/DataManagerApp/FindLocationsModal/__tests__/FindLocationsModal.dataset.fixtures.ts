@@ -26,10 +26,15 @@ const BINDING_SAVED_AT = "2026-12-20T10:00:00.123456+00:00";
 
 /** The dataset, workspace, person, and run every flow test uses. */
 export const TEST_DATASET_ID = uuid<Dataset.Id>();
+/** The workspace of the test dataset. */
 export const TEST_WORKSPACE_ID = uuid<Workspace.Id>();
+/** The signed-in person. */
 export const TEST_USER_ID: string = uuid();
+/** The run a start returns. */
 export const TEST_JOB_ID = uuid<BackgroundJob.Id>();
+/** The id of the saved address settings. */
 export const TEST_BINDING_ID = uuid<DatasetGeocodingBinding.Id>();
+/** The agreement a run is started under. */
 export const TEST_AGREEMENT_ID: string = uuid();
 
 /** Builds one text column of the test dataset. */
@@ -57,15 +62,19 @@ export function makeAddressColumn(options: {
   });
 }
 
+/** A column that is not part of the address. */
 export const SITE_COLUMN = makeAddressColumn({ name: "site", columnIdx: 0 });
+/** The most specific address column. */
 export const STREET_COLUMN = makeAddressColumn({
   name: "street",
   columnIdx: 1,
 });
+/** The middle address column. */
 export const DISTRICT_COLUMN = makeAddressColumn({
   name: "district",
   columnIdx: 2,
 });
+/** The least specific address column. */
 export const CITY_COLUMN = makeAddressColumn({ name: "city", columnIdx: 3 });
 
 /** The test dataset's columns in stored order. */
@@ -81,10 +90,12 @@ export const LATITUDE_COLUMN = makeAddressColumn({
   name: "latitude",
   columnIdx: 4,
 });
+/** The column saved settings fill with longitudes. */
 export const LONGITUDE_COLUMN = makeAddressColumn({
   name: "longitude",
   columnIdx: 5,
 });
+/** The column saved settings fill with match quality. */
 export const LOCATION_MATCH_COLUMN = makeAddressColumn({
   name: "location_match",
   columnIdx: 6,
@@ -149,12 +160,15 @@ export function makeChain(options: {
   };
 }
 
+/** The address that two test rows share. */
 export const CALLE_FALSA_CHAIN = makeChain({
   addressText: "Calle Falsa 123, Miraflores, Lima",
 });
+/** The address of one test row. */
 export const AVENIDA_CHAIN = makeChain({
   addressText: "Avenida Inventada 456, Barranco, Lima",
 });
+/** An address with no street, so it starts at level 1. */
 export const SAN_ISIDRO_CHAIN = makeChain({
   addressText: "San Isidro, Lima",
   firstLevel: 1,

@@ -192,6 +192,25 @@ async function _storeRawRelation(
   });
 }
 
+/** Probes the storage tier for every dataset that is not guarded. */
+function _probeStorageTier(
+  options: Readonly<AcquireRelationsOptions>,
+): ReturnType<typeof RelationLoading.probeStorageRelationCache> {
+  const guardedIds = new Set(
+    options.guardedVirtualSources.map(prop("dataset.id")),
+  );
+  return RelationLoading.probeStorageRelationCache({
+    datasetIds: options.datasetIds.filter((id) => {
+      return !guardedIds.has(id);
+    }),
+    definitionByDatasetId: options.definitionByDatasetId,
+    neededByDatasetId: options.neededByDatasetId,
+    principalKey: options.runnerOptions.principalKey,
+    relationCache: options.runnerOptions.relationCache,
+    virtualHitCheck: options.virtualHitCheck,
+  });
+}
+
 /**
  * Serves the relations the storage tier holds and acquires the rest from
  * their sources, storing new raw bytes as they arrive. An empty uncached list
@@ -203,20 +222,8 @@ export async function acquireRelations(
   cachedRelations: AcquiredRelationBytes[];
   fetchedRelationBytes: AcquiredRelationBytes[];
 }> {
-  const guardedIds = new Set(
-    options.guardedVirtualSources.map(prop("dataset.id")),
-  );
   const { cachedRelations, growFromColumnsByDatasetId, uncachedDatasetIds } =
-    await RelationLoading.probeStorageRelationCache({
-      datasetIds: options.datasetIds.filter((id) => {
-        return !guardedIds.has(id);
-      }),
-      definitionByDatasetId: options.definitionByDatasetId,
-      neededByDatasetId: options.neededByDatasetId,
-      principalKey: options.runnerOptions.principalKey,
-      relationCache: options.runnerOptions.relationCache,
-      virtualHitCheck: options.virtualHitCheck,
-    });
+    await _probeStorageTier(options);
   reportRelationsInHand({
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,

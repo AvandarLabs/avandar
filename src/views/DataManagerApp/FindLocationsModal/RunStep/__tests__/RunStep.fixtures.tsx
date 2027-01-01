@@ -26,6 +26,7 @@ import type {
   FindLocationsServices,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { FindLocationsContextValue } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsContext";
+import type { Mock } from "vitest";
 
 /** The window as it stands from the agreement on, moved by plain buttons. */
 function RunWindow(props: { agreed: Partial<AgreedRunSummary> }): JSX.Element {
@@ -78,13 +79,24 @@ export function agreeAndGoToRun(): void {
   press("Next");
 }
 
+/** A window open at the run page, and what it calls. */
+type OpenedRun = {
+  services: FindLocationsServices;
+  onRunStarted: Mock;
+  onClose: Mock;
+  changeContext: (overrides: Partial<FindLocationsContextValue>) => void;
+};
+
+/** A fake of the start call. */
+type StartRunMock = Mock<FindLocationsServices["startRun"]>;
+
 /** Opens the window at the run page. */
 export function openRun(
   options: {
     services?: Partial<FindLocationsServices>;
     agreed?: Partial<AgreedRunSummary>;
   } = {},
-) {
+): OpenedRun {
   const services = createFakeServices(options.services);
   const onRunStarted = vi.fn();
   const onClose = vi.fn();
@@ -109,7 +121,7 @@ export function openRun(
 }
 
 /** A start the server refuses once, and accepts after that. */
-export function refuseWith(refusal: GeocodeStartRefusal) {
+export function refuseWith(refusal: GeocodeStartRefusal): StartRunMock {
   return vi
     .fn<FindLocationsServices["startRun"]>()
     .mockRejectedValueOnce(new GeocodeStartRefusedError(refusal))
@@ -117,7 +129,7 @@ export function refuseWith(refusal: GeocodeStartRefusal) {
 }
 
 /** A start whose reply is lost once, so it may have been accepted. */
-export function loseReplyOnce() {
+export function loseReplyOnce(): StartRunMock {
   return vi
     .fn<FindLocationsServices["startRun"]>()
     .mockRejectedValueOnce(new BackgroundJobClientError("transient"))
@@ -125,7 +137,10 @@ export function loseReplyOnce() {
 }
 
 /** A start the test answers when it wants to. */
-export function makeHeldStart() {
+export function makeHeldStart(): {
+  startRun: StartRunMock;
+  accept: () => Promise<void>;
+} {
   const reply = Promise.withResolvers<BackgroundJob.Id>();
   const startRun = vi.fn<FindLocationsServices["startRun"]>(() => {
     return reply.promise;

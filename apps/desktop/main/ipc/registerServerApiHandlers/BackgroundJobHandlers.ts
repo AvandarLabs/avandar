@@ -51,6 +51,40 @@ function _sendWithOwnerFence(
   });
 }
 
+async function _resendWithRefreshedToken(
+  options: Readonly<{
+    context: Readonly<BackgroundJobAuthContext>;
+    owner: Readonly<Owner>;
+    op: JobOp;
+    accessToken: string;
+  }>,
+): Promise<JobReply> {
+  const { context, owner, op, accessToken } = options;
+  const retryReply = await _sendWithOwnerFence({
+    context,
+    owner,
+    op,
+    accessToken,
+  });
+  if (
+    retryReply.kind === "failure" &&
+    retryReply.reason === "http" &&
+    retryReply.status === 401
+  ) {
+    context.jobAuth.suspend(owner, accessToken);
+    return BackgroundJobAuthHelpers.sessionOrStaleReply({
+      context,
+      owner,
+      status: 401,
+    });
+  }
+  return BackgroundJobAuthHelpers.finalizeExecuteReply({
+    context,
+    owner,
+    reply: retryReply,
+  });
+}
+
 async function _retryUnauthorizedExecute(
   options: Readonly<{
     context: Readonly<BackgroundJobAuthContext>;
@@ -75,28 +109,11 @@ async function _retryUnauthorizedExecute(
       reply: BackgroundJobFailureReplies.sessionRefreshed(),
     });
   }
-  const retryReply = await _sendWithOwnerFence({
+  return await _resendWithRefreshedToken({
     context,
     owner,
     op,
     accessToken: retry.accessToken,
-  });
-  if (
-    retryReply.kind === "failure" &&
-    retryReply.reason === "http" &&
-    retryReply.status === 401
-  ) {
-    context.jobAuth.suspend(owner, retry.accessToken);
-    return BackgroundJobAuthHelpers.sessionOrStaleReply({
-      context,
-      owner,
-      status: 401,
-    });
-  }
-  return BackgroundJobAuthHelpers.finalizeExecuteReply({
-    context,
-    owner,
-    reply: retryReply,
   });
 }
 

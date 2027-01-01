@@ -40,6 +40,7 @@ import { signInForJobs } from "@/views/DataManagerApp/FindLocationsModal/__tests
 import { invalidateLocatedDatasetQueries } from "@/views/DataManagerApp/FindLocationsModal/invalidateLocatedDatasetQueries/invalidateLocatedDatasetQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import type { RelationCacheWrite } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -375,7 +376,9 @@ it("describes 10,000 matches in under 1 KB and still follows an edit to one", as
         matches: _makeManyMatches(makeMatch()),
       });
       expect((await read())[0]).toMatchObject(LOCATED_ROW);
-      const sources = write.mock.calls.flat().flatMap((stored) => {
+      // The spy types its calls as `never` for a readonly rest parameter.
+      const writes = write.mock.calls.flat() as RelationCacheWrite[];
+      const sources = writes.flatMap((stored) => {
         return stored.locationSources ?? [];
       });
       expect(sources).toHaveLength(1);

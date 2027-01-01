@@ -43,6 +43,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import type { RelationCacheWrite } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
@@ -306,8 +307,10 @@ describe("QueryMediator located scoping and mode isolation", () => {
       "locationJoin",
     );
     expect(baseLoad?.datasetDuckDbLease).toBe(virtualLoad?.datasetDuckDbLease);
-    const virtualWrite = writeSpy.mock.calls.find((call) => {
-      return call[0].identity.relation.id === VIRTUAL_LOCATED_DATASET_ID;
+    const writeCalls: ReadonlyArray<readonly RelationCacheWrite[]> =
+      writeSpy.mock.calls;
+    const virtualWrite = writeCalls.find((call) => {
+      return call[0]?.identity.relation.id === VIRTUAL_LOCATED_DATASET_ID;
     })?.[0];
     expect(virtualWrite?.identity.definition).toEqual({
       kind: "virtual_sql",

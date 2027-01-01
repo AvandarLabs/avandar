@@ -33,7 +33,7 @@ vi.mock(
 );
 
 const DASHBOARD = {
-  ...createTestDashboard({}),
+  ...createTestDashboard("draft"),
   workspaceId: LOCATED_WORKSPACE_ID,
 };
 const METADATA = createPartialDoubleForTest<WorkspaceMapQueryMetadata>({
@@ -85,7 +85,7 @@ const PREVIEW_READS = [
   },
 ] as const;
 
-function _QueryProvider({ children }: Readonly<{ children: ReactNode }>) {
+function QueryProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queryClient] = useState(() => {
     return new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
@@ -123,7 +123,7 @@ describe("a publish preview read refused by the server", () => {
         Object.assign(new Error("refused"), { status }),
       );
 
-      renderHook(useRead, { wrapper: _QueryProvider });
+      renderHook(useRead, { wrapper: QueryProvider });
 
       await waitFor(() => {
         expect(LocationReadScope.isCurrent(ticket)).toBe(false);

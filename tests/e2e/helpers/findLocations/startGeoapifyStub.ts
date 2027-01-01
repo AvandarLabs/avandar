@@ -28,9 +28,13 @@ type StubState = {
 };
 
 function _sendJson(
-  response: http.ServerResponse,
-  options: Readonly<{ status: number; body: unknown }>,
+  options: Readonly<{
+    response: http.ServerResponse;
+    status: number;
+    body: unknown;
+  }>,
 ): void {
+  const { response } = options;
   response.writeHead(options.status, { "content-type": "application/json" });
   response.end(JSON.stringify(options.body));
 }
@@ -65,7 +69,7 @@ async function _submit(
   }
   const id = randomUUID().replaceAll("-", "");
   state.batches.set(id, texts as string[]);
-  _sendJson(response, { status: 202, body: { id, status: "pending" } });
+  _sendJson({ response, status: 202, body: { id, status: "pending" } });
 }
 
 async function _handle(
@@ -90,7 +94,7 @@ async function _handle(
   if (!isBatch || !isRead || texts === undefined) {
     throw new Error("Unexpected request");
   }
-  _sendJson(response, { status: 200, body: texts.map(buildStubBatchRow) });
+  _sendJson({ response, status: 200, body: texts.map(buildStubBatchRow) });
 }
 
 function _createServer(state: StubState): http.Server {
@@ -98,7 +102,7 @@ function _createServer(state: StubState): http.Server {
     _handle({ state, request, response }).catch(() => {
       // The method only: a URL or body can hold an address or the key.
       state.rejected.push(request.method ?? "unknown");
-      _sendJson(response, { status: 500, body: { error: "unexpected" } });
+      _sendJson({ response, status: 500, body: { error: "unexpected" } });
     });
   });
 }

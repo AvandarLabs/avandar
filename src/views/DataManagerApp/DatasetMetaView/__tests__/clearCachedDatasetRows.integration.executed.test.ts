@@ -50,7 +50,13 @@ vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
 const LINKED_SQL = `SELECT * FROM "${QUERY_ID}"`;
 
 /** Makes the source answer with rows from `city`. */
-function _setSourceCity(harness: NodeDuckDbHarness, city: string): void {
+function _setSourceCity({
+  harness,
+  city,
+}: {
+  harness: NodeDuckDbHarness;
+  city: string;
+}): void {
   acquireMock.mockImplementation(async () => {
     return {
       parquetBlob: await harness.writeParquetBlobFromSql(
@@ -123,7 +129,7 @@ function _refreshDuring(
   const refresh: { current?: Readonly<{ done: Promise<void> }> } = {};
   const refreshOnce = async () => {
     if (refresh.current === undefined) {
-      _setSourceCity(harness, "Lima");
+      _setSourceCity({ harness, city: "Lima" });
       refresh.current = await _startRefresh();
     }
   };
@@ -174,7 +180,7 @@ describe("refreshing a dataset while a query reads it", () => {
         resetVirtualSourceCatalog(harness);
         _coordinateDrops(harness);
         _linkSavedQueryToUpload();
-        _setSourceCity(harness, "Bogota");
+        _setSourceCity({ harness, city: "Bogota" });
         const mediator = await createVirtualSourceMediator({
           relationCache: DexieRelationCache,
         });

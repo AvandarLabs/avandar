@@ -14,6 +14,17 @@ import {
   LOCATED_USER_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
+  PAST_FRESHNESS_MS,
+  LONGER_THAN_ALL_RETRIES_MS,
+  ANSWER_STEP_MS,
+  FORBIDDEN,
+  EXPIRED_TOKEN,
+  PERMISSION_DENIED,
+  UNAVAILABLE,
+  OVERLAPPING_DATASET_IDS,
+  makeResponse,
+} from "@/clients/qetl/QueryMediator/__tests__/deniedLocationReads.serverResponses.fixtures";
+import {
   captureCatalogTestTicket,
   catchRejection,
   createCatalogReadsTestHarness,
@@ -50,35 +61,6 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
     },
   };
 });
-
-const PAST_FRESHNESS_MS = 7 * 60 * 1000;
-const LONGER_THAN_ALL_RETRIES_MS = 60 * 1000;
-const ANSWER_STEP_MS = 10;
-const FORBIDDEN = { status: 403, body: { message: "Forbidden" } };
-const EXPIRED_TOKEN = {
-  status: 401,
-  body: { code: "PGRST301", message: "JWT expired" },
-};
-const PERMISSION_DENIED = {
-  status: 403,
-  body: { code: "42501", message: "permission denied" },
-};
-const UNAVAILABLE = { status: 503, body: { message: "Unavailable" } };
-const OVERLAPPING_DATASET_IDS = [
-  LOCATED_DATASET_ID,
-  OTHER_DATASET_ID,
-  "88888888-8888-4888-8888-888888888881",
-  "88888888-8888-4888-8888-888888888882",
-] as Dataset.Id[];
-
-function _makeResponse(
-  options: Readonly<{ status: number; body: unknown }>,
-): Response {
-  return new Response(JSON.stringify(options.body), {
-    status: options.status,
-    headers: { "content-type": "application/json" },
-  });
-}
 
 /** Lets every retry and back-off delay of `read` pass, then settles it. */
 async function _settleWithRetries(read: Promise<unknown>): Promise<unknown> {
@@ -168,7 +150,7 @@ async function _joinListSentBeforeNewerAccess(table: string): Promise<
   await vi.advanceTimersByTimeAsync(ANSWER_STEP_MS);
   return {
     refuse: () => {
-      answer.resolve(_makeResponse(PERMISSION_DENIED));
+      answer.resolve(makeResponse(PERMISSION_DENIED));
     },
     settled: async () => {
       await vi.advanceTimersByTimeAsync(LONGER_THAN_ALL_RETRIES_MS);
@@ -223,7 +205,7 @@ describe("catalog requests refused by the server", () => {
       const ticket = captureCatalogTestTicket();
       const siblingTicket = captureCatalogTestTicket(OTHER_DATASET_ID);
       fetchMock.mockImplementation(async () => {
-        return _makeResponse(answer);
+        return makeResponse(answer);
       });
 
       await _settleWithRetries(_readSettings());
@@ -244,7 +226,7 @@ describe("catalog requests refused by the server", () => {
       getFoundLocationsByDatasetId: undefined,
     });
     fetchMock.mockImplementation(async () => {
-      return _makeResponse(EXPIRED_TOKEN);
+      return makeResponse(EXPIRED_TOKEN);
     });
 
     const error = await _settleWithRetries(
@@ -272,7 +254,7 @@ describe("catalog requests refused by the server", () => {
     async (_label, read) => {
       const generation = LocationReadScope.getSessionGeneration();
       fetchMock.mockImplementation(async () => {
-        return _makeResponse(EXPIRED_TOKEN);
+        return makeResponse(EXPIRED_TOKEN);
       });
 
       await _settleWithRetries(read());
@@ -292,7 +274,7 @@ describe("catalog requests refused by the server", () => {
     async (_label, read) => {
       const answer = createDeferred<Response>();
       fetchMock.mockImplementation(async () => {
-        return _makeResponse({ status: 200, body: [] });
+        return makeResponse({ status: 200, body: [] });
       });
       fetchMock.mockReturnValueOnce(answer.promise);
       const earlierRead = catchRejection(read());
@@ -303,7 +285,7 @@ describe("catalog requests refused by the server", () => {
 
       const columns = catchRejection(_readColumns());
       const settings = catchRejection(_readNewerDatasetRow());
-      answer.resolve(_makeResponse(FORBIDDEN));
+      answer.resolve(makeResponse(FORBIDDEN));
       await vi.advanceTimersByTimeAsync(LONGER_THAN_ALL_RETRIES_MS);
       await earlierRead;
 
@@ -320,7 +302,7 @@ describe("catalog requests refused by the server", () => {
       const { refuse, settled } = await _joinListSentBeforeNewerAccess(table);
       const newerTicket = captureCatalogTestTicket();
       fetchMock.mockImplementation(async () => {
-        return _makeResponse(UNAVAILABLE);
+        return makeResponse(UNAVAILABLE);
       });
 
       refuse();
@@ -338,7 +320,7 @@ describe("catalog requests refused by the server", () => {
       const { refuse, settled } = await _joinListSentBeforeNewerAccess(table);
       const newerTicket = captureCatalogTestTicket();
       fetchMock.mockImplementation(async () => {
-        return _makeResponse(PERMISSION_DENIED);
+        return makeResponse(PERMISSION_DENIED);
       });
 
       refuse();
@@ -364,7 +346,7 @@ describe("catalog requests refused by the server", () => {
         await new Promise((resolve) => {
           setTimeout(resolve, ANSWER_STEP_MS * fetchMock.mock.calls.length);
         });
-        return _makeResponse(FORBIDDEN);
+        return makeResponse(FORBIDDEN);
       });
 
       await _settleWithRetries(
@@ -384,14 +366,14 @@ describe("catalog requests refused by the server", () => {
 
   it("ends access on a refused column request without a second try that could drop", async () => {
     fetchMock.mockImplementation(async () => {
-      return _makeResponse({ status: 200, body: [] });
+      return makeResponse({ status: 200, body: [] });
     });
     expect(await _settleWithRetries(_readColumns())).toEqual([]);
     vi.setSystemTime(Date.now() + PAST_FRESHNESS_MS);
     const ticket = captureCatalogTestTicket();
     fetchMock.mockReset();
     fetchMock.mockImplementationOnce(async () => {
-      return _makeResponse(FORBIDDEN);
+      return makeResponse(FORBIDDEN);
     });
     fetchMock.mockImplementation(async () => {
       throw new TypeError("Failed to fetch");

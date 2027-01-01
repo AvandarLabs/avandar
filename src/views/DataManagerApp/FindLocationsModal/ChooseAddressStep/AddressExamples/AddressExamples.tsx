@@ -1,26 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import { List, Loader, Stack, Text } from "@mantine/core";
+import { Loader, Stack, Text } from "@mantine/core";
 import { useId } from "@mantine/hooks";
+import { ExampleList } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/ExampleList";
 import { useAddressExamples } from "@/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/AddressExamples/useAddressExamples";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{ addressColumnIds: readonly DatasetColumn.Id[] }>;
 
-function ExampleList(props: {
-  labelId: string;
-  examples: readonly string[];
-}): JSX.Element {
-  return (
-    <List aria-labelledby={props.labelId} size="sm" spacing={2}>
-      {props.examples.map((example, index) => {
-        return <List.Item key={`${index}:${example}`}>{example}</List.Item>;
-      })}
-    </List>
-  );
-}
-
-/** Three addresses as the chosen columns make them, so the order can be checked. */
+/** Three addresses as the chosen columns make them, to check the order. */
 export function AddressExamples({ addressColumnIds }: Props): JSX.Element {
   const { t } = useLingui();
   const labelId = useId();

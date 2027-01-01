@@ -8,6 +8,8 @@ import { invalidateLocatedDatasetQueries } from "@/views/DataManagerApp/FindLoca
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { QueryClient } from "@tanstack/react-query";
 
 type Props = Readonly<{
   jobId: BackgroundJob.Id;
@@ -52,6 +54,44 @@ function _getFinishedRun(
     : NOT_FINISHED;
 }
 
+/** The finished run to read again, and what to call once it is read. */
+type RefreshOptions = Readonly<{
+  queryClient: QueryClient;
+  datasetId: Dataset.Id;
+  workspaceId: Workspace.Id;
+  jobId: BackgroundJob.Id;
+  ticket: JobTicket;
+  onReport: () => void;
+}>;
+
+/**
+ * Reads the run's dataset again, then calls `onReport` if the session still
+ * holds. Returns what stops the report.
+ */
+function _refreshThenReport(options: RefreshOptions): () => void {
+  const { queryClient, datasetId, workspaceId, jobId, ticket, onReport } =
+    options;
+  let isWatching = true;
+  const report = () => {
+    if (isWatching && isJobTicketCurrent(ticket)) {
+      onReport();
+    }
+  };
+  void invalidateLocatedDatasetQueries(queryClient, {
+    datasetId,
+    workspaceId,
+    ticket,
+    jobId,
+  }).then(report, () => {
+    // What was not read again stays marked stale, so the next view to open
+    // reads it. A refresh that an ending session stopped before it marked
+    // anything runs again when the session recovers.
+  });
+  return () => {
+    isWatching = false;
+  };
+}
+
 /**
  * Follows one location-finding run and calls `onFinished` once, when the run
  * succeeded, failed or was cancelled and every view of its dataset shows the
@@ -88,27 +128,17 @@ export function FindLocationsRunWatcher({ jobId, onFinished }: Props): null {
       ) {
         return undefined;
       }
-      const ticket = { scope, revision };
-      let isWatching = true;
-      const report = () => {
-        if (isWatching && isJobTicketCurrent(ticket)) {
-          reportedJobIdRef.current = jobId;
-          onFinishedRef.current();
-        }
-      };
-      void invalidateLocatedDatasetQueries(queryClient, {
+      return _refreshThenReport({
+        queryClient,
         datasetId,
         workspaceId,
-        ticket,
         jobId,
-      }).then(report, () => {
-        // What was not read again stays marked stale, so the next view to open
-        // reads it. A refresh that an ending session stopped before it marked
-        // anything runs again when the session recovers.
+        ticket: { scope, revision },
+        onReport: () => {
+          reportedJobIdRef.current = jobId;
+          onFinishedRef.current();
+        },
       });
-      return () => {
-        isWatching = false;
-      };
     },
     [queryClient, jobId, datasetId, workspaceId, scope, revision, state],
   );
