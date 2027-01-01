@@ -22,7 +22,8 @@ import type {
  * locations cannot all be read.
  *
  * `onLocationSourcesRead` collects the checks to repeat before the snapshots
- * are uploaded.
+ * are uploaded. A caller that uploads nothing, such as the preview shown
+ * before a publish, can leave it out.
  */
 export async function prepareMapSnapshots(
   options: Readonly<{
@@ -30,7 +31,7 @@ export async function prepareMapSnapshots(
     visibility: PublishedVisibility;
     inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
     publishSettings?: PublishSettings.T;
-    onLocationSourcesRead: LocationSourcesReadListener;
+    onLocationSourcesRead?: LocationSourcesReadListener;
   }>,
 ): Promise<MapSnapshot[]> {
   if (options.visibility !== "public") {

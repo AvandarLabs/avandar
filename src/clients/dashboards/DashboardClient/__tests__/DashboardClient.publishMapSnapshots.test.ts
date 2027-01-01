@@ -55,7 +55,7 @@ async function _publishPublicly(): Promise<void> {
 function _compileMapWithSourceCheck(assertSourcesCurrent: () => void): void {
   prepareMapSnapshotsMock.mockImplementationOnce(
     async ({ onLocationSourcesRead }) => {
-      onLocationSourcesRead(assertSourcesCurrent);
+      onLocationSourcesRead?.(assertSourcesCurrent);
       return [MAP_SNAPSHOT];
     },
   );
