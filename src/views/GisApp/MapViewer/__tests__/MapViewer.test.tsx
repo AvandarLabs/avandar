@@ -1,10 +1,12 @@
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { fireEvent, screen, within } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import { LiveMapViewerContent } from "@/views/GisApp/MapViewer/LiveMapViewerContent";
 import {
+  MAP_VIEWER_DISPLAY,
   MAP_VIEWER_JITTER_SALT,
   MAP_VIEWER_LIVE_SOURCE,
   MAP_VIEWER_MAP_ID,
@@ -15,6 +17,7 @@ import {
 } from "./MapViewer.testFixtures";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { MapCanvasOptions } from "@/views/GisApp/MapCanvas/useMapCanvas";
 
 const {
   downloadMapSnapshotMock,
@@ -32,7 +35,7 @@ const {
     useGetDatasetsMock: vi.fn(),
     useGetJitterSaltMock: vi.fn(),
     useGetMapByIdMock: vi.fn(),
-    useMapCanvasSpy: vi.fn(),
+    useMapCanvasSpy: vi.fn<(options: MapCanvasOptions) => void>(),
     useMapLayerRenderingMock: vi.fn(),
     usePlacesDatasetIdsMock: vi.fn(),
   };
@@ -43,7 +46,7 @@ vi.mock("@/views/GisApp/setUpMapLibre/setUpMapLibre", () => {
 });
 vi.mock("@/views/GisApp/MapCanvas/useMapCanvas", () => {
   return {
-    useMapCanvas: (options: unknown) => {
+    useMapCanvas: (options: MapCanvasOptions) => {
       useMapCanvasSpy(options);
       return {
         containerRef: { current: null },
@@ -151,42 +154,128 @@ describe("MapViewer", () => {
     );
   });
 
-  it("keeps a live map's authorized layers and camera while switching to a tile-free offline style", () => {
+  it("keeps a live map's authorized layers and panned camera across offline style swaps", () => {
     const layer = createQueryableLayer();
     const map = createTestViewerMap([layer]);
     useGetDatasetsMock.mockReturnValue([[layer.source.dataSource], false]);
     useGetMapByIdMock.mockReturnValue([map, false]);
-    const connection = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    const connection = vi
+      .spyOn(window.navigator, "onLine", "get")
+      .mockReturnValue(true);
+    const pannedView: AvaMapConfig.ViewState = { center: [18, 28], zoom: 7 };
     try {
       renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
       const initialCanvas = useMapCanvasSpy.mock.lastCall?.[0];
-      expect(initialCanvas).toMatchObject({ basemap: map.config.basemap });
-      expect(initialCanvas.view).toBeDefined();
+      expect(initialCanvas).toMatchObject({
+        basemap: map.config.basemap,
+        view: map.config.view,
+      });
+      act(() => {
+        initialCanvas?.onViewChange?.(pannedView);
+      });
       act(() => {
         connection.mockReturnValue(false);
         window.dispatchEvent(new Event("offline"));
       });
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(expect.objectContaining({
-        basemap: { type: "none", background: expect.any(String) },
-        spec: initialCanvas.spec,
-        view: initialCanvas.view,
-      }));
-      expect(useMapLayerRenderingMock).toHaveBeenLastCalledWith(expect.objectContaining({
-        mapConfig: map.config,
-        jitterSalt: MAP_VIEWER_JITTER_SALT,
-        workspaceId: MAP_VIEWER_WORKSPACE_ID,
-      }));
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          basemap: { type: "none", background: expect.any(String) },
+          spec: initialCanvas?.spec,
+          view: pannedView,
+        }),
+      );
+      expect(useMapLayerRenderingMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          mapConfig: map.config,
+          jitterSalt: MAP_VIEWER_JITTER_SALT,
+          workspaceId: MAP_VIEWER_WORKSPACE_ID,
+          view: pannedView,
+        }),
+      );
       act(() => {
         connection.mockReturnValue(true);
         window.dispatchEvent(new Event("online"));
       });
-      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(expect.objectContaining({
-        basemap: map.config.basemap,
-        view: initialCanvas.view,
-      }));
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          basemap: map.config.basemap,
+          view: pannedView,
+        }),
+      );
     } finally {
       connection.mockRestore();
     }
+  });
+
+  it("keeps a custom provider's attribution when the live canvas switches offline", () => {
+    const map = createTestViewerMap([]);
+    const basemap = {
+      type: "custom",
+      kind: "xyz",
+      url: "https://tiles.example/{z}/{x}/{y}.png",
+      attribution: "Clinic Tile Service",
+    } as const;
+    useGetMapByIdMock.mockReturnValue([
+      { ...map, config: { ...map.config, basemap } },
+      false,
+    ]);
+    const connection = vi
+      .spyOn(window.navigator, "onLine", "get")
+      .mockReturnValue(true);
+    try {
+      renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+      expect(screen.getByText("Clinic Tile Service")).toBeInTheDocument();
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ basemap }),
+      );
+
+      act(() => {
+        connection.mockReturnValue(false);
+        window.dispatchEvent(new Event("offline"));
+      });
+
+      expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          basemap: { type: "none", background: expect.any(String) },
+        }),
+      );
+      expect(screen.getByText("Clinic Tile Service")).toBeInTheDocument();
+    } finally {
+      connection.mockRestore();
+    }
+  });
+
+  it("uses a changed authored camera for the live viewport after a viewer pans", () => {
+    const map = createTestViewerMap([]);
+    const { rerender } = render(
+      <LiveMapViewerContent
+        avaMap={map}
+        jitterSalt={MAP_VIEWER_JITTER_SALT}
+        display={MAP_VIEWER_DISPLAY}
+      />,
+    );
+    act(() => {
+      useMapCanvasSpy.mock.lastCall?.[0].onViewChange?.({
+        center: [18, 28],
+        zoom: 7,
+      });
+    });
+
+    const view: AvaMapConfig.ViewState = { center: [15, 24], zoom: 5 };
+    rerender(
+      <LiveMapViewerContent
+        avaMap={{ ...map, config: { ...map.config, view } }}
+        jitterSalt={MAP_VIEWER_JITTER_SALT}
+        display={MAP_VIEWER_DISPLAY}
+      />,
+    );
+
+    expect(useMapLayerRenderingMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ view }),
+    );
+    expect(useMapCanvasSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ view }),
+    );
   });
 
   it("keeps an author's background color in a map with no basemap", () => {

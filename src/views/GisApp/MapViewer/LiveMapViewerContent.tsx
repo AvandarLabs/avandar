@@ -35,17 +35,19 @@ function LiveMapViewerCanvas({
     jitterSalt,
     camera: display.camera,
   });
-  // A tile-free style lets MapLibre draw local layers without waiting for
-  // a remote basemap. The live layer renderer still uses the saved config.
-  const config = isOnline || state.config.basemap.type === "none"
-    ? state.config
-    : { ...state.config, basemap: OFFLINE_BASEMAP };
+  // A tile-free style lets MapLibre draw local layers while the map's
+  // furniture continues to use the authored basemap attribution.
+  const canvasBasemap =
+    isOnline || state.config.basemap.type === "none"
+      ? undefined
+      : OFFLINE_BASEMAP;
   return (
     <MapViewerFrame
       mapName={avaMap.name}
-      config={config}
+      config={state.config}
+      canvasBasemap={canvasBasemap}
       rendering={state.rendering}
-      initialView={state.initialView}
+      view={state.view}
       onViewChange={state.onViewChange}
       display={display}
       placesDatasetIds={state.placesDatasetIds}

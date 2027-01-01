@@ -22,8 +22,9 @@ import type { ReactNode } from "react";
 type Props = {
   mapName: string;
   config: AvaMapConfig.T;
+  canvasBasemap?: AvaMapConfig.Basemap;
   rendering: AvaMapRender;
-  initialView: AvaMapConfig.ViewState;
+  view: AvaMapConfig.ViewState;
   onViewChange: (view: AvaMapConfig.ViewState) => void;
   display: MapViewerDisplay;
 
@@ -75,8 +76,8 @@ function useMapViewerCanvas(props: Props): {
   const { config, display, rendering } = props;
   const [popup, setPopup] = useState<MapViewerPopup | undefined>();
   const { containerRef, mapInstance } = useMapCanvas({
-    basemap: config.basemap,
-    view: props.initialView,
+    basemap: props.canvasBasemap ?? config.basemap,
+    view: props.view,
     spec: rendering.spec,
     fitBoundsRequest: undefined,
     interactiveLayerIds: display.isInteractive
