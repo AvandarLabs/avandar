@@ -48,14 +48,14 @@ export function DataPageTable({ rows, workspaceSlug, search, onSearch, getOfflin
     counts.length > 1 ||
     visible.some(({ dataPage }) => pendingTypes.has(dataPage.id));
   const activeType = search.type;
-  // Keep the selection labeled while its last matching row finishes saving.
+  // A pending merge can leave one type before the saved filter stops matching.
   const filterCounts =
-    counts.length > 1 &&
     activeType !== undefined &&
     !counts.some(({ type }) => type === activeType) &&
     visible.some(({ dataPage }) => {
       return dataPage.pageType === activeType && pendingTypes.has(dataPage.id);
-    })
+    }) &&
+    (counts.length > 1 || rows.some(({ dataPage }) => dataPage.pageType !== activeType))
       ? [...counts, { type: activeType, count: 0 }]
       : counts;
   const sortOrder = (key: "title" | "edited"): "asc" | "desc" => search.order ?? (key === "title" ? "asc" : "desc");

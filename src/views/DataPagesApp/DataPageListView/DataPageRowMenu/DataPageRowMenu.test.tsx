@@ -441,6 +441,51 @@ it("keeps the edited row focused in the active filter until the saved type chang
   expect(screen.getByRole("button", { name: "Show all pages" })).toBeInTheDocument();
 });
 
+it.each(["saved", "rejected"] as const)(
+  "keeps the selected filter available while a change to the other existing type is %s",
+  async (outcome) => {
+    const pending = Promise.withResolvers<{ status: "changed" }>();
+    vi.mocked(pageTypeClient.changeDataPageType).mockReturnValue(pending.promise);
+    const articleRow = {
+      ...SECOND_ROW,
+      dataPage: { ...SECOND_ROW.dataPage, pageType: "article" as const },
+    };
+    const { client, trigger, refreshRows } = renderList([OWN_ROW, articleRow], {
+      type: "dashboard",
+    });
+    const refresh = Promise.withResolvers<void>();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockReturnValue(refresh.promise);
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (1)");
+    trigger.focus();
+    await openMenu(trigger);
+    fireEvent.click(await openTypeChoices());
+
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (0)");
+    expect(screen.getByRole("cell", { name: "Article or blog post" })).toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    if (outcome === "saved") {
+      await act(() => pending.resolve({ status: "changed" }));
+      await waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
+      expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (0)");
+      refreshRows([
+        { ...OWN_ROW, dataPage: { ...PAGE, pageType: "article" } },
+        articleRow,
+      ]);
+      await act(() => refresh.resolve());
+
+      expect(screen.queryByRole("combobox", { name: "Type" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show all pages" })).toBeInTheDocument();
+    } else {
+      await act(() => pending.reject(new Error("request failed")));
+
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("Dashboard (1)"));
+      expect(screen.getByRole("cell", { name: "Dashboard" })).toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    }
+  },
+);
+
 it("keeps the new type visible during refresh and returns focus to the same row menu", async () => {
   const newerRow = { ...SECOND_ROW, lastEditedAt: "2026-03-02T12:00:00Z" };
   const { client, trigger, refreshRows } = renderList([OWN_ROW, newerRow]);
