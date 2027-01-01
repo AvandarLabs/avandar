@@ -124,7 +124,7 @@ function _selectLayerFromClick(
   options.setSelectedAnnotationFeatureId(undefined);
   options.setSelectedLayerId(layerId);
   const groups =
-    feature.geometry.type === "Point"
+    feature.geometry.type === "Point" || feature.geometry.type === "MultiPoint"
       ? _getPointGroups({
           layers,
           hits: [{ feature, renderedLayerId }, ...additionalPoints],

@@ -185,6 +185,12 @@ function _getAggregatedCellCoordinates(
   return feature.geometry.coordinates as [number, number];
 }
 
+/** Returns whether a hit is drawn as points, which stack into one list. */
+function _isPointGeometry(feature: GeoJSON.Feature): boolean {
+  const { type } = feature.geometry;
+  return type === "Point" || type === "MultiPoint";
+}
+
 /**
  * Returns whether a lower hit is a bubble or counted cell of several rows.
  * Both carry `point_count_abbreviated`, which tells them apart from a row
@@ -200,7 +206,7 @@ function _isGroupBeneath(feature: GeoJSON.Feature): boolean {
 }
 
 /**
- * The individual Point features drawn beneath a clicked point, top first.
+ * The individual point features drawn beneath a clicked point, top first.
  * Empty when the clicked feature is not a point, since only points stack into
  * one list. Hits can include text annotations, so a caller must match each
  * `renderedLayerId` to a layer.
@@ -212,12 +218,12 @@ function _getPointsBeneath({
   top: maplibregl.MapGeoJSONFeature;
   beneath: readonly maplibregl.MapGeoJSONFeature[];
 }>): PointHit[] {
-  if (top.geometry.type !== "Point") {
+  if (!_isPointGeometry(top)) {
     return [];
   }
   return beneath
     .filter((feature) => {
-      return feature.geometry.type === "Point" && !_isGroupBeneath(feature);
+      return _isPointGeometry(feature) && !_isGroupBeneath(feature);
     })
     .map((feature) => {
       return {

@@ -40,6 +40,31 @@ describe("useGisApp stacked point clicks", () => {
     ]);
   });
 
+  it("groups a MultiPoint on top of a Point", () => {
+    const stack = renderStackedLayers();
+    const hit = stack.hitA(0);
+    const multiPointHit = {
+      ...hit,
+      feature: {
+        ...hit.feature,
+        geometry: {
+          type: "MultiPoint" as const,
+          coordinates: [
+            [10, 10],
+            [11, 11],
+          ],
+        },
+      },
+    };
+
+    stack.click(multiPointHit, [stack.hitB(0)]);
+
+    expect(getGroupedIds(stack)).toEqual([
+      [stack.a.id, [0]],
+      [stack.b.id, [0]],
+    ]);
+  });
+
   it("collapses repeated copies of a row within one layer", () => {
     const stack = renderStackedLayers();
 

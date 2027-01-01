@@ -255,6 +255,19 @@ describe("MapInstanceHelpers map click on stacked features", () => {
   const top = makePoint({ layerId: "top", longitude: -73.9 });
   const second = makePoint({ layerId: "second", longitude: -73.901 });
   const third = makePoint({ layerId: "third", longitude: -73.902 });
+  const makeMultiPoint = (layerId: string) => {
+    return makeHit({
+      layerId,
+      geometry: {
+        type: "MultiPoint",
+        coordinates: [
+          [-73.9, 40.7],
+          [-73.91, 40.7],
+        ],
+      },
+    });
+  };
+  const multi = makeMultiPoint("multi");
   const bubble = makeHit({
     layerId: "bubble",
     properties: {
@@ -378,6 +391,30 @@ describe("MapInstanceHelpers map click on stacked features", () => {
       );
     },
   );
+
+  it.each([
+    { order: "a MultiPoint under a Point", hits: [top, multi] },
+    { order: "a Point under a MultiPoint", hits: [multi, top] },
+    { order: "a MultiPoint between two Points", hits: [top, multi, second] },
+  ])("passes one row per feature for $order", ({ hits }) => {
+    const [first, ...rest] = hits;
+
+    const { onFeatureClick } = clickOn(hits);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(
+      first,
+      first!.layer.id,
+      rest.map((feature) => {
+        return { feature, renderedLayerId: feature.layer.id };
+      }),
+    );
+  });
+
+  it("keeps a single MultiPoint click direct", () => {
+    const { onFeatureClick } = clickOn([multi]);
+
+    expect(onFeatureClick).toHaveBeenCalledWith(multi, multi.layer.id);
+  });
 
   it("leaves clusters above plain points on the cluster path", () => {
     const { onFeatureClick, onClusterClick } = clickOn([bubble, top, second]);
