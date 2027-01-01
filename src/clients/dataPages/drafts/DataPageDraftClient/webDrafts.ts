@@ -5,10 +5,15 @@ import type {
   ClosingDraftOptions,
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
+  LivePreviewRowReader,
 } from "./DataPageDraftClient.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 const MAX_BYTES_WHILE_CLOSING = 60_000;
+
+type WebDraftRequestApi = DataPageDraftClientApi & {
+  hasLivePreviewRow: LivePreviewRowReader;
+};
 
 /** Supplies a scoped Supabase client and token to the draft operations. */
 export type PageRequest = {
@@ -298,7 +303,7 @@ function _createRequestApi(
     dependencies: Readonly<DataPageDraftClientDependencies>;
     saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
   }>,
-): DataPageDraftClientApi {
+): WebDraftRequestApi {
   const { state, dependencies, saveDraftWhileClosing } = config;
   const context = _createRequestContext({ state, dependencies });
   return {
@@ -307,6 +312,13 @@ function _createRequestApi(
     },
     hasDraft: (options) => {
       return WebDraftOperations.hasDraft({ context, options });
+    },
+    hasLivePreviewRow: (options) => {
+      return WebDraftOperations.hasLivePreviewRow({
+        context,
+        dependencies,
+        options,
+      });
     },
     getDraftSummaries: (options) => {
       return WebDraftOperations.getDraftSummaries({ context, options });
@@ -331,7 +343,7 @@ function _createRequestApi(
 export function createWebDrafts(
   dependencies: Readonly<DataPageDraftClientDependencies>,
 ): {
-  createRequest: () => DataPageDraftClientApi;
+  createRequest: () => WebDraftRequestApi;
   saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
 } {
   const state: WebDraftState = {

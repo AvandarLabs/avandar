@@ -1,10 +1,12 @@
 /** Route-adapter coverage for data page preview edit access. */
 import { Model } from "@avandar/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { CatchBoundary, isNotFound } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
-import { render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
@@ -18,6 +20,8 @@ const {
   getSessionMock,
   getByIdMock,
   hasDraftMock,
+  liveDraftExistsMock,
+  hasLivePreviewRowMock,
   isDesktopMock,
   isFlagEnabledMock,
   rpcMock,
@@ -32,6 +36,8 @@ const {
     getSessionMock: vi.fn(),
     getByIdMock: vi.fn(),
     hasDraftMock: vi.fn(),
+    liveDraftExistsMock: vi.fn(),
+    hasLivePreviewRowMock: vi.fn(),
     isDesktopMock: vi.fn(),
     isFlagEnabledMock: vi.fn(),
     rpcMock: vi.fn(),
@@ -52,7 +58,11 @@ vi.mock("@/clients/AuthClient/AuthClient", () => ({
 }));
 
 vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({
-  DataPageDraftClient: { getDraft: getDraftMock, hasDraft: hasDraftMock },
+  DataPageDraftClient: {
+    getDraft: getDraftMock,
+    hasDraft: hasDraftMock,
+    hasLivePreviewRow: hasLivePreviewRowMock,
+  },
 }));
 
 vi.mock("@/config/FeatureFlagConfig", async (importOriginal) => ({
@@ -155,7 +165,7 @@ type LoaderArgs = {
 };
 type Loader = (args: LoaderArgs) => Promise<ReturnType<typeof Route.useLoaderData>>;
 
-const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
+const DATA_PAGE_ID = "a1111111-1111-4111-8111-111111111111" as DataPage.Id;
 const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222" as Workspace.Id;
 const ACCOUNT_ID = "33333333-3333-4333-8333-333333333333" as User.Id;
 const DIFFERENT_ACCOUNT_ID = "55555555-5555-4555-8555-555555555555" as User.Id;
@@ -197,12 +207,14 @@ function _createLoaderArgs(): LoaderArgs {
   };
 }
 
-function _createStoredDraft(document: unknown): {
-  dataPageId: DataPage.Id;
-  document: unknown;
-  revision: number;
-} {
-  return { dataPageId: DATA_PAGE_ID, document, revision: 1 };
+function _createStoredDraft(document: unknown): DataPageDraft {
+  return {
+    dataPageId: DATA_PAGE_ID,
+    document,
+    revision: 1,
+    updatedAt: "2026-12-30T00:00:00Z",
+    updatedBy: ACCOUNT_ID,
+  };
 }
 
 function _createDraftDocument(): DataPageDocument.T {
@@ -225,9 +237,20 @@ function _renderLoadedRoute(
   vi.spyOn(Route, "useSearch").mockReturnValue({ tile });
   vi.spyOn(Route, "useLoaderData").mockReturnValue(data);
   const Component = Route.options.component as () => ReactNode;
+  const NotFound = Route.options.notFoundComponent;
   return render(
     <QueryClientProvider client={queryClient}>
-      <Component />
+      <CatchBoundary
+        getResetKey={() => "preview"}
+        errorComponent={({ error }) => {
+          if (!isNotFound(error) || NotFound === undefined) {
+            throw error;
+          }
+          return <NotFound />;
+        }}
+      >
+        <Component />
+      </CatchBoundary>
     </QueryClientProvider>,
   );
 }
@@ -242,7 +265,6 @@ function _renderPreviewComponent(
     kind: "legacy",
     dataPage: _createDataPage(),
     canEdit: !options.isAccessDenied,
-    isAccessDenied: options.isAccessDenied,
   });
   const Component = Route.options.component as () => ReactNode;
   render(<Component />);
@@ -254,6 +276,10 @@ beforeEach(() => {
   getDraftMock.mockResolvedValue(_createStoredDraft(_createDraftDocument()));
   getSessionMock.mockResolvedValue({ user: { id: ACCOUNT_ID } });
   hasDraftMock.mockResolvedValue(false);
+  liveDraftExistsMock.mockResolvedValue(false);
+  hasLivePreviewRowMock.mockImplementation(async ({ target }) => (
+    target === "page" || await liveDraftExistsMock()
+  ));
   isDesktopMock.mockReturnValue(false);
   isFlagEnabledMock.mockReturnValue(false);
   rpcMock.mockResolvedValue(true);
@@ -283,7 +309,7 @@ describe("opening a saved draft at the preview address", () => {
       if (format === "a page with old content") {
         getByIdMock.mockResolvedValue(_createDataPage());
       }
-      hasDraftMock.mockResolvedValue(true);
+      liveDraftExistsMock.mockResolvedValue(true);
 
       _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
@@ -298,6 +324,7 @@ describe("opening a saved draft at the preview address", () => {
         dataPageId: DATA_PAGE_ID,
         expectedAccountId: ACCOUNT_ID,
       });
+      expect(hasDraftMock).not.toHaveBeenCalled();
     },
   );
 
@@ -306,7 +333,7 @@ describe("opening a saved draft at the preview address", () => {
     const data = await _getLoader()(_createLoaderArgs());
     const { container } = _renderLoadedRoute({ data });
 
-    expect(screen.getByRole("heading", { name: "This page is not published yet" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
     expect(screen.getByText("It opens here once it is published.")).toBeVisible();
     expect(container).not.toHaveTextContent(_createDataPage().name);
     expect(container).not.toHaveTextContent(DRAFT_TITLE);
@@ -320,7 +347,7 @@ describe("opening a saved draft at the preview address", () => {
 
   it("reads the web draft when the separate role check hides the edit action", async () => {
     freshCanAccessResourceMock.mockResolvedValue(false);
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
 
     _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
@@ -332,12 +359,13 @@ describe("opening a saved draft at the preview address", () => {
     "keeps the reload notice with the flag off when draft readability is %s",
     async (canReadDraft) => {
       isFlagEnabledMock.mockReturnValue(false);
-      hasDraftMock.mockResolvedValue(canReadDraft);
+      liveDraftExistsMock.mockResolvedValue(canReadDraft);
 
       _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
       expect(screen.getByRole("heading", { name: "Reload to open this page" })).toBeVisible();
       expect(hasDraftMock).not.toHaveBeenCalled();
+      expect(hasLivePreviewRowMock).not.toHaveBeenCalled();
       expect(getDraftMock).not.toHaveBeenCalled();
     },
   );
@@ -352,16 +380,16 @@ describe("opening a saved draft at the preview address", () => {
 
       _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
-      expect(screen.getByTestId("data-page-viewer")).toHaveTextContent(dataPage.name);
+      expect(await screen.findByTestId("data-page-viewer")).toHaveTextContent(dataPage.name);
       expect(getDraftMock).not.toHaveBeenCalled();
     },
   );
 
   it.each([
     ["newer", { ..._createDraftDocument(), version: DataPageDocument.VERSION + 1 }, "Reload to open this page"],
-    ["invalid", { broken: true }, `We can't open ${_createDataPage().name}`],
+    ["invalid", { broken: true }, "We can't open this page"],
   ] as const)("shows the existing notice for a %s draft", async (_status, document, title) => {
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
     getDraftMock.mockResolvedValue(_createStoredDraft(document));
 
     _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
@@ -382,7 +410,7 @@ describe("opening a saved draft at the preview address", () => {
   });
 
   it("focuses the exact linked tile in the reader", async () => {
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
 
     _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()), tile: "chart-1" });
 
@@ -393,14 +421,29 @@ describe("opening a saved draft at the preview address", () => {
     });
   });
 
+  it("checks the stored draft ID when a view link uses uppercase UUID letters", async () => {
+    liveDraftExistsMock.mockResolvedValue(true);
+    const args = _createLoaderArgs();
+    args.params.dataPageId = DATA_PAGE_ID.toUpperCase();
+
+    _renderLoadedRoute({ data: await _getLoader()(args) });
+
+    expect(await screen.findByRole("heading", { name: DRAFT_TITLE })).toBeVisible();
+    expect(getDraftMock).toHaveBeenCalledWith({
+      dataPageId: DATA_PAGE_ID,
+      expectedAccountId: ACCOUNT_ID,
+    });
+  });
+
   it("rechecks the saved draft before showing its prior contents on reopening", async () => {
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
     const data = await _getLoader()(_createLoaderArgs());
     const queryClient = new QueryClient();
     const first = _renderLoadedRoute({ data, queryClient });
     expect(await screen.findByRole("heading", { name: DRAFT_TITLE })).toBeVisible();
     first.unmount();
     getDraftMock.mockResolvedValue(undefined);
+    hasLivePreviewRowMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 
     _renderLoadedRoute({ data, queryClient });
 
@@ -410,7 +453,7 @@ describe("opening a saved draft at the preview address", () => {
   });
 
   it("withholds the draft after the opening account changes", async () => {
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
     const data = await _getLoader()(_createLoaderArgs());
     useCurrentUserMock.mockReturnValue({ id: DIFFERENT_ACCOUNT_ID });
     getSessionMock.mockResolvedValue({ user: { id: DIFFERENT_ACCOUNT_ID } });
@@ -423,9 +466,124 @@ describe("opening a saved draft at the preview address", () => {
     expect(getDraftMock).not.toHaveBeenCalled();
   });
 
+  it("shows the page skeleton while checking if the draft can be read", async () => {
+    const probe = Promise.withResolvers<boolean>();
+    hasLivePreviewRowMock.mockReturnValueOnce(probe.promise);
+
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(screen.getByRole("status", { name: "Loading the page" })).toBeVisible();
+    expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
+    expect(getDraftMock).not.toHaveBeenCalled();
+
+    await act(async () => { probe.resolve(false); });
+    expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
+  });
+
+  it("rechecks draft presence when the first check failed", async () => {
+    liveDraftExistsMock.mockResolvedValue(true);
+    hasLivePreviewRowMock.mockRejectedValueOnce(new Error("Presence could not be checked"));
+
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(getDraftMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: DRAFT_TITLE })).toBeVisible();
+  });
+
+  it("withholds an older cached draft after a live denial between reads", async () => {
+    liveDraftExistsMock.mockResolvedValue(true);
+    hasLivePreviewRowMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+
+    const { container } = _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
+    expect(container).not.toHaveTextContent(DRAFT_TITLE);
+    expect(container).not.toHaveTextContent(DRAFT_BODY);
+    expect(getDraftMock).toHaveBeenCalledOnce();
+  });
+
+  it("offers a retry when the cached draft is older than an authorized live revision", async () => {
+    liveDraftExistsMock.mockResolvedValue(true);
+    hasLivePreviewRowMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
+    const current = _createDraftDocument();
+    current.header.title = "Current draft title";
+    getDraftMock.mockResolvedValue({ ..._createStoredDraft(current), revision: 2 });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: "Current draft title" })).toBeVisible();
+    expect(hasLivePreviewRowMock).toHaveBeenCalledWith(expect.objectContaining({
+      expectedAccountId: ACCOUNT_ID,
+      target: "draft",
+      version: { revision: 2, updatedAt: "2026-12-30T00:00:00Z" },
+    }));
+  });
+
+  it("withholds a mirrored draft if the role is downgraded after the loader", async () => {
+    isDesktopMock.mockReturnValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
+    const data = await _getLoader()(_createLoaderArgs());
+    freshCanAccessResourceMock.mockResolvedValue(false);
+
+    _renderLoadedRoute({ data });
+
+    expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
+    expect(getDraftMock).not.toHaveBeenCalled();
+    expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
+  });
+
+  it("returns not found when live desktop access denies a mirrored page", async () => {
+    isDesktopMock.mockReturnValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
+    const dataPage = { ..._createDataPage(), visibility: "workspace" as const };
+    getByIdMock.mockResolvedValue(dataPage);
+    rpcMock.mockImplementation(async (name: string) => (
+      name !== "util__auth_user_may_select_data_page"
+    ));
+
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(await screen.findByText("Not Found")).toBeVisible();
+    expect(screen.queryByText(dataPage.name)).not.toBeInTheDocument();
+    expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
+    expect(getDraftMock).not.toHaveBeenCalled();
+  });
+
+  it("rechecks the current desktop role when retrying a failed read", async () => {
+    isDesktopMock.mockReturnValue(true);
+    getDraftMock.mockRejectedValueOnce(new Error("The draft read failed"));
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
+
+    freshCanAccessResourceMock.mockResolvedValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: "This page is not published yet" })).toBeVisible();
+    expect(getDraftMock).toHaveBeenCalledOnce();
+    expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
+  });
+
+  it("returns not found when live web access denies a cached page", async () => {
+    getByIdMock.mockResolvedValue({ ..._createDataPage(), visibility: "workspace" });
+    hasLivePreviewRowMock.mockResolvedValue(false);
+
+    _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
+
+    expect(await screen.findByText("Not Found")).toBeVisible();
+    expect(screen.queryByText(_createDataPage().name)).not.toBeInTheDocument();
+    expect(getDraftMock).not.toHaveBeenCalled();
+  });
+
   it("admits a saved desktop draft after both current grants are verified", async () => {
     isDesktopMock.mockReturnValue(true);
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
 
     _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
@@ -434,45 +592,33 @@ describe("opening a saved draft at the preview address", () => {
     expect(rpcMock).toHaveBeenCalledWith("data_pages__auth_user_has_draft_grant", { p_data_page_id: DATA_PAGE_ID });
   });
 
-  it("shows an unpublished desktop page without its name when fresh authorization fails", async () => {
+  it("offers a retry without desktop page content when fresh authorization fails", async () => {
     isDesktopMock.mockReturnValue(true);
-    hasDraftMock.mockResolvedValue(true);
+    liveDraftExistsMock.mockResolvedValue(true);
     rpcMock.mockRejectedValue(new Error("Authorization could not be checked"));
 
     const { container } = _renderLoadedRoute({
       data: await _getLoader()(_createLoaderArgs()),
     });
 
-    expect(await screen.findByRole("heading", {
-      name: "This page is not published yet",
-    })).toBeVisible();
+    expect(await screen.findByText("This page couldn't be loaded.")).toBeVisible();
     expect(container).not.toHaveTextContent(_createDataPage().name);
     expect(getDraftMock).not.toHaveBeenCalled();
   });
 
-  it.each(["page denied", "draft denied", "unavailable"])(
-    "keeps published legacy content on desktop when fresh authorization is %s",
-    async (state) => {
+  it("keeps published legacy content on desktop when only draft access is denied", async () => {
       isDesktopMock.mockReturnValue(true);
-      hasDraftMock.mockResolvedValue(true);
+      liveDraftExistsMock.mockResolvedValue(true);
       const dataPage = { ..._createDataPage(), visibility: "workspace" as const };
       getByIdMock.mockResolvedValue(dataPage);
-      rpcMock.mockImplementation(async (name: string) => {
-        if (state === "unavailable") {
-          throw new Error("Authorization could not be checked");
-        }
-        return name !== (state === "page denied"
-          ? "util__auth_user_may_select_data_page"
-          : "data_pages__auth_user_has_draft_grant");
-      });
+      rpcMock.mockImplementation(async (name: string) => name !== "data_pages__auth_user_has_draft_grant");
 
       _renderLoadedRoute({ data: await _getLoader()(_createLoaderArgs()) });
 
       expect(await screen.findByTestId("data-page-viewer")).toHaveTextContent(dataPage.name);
       expect(screen.queryByText(DRAFT_TITLE)).not.toBeInTheDocument();
       expect(getDraftMock).not.toHaveBeenCalled();
-    },
-  );
+  });
 });
 
 describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
@@ -486,7 +632,6 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
       kind: "legacy",
       canEdit: false,
       dataPage,
-      isAccessDenied: true,
     });
     expect(freshCanAccessResourceMock).toHaveBeenCalledWith({
       resourceId: DATA_PAGE_ID,
@@ -505,7 +650,6 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
       kind: "legacy",
       canEdit: false,
       dataPage,
-      isAccessDenied: true,
     });
     expect(freshCanAccessResourceMock).toHaveBeenCalledWith({
       resourceId: DATA_PAGE_ID,
@@ -524,7 +668,7 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
 
     const data = await _getLoader()(_createLoaderArgs());
 
-    expect(data).toMatchObject({ isAccessDenied: true });
+    expect(data).toMatchObject({ canEdit: false, dataPage: { visibility: "draft" } });
   });
 
   it("admits a viewer once the dashboard is published to the workspace", async () => {
@@ -537,7 +681,7 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
 
     const data = await _getLoader()(_createLoaderArgs());
 
-    expect(data).toMatchObject({ isAccessDenied: false });
+    expect(data).toMatchObject({ canEdit: false, dataPage: { visibility: "workspace" } });
   });
 
   it("admits an editor on a draft, which is the whole point of preview", async () => {
@@ -547,7 +691,7 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
 
     const data = await _getLoader()(_createLoaderArgs());
 
-    expect(data).toMatchObject({ isAccessDenied: false });
+    expect(data).toMatchObject({ canEdit: true });
   });
 
   // The loader only computes the flag. Without these two the early return in

@@ -9,8 +9,9 @@ import type { User } from "$/models/User/User";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { ReactNode } from "react";
 
-const { getDraft, download, useCurrentUser } = vi.hoisted(() => ({
+const { getDraft, hasLivePreviewRow, download, useCurrentUser } = vi.hoisted(() => ({
   getDraft: vi.fn(),
+  hasLivePreviewRow: vi.fn(),
   download: vi.fn(),
   useCurrentUser: vi.fn(),
 }));
@@ -18,7 +19,11 @@ const { getDraft, download, useCurrentUser } = vi.hoisted(() => ({
 vi.mock("$/platform/isDesktop", () => ({ isDesktop: () => false }));
 
 vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({
-  DataPageDraftClient: { getDraft },
+  DataPageDraftClient: { getDraft, hasLivePreviewRow },
+}));
+
+vi.mock("@/clients/UserClient", () => ({
+  UserClient: { canAccessResource: async () => false },
 }));
 
 vi.mock("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient", () => ({
@@ -62,9 +67,8 @@ function _renderDraft(): ReturnType<typeof render> & { refresh: () => void } {
       dataPageId={PAGE_ID}
       accountId={ACCOUNT_ID}
       name="County report"
-      canEdit={false}
       workspaceSlug="acme"
-      fallback={<p>Published content</p>}
+      renderFallback={() => <p>Published content</p>}
     />
   );
   const view = render(makeView(), { wrapper });
@@ -73,6 +77,7 @@ function _renderDraft(): ReturnType<typeof render> & { refresh: () => void } {
 
 beforeEach(() => {
   getDraft.mockReset().mockResolvedValue(DRAFT);
+  hasLivePreviewRow.mockReset().mockResolvedValue(true);
   download.mockReset().mockResolvedValue(new Blob());
   useCurrentUser.mockReturnValue({ id: ACCOUNT_ID });
 });
@@ -102,6 +107,7 @@ it("retries the read after showing a failed draft load", async () => {
 
 it("shows the legacy content if the full draft read returns no row", async () => {
   getDraft.mockResolvedValue(undefined);
+  hasLivePreviewRow.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   _renderDraft();
 
   expect(await screen.findByText("Published content")).toBeVisible();

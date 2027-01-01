@@ -1,4 +1,5 @@
 import { Paper } from "@avandar/ui";
+import { notFound } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { useDataPageDraft } from "@/clients/dataPages/drafts/dataPageDraftQueries";
@@ -16,11 +17,10 @@ import type { ReactNode } from "react";
 type Props = {
   dataPageId: DataPage.Id;
   accountId: User.Id;
-  name: string;
-  canEdit: boolean;
+  name?: string;
   workspaceSlug: string;
   tileId?: string;
-  fallback: ReactNode;
+  renderFallback: (canEdit: boolean) => ReactNode;
 };
 
 /** Opens the saved draft for the account that reached the page's view address. */
@@ -28,16 +28,16 @@ export function DraftReaderView({
   dataPageId,
   accountId,
   name,
-  canEdit,
   workspaceSlug,
   tileId,
-  fallback,
+  renderFallback,
 }: Readonly<Props>): ReactNode {
   const user = useCurrentUser();
   const query = useDataPageDraft({ dataPageId, expectedAccountId: accountId });
   const canRender =
     user?.id === accountId && query.isSuccess && query.isFetchedAfterMount;
-  const draft = canRender ? query.data : undefined;
+  const preview = canRender ? query.data : undefined;
+  const draft = preview?.kind === "draft" ? preview.draft : undefined;
   const read = useMemo(() => {
     return draft
       ? DataPageDocument.fromJson(draft.document, { isGadgetReadable })
@@ -61,8 +61,14 @@ export function DraftReaderView({
       </Paper>
     );
   }
-  if (read === undefined) {
-    return fallback;
+  if (preview?.kind === "not-found") {
+    throw notFound();
+  }
+  if (preview?.kind === "no-draft") {
+    return renderFallback(preview.canEdit);
+  }
+  if (preview?.kind !== "draft" || read === undefined) {
+    return null;
   }
   if (read.status === "newer") {
     return <ReloadNotice dataPageId={dataPageId} withPaper />;
@@ -78,7 +84,7 @@ export function DraftReaderView({
   return (
     <DraftReaderPage
       accountId={accountId}
-      canEdit={canEdit}
+      canEdit={preview.canEdit}
       dataPageId={dataPageId}
       document={read.document}
       tileId={tileId}

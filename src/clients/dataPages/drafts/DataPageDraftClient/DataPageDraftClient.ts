@@ -18,7 +18,12 @@ import { createWebDrafts } from "./webDrafts";
 import type {
   DataPageDraftClientApi,
   DataPageDraftClientDependencies,
+  LivePreviewRowReader,
 } from "./DataPageDraftClient.types";
+
+type DraftClient = DataPageDraftClientApi & {
+  hasLivePreviewRow: LivePreviewRowReader;
+};
 
 export type {
   DataPageDraft,
@@ -35,7 +40,10 @@ async function _getReadyTransport(
       desktop: ReturnType<typeof createDesktopDrafts>;
     };
   }>,
-): Promise<Omit<DataPageDraftClientApi, "saveDraftWhileClosing">> {
+): Promise<
+  Omit<DataPageDraftClientApi, "saveDraftWhileClosing"> &
+    Partial<Pick<DraftClient, "hasLivePreviewRow">>
+> {
   const { dependencies, transports } = options;
   // A loading Electrobun page must never subscribe to web auth. Until the
   // native session is observable we cannot establish who began the request.
@@ -60,7 +68,7 @@ async function _getReadyTransport(
 /** Builds a draft client with platform boundaries injectable for tests. */
 export function createDataPageDraftClient(
   dependencies: Readonly<DataPageDraftClientDependencies>,
-): DataPageDraftClientApi {
+): DraftClient {
   const transports = {
     web: createWebDrafts(dependencies),
     desktop: createDesktopDrafts(dependencies),
@@ -77,6 +85,13 @@ export function createDataPageDraftClient(
     },
     hasDraft: async (options) => {
       return (await getTransport()).hasDraft(options);
+    },
+    hasLivePreviewRow: async (options) => {
+      const request = await getTransport();
+      if (request.hasLivePreviewRow === undefined) {
+        throw new Error("Live preview row checks require the web transport");
+      }
+      return request.hasLivePreviewRow(options);
     },
     getDraftSummaries: async (options) => {
       return (await getTransport()).getDraftSummaries(options);

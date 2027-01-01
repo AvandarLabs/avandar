@@ -6,7 +6,9 @@ import type { User } from "$/models/User/User";
 import type { Json } from "$/types/database.types";
 import type {
   DataPageDraftClientApi,
+  DataPageDraftClientDependencies,
   DataPageDraftSummary,
+  LivePreviewRowReader,
   SaveDraftOptions,
 } from "./DataPageDraftClient.types";
 import type { PageRequest, RequestContext } from "./webDrafts";
@@ -124,6 +126,51 @@ async function _hasDraft(
     .throwOnError();
   assertRequestAccount(request);
   return data !== null;
+}
+
+async function _hasLivePreviewRow(
+  params: Readonly<{
+    context: Readonly<RequestContext>;
+    dependencies: Readonly<
+      Pick<DataPageDraftClientDependencies, "getApiUrl" | "getApiKey" | "fetch">
+    >;
+    options: Parameters<LivePreviewRowReader>[0];
+  }>,
+): Promise<boolean> {
+  const { context, dependencies, options } = params;
+  const request = await context.getRequest();
+  _assertDraftAccount({ expectedAccountId: options.expectedAccountId, request });
+  context.assertRequestAccount(request);
+
+  const isDraft = options.target === "draft";
+  const table = isDraft ? "data_pages__drafts" : "data_pages";
+  const idColumn = isDraft ? "data_page_id" : "id";
+  const url = new URL(`${dependencies.getApiUrl()}/rest/v1/${table}`);
+  url.searchParams.set("select", idColumn);
+  url.searchParams.set(idColumn, `eq.${options.dataPageId}`);
+  if (options.target === "draft" && options.version) {
+    url.searchParams.set("revision", `eq.${options.version.revision}`);
+    url.searchParams.set("updated_at", `eq.${options.version.updatedAt}`);
+  }
+
+  // The offline worker caches REST GETs. A HEAD with an exact count proves
+  // the same RLS selection without letting that cache answer the check.
+  const response = await dependencies.fetch(url, {
+    method: "HEAD",
+    cache: "no-store",
+    signal: options.signal,
+    headers: {
+      apikey: dependencies.getApiKey(),
+      authorization: `Bearer ${request.accessToken}`,
+      prefer: "count=exact",
+    },
+  });
+  context.assertRequestAccount(request);
+  const count = response.headers.get("content-range")?.split("/").at(-1);
+  if (!response.ok || (count !== "0" && count !== "1")) {
+    throw new Error(`Could not verify preview access (${response.status})`);
+  }
+  return count === "1";
 }
 
 function _readSummaryPage(
@@ -283,6 +330,8 @@ export const WebDraftOperations = {
   getDraft: _getDraft,
   /** Checks the draft row without requesting its contents. */
   hasDraft: _hasDraft,
+  /** Checks the current preview row without consulting the offline cache. */
+  hasLivePreviewRow: _hasLivePreviewRow,
   /** Reads every summary page for the pinned account. */
   getDraftSummaries: _getDraftSummaries,
   /** Saves the next revision with the pinned access token. */

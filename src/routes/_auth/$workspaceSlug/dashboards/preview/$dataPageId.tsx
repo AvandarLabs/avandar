@@ -1,9 +1,11 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import {
+  DefaultGlobalNotFound,
+  createFileRoute,
+  notFound,
+} from "@tanstack/react-router";
 import { z } from "zod";
-import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
-import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { UserClient } from "@/clients/UserClient";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
@@ -27,21 +29,18 @@ const DataPagePreviewSearchSchema = z.object({
 
 type PreviewWithoutDraft =
   | { kind: "unpublished" }
+  | { kind: "legacy"; dataPage: DataPage.T };
+
+type Preview =
   | {
       kind: "legacy";
       dataPage: DataPage.T;
       canEdit: boolean;
-      isAccessDenied: boolean;
-    };
-
-type Preview =
-  | PreviewWithoutDraft
+    }
   | {
       kind: "draft";
       accountId: User.Id;
       dataPageId: DataPage.Id;
-      name: string;
-      canEdit: boolean;
       fallback: PreviewWithoutDraft;
     };
 
@@ -65,60 +64,48 @@ export const Route = createFileRoute(
       throw notFound();
     }
 
-    const canEdit = await UserClient.canAccessResource({
-      resourceType: "data_page",
-      resourceId: dataPageId,
-      minRole: "editor",
-    });
-    const fallback: PreviewWithoutDraft =
-      showDrafts && isNewFormatConfig(dataPage.config)
-        ? { kind: "unpublished" }
-        : {
-            kind: "legacy",
-            dataPage,
-            canEdit,
-            isAccessDenied: !canEdit && dataPage.visibility === "draft",
-          };
     if (!showDrafts) {
-      return fallback;
+      const canEdit = await UserClient.canAccessResource({
+        resourceType: "data_page",
+        resourceId: dataPageId,
+        minRole: "editor",
+      });
+      return { kind: "legacy", dataPage, canEdit };
     }
-    if (accountId === undefined) {
+    if (
+      accountId === undefined ||
+      (await AuthClient.getCurrentSession())?.user.id !== accountId
+    ) {
       throw notFound();
     }
-    const hasDraft =
-      (!isDesktop() || canEdit) &&
-      (await DataPageDraftClient.hasDraft({ dataPageId }));
-    if ((await AuthClient.getCurrentSession())?.user.id !== accountId) {
-      throw notFound();
-    }
-    return hasDraft
-      ? {
-          kind: "draft",
-          accountId,
-          dataPageId,
-          name: dataPage.name,
-          canEdit,
-          fallback,
-        }
-      : fallback;
+    return {
+      kind: "draft",
+      accountId,
+      dataPageId: dataPage.id,
+      fallback: isNewFormatConfig(dataPage.config)
+        ? { kind: "unpublished" }
+        : { kind: "legacy", dataPage },
+    };
   },
   preload: false,
   gcTime: 0,
+  notFoundComponent: DefaultGlobalNotFound,
   component: DataPagePreviewPage,
 });
 
 function _renderPreviewWithoutDraft(
   options: Readonly<{
     preview: PreviewWithoutDraft;
+    canEdit: boolean;
     workspaceSlug: string;
     tile?: string;
   }>,
 ): ReactNode {
-  const { preview, workspaceSlug, tile } = options;
+  const { preview, canEdit, workspaceSlug, tile } = options;
   if (preview.kind === "unpublished") {
     return <NotPublishedYetView />;
   }
-  if (preview.isAccessDenied) {
+  if (!canEdit && preview.dataPage.visibility === "draft") {
     return <DataPageAccessDeniedView />;
   }
 
@@ -128,7 +115,7 @@ function _renderPreviewWithoutDraft(
         dataPage={preview.dataPage}
         mode="preview"
         workspaceSlug={workspaceSlug}
-        canEdit={preview.canEdit}
+        canEdit={canEdit}
         highlightedTileId={tile}
       />
     </DataExplorerStateManager.Provider>
@@ -140,22 +127,30 @@ function DataPagePreviewPage(): ReactNode {
   const preview = Route.useLoaderData();
   const { tile } = Route.useSearch();
   if (preview.kind !== "draft") {
-    return _renderPreviewWithoutDraft({ preview, workspaceSlug, tile });
+    return _renderPreviewWithoutDraft({
+      preview,
+      canEdit: preview.canEdit,
+      workspaceSlug,
+      tile,
+    });
   }
+  const { fallback } = preview;
   return (
     <DraftReaderView
       key={`${preview.dataPageId}:${preview.accountId}`}
       dataPageId={preview.dataPageId}
       accountId={preview.accountId}
-      name={preview.name}
-      canEdit={preview.canEdit}
+      name={fallback.kind === "legacy" ? fallback.dataPage.name : undefined}
       workspaceSlug={workspaceSlug}
       tileId={tile}
-      fallback={_renderPreviewWithoutDraft({
-        preview: preview.fallback,
-        workspaceSlug,
-        tile,
-      })}
+      renderFallback={(canEdit) => {
+        return _renderPreviewWithoutDraft({
+          preview: fallback,
+          canEdit,
+          workspaceSlug,
+          tile,
+        });
+      }}
     />
   );
 }
