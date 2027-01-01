@@ -31,6 +31,15 @@ describe("sortDataPageRows", () => {
     expect(ids(sortDataPageRows({ rows, search: { sort: "edited", order: "asc" }, locale: "en" }))).toEqual(["new", "old"]);
   });
 
+  it("sorts edit instants in both directions when offsets reverse text order", () => {
+    const rows = [
+      row("earlier", "Earlier", "2026-05-01T10:00:00+02:00"),
+      row("later", "Later", "2026-05-01T09:00:00Z"),
+    ];
+    expect(ids(sortDataPageRows({ rows, search: { sort: "edited", order: "asc" }, locale: "en" }))).toEqual(["earlier", "later"]);
+    expect(ids(sortDataPageRows({ rows, search: { sort: "edited", order: "desc" }, locale: "en" }))).toEqual(["later", "earlier"]);
+  });
+
   it("sorts titles with locale and numeric collation, untitled last and ties newest first", () => {
     const rows = [row("empty", "", "2026-06-01"), row("zahl", "Zahl", "2026-01-01"), row("week10", "Week 10", "2026-01-01"), row("week9old", "Week 9", "2026-01-01"), row("week9new", "Week 9", "2026-02-01"), row("ahre", "Ähre", "2026-01-01")];
     expect(ids(sortDataPageRows({ rows, search: { sort: "title" }, locale: "de" }))).toEqual(["ahre", "week9new", "week9old", "week10", "zahl", "empty"]);
