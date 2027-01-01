@@ -481,3 +481,46 @@ it.each([{ stacked: false }, { stacked: true }])(
     host.remove();
   },
 );
+
+it.each([
+  { location: "text", x: 40, y: 40 },
+  { location: "free room", x: 600, y: 300 },
+])("drops two files on $location of a populated canvas without covering anything", async ({ location, x, y }) => {
+  const doc = LayoutPages.make([{
+    canvas: [["Existing"]],
+    boxes: [{ x: 0, y: 0, width: 120, height: 80 }],
+  }]);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const editor = new Editor({ element: host, extensions: [...createDataPageNodes(), PictureFilesExtension], content: doc.toJSON() });
+  editor.storage.pictureFiles.dataPageId = "page" as DataPage.Id;
+  const start = vi.spyOn(editor.storage.pictureFiles.uploads, "start").mockImplementation(() => {});
+  const rect = { left: 0, top: 0, width: 800, height: 400 };
+  const measure = vi.spyOn(PageMeasure, "measurePage").mockReturnValue({
+    rect, canHoldRows: true,
+    lines: [{ position: 0, nodeSize: editor.state.doc.firstChild!.nodeSize, kind: "canvas", rect, stacks: [{ rect, lines: [], canHoldRows: false }] }],
+  });
+  const target = location === "text" ? editor.view.dom.querySelector("p")! : editor.view.dom;
+  const files = [pictureFile("one.png"), pictureFile("two.png")];
+  dragFiles({ target, name: "dragover", files, x, y });
+  expect(document.querySelector("[data-drop-line]")).toBeNull();
+  dragFiles({ target, name: "drop", files, x, y });
+  await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+  expect(editor.state.doc.childCount).toBe(1);
+  const items = editor.state.doc.firstChild!.children;
+  expect(items).toHaveLength(3);
+  expect(items.slice(1).map((item) => item.firstChild?.type.name)).toEqual(["image", "image"]);
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i]!.attrs;
+      const b = items[j]!.attrs;
+      expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+    }
+  }
+  expect(items.slice(1).map(({ attrs }) => [attrs.width, attrs.height])).toEqual([[480, 320], [480, 320]]);
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.state.doc.toJSON()).toEqual(doc.toJSON());
+  measure.mockRestore();
+  editor.destroy();
+  host.remove();
+});

@@ -411,18 +411,33 @@ for (const width of [1000, 390]) {
     await expect(items.nth(1).getByLabel("Describe this picture")).toBeVisible();
     for (let index = 0; index < 2; index++) {
       const item = items.nth(index);
-      const content = item.locator(":scope > div").first();
+      const content = item.locator(":scope > div").nth(1);
+      const blockElement = content.locator(":scope > [data-tile-id]");
       const picture = item.locator("[data-page-image]");
       await expect(picture).toBeVisible();
       const frame = (await content.boundingBox())!;
-      const block = (await picture.boundingBox())!;
+      const block = (await blockElement.boundingBox())!;
       expect(Math.abs(block.width - frame.width)).toBeLessThanOrEqual(2);
-      expect(block.y).toBeGreaterThanOrEqual(frame.y - 1);
-      expect(block.y + block.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
-      const details = index ? item.getByLabel("Describe this picture") : item.locator("figcaption");
-      const box = (await details.boundingBox())!;
-      const bounds = (await item.boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
+      expect(Math.abs(block.height - frame.height)).toBeLessThanOrEqual(2);
+      const pictureBox = (await picture.boundingBox())!;
+      expect(pictureBox.x).toBeGreaterThanOrEqual(frame.x - 1);
+      expect(pictureBox.x + pictureBox.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+      expect(pictureBox.y).toBeGreaterThanOrEqual(frame.y - 1);
+      expect(pictureBox.y + pictureBox.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      const parts = [
+        item.locator("img[data-page-picture]"),
+        ...(index
+          ? [item.getByLabel("Describe this picture"), item.getByText("People who cannot see it will hear this.")]
+          : [item.locator("figcaption")]),
+      ];
+      for (const part of parts) {
+        await expect(part).toBeVisible();
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(frame.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+        expect(box.y).toBeGreaterThanOrEqual(frame.y - 1);
+        expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      }
     }
   });
 }
@@ -444,7 +459,8 @@ test("keyboard adds a picture to a canvas and an open row spot", async ({ page, 
   await page.keyboard.press("Enter");
   await expect(canvasSpot).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(canvasSpot).not.toBeFocused();
+  await expect(page.getByLabel("Page content")).toBeFocused();
+  await expect(canvasSpot.locator("xpath=ancestor::*[@data-tile-id][1]")).toHaveClass(/ProseMirror-selectednode/);
   const fill = page.getByRole("toolbar", { name: "Fill this spot" }).getByRole("button", { name: "Picture" });
   await fill.focus();
   await page.keyboard.press("Enter");
@@ -453,5 +469,6 @@ test("keyboard adds a picture to a canvas and an open row spot", async ({ page, 
   await page.keyboard.press("Tab");
   await expect(rowSpot).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(rowSpot).not.toBeFocused();
+  await expect(page.getByLabel("Page content")).toBeFocused();
+  await expect(rowSpot.locator("xpath=ancestor::*[@data-tile-id][1]")).toHaveClass(/ProseMirror-selectednode/);
 });
