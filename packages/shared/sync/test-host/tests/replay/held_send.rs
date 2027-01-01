@@ -53,6 +53,36 @@ fn reads_and_saves_finish_while_the_server_delays_a_send() {
     }
 }
 
+/// Changes the stored identity of the server, without which no pull can start.
+fn set_server_id(store: &Path, expression: &str) {
+    let num_changed = rusqlite::Connection::open(store)
+        .expect("open the store")
+        .execute(&format!("UPDATE state SET server_id = {expression}"), [])
+        .expect("change the server identity");
+    assert_eq!(num_changed, 1);
+}
+
+#[test]
+fn an_edit_is_sent_after_a_failed_pull_and_the_error_is_still_reported() {
+    let workspace = Workspace::downloaded();
+    let fixture = &workspace.fixture;
+    let mut host = workspace.spawn_held_at("before_dispatch", 0);
+    let comment_id = submit_comment(&host, fixture, fixture.individual_id);
+    set_server_id(&workspace.db_path(), "'damaged ' || server_id");
+    let request = post_in_background(&host, "/control/sync");
+    wait_for_barrier(workspace.dir.path(), &mut host.child);
+    // The pull after the send works, so the error can only be that of the first.
+    set_server_id(&workspace.db_path(), "replace(server_id, 'damaged ', '')");
+    workspace.release();
+
+    let response = request.join().expect("request thread");
+    assert_code(&response, 500, "sync_failed");
+    assert_eq!(response.1["error"], "invalid UUID value");
+    assert_eq!(fixture.comment_count(comment_id), 1);
+    assert_eq!(list_operations(&host), Vec::<Value>::new());
+    host.shutdown();
+}
+
 /// Ends the connection over which the host sends, as a server that restarts does.
 /// The host may notice the end before it reads the reason, which is `57P01`.
 fn end_server_connection(fixture: &LocalDbFixture) {
