@@ -157,8 +157,9 @@ export function ConsentLogPanel(): React.ReactNode {
         <Text size="sm" c="dimmed">
           <Trans>
             A local record of every time you approved (or cancelled) sending
-            data to an AI provider in this workspace. Last 90 days, stored on
-            this device only.
+            data from this workspace to an outside service, such as an AI
+            provider or the service that finds locations. Last 90 days, stored
+            on this device only.
           </Trans>
         </Text>
       </Stack>

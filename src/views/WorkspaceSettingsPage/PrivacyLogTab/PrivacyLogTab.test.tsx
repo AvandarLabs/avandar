@@ -195,6 +195,28 @@ describe("PrivacyLogTab", () => {
     });
   });
 
+  it("says the log covers the AI provider and the location service", () => {
+    render(<PrivacyLogTab />);
+
+    expect(
+      screen.getByText(
+        "A local record of every time you approved (or cancelled) sending data from this workspace to an outside service, such as an AI provider or the service that finds locations. Last 90 days, stored on this device only.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says what fills an empty log", () => {
+    useListConsentLogMock.mockReturnValue([[], false]);
+
+    render(<PrivacyLogTab />);
+
+    expect(
+      screen.getByText(
+        "No entries yet. The log fills in as you approve or cancel sending data.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("waits for the clear mutation before reporting success", async () => {
     let resolveClearMutation!: () => void;
     clearConsentLogAsyncMock.mockReturnValue(

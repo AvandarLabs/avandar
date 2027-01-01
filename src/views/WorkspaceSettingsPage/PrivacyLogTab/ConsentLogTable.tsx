@@ -23,7 +23,8 @@ export function ConsentLogTable({
       <Card withBorder>
         <Text size="sm" c="dimmed" ta="center">
           <Trans>
-            No entries yet. The log fills in as the chat panel asks for consent.
+            No entries yet. The log fills in as you approve or cancel sending
+            data.
           </Trans>
         </Text>
       </Card>
