@@ -57,7 +57,7 @@ export function PageHeader(): ReactNode {
       <PageLogo />
       <AddHeaderPictures />
       <PageTitle input={title} onEnterBody={() => {
-        const firstField = header.current?.querySelector<HTMLInputElement>("[data-page-byline-field]");
+        const firstField = header.current?.querySelector<HTMLTextAreaElement>("[data-page-byline-field]");
         if (firstField) {
           firstField.focus();
         } else {

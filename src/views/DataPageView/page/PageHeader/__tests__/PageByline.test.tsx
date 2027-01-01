@@ -116,3 +116,15 @@ it("writes today's date in the active language", () => {
   i18n.activate("en");
   vi.useRealTimers();
 });
+
+it("uses wrapping controls for long subtitle, author and date values", () => {
+  const { editor, view } = renderPageHeader();
+  const longValue = "A long piece of text that can extend beyond the available page width ".repeat(8);
+  act(() => setDataPageAttribute(editor, { name: "header", value: { title: "Title", subtitle: longValue, author: longValue, date: longValue } }));
+  ["Subtitle", "Author", "Date"].forEach((name) => {
+    const field = view.getByRole("textbox", { name });
+    expect(field.tagName).toBe("TEXTAREA");
+    expect((field as HTMLTextAreaElement).value).toBe(longValue);
+  });
+  editor.destroy();
+});
