@@ -24,6 +24,7 @@ type LayerQueryResult = {
 
 type UseMapLayersDataOptions = {
   virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  onGrantDenied?: (grantId: string) => void;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;
   zoom?: number;
@@ -229,6 +230,7 @@ function _toLayerQueryStateMap({
 export function useMapLayersData({
   layers,
   virtualDatasetSnapshot,
+  onGrantDenied,
   workspaceId,
   zoom = 0,
   simplificationReferenceLatitude = 0,
@@ -244,6 +246,7 @@ export function useMapLayersData({
   const context = {
     layers,
     virtualDatasetSnapshot,
+    onGrantDenied,
     workspaceId,
     zoomBand: Math.max(0, Math.min(24, Math.floor(zoom))),
     simplificationReferenceLatitude,

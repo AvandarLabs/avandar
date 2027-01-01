@@ -1,3 +1,6 @@
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import {
   isSpatialMapLayerBinding,
@@ -16,6 +19,7 @@ import type { UseQueryOptions } from "@tanstack/react-query";
 /** The render inputs every layer's query reads, including its last data. */
 export type LayerQueryContext = {
   virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  onGrantDenied?: (grantId: string) => void;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;
   zoomBand: number;
@@ -173,22 +177,34 @@ export function createLayerQuery({
       viewFreeKeyHash,
     }),
     queryFn: async ({ signal }): Promise<MapLayerDataResult> => {
-      return await runMapLayerQuery({
-        layer,
-        context: {
-          stack: context.layers,
-          virtualDatasetSnapshot: context.virtualDatasetSnapshot,
-          workspaceId: context.workspaceId,
-          zoomBand: context.zoomBand,
-          simplificationReferenceLatitude:
-            context.simplificationReferenceLatitude,
-          datasets: context.datasets,
-          datasetColumns: context.datasetColumns,
-          overlay: context.overlay,
-          jitterSalt: context.jitterSalt,
-        },
-        signal,
-      });
+      try {
+        return await runMapLayerQuery({
+          layer,
+          context: {
+            stack: context.layers,
+            virtualDatasetSnapshot: context.virtualDatasetSnapshot,
+            workspaceId: context.workspaceId,
+            zoomBand: context.zoomBand,
+            simplificationReferenceLatitude:
+              context.simplificationReferenceLatitude,
+            datasets: context.datasets,
+            datasetColumns: context.datasetColumns,
+            overlay: context.overlay,
+            jitterSalt: context.jitterSalt,
+          },
+          signal,
+        });
+      } catch (error) {
+        if (
+          context.virtualDatasetSnapshot &&
+          (error instanceof WorkspaceMembershipDeniedError ||
+            error instanceof WorkspaceRelationsDeniedError ||
+            error instanceof ConceptRelationDeniedError)
+        ) {
+          context.onGrantDenied?.(context.virtualDatasetSnapshot.grantId);
+        }
+        throw error;
+      }
     },
   };
 }

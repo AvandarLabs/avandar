@@ -38,6 +38,7 @@ function _getSpatialFeatureCollections(
 /** Workspace metadata already checked for the map being drawn. */
 export type MapLayerMetadata = {
   virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  onGrantDenied?: (grantId: string) => void;
   datasets: readonly Dataset.T[];
   datasetColumns?: DatasetColumn.T[];
   conceptAttributes?: ConceptAttribute.T[];
@@ -92,6 +93,7 @@ export function useMapLayerRendering(
   const layerQueryStates = useMapLayersData({
     layers: queryLayers,
     virtualDatasetSnapshot: options.metadata?.virtualDatasetSnapshot,
+    onGrantDenied: options.metadata?.onGrantDenied,
     workspaceId: options.workspaceId,
     zoom: options.view.zoom,
     simplificationReferenceLatitude,

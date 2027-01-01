@@ -7,6 +7,7 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
@@ -147,15 +148,23 @@ function _createRebuildingCatalogReaders({
     getDatasets: () => {
       datasetsPromise ??= DatasetClient.getAll(inWorkspace).then((datasets) => {
         if (snapshot) {
-          // A reader's verified sources can only narrow the independent
-          // workspace check, including a case type's contributing datasets.
-          return datasets.filter((dataset) => {
+          // A layer may use only one source, but the reader grant covers
+          // the whole map. Check every source before running any layer.
+          const readable = datasets.filter((dataset) => {
             const checked = snapshot.datasetsById.get(dataset.id);
             return (
               dataset.workspaceId === workspaceId &&
               checked?.sourceType === dataset.sourceType
             );
           });
+          const readableIds = new Set(readable.map(prop("id")));
+          const deniedDatasetIds = [...snapshot.datasetsById.keys()].filter(
+            (id) => !readableIds.has(id),
+          );
+          if (deniedDatasetIds.length > 0) {
+            throw new WorkspaceRelationsDeniedError({ workspaceId, deniedDatasetIds });
+          }
+          return readable;
         }
         if (DatasetClient.QueryKeys?.getAll) {
           AvaQueryClient.setQueryData(

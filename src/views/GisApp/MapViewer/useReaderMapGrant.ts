@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { where } from "@avandar/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { useId, useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -62,6 +63,7 @@ export function useReaderMapGrant({
 }>): ReaderMapGrant {
   const { mapId, workspaceId } = source;
   const readerId = useId();
+  const queryClient = useQueryClient();
   const scope = ["data-page-map-reader", readerId, userId, workspaceId];
   const [, , mapQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
@@ -155,16 +157,17 @@ export function useReaderMapGrant({
   // An empty set of virtual definitions also scopes execution. A changed
   // case type mapping must not introduce an unchecked virtual source.
   const needsSnapshot = Boolean(granted && dependencies && mappedIds);
+  const snapshotKey = [
+    ...VirtualDatasetClient.QueryKeys.getAll(inWorkspace),
+    ...scope,
+    mapId,
+    datasetQuery.dataUpdatedAt,
+    conceptQuery.dataUpdatedAt,
+    datasetIds,
+  ];
   const [, , virtualQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
-    queryKey: [
-      ...VirtualDatasetClient.QueryKeys.getAll(inWorkspace),
-      ...scope,
-      mapId,
-      datasetQuery.dataUpdatedAt,
-      conceptQuery.dataUpdatedAt,
-      datasetIds,
-    ],
+    queryKey: snapshotKey,
     enabled: needsSnapshot,
     queryFn: () => {
       return loadReaderMapVirtualSnapshot({
@@ -255,6 +258,14 @@ export function useReaderMapGrant({
     metadata: {
       datasets,
       virtualDatasetSnapshot,
+      onGrantDenied: (grantId) => {
+        // A previous zoom can finish after a fresh grant under this key.
+        // Only withdraw the exact snapshot the failing layer used.
+        queryClient.setQueryData<VirtualDatasetSnapshot | false>(
+          snapshotKey,
+          (current) => current && current.grantId === grantId ? false : undefined,
+        );
+      },
       datasetColumns: needsColumns ? columnQuery.data : [],
       conceptAttributes: concepts?.attributes,
     },
