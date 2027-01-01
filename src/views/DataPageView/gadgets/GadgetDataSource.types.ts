@@ -33,8 +33,8 @@ export type GadgetDataRequest = Pick<
   OpenedGadgetDescriptor,
   "kind" | "isReady" | "sources" | "loadRequest"
 > & {
-  /** A live map is ready for readers only when all of its layers are readable. */
-  requiresMapLayerAccess?: true;
+  /** The live reader's viewer checks access to the map and every layer. */
+  checkMapAccessInViewer?: true;
 };
 
 /**

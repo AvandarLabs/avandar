@@ -215,6 +215,20 @@ describe("live gadget data", () => {
       result: { type: "map" },
     });
   });
+  it("hands a reader's live map to the viewer before reading map or layer data", async () => {
+    expect(
+      await source.load(
+        {
+          ...makeGadgetDataRequestFromBlock(_map()),
+          checkMapAccessInViewer: true,
+        },
+        [],
+      ),
+    ).toEqual({ status: "ready", result: { type: "map" } });
+    expect(mocks.map).not.toHaveBeenCalled();
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
   it("classifies a missing map and one belonging to another workspace", async () => {
     mocks.map
       .mockResolvedValueOnce(undefined)

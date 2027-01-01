@@ -30,7 +30,7 @@ export function useDataFrameState({
     data,
     filters: scope.applied,
     isReady: (opened?.isReady ?? false) && !isScopeLoading && !hasScopeFailed,
-    requiresMapLayerAccess: block.kind === "map" && mode !== "edit",
+    checkMapAccessInViewer: block.kind === "map" && mode !== "edit",
   });
   const { shown, shownLoad } = useShownLoad({
     block,

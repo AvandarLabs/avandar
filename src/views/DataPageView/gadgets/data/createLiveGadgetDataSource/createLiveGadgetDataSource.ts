@@ -5,7 +5,6 @@ import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuer
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
-import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { runColumnDistinctValuesQuery } from "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
@@ -24,12 +23,10 @@ async function _getUnavailableReason({
   workspaceId,
   inWorkspace,
   sources,
-  requiresMapLayerAccess,
 }: {
   workspaceId: Workspace.Id;
   inWorkspace: WorkspaceFilter;
   sources: OpenedGadgetDescriptor["sources"];
-  requiresMapLayerAccess: boolean;
 }): Promise<"deleted" | "restricted" | undefined> {
   const { datasetIds, mapIds } = sources;
   const datasets = datasetIds.length
@@ -61,24 +58,6 @@ async function _getUnavailableReason({
       return reasons.get(id) === "deleted";
     });
     return allDeleted ? "deleted" : "restricted";
-  }
-  if (requiresMapLayerAccess) {
-    const layerDatasetIds = maps.flatMap((map) => {
-      return map ? getDatasetIdsFromMapConfig(map.config) : [];
-    });
-    if (layerDatasetIds.length > 0 && datasetIds.length === 0) {
-      const mapDatasets = await DatasetClient.getAll(inWorkspace);
-      mapDatasets.forEach(({ id }) => {
-        readable.add(id);
-      });
-    }
-    if (
-      layerDatasetIds.some((id) => {
-        return !readable.has(id);
-      })
-    ) {
-      return "restricted";
-    }
   }
   return undefined;
 }
@@ -158,16 +137,24 @@ async function _loadGadget({
     if (!request.isReady) {
       return { status: "unavailable", reason: "failed" };
     }
+    const loadRequest = request.loadRequest;
+    if (
+      request.checkMapAccessInViewer &&
+      request.kind === "map" &&
+      loadRequest.type === "map"
+    ) {
+      // The viewer subscribes to access for the actual live configuration.
+      // This result only hands off to that boundary.
+      return { status: "ready", result: { type: "map" } };
+    }
     const reason = await _getUnavailableReason({
       workspaceId,
       inWorkspace,
       sources: request.sources,
-      requiresMapLayerAccess: request.requiresMapLayerAccess === true,
     });
     if (reason) {
       return { status: "unavailable", reason };
     }
-    const loadRequest = request.loadRequest;
     if (loadRequest.type === "map") {
       return { status: "ready", result: { type: "map" } };
     }

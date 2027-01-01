@@ -33,11 +33,11 @@ function _getStaleTime(cached: { state: { data?: GadgetLoad } }): number {
 function _makePlaceholderLoad({
   dataKey,
   actorId,
-  requiresMapLayerAccess,
+  checkMapAccessInViewer,
 }: Readonly<{
   dataKey: GadgetDataSource["key"];
   actorId: string | undefined;
-  requiresMapLayerAccess: boolean;
+  checkMapAccessInViewer: boolean;
 }>) {
   return (
     previous: GadgetLoad | undefined,
@@ -48,12 +48,13 @@ function _makePlaceholderLoad({
     const previousRequest = previousQuery?.queryKey[3] as
       | GadgetDataRequest
       | undefined;
-    const wasMapAccessChecked = previousRequest?.requiresMapLayerAccess === true;
+    const previousUsesViewerAccess =
+      previousRequest?.checkMapAccessInViewer === true;
     if (
       previousQuery?.queryKey[1] !== dataKey ||
       previousQuery.queryKey[2] !== actorId ||
-      wasMapAccessChecked !== requiresMapLayerAccess ||
-      (requiresMapLayerAccess && previous?.status !== "ready") ||
+      previousUsesViewerAccess !== checkMapAccessInViewer ||
+      (checkMapAccessInViewer && previous?.status !== "ready") ||
       _isFailed(previous)
     ) {
       return undefined;
@@ -91,7 +92,7 @@ type UseGadgetResultOptions = {
   data: GadgetDataSource;
   filters: readonly AppliedFilter[];
   isReady: boolean;
-  requiresMapLayerAccess?: boolean;
+  checkMapAccessInViewer?: boolean;
 
   /**
    * Holds on to no result at all, for a caller that only sometimes reads along.
@@ -106,7 +107,7 @@ export function useGadgetResult({
   data,
   filters,
   isReady,
-  requiresMapLayerAccess = false,
+  checkMapAccessInViewer = false,
   isReleased = false,
 }: Readonly<UseGadgetResultOptions>): {
   load: GadgetLoad | undefined;
@@ -118,7 +119,7 @@ export function useGadgetResult({
   const actorId = user?.id;
   const request = {
     ...makeGadgetDataRequestFromBlock(block),
-    ...(requiresMapLayerAccess ? { requiresMapLayerAccess: true as const } : {}),
+    ...(checkMapAccessInViewer ? { checkMapAccessInViewer: true as const } : {}),
   };
   const [load, , query] = useQuery({
     enabled: isReady,
@@ -139,7 +140,7 @@ export function useGadgetResult({
     placeholderData: _makePlaceholderLoad({
       dataKey: data.key,
       actorId,
-      requiresMapLayerAccess,
+      checkMapAccessInViewer,
     }),
     gcTime: 0,
     staleTime: _getStaleTime,

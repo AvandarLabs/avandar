@@ -4,7 +4,6 @@ import { noop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
-import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { render, screen, waitFor } from "@/test-utils";
@@ -14,7 +13,6 @@ import { createLiveGadgetDataSource } from "../../gadgets/data/createLiveGadgetD
 import { GadgetFrame } from "../../gadgets/GadgetFrame/GadgetFrame";
 import { DataPageReader } from "../DataPageReader";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactElement, ReactNode } from "react";
 
@@ -95,11 +93,7 @@ const LIVE_MAP = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mock.getMap.mockResolvedValue({
-    id: MAP_ID,
-    workspaceId: WORKSPACE_ID,
-    config: { ...AvaMapConfig.makeEmpty(), layers: LAYERS },
-  });
+  mock.getMap.mockResolvedValue(LIVE_MAP);
   mock.getDatasets.mockResolvedValue(DATASETS);
   mock.useGetMap.mockReturnValue([LIVE_MAP, false]);
   mock.useGetDatasets.mockReturnValue([DATASETS, false]);
@@ -115,21 +109,23 @@ function _renderWithQueries(ui: ReactElement) {
   });
 }
 
-function _renderMap({
+function _makeReader({
   height,
   mode,
 }: {
   height?: number;
   mode: "read" | "print";
 }) {
-  return _renderWithQueries(
+  const data = createLiveGadgetDataSource({ workspaceId: WORKSPACE_ID });
+  const document = { ...DataPageDocument.makeEmpty(), blocks: [{ ...MAP, height }] };
+  return () => (
     <DataPageReader
-      document={{ ...DataPageDocument.makeEmpty(), blocks: [{ ...MAP, height }] }}
-      data={createLiveGadgetDataSource({ workspaceId: WORKSPACE_ID })}
+      document={document}
+      data={data}
       mode={mode}
       choices={{}}
       onChoicesChange={noop}
-    />,
+    />
   );
 }
 
@@ -137,9 +133,9 @@ it.each([
   { mode: "read", height: 360 },
   { mode: "print", height: undefined },
 ] as const)("withholds a map with a restricted layer in $mode mode", async ({ mode, height }) => {
-  const access = Promise.withResolvers<Dataset.T[]>();
-  mock.getDatasets.mockReturnValue(access.promise);
-  const { container } = _renderMap({ height, mode });
+  mock.useGetDatasets.mockReturnValue([undefined, true]);
+  const reader = _makeReader({ height, mode });
+  const { container, rerender } = _renderWithQueries(reader());
   const gadget = container.querySelector<HTMLElement>('[data-tile-id="map"]');
   expect(gadget?.style.getPropertyValue("--block-height")).toBe(height ? `${height}px` : "");
   expect(gadget?.style.getPropertyValue("--usual-height")).toBe("420px");
@@ -148,21 +144,65 @@ it.each([
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
 
   await waitFor(() => {
-    expect(mock.getDatasets).toHaveBeenCalledOnce();
+    expect(mock.useGetDatasets).toHaveBeenCalled();
   });
-  access.resolve(DATASETS.slice(0, 1));
-  expect(await screen.findByRole("region", { name: "Not available" })).toHaveTextContent("Not available");
+  mock.useGetDatasets.mockReturnValue([DATASETS.slice(0, 1), false]);
+  rerender(reader());
+  expect(screen.getByRole("region", { name: "Not available" })).toHaveTextContent("Not available");
   expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
   expect(container.querySelector('[data-tile-id="map"]')).toBe(gadget);
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
 });
 
 it("shows the title and draws the map when every layer is readable", async () => {
-  _renderMap({ mode: "read" });
+  _renderWithQueries(_makeReader({ mode: "read" })());
   expect(await screen.findByRole("region", { name: AUTHOR_TITLE })).toContainElement(screen.getByTestId("map-viewer"));
   expect(screen.getByText(AUTHOR_TITLE)).toBeVisible();
   expect(mock.startLayerQueries).toHaveBeenCalled();
-  expect(mock.getDatasets).toHaveBeenCalledOnce();
+  expect(mock.getDatasets).not.toHaveBeenCalled();
+  expect(mock.getMap).not.toHaveBeenCalled();
+});
+
+it("updates an initially denied map immediately when dataset access changes", async () => {
+  const readableDatasets = DATASETS.slice(0, 1);
+  mock.getDatasets.mockResolvedValue(readableDatasets);
+  mock.useGetDatasets.mockReturnValue([readableDatasets, false]);
+  const reader = _makeReader({ mode: "read" });
+  const { container, rerender } = _renderWithQueries(reader());
+  const region = await screen.findByRole("region", { name: "Not available" });
+  expect(region).toBeVisible();
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+
+  mock.useGetDatasets.mockReturnValue([DATASETS, false]);
+  rerender(reader());
+  expect(region).toHaveAccessibleName(AUTHOR_TITLE);
+  expect(region).toContainElement(screen.getByTestId("map-viewer"));
+  expect(screen.getByText(AUTHOR_TITLE)).toBeVisible();
+  expect(mock.startLayerQueries).toHaveBeenCalled();
+
+  mock.startLayerQueries.mockClear();
+  mock.useGetDatasets.mockReturnValue([readableDatasets, false]);
+  rerender(reader());
+  expect(region).toHaveAccessibleName("Not available");
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  expect(mock.getDatasets).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["missing", undefined],
+  ["from another workspace", { ...LIVE_MAP, workspaceId: uuid<Workspace.Id>() }],
+  ["with a different id", { ...LIVE_MAP, id: uuid<AvaMap.Id>() }],
+] as const)("withholds a map %s without reading its layers", async (_label, map) => {
+  mock.useGetMap.mockReturnValue([map, false]);
+  const { container } = _renderWithQueries(_makeReader({ mode: "read" })());
+
+  expect(await screen.findByRole("region", { name: "Not available" })).toBeVisible();
+  expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
+  expect(mock.useGetDatasets).not.toHaveBeenCalled();
+  expect(mock.startLayerQueries).not.toHaveBeenCalled();
 });
 
 it.each(["read", "print"] as const)("keeps the title and queries behind access to the actual map in %s mode", async (mode) => {
@@ -172,18 +212,7 @@ it.each(["read", "print"] as const)("keeps the title and queries behind access t
   };
   mock.useGetMap.mockReturnValue([currentMap, false]);
   mock.useGetDatasets.mockReturnValue([undefined, true]);
-  const data = createLiveGadgetDataSource({ workspaceId: WORKSPACE_ID });
-  const reader = () => {
-    return (
-      <DataPageReader
-        document={{ ...DataPageDocument.makeEmpty(), blocks: [MAP] }}
-        data={data}
-        mode={mode}
-        choices={{}}
-        onChoicesChange={noop}
-      />
-    );
-  };
+  const reader = _makeReader({ mode });
   const { container, rerender } = _renderWithQueries(reader());
   await waitFor(() => {
     expect(mock.useGetDatasets).toHaveBeenCalled();
@@ -217,7 +246,6 @@ it.each(["read", "print"] as const)("keeps the title and queries behind access t
 });
 
 it("checks access for a reader even after the editor drew the same map", async () => {
-  mock.getDatasets.mockResolvedValue(DATASETS.slice(0, 1));
   const props = {
     block: MAP,
     data: createLiveGadgetDataSource({ workspaceId: WORKSPACE_ID }),
@@ -226,13 +254,16 @@ it("checks access for a reader even after the editor drew the same map", async (
   const { container, rerender } = _renderWithQueries(<GadgetFrame {...props} mode="edit" />);
   expect(screen.getByRole("region", { name: AUTHOR_TITLE })).toBeVisible();
   expect(await screen.findByTestId("map-viewer")).toBeVisible();
+  expect(mock.getMap).toHaveBeenCalledOnce();
   expect(mock.getDatasets).not.toHaveBeenCalled();
   mock.startLayerQueries.mockClear();
 
+  mock.useGetDatasets.mockReturnValue([DATASETS.slice(0, 1), false]);
   rerender(<GadgetFrame {...props} mode="read" />);
   expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
   expect(screen.queryByTestId("map-viewer")).not.toBeInTheDocument();
   expect(await screen.findByRole("region", { name: "Not available" })).toBeVisible();
   expect(container.innerHTML).not.toContain(AUTHOR_TITLE);
   expect(mock.startLayerQueries).not.toHaveBeenCalled();
+  expect(mock.getMap).toHaveBeenCalledOnce();
 });
