@@ -7,11 +7,19 @@ afterEach(cleanupHeaderPicturesFixtures);
 
 it("shows the title switch only while the title is hidden, including after undo", async () => {
   const { editor, view } = createHeaderPicturesFixture({ header: { title: "Title", hideTitle: true } });
-  fireEvent.click(view.getByRole("button", { name: "Page setup" }));
-  fireEvent.click(await view.findByRole("switch", { name: "Title" }));
+  const setup = view.getByRole("button", { name: "Page setup" });
+  setup.focus();
+  fireEvent.click(setup);
+  const titleSwitch = await view.findByRole("switch", { name: "Title" });
+  titleSwitch.focus();
+  fireEvent.click(titleSwitch);
+  await waitFor(() => expect(view.getByRole("switch", { name: "Cover picture" })).toHaveFocus());
   await waitFor(() => expect(view.queryByRole("switch", { name: "Title" })).toBeNull());
   expect(view.getByRole("textbox", { name: "Page title" })).toBeTruthy();
   expect(editor.state.doc.attrs.header.hideTitle).toBeUndefined();
+  fireEvent.keyDown(view.getByRole("switch", { name: "Cover picture" }), { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(view.getByRole("button", { name: "Page setup" })).toHaveFocus());
+  fireEvent.click(view.getByRole("button", { name: "Page setup" }));
   await act(async () => { expect(editor.commands.undo()).toBe(true); });
   expect(editor.state.doc.attrs.header.hideTitle).toBe(true);
   expect(await view.findByRole("switch", { name: "Title" })).toBeTruthy();
@@ -91,4 +99,40 @@ it("returns focus to setup on Escape", async () => {
   radio.focus();
   fireEvent.keyDown(radio, { key: "Escape", code: "Escape" });
   await waitFor(() => expect(button).toHaveFocus());
+});
+
+it.each(["editor lock", "stale", "refused"] as const)(
+  "ignores all setup mutations after %s before the session rerenders",
+  async (lock) => {
+    const header = { title: "Title", hideTitle: true, cover: { picture: null, alt: "A view" } };
+    const { editor, session, storage, view } = createHeaderPicturesFixture({ header });
+    const initialStyle = editor.state.doc.attrs.style;
+    const discard = vi.spyOn(storage.uploads, "discard");
+    fireEvent.click(view.getByRole("button", { name: "Page setup" }));
+    const titleSwitch = await view.findByRole("switch", { name: "Title" });
+    if (lock === "editor lock") {
+      editor.setEditable(false);
+    } else {
+      vi.spyOn(session.saving, "getSnapshot").mockReturnValue({ status: lock, revision: 1 });
+    }
+    fireEvent.click(titleSwitch);
+    fireEvent.click(view.getByRole("switch", { name: "Cover picture" }));
+    fireEvent.click(view.getByRole("switch", { name: "Subtitle" }));
+    fireEvent.click(view.getByRole("radio", { name: /Narrow/ }));
+    fireEvent.click(view.getByRole("radio", { name: "Ocean" }));
+    fireEvent.click(view.getByText("Serif"));
+    expect(editor.state.doc.attrs.header).toEqual(header);
+    expect(editor.state.doc.attrs.style).toEqual(initialStyle);
+    expect(discard).not.toHaveBeenCalled();
+  },
+);
+
+it("does not move focus when another control reveals the title", async () => {
+  const { view } = createHeaderPicturesFixture({ header: { title: "Title", hideTitle: true } });
+  fireEvent.click(view.getByRole("button", { name: "Page setup" }));
+  const titleSwitch = await view.findByRole("switch", { name: "Title" });
+  const width = view.getByRole("radio", { name: /Standard/ });
+  width.focus();
+  fireEvent.click(titleSwitch);
+  expect(width).toHaveFocus();
 });

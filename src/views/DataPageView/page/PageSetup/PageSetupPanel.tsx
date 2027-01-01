@@ -5,12 +5,12 @@ import { isHeaderPartOn } from "@/views/DataPageView/page/PageSetup/setHeaderPar
 import css from "@/views/DataPageView/page/PageSetup/PageSetup.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { HeaderPart } from "@/views/DataPageView/page/PageSetup/setHeaderPart";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
-type Props = { header: DataPageDocument.Header; style: DataPageDocument.Style; showTitle: boolean; onPart: (part: HeaderPart, isOn: boolean) => void; onTitle: (isOn: boolean) => void; onStyle: (key: keyof DataPageDocument.Style, value: string) => void };
+type Props = { header: DataPageDocument.Header; style: DataPageDocument.Style; showTitle: boolean; coverSwitch: RefObject<HTMLInputElement | null>; onPart: (part: HeaderPart, isOn: boolean) => void; onTitle: (isOn: boolean, wasFocused: boolean) => void; onStyle: (key: keyof DataPageDocument.Style, value: string) => void };
 
 /** Controls page width, header parts and appearance. */
-export function PageSetupPanel({ header, style, showTitle, onPart, onTitle, onStyle }: Props): ReactNode {
+export function PageSetupPanel({ header, style, showTitle, coverSwitch, onPart, onTitle, onStyle }: Props): ReactNode {
   const { t } = useLingui();
   const widths = [{ value: "narrow", label: t`Narrow`, note: t`For reading`, Icon: IconLayoutAlignCenter }, { value: "standard", label: t`Standard`, note: t`Words and data`, Icon: IconColumns }, { value: "full", label: t`Full window`, note: t`Fills the window`, Icon: IconLayoutNavbar }];
   const parts = [{ value: "cover" as const, label: t`Cover picture`, Icon: IconPhoto }, { value: "logo" as const, label: t`Logo`, Icon: IconPhoto }, { value: "subtitle" as const, label: t`Subtitle`, Icon: IconTextCaption }, { value: "byline" as const, label: t`Author and date`, Icon: IconSignature }];
@@ -20,8 +20,8 @@ export function PageSetupPanel({ header, style, showTitle, onPart, onTitle, onSt
     <Text className={css.phoneNote}>{t`On a phone every page fills the screen.`}</Text>
     <Divider my="sm" />
     <Text className={css.section}>{t`Above the text`}</Text>
-    {showTitle ? <Switch className={css.switch} label={t`Title`} checked={!header.hideTitle} onChange={(event) => onTitle(event.currentTarget.checked)} /> : null}
-    {parts.map(({ value, label, Icon }) => <Switch key={value} className={css.switch} label={<><Icon size={16} aria-hidden /> {label}</>} checked={isHeaderPartOn(header, value)} onChange={(event) => onPart(value, event.currentTarget.checked)} />)}
+    {showTitle ? <Switch className={css.switch} label={t`Title`} checked={!header.hideTitle} onChange={(event) => onTitle(event.currentTarget.checked, document.activeElement === event.currentTarget)} /> : null}
+    {parts.map(({ value, label, Icon }) => <Switch key={value} ref={value === "cover" ? coverSwitch : undefined} className={css.switch} label={<><Icon size={16} aria-hidden /> {label}</>} checked={isHeaderPartOn(header, value)} onChange={(event) => onPart(value, event.currentTarget.checked)} />)}
     <Text className={css.hint}>{t`Readers only see the parts you fill in.`}</Text>
     <Divider my="sm" />
     <Text className={css.section}>{t`Look`}</Text>
