@@ -6,11 +6,15 @@ import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecF
 import { makeDisputedCasingLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeDisputedCasingLayerSpecFromMapLayer";
 import { makeFillLayerSpecsFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeFillLayerSpecsFromMapLayer";
 import { makeHeatmapLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeHeatmapLayerSpecFromMapLayer";
-import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+import {
+  CLUSTER_AUTO_THRESHOLD,
+  CLUSTER_MAX_ZOOM,
+} from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
 import {
   makeCircleLayerSpecFromMapLayer,
   makeLineLayerSpecFromMapLayer,
 } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makePointAndLineLayerSpecs";
+import { withSpreadStackedPoints } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/withSpreadStackedPoints";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { SensitivityViolationError } from "@/views/GisApp/layers/SensitivityViolationError";
 import type { LayerStats } from "@/views/GisApp/layers/getLayerStatsFromFeatureCollection/getLayerStatsFromFeatureCollection";
@@ -178,7 +182,7 @@ function _buildLayerSourceSpec(
       symbology.type === "cluster"
         ? symbology.radiusPx
         : MapLayer.defaultClusterRadiusPx,
-    clusterMaxZoom: 14,
+    clusterMaxZoom: CLUSTER_MAX_ZOOM,
   };
 }
 
@@ -244,6 +248,10 @@ function _assertLayerSpecSensitivity(layer: MapLayer.T): void {
  * cells would count each cell as a single point and report a total far below
  * the rows actually on screen.
  *
+ * A layer that spreads stacked points draws points that share one position
+ * fanned out around it (see `withSpreadStackedPoints`). Only the drawn
+ * source changes: `featureCollection` itself is never modified.
+ *
  * @param params The layer to render and the data and statistics behind it.
  * @param params.layer The persisted layer, carrying symbology and sensitivity.
  * @param params.featureCollection The layer's features, already converted from
@@ -283,15 +291,21 @@ export function makeLayerSpecFromMapLayer(
     sourceId,
     canvas: canvas ?? "light",
   });
-  return {
-    sources: {
-      [sourceId]: _buildLayerSourceSpec({
-        featureCollection,
-        symbology,
-        paintsAsClusters,
-        isAggregated,
-      }),
+  return withSpreadStackedPoints({
+    layer,
+    spec: {
+      sources: {
+        [sourceId]: _buildLayerSourceSpec({
+          featureCollection,
+          symbology,
+          paintsAsClusters,
+          isAggregated,
+        }),
+      },
+      layers: [...layerSpecs, ...casingSpecs],
     },
-    layers: [...layerSpecs, ...casingSpecs],
-  };
+    featureCollection,
+    paintsAsClusters,
+    isAggregated,
+  });
 }

@@ -6,6 +6,11 @@ import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
+import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
+import { Logger } from "@/utils/Logger";
+import { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
+import { LocatedDatasets } from "@/views/GisApp/layers/locatedDatasets/LocatedDatasets";
+import { withLocatedDatasetDefaults } from "@/views/GisApp/layers/locatedDatasets/withLocatedDatasetDefaults/withLocatedDatasetDefaults";
 import { MapSourceHydration } from "@/views/GisApp/useGisApp/MapSourceHydration/MapSourceHydration";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -13,6 +18,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocatedDatasetsRead } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 
 /** Hydrated settings and metadata for map publication checks and queries. */
 export type WorkspaceMapQueryMetadata = {
@@ -28,10 +34,22 @@ export type MapQueryInputs = WorkspaceMapQueryMetadata & {
   config: AvaMapConfig.T;
 };
 
+/**
+ * Map query inputs whose config already has the defaults of datasets with
+ * location settings, so the config planned is the config published.
+ */
+export type LocatedMapQueryInputs = MapQueryInputs & {
+  /**
+   * Throws once access to, or the location settings of, any dataset the
+   * defaults came from may have changed. Call it just before an upload.
+   */
+  assertLocationSourcesCurrent: () => void;
+};
+
 /** One readable map version and the metadata used to hydrate its config. */
 export type LoadedMapQueryInputs = {
   avaMap: AvaMap.T;
-  inputs: MapQueryInputs;
+  inputs: LocatedMapQueryInputs;
 };
 
 type HydrationMetadata = {
@@ -92,7 +110,7 @@ async function _getMapForPublish(
 
 async function _loadMapQueryInputs(
   avaMap: Readonly<AvaMap.T>,
-): Promise<MapQueryInputs> {
+): Promise<LocatedMapQueryInputs> {
   const metadata = await _loadWorkspaceMapQueryMetadata(
     avaMap.workspaceId,
   ).catch((cause: unknown) => {
@@ -102,7 +120,10 @@ async function _loadMapQueryInputs(
       cause,
     });
   });
-  return _hydrateMapQueryInputs({ avaMap, metadata });
+  return await _resolveLocatedMapQueryInputs({
+    avaMap,
+    inputs: _hydrateMapQueryInputs({ avaMap, metadata }),
+  });
 }
 
 async function _loadWorkspaceMapQueryMetadata(
@@ -143,6 +164,98 @@ function _hydrateMapQueryInputs({
   return { ...metadata, config: _hydrateMapConfig({ avaMap, metadata }) };
 }
 
+/**
+ * Throws unless each dataset's latitude, longitude and match columns are its
+ * own in the metadata. Address columns are not required: only a layer that
+ * queries the locations needs them, and its query refuses them itself.
+ */
+function _assertLocationOutputColumns(
+  options: Readonly<{
+    bindings: LocatedDatasetsRead["bindings"];
+    datasetColumns: readonly DatasetColumn.T[];
+  }>,
+): void {
+  options.bindings.forEach((binding) => {
+    const ownColumnIds = new Set(
+      options.datasetColumns
+        .filter((column) => {
+          return (
+            column.datasetId === binding.datasetId &&
+            column.workspaceId === binding.workspaceId
+          );
+        })
+        .map(prop("id")),
+    );
+    const outputColumnIds = [
+      binding.latitudeColumnId,
+      binding.longitudeColumnId,
+      binding.matchColumnId,
+    ];
+    if (
+      !outputColumnIds.every((columnId) => {
+        return ownColumnIds.has(columnId);
+      })
+    ) {
+      throw new Error(
+        `Dataset ${binding.datasetId} has location settings for a column that is not in the workspace metadata.`,
+      );
+    }
+  });
+}
+
+/**
+ * Verifies the location settings of the datasets the publisher can see. A
+ * dataset hidden from them has no settings to read, and the publication plan
+ * or the layer's own query refuses it.
+ */
+async function _readLocatedDatasets(
+  options: Readonly<{ avaMap: AvaMap.T; inputs: MapQueryInputs }>,
+): Promise<LocatedDatasetsRead> {
+  const { avaMap, inputs } = options;
+  const visibleDatasetIds = new Set(inputs.datasets.map(prop("id")));
+  const located = await getLocatedDatasetsFromLayers({
+    layers: inputs.config.layers.filter((layer) => {
+      const datasetId = LocatedDatasets.getSourceDatasetIdFromLayer(layer);
+      return datasetId !== undefined && visibleDatasetIds.has(datasetId);
+    }),
+    workspaceId: avaMap.workspaceId,
+  });
+  _assertLocationOutputColumns({
+    bindings: located.bindings,
+    datasetColumns: inputs.datasetColumns,
+  });
+  return located;
+}
+
+async function _resolveLocatedMapQueryInputs({
+  avaMap,
+  inputs,
+}: Readonly<{
+  avaMap: AvaMap.T;
+  inputs: MapQueryInputs;
+}>): Promise<LocatedMapQueryInputs> {
+  const { locatedDatasets, assertSourcesCurrent } = await _readLocatedDatasets({
+    avaMap,
+    inputs,
+  }).catch((cause: unknown) => {
+    Logger.error(cause, {
+      devMsg: "Reading location settings for map publication failed",
+    });
+    // The fix is in the data's location settings or the connection, not in
+    // the map's layers, which is where `MapPublishInputError` sends people.
+    throw Object.assign(new IncompleteLocationSourcesError(), { cause });
+  });
+  return {
+    ...inputs,
+    config: withLocatedDatasetDefaults({
+      mapConfig: inputs.config,
+      locatedDatasets,
+      datasetColumns: inputs.datasetColumns,
+    }),
+    assertLocationSourcesCurrent: assertSourcesCurrent,
+  };
+}
+
 /** Loads and hydrates map query inputs and shared workspace metadata. */
 export const MapQueryInputsLoader = {
   /**
@@ -152,8 +265,9 @@ export const MapQueryInputsLoader = {
    */
   getMapForPublish: _getMapForPublish,
   /**
-   * The map's saved settings matched to current workspace metadata for
-   * publication planning and snapshot creation.
+   * The map's saved settings matched to current workspace metadata, with the
+   * defaults of its located datasets, for a snapshot of a map that was not
+   * captured beforehand.
    */
   loadMapQueryInputs: _loadMapQueryInputs,
   /**
@@ -163,4 +277,13 @@ export const MapQueryInputsLoader = {
   loadWorkspaceMapQueryMetadata: _loadWorkspaceMapQueryMetadata,
   /** Hydrates one captured map against the metadata shared by a publish. */
   hydrateMapQueryInputs: _hydrateMapQueryInputs,
+  /**
+   * Applies the defaults of datasets with location settings to hydrated
+   * inputs, leaving their metadata as it is. Call it before planning what a
+   * map reads, so the plan covers the columns the published map queries.
+   *
+   * Rejects with `IncompleteLocationSourcesError` when a dataset's settings
+   * cannot be read, or name an output column the dataset does not have.
+   */
+  resolveLocatedMapQueryInputs: _resolveLocatedMapQueryInputs,
 };

@@ -188,6 +188,25 @@ export const MapLayerModule = {
    */
   isPointGeoBinding: _isPointGeoBinding,
 
+  /**
+   * True when a layer draws one point per row, so points that share a
+   * location can be fanned out, for example to offer the author that choice.
+   */
+  canSpreadStackedPoints: (layer: MapLayerRead): boolean => {
+    return (
+      layer.sensitivity.mode !== "aggregateOnly" &&
+      _isPointGeoBinding(layer.geoBinding) &&
+      ["circle", "proportionalSymbol", "cluster"].includes(layer.symbology.type)
+    );
+  },
+
+  /** The author's fan-out choice, or `isDatasetLocated` when unset. */
+  getSpreadsStackedPoints: (
+    options: Readonly<{ layer: MapLayerRead; isDatasetLocated: boolean }>,
+  ): boolean => {
+    return options.layer.spreadsStackedPoints ?? options.isDatasetLocated;
+  },
+
   /** Whole meters for a distance typed in a buffer distance unit. */
   getMetersFromBufferDistance,
 

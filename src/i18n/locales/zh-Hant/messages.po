@@ -6967,6 +6967,11 @@ msgstr "為以下任一項"
 msgid "Update combined dataset"
 msgstr "更新合併的資料集"
 
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Points at the same location fan out around it on the map. Their saved "
+"locations do not change."
+msgstr "位置相同的點會在地圖上圍繞該位置展開。已儲存的位置不會改變。"
+
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "新地圖"
@@ -16179,6 +16184,10 @@ msgstr "新增至少一個包含 X 和 Y 欄的數列以繪製圖表。"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
 msgid "Quote"
 msgstr "引用"
+
+#: src/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch.tsx
+msgid "Spread points that share a location"
+msgstr "分散顯示位置相同的點"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"

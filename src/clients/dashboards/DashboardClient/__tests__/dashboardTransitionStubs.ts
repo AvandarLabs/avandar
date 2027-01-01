@@ -9,9 +9,9 @@ vi.mock(
   "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig",
   () => {
     return {
-      getDatasetIdsFromDashboardConfig: () => {
+      getDatasetIdsFromDashboardConfig: vi.fn(() => {
         return DATASET_IDS;
-      },
+      }),
     };
   },
 );

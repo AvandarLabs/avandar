@@ -45,11 +45,11 @@ export function getMapViewerPopupFromClick(
   options: Readonly<GetMapViewerPopupFromClickOptions>,
 ): MapViewerPopup | undefined {
   const layer = options.config.layers.find((candidate) => {
-    return (
-      MapLayerIds.toLayerId(candidate.id) === options.renderedLayerId ||
-      MapLayerIds.getUnclusteredLayerIdFromLayerId(candidate.id) ===
-        options.renderedLayerId
-    );
+    return [
+      MapLayerIds.toLayerId(candidate.id),
+      MapLayerIds.getUnclusteredLayerIdFromLayerId(candidate.id),
+      MapLayerIds.getSpreadLayerIdFromLayerId(candidate.id),
+    ].includes(options.renderedLayerId);
   });
   if (!layer) {
     return undefined;

@@ -44,6 +44,12 @@ export type MapLayerSpec = {
   paint: MapLayerPaint;
   layout?: MapLayerLayout;
   filter?: FilterSpecification;
+
+  /** Hides the layer below this zoom. Unset means MapLibre's default, 0. */
+  minzoom?: number;
+
+  /** Hides the layer at and above this zoom. Unset means MapLibre's 24. */
+  maxzoom?: number;
 } & (
   | { type: "circle" }
   | { type: "line" }

@@ -32,6 +32,12 @@ const CLUSTER_FEATURE = {
   properties: { cluster_id: 1, point_count: 5 },
 };
 
+/** Fanned-out points, which draw from their own source past cluster zoom. */
+const SPREAD_LAYER = {
+  id: MapLayerIds.getSpreadLayerIdFromLayerId(DATASET_LAYER_ID),
+  source: MapLayerIds.toSpreadSourceId(DATASET_LAYER_ID),
+};
+
 type FixtureOptions = {
   datasetStatus?: MapLayerViewState["status"];
   isVisible?: boolean;
@@ -182,6 +188,34 @@ describe("getAddressSearchBiasFromGisAppState", () => {
     map.queryRenderedFeatures.mockReturnValueOnce([CLUSTER_FEATURE]);
     expect(getAddressSearchBiasFromGisAppState(app)).toEqual(LIMA_BOUNDS);
   });
+
+  it("prefers the current view when only fanned-out points render", () => {
+    const { app, map, styleLayers } = _createFixture();
+    styleLayers.push(SPREAD_LAYER);
+    map.queryRenderedFeatures.mockImplementationOnce((options) => {
+      return options.layers.includes(SPREAD_LAYER.id)
+        ? [{ layer: SPREAD_LAYER, properties: {} }]
+        : [];
+    });
+
+    expect(getAddressSearchBiasFromGisAppState(app)).toEqual(NEW_YORK_BOUNDS);
+  });
+
+  it.each([
+    { datasetStatus: "loading" },
+    { datasetStatus: "empty" },
+    { isVisible: false },
+    { hasDataset: false },
+  ] satisfies FixtureOptions[])(
+    "excludes an ineligible layer's fanned-out points: %j",
+    (options) => {
+      const { app, map, styleLayers } = _createFixture(options);
+      styleLayers.push(SPREAD_LAYER);
+
+      expect(getAddressSearchBiasFromGisAppState(app)).toBeUndefined();
+      expect(map.queryRenderedFeatures).not.toHaveBeenCalled();
+    },
+  );
 
   it("uses layer source identity even when a layer id looks eligible", () => {
     const { app, map, styleLayers } = _createFixture();

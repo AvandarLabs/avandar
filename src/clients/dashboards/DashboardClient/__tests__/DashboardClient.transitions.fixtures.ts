@@ -13,8 +13,8 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { VisibilityState } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import type { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
-import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 type MockClientConfig = {
   clientLogger: {
@@ -207,7 +207,7 @@ const transitionMocks = vi.hoisted(() => {
     ...publishSettingsMocks,
     operationLog: operationHistory,
     persistedVisibilityState: visibilityState,
-    prepareMapSnapshotsMock: vi.fn(async (): Promise<MapSnapshot[]> => {
+    prepareMapSnapshotsMock: vi.fn<typeof prepareMapSnapshots>(async () => {
       return [];
     }),
     reconcileSnapshotsMock: vi.fn(),

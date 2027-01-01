@@ -1,22 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
+import { createMapPublicationFixture } from "@/clients/__tests__/mapPublication.fixtures";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
+import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import { makeLocationSettingsForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 
 const {
   compileMapSnapshotMock,
   getMapByIdMock,
   getJitterSaltMock,
   getVirtualDatasetsMock,
+  getDatasetsMock,
+  getDatasetColumnsMock,
+  getLocatedDatasetsMock,
   ensureSpatialMock,
 } = vi.hoisted(() => {
   return {
+    getDatasetsMock: vi.fn(),
+    getDatasetColumnsMock: vi.fn(),
+    getLocatedDatasetsMock: vi.fn(),
     compileMapSnapshotMock: vi.fn(),
     getMapByIdMock: vi.fn(),
     getJitterSaltMock: vi.fn(),
@@ -31,10 +41,10 @@ vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
   };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: { getAll: vi.fn().mockResolvedValue([]) } };
+  return { DatasetClient: { getAll: getDatasetsMock } };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: { getAll: vi.fn().mockResolvedValue([]) } };
+  return { DatasetColumnClient: { getAll: getDatasetColumnsMock } };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return { VirtualDatasetClient: { getAll: getVirtualDatasetsMock } };
@@ -45,6 +55,12 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { ensureSpatial: ensureSpatialMock } };
 });
+vi.mock(
+  "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers",
+  () => {
+    return { getLocatedDatasetsFromLayers: getLocatedDatasetsMock };
+  },
+);
 vi.mock(
   "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot",
   () => {
@@ -102,6 +118,13 @@ describe("createMapSnapshotFromMapId", () => {
     getVirtualDatasetsMock.mockResolvedValue([
       { datasetId: PLACES_DATASET_ID, isPlaces: true },
     ]);
+    getDatasetsMock.mockResolvedValue([]);
+    getDatasetColumnsMock.mockResolvedValue([]);
+    getLocatedDatasetsMock.mockResolvedValue({
+      bindings: [],
+      locatedDatasets: new Map(),
+      assertSourcesCurrent: vi.fn(),
+    });
     ensureSpatialMock.mockResolvedValue(true);
     getJitterSaltMock.mockResolvedValue(MAP_SALT);
   });
@@ -143,6 +166,99 @@ describe("createMapSnapshotFromMapId", () => {
     });
 
     expect(getJitterSaltMock).toHaveBeenCalledWith({ mapId: MAP.id });
+  });
+
+  it("compiles a located map with its render defaults when it loads the map itself", async () => {
+    const located = createMapPublicationFixture();
+    const matchColumn = located.datasetColumns[2]!;
+    const assertSourcesCurrent = vi.fn();
+    const onLocationSourcesRead = vi.fn();
+    getMapByIdMock.mockResolvedValue(located.map);
+    getDatasetsMock.mockResolvedValue([located.dataset]);
+    getDatasetColumnsMock.mockResolvedValue(located.datasetColumns);
+    getLocatedDatasetsMock.mockResolvedValue({
+      bindings: [
+        makeLocationSettingsForTest({
+          workspaceId: matchColumn.workspaceId,
+          datasetId: located.dataset.id,
+          latitudeColumnId: located.datasetColumns[0]!.id,
+          longitudeColumnId: located.datasetColumns[1]!.id,
+          matchColumnId: matchColumn.id,
+        }),
+      ],
+      locatedDatasets: new Map([[located.dataset.id, matchColumn.id]]),
+      assertSourcesCurrent,
+    });
+
+    await createMapSnapshotFromMapId({
+      mapId: located.map.id,
+      workspaceId: located.map.workspaceId,
+      requireCompleteLocationSources: true,
+      onLocationSourcesRead,
+    });
+
+    const [compiled] = compileMapSnapshotMock.mock.lastCall!;
+    const [layer] = compiled.mapConfig.layers;
+    expect(layer.spreadsStackedPoints).toBe(true);
+    expect(layer.source.queryColumns).toHaveLength(3);
+    expect(layer.source.queryColumns[2].baseColumn.id).toBe(matchColumn.id);
+    expect(onLocationSourcesRead).toHaveBeenCalledExactlyOnceWith(
+      assertSourcesCurrent,
+    );
+  });
+
+  it("compiles the exact inputs it was given, reading nothing a second time", async () => {
+    const { map, dataset, datasetColumns } = createMapPublicationFixture();
+    const assertLocationSourcesCurrent = vi.fn();
+    const captured: LoadedMapQueryInputs = {
+      avaMap: map,
+      inputs: {
+        ...MapQueryInputsLoader.hydrateMapQueryInputs({
+          avaMap: map,
+          metadata: {
+            datasets: [dataset],
+            datasetColumns,
+            conceptAttributes: [],
+            placesDatasetIds: new Set(),
+            virtualSqlByDatasetId: new Map(),
+          },
+        }),
+        assertLocationSourcesCurrent,
+      },
+    };
+    const assertQueryRelations = vi.fn();
+    const onLocationSourcesRead = vi.fn();
+
+    await createMapSnapshotFromMapId({
+      mapId: map.id,
+      workspaceId: map.workspaceId,
+      loadedMap: captured,
+      assertQueryRelations,
+      requireCompleteLocationSources: true,
+      onLocationSourcesRead,
+    });
+
+    const [compiled] = compileMapSnapshotMock.mock.lastCall!;
+    expect(compiled.mapConfig).toEqual(captured.inputs.config);
+    expect(compiled.queryContext).toMatchObject({
+      datasets: [dataset],
+      datasetColumns,
+      requireCompleteLocationSources: true,
+    });
+    expect(compiled.queryContext.assertQueryRelations).toBe(
+      assertQueryRelations,
+    );
+    expect(compiled.queryContext.onLocationSourcesRead).toBe(
+      onLocationSourcesRead,
+    );
+    expect(onLocationSourcesRead).toHaveBeenCalledExactlyOnceWith(
+      assertLocationSourcesCurrent,
+    );
+    expect(getMapByIdMock).not.toHaveBeenCalled();
+    expect(getDatasetsMock).not.toHaveBeenCalled();
+    expect(getDatasetColumnsMock).not.toHaveBeenCalled();
+    expect(getVirtualDatasetsMock).not.toHaveBeenCalled();
+    expect(getLocatedDatasetsMock).not.toHaveBeenCalled();
   });
 
   it("refuses to publish a map the publisher cannot edit, rather than leave it unsalted", async () => {

@@ -1,10 +1,7 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
-import {
-  prepareMapSnapshots,
-  uploadMapSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
@@ -17,6 +14,7 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
+import { prepareMapSnapshotsWithSourceAssertions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/prepareMapSnapshotsWithSourceAssertions";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
   hasMatchingEffectivePlan,
@@ -25,17 +23,18 @@ import {
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   DashboardMutationContext,
-  PreparedPublishSnapshot,
+  PreparedDashboardPublish,
+  PreparedDashboardSnapshots,
   PublishCommitOptions,
   PublishDashboardParams,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
-import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
 
 function _getPublishUpdateModel(
@@ -137,18 +136,19 @@ async function _getPublishSettings({
   }
   return settings;
 }
-async function _prepareDashboardSnapshots(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    settings: PublishSettings.T;
-    visibility: PublishDashboardParams["visibility"];
-    reviewedPublish?: PublishDashboardParams["reviewedPublish"];
-  }>,
-): Promise<{
-  prepared: PreparedPublishSnapshot;
-  mapSnapshots: MapSnapshot[];
-}> {
-  const { dashboard, settings, visibility } = options;
+async function _prepareDashboardSnapshots({
+  dashboard,
+  params: { reviewedPublish, visibility },
+  settings,
+}: Readonly<{
+  dashboard: Dashboard.T;
+  params: PublishDashboardParams;
+  settings: PublishSettings.T;
+}>): Promise<PreparedDashboardSnapshots> {
+  // Plan and compile from the virtual datasets' current definitions.
+  AvaQueryClient.removeQueries({
+    queryKey: [VirtualDatasetClient.getClientName()],
+  });
   const mapInputs = PublishSettings.hasLimits(settings)
     ? await loadPublishDatasetInputs({ dashboard, visibility })
     : undefined;
@@ -161,24 +161,25 @@ async function _prepareDashboardSnapshots(
     workspaceDatasetColumns: mapInputs?.datasetColumns,
   });
   if (
-    options.reviewedPublish &&
+    reviewedPublish &&
     !hasMatchingEffectivePlan({
       current: prepared.plan,
-      reviewed: options.reviewedPublish.plan,
+      reviewed: reviewedPublish.plan,
     })
   ) {
     throw new PublishPreviewStaleError(dashboard.id);
   }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
-  const mapSnapshots = await prepareMapSnapshots({
-    dashboard,
-    visibility,
-    ...(mapInputs
-      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
-      : {}),
-  });
-  return { prepared, mapSnapshots };
+  const { mapSnapshots, mapSourceAssertions } =
+    await prepareMapSnapshotsWithSourceAssertions({
+      dashboard,
+      visibility,
+      ...(mapInputs
+        ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
+        : {}),
+    });
+  return { prepared: { ...prepared, mapSourceAssertions }, mapSnapshots };
 }
 function _assertFreshReviewedConfig({
   dashboard,
@@ -205,12 +206,7 @@ async function _prepareDashboardForPublish({
   context: DashboardMutationContext;
   logger: ILogger;
   params: PublishDashboardParams;
-}>): Promise<{
-  dashboard: Dashboard.T;
-  prepared: PreparedPublishSnapshot;
-  uploadBucket: SnapshotBucketName;
-  mapSnapshots: MapSnapshot[];
-}> {
+}>): Promise<PreparedDashboardPublish> {
   const dashboard = await _getDashboardForPublish({
     context,
     dashboardId: params.dashboardId,
@@ -219,18 +215,17 @@ async function _prepareDashboardForPublish({
   _assertFreshReviewedConfig({ dashboard, params });
   await _validatePublishSlug({ context, dashboard, params });
   const settings = await _getPublishSettings({ context, params });
-  const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
+  const snapshots = await _prepareDashboardSnapshots({
     dashboard,
+    params,
     settings,
-    visibility: params.visibility,
-    reviewedPublish: params.reviewedPublish,
   });
   await _savePublishSettingsIfProvided({ context, params, settings });
   const { uploadBucket } =
     DashboardSnapshotTransition.makeSnapshotTransitionPlanFromVisibility(
       params.visibility,
     );
-  return { dashboard, prepared, uploadBucket, mapSnapshots };
+  return { ...snapshots, dashboard, uploadBucket };
 }
 async function _abortStagedPublishSnapshot(
   options: Readonly<{
@@ -258,10 +253,8 @@ async function _abortStagedPublishSnapshot(
 }
 async function _stagePublishSnapshot(
   options: Readonly<
-    StagePublishSnapshotOptions & {
-      context: DashboardMutationContext;
-      mapSnapshots: readonly MapSnapshot[];
-    }
+    StagePublishSnapshotOptions &
+      PreparedDashboardSnapshots & { context: DashboardMutationContext }
   >,
 ): Promise<{ claimedDashboard: Dashboard.T; snapshotRevision: string }> {
   const { bucket, context, dashboard, logger, mapSnapshots, prepared } =

@@ -4,6 +4,7 @@ import { mockDuckDb } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__test
 import { createMapPublicationFixture } from "./mapPublication.fixtures";
 import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { getLocatedDatasetsFromLayers } from "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers";
 
 /** Helper to get publication blockers in tests. */
 export function getPublicationBlockers(
@@ -28,6 +29,7 @@ const fixtureMocks0 = vi.hoisted(() => {
     getConceptAttributesMock: vi.fn(),
     getMappingsMock: vi.fn(),
     getVirtualDatasetsMock: vi.fn(),
+    getLocatedDatasetsMock: vi.fn<typeof getLocatedDatasetsFromLayers>(),
     runQueryMock: vi.fn(),
   };
 });
@@ -40,6 +42,7 @@ export const {
   getConceptAttributesMock,
   getMappingsMock,
   getVirtualDatasetsMock,
+  getLocatedDatasetsMock,
   runQueryMock,
 } = fixtureMocks0;
 
@@ -74,6 +77,14 @@ vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
     DatasetColumnMappingClient: { getAll: fixtureMocks0.getMappingsMock },
   };
 });
+vi.mock(
+  "@/views/GisApp/layers/locatedDatasets/getLocatedDatasetsFromLayers/getLocatedDatasetsFromLayers",
+  () => {
+    return {
+      getLocatedDatasetsFromLayers: fixtureMocks0.getLocatedDatasetsMock,
+    };
+  },
+);
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { ensureSpatial: vi.fn().mockResolvedValue(true) } };
 });
@@ -115,5 +126,10 @@ beforeEach(() => {
   getConceptAttributesMock.mockResolvedValue([]);
   getMappingsMock.mockResolvedValue([]);
   getVirtualDatasetsMock.mockResolvedValue([]);
+  getLocatedDatasetsMock.mockResolvedValue({
+    bindings: [],
+    locatedDatasets: new Map(),
+    assertSourcesCurrent: vi.fn(),
+  });
   mockDuckDb(runQueryMock, { rows: [{ lat: 40, lon: -73, notes: "Open" }] });
 });

@@ -102,6 +102,36 @@ function _syncLayout({
   });
 }
 
+/** MapLibre's lowest zoom bound for a layer that sets none. */
+const DEFAULT_MIN_ZOOM = 0;
+
+/** MapLibre's highest zoom bound for a layer that sets none. */
+const DEFAULT_MAX_ZOOM = 24;
+
+/**
+ * Applies a kept layer's zoom range when it differs from the last one
+ * applied. `addLayer` reads the range from the spec, but an existing layer
+ * only changes range through `setLayerZoomRange`.
+ */
+function _syncZoomRange({
+  map,
+  layerSpec,
+  previousLayerSpec,
+}: {
+  map: MapLibreMap;
+  layerSpec: MapLayerSpec;
+  previousLayerSpec: MapLayerSpec | undefined;
+}): void {
+  const minzoom = layerSpec.minzoom ?? DEFAULT_MIN_ZOOM;
+  const maxzoom = layerSpec.maxzoom ?? DEFAULT_MAX_ZOOM;
+  const previousMinzoom = previousLayerSpec?.minzoom ?? DEFAULT_MIN_ZOOM;
+  const previousMaxzoom = previousLayerSpec?.maxzoom ?? DEFAULT_MAX_ZOOM;
+  if (minzoom === previousMinzoom && maxzoom === previousMaxzoom) {
+    return;
+  }
+  map.setLayerZoomRange(layerSpec.id, minzoom, maxzoom);
+}
+
 /**
  * Removes layers and sources that `nextSpec` no longer references.
  *
@@ -295,6 +325,7 @@ function _applyLayers({
     } else {
       _syncPaint({ map, layerSpec, previousLayerSpec });
       _syncLayout({ map, layerSpec, previousLayerSpec });
+      _syncZoomRange({ map, layerSpec, previousLayerSpec });
     }
     if (needsReorder) {
       // Moving each layer to the top in requested order leaves them in the

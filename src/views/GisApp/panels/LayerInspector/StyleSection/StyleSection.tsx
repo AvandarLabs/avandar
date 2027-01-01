@@ -1,14 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, ColorInput } from "@mantine/core";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
 import { InspectorSection } from "@/views/GisApp/panels/LayerInspector/InspectorSection/InspectorSection";
 import { CircleRadiusControl } from "@/views/GisApp/panels/LayerInspector/StyleSection/CircleRadiusControl";
 import { ClusterControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/ClusterControls";
 import { HeatmapControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapControls";
 import { ProportionalSymbolControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalSymbolControls";
+import { SpreadStackedPointsSwitch } from "@/views/GisApp/panels/LayerInspector/StyleSection/SpreadStackedPointsSwitch/SpreadStackedPointsSwitch";
 import { StrokeControls } from "@/views/GisApp/panels/LayerInspector/StyleSection/StrokeControls";
 import { SymbologyTypeControl } from "@/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
@@ -77,6 +78,29 @@ function _getStyleTypeControls(options: {
   return null;
 }
 
+function _getColorControl(options: {
+  symbology: MapLayer.Symbology;
+  label: string;
+  onLayerChange: LayerChangeHandler;
+}): ReactNode {
+  const { symbology, label, onLayerChange } = options;
+  if (symbology.type === "heatmap" || symbology.color.type !== "single") {
+    return null;
+  }
+  return (
+    <ColorInput
+      label={label}
+      format="hex"
+      value={symbology.color.color}
+      onChange={(color) => {
+        onLayerChange((current) => {
+          return MapLayerUpdates.withSymbolColor({ layer: current, color });
+        });
+      }}
+    />
+  );
+}
+
 /** Renders the controls for painting a map layer's geometry. */
 export function StyleSection({
   layer,
@@ -90,27 +114,19 @@ export function StyleSection({
       {_isPointSymbology(symbology) ? (
         <SymbologyTypeControl layer={layer} onLayerChange={onLayerChange} />
       ) : null}
-      {symbology.type !== "heatmap" && symbology.color.type === "single" ? (
-        <ColorInput
-          label={t`Color`}
-          format="hex"
-          value={symbology.color.color}
-          onChange={(color) => {
-            onLayerChange((current) => {
-              return MapLayerUpdates.withSymbolColor({
-                layer: current,
-                color,
-              });
-            });
-          }}
-        />
-      ) : null}
+      {_getColorControl({ symbology, label: t`Color`, onLayerChange })}
       {onOpenClassification && _canClassify(symbology) ? (
         <Button variant="subtle" onClick={onOpenClassification}>
           {t`Edit classification`}
         </Button>
       ) : null}
       {_getStyleTypeControls({ layer, symbology, onLayerChange })}
+      {MapLayer.canSpreadStackedPoints(layer) ? (
+        <SpreadStackedPointsSwitch
+          layer={layer}
+          onLayerChange={onLayerChange}
+        />
+      ) : null}
       {symbology.type !== "heatmap" ? (
         <StrokeControls
           stroke={symbology.stroke}

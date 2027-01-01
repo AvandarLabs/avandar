@@ -16,6 +16,7 @@ import type {
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 /** Everything a layer query reads besides the layer itself. */
@@ -41,6 +42,15 @@ export type MapLayerQueryContext = {
   jitterSalt: string;
   /** Publication checks on the exact concept plans used by every query. */
   assertQueryRelations?: QueryRelationAssertion;
+
+  /**
+   * Whether every query must read all of its datasets' found locations or
+   * fail. Set it for data that leaves the workspace, such as a published map.
+   */
+  requireCompleteLocationSources?: boolean;
+
+  /** Collects each query's check that its locations still hold. */
+  onLocationSourcesRead?: LocationSourcesReadListener;
 };
 
 type RunMapLayerQueryOptions = Readonly<{
@@ -74,6 +84,8 @@ type LayerCompileOptions = SpatialFilterCompileOptions & {
   workspaceId: Workspace.Id;
   signal: AbortSignal | undefined;
   assertQueryRelations?: QueryRelationAssertion;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
 };
 
 /** The flat options both the spatial and the lat/lng compilers read. */
@@ -90,9 +102,9 @@ function _createCompileOptions(
     stack: context.stack,
     resolveMetadata: _createMetadataResolver(context),
     signal,
-    ...(context.assertQueryRelations
-      ? { assertQueryRelations: context.assertQueryRelations }
-      : {}),
+    assertQueryRelations: context.assertQueryRelations,
+    requireCompleteLocationSources: context.requireCompleteLocationSources,
+    onLocationSourcesRead: context.onLocationSourcesRead,
   };
 }
 
@@ -110,9 +122,10 @@ async function _runSpatialLayer(
     rawSql: plan.rawSql,
     workspaceId: compileOptions.workspaceId,
     signal: compileOptions.signal,
-    ...(compileOptions.assertQueryRelations
-      ? { assertQueryRelations: compileOptions.assertQueryRelations }
-      : {}),
+    assertQueryRelations: compileOptions.assertQueryRelations,
+    requireCompleteLocationSources:
+      compileOptions.requireCompleteLocationSources,
+    onLocationSourcesRead: compileOptions.onLocationSourcesRead,
   });
   const parsed = parseMapLayerSpatialResult({
     queryResult,

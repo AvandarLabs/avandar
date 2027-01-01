@@ -13,3 +13,9 @@ export const SELECTED_STROKE_COLOR = "#ffd700";
  * starts to cost on the field laptops and tablets this app targets.
  */
 export const CLUSTER_AUTO_THRESHOLD = 10_000;
+
+/**
+ * The highest zoom at which MapLibre groups a clustered layer's points.
+ * Past it every point draws on its own.
+ */
+export const CLUSTER_MAX_ZOOM = 14;

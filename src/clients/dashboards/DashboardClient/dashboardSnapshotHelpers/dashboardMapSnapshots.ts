@@ -8,24 +8,34 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
+/** What a publish compiles its maps from. */
+export type PrepareMapSnapshotsOptions = {
+  dashboard: Dashboard.T;
+  visibility: PublishedVisibility;
+  inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
+  publishSettings?: PublishSettings.T;
+  onLocationSourcesRead?: LocationSourcesReadListener;
+};
+
 /**
  * Compiles every map a dashboard shows, but only for a public publish. A
  * workspace dashboard renders its maps live for viewers who can open them.
  * Any map that cannot be compiled rejects the whole call, so a dashboard is
- * never published with some of its maps missing.
+ * never published with some of its maps missing. So does a map whose
+ * locations cannot all be read.
+ *
+ * `onLocationSourcesRead` collects the checks to repeat before the snapshots
+ * are uploaded. A caller that uploads nothing, such as the preview shown
+ * before a publish, can leave it out.
  */
 export async function prepareMapSnapshots(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    visibility: PublishedVisibility;
-    inputsByMapId?: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
-    publishSettings?: PublishSettings.T;
-  }>,
+  options: Readonly<PrepareMapSnapshotsOptions>,
 ): Promise<MapSnapshot[]> {
   if (options.visibility !== "public") {
     return [];
@@ -43,6 +53,8 @@ export async function prepareMapSnapshots(
       await createMapSnapshotFromMapId({
         mapId,
         workspaceId: options.dashboard.workspaceId,
+        requireCompleteLocationSources: true,
+        onLocationSourcesRead: options.onLocationSourcesRead,
         ...(loadedMap ? { loadedMap } : {}),
         ...(loadedMap && publishSettings
           ? {

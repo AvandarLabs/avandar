@@ -2,6 +2,8 @@ import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
+import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { screen, waitFor, within } from "@/test-utils";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
@@ -91,7 +93,14 @@ vi.mock(
   },
 );
 vi.mock("@/views/GisApp/layers/useMapLayerRendering", () => {
-  return { useMapLayerRendering: useMapLayerRenderingMock };
+  return {
+    useMapLayerRendering: (options: { mapConfig: unknown }) => {
+      return {
+        locatedMapConfig: options.mapConfig,
+        ...useMapLayerRenderingMock(options),
+      };
+    },
+  };
 });
 vi.mock(
   "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension",
@@ -215,6 +224,37 @@ describe("MapViewer display and snapshots", () => {
     expect(useMapLayerRenderingMock).not.toHaveBeenCalled();
     expect(useGetDatasetsMock).not.toHaveBeenCalled();
     expect(usePlacesDatasetIdsMock).not.toHaveBeenCalled();
+  });
+
+  it("fans out a public map's stacked points without reading location settings", async () => {
+    const readSettings = vi.spyOn(CatalogReads, "getGeocodingBindingQuery");
+    const authorizeRead = vi.spyOn(LocationReadScope, "authorizeDatasetRead");
+    const layer = { ...createQueryableLayer(), spreadsStackedPoints: true };
+    const point: GeoJSON.Point = {
+      type: "Point",
+      coordinates: [-73.98, 40.75],
+    };
+    const snapshot = createTestMapSnapshot(layer, point);
+    const [published] = snapshot.layers[0]!.featureCollection.features;
+    snapshot.layers[0]!.featureCollection.features.push({
+      ...published!,
+      id: 1,
+    });
+    downloadMapSnapshotMock.mockResolvedValue(snapshot);
+
+    renderMapViewer(MAP_VIEWER_SNAPSHOT_SOURCE);
+
+    await waitFor(() => {
+      const spec = useMapCanvasSpy.mock.lastCall?.[0]?.spec;
+      const drawnPositions = spec?.sources[
+        MapLayerIds.toSourceId(layer.id)
+      ]?.data.features.map((feature: GeoJSON.Feature<GeoJSON.Point>) => {
+        return JSON.stringify(feature.geometry.coordinates);
+      });
+      expect(new Set(drawnPositions).size).toBe(2);
+    });
+    expect(readSettings).not.toHaveBeenCalled();
+    expect(authorizeRead).not.toHaveBeenCalled();
   });
 
   it("draws a published map in the classes its saved legend counted", async () => {

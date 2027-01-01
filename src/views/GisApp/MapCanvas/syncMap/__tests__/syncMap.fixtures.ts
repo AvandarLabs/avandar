@@ -24,22 +24,18 @@ export type FakeMap = {
   moveLayer: ReturnType<typeof vi.fn>;
   setPaintProperty: ReturnType<typeof vi.fn>;
   setLayoutProperty: ReturnType<typeof vi.fn>;
+  setLayerZoomRange: ReturnType<typeof vi.fn>;
 };
 
-/**
- * Minimal stand-in for the MapLibre surface `syncMap` touches. Records calls
- * so tests can assert on the imperative sequence.
- */
-export function createFakeMap(): FakeMap {
-  const sourcesById = new Map<string, FakeSource>();
-  const layersById = new Map<string, { id: string; type: string }>();
-  const calls: string[] = [];
+/** The fake's source methods, which keep one stub per added source. */
+function _createFakeSourceMethods({
+  sourcesById,
+  calls,
+}: Readonly<Pick<FakeMap, "sourcesById" | "calls">>): Pick<
+  FakeMap,
+  "getSource" | "addSource" | "removeSource"
+> {
   return {
-    calls,
-    sourcesById,
-    // `on` exists so the "registers no listeners" test observes a real spy
-    // rather than an absent property.
-    on: vi.fn(),
     getSource: (id: string) => {
       return sourcesById.get(id);
     },
@@ -55,6 +51,24 @@ export function createFakeMap(): FakeMap {
       sourcesById.delete(id);
       calls.push(`removeSource:${id}`);
     }),
+  };
+}
+
+/**
+ * Minimal stand-in for the MapLibre surface `syncMap` touches. Records calls
+ * so tests can assert on the imperative sequence.
+ */
+export function createFakeMap(): FakeMap {
+  const sourcesById = new Map<string, FakeSource>();
+  const layersById = new Map<string, { id: string; type: string }>();
+  const calls: string[] = [];
+  return {
+    calls,
+    sourcesById,
+    // `on` exists so the "registers no listeners" test observes a real spy
+    // rather than an absent property.
+    on: vi.fn(),
+    ..._createFakeSourceMethods({ sourcesById, calls }),
     getLayer: (id: string) => {
       return layersById.get(id);
     },
@@ -75,6 +89,11 @@ export function createFakeMap(): FakeMap {
     setLayoutProperty: vi.fn((layerId: string, property: string) => {
       calls.push(`setLayout:${layerId}:${property}`);
     }),
+    setLayerZoomRange: vi.fn(
+      (layerId: string, minzoom: number, maxzoom: number) => {
+        calls.push(`setZoomRange:${layerId}:${minzoom}:${maxzoom}`);
+      },
+    ),
   };
 }
 

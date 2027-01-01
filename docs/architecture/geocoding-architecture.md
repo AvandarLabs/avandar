@@ -538,3 +538,70 @@ guarantees and current limitations for location columns:
   mismatch. Compatible edge and web versions must therefore ship
   together (deployment coordination and downstream UI work remain out of
   scope here).
+
+## Maps: points that share a location
+
+Many rows of a located dataset can land on one spot: every row whose address
+only matched a district or a street gets that place's center. A point layer
+fans such points out so each one can be seen and clicked.
+
+- **The choice.** `MapLayer.spreadsStackedPoints`, added in map config
+  version 10. Unset means the default: on when the layer's dataset has
+  location settings (a `datasets__geocoding_bindings` row), off otherwise.
+  An explicit `true` or `false`, set from the layer inspector's Style
+  section ("Spread points that share a location"), always wins.
+  `MapLayer.getSpreadsStackedPoints` resolves it, and
+  `MapLayer.canSpreadStackedPoints` says which layers can use it: point
+  bindings drawn as circles, proportional symbols, or clusters, and never
+  aggregate-only layers.
+- **Only verified settings count.** The default is on only while an
+  authorized read of the dataset's settings in the map's workspace is
+  verified. Settings that are missing, loading, failed, revoked, or read
+  under an earlier sign-in infer nothing. Both
+  `useLocatedDatasets` and, outside React,
+  `getLocatedDatasetsFromLayers` read through `CatalogReads`, the guarded
+  cache the query engine shares, where a dataset with no settings is `null`.
+  Publishing stops with an error when a dataset's settings cannot be read,
+  because `getLocatedDatasetsFromLayers` rejects.
+- **Where the default is applied.** `withLocatedDatasetDefaults`
+  (`src/views/GisApp/layers/locatedDatasets/`) builds a render-only copy of
+  the config. The GIS editor and the live viewer get it through
+  `useRenderedMapConfigs`, and publishing through `MapQueryInputsLoader`.
+  The saved map never holds the resolved default.
+- **Legends.** A legend derived from the drawn copy belongs to the saved
+  layer. `useMapLayerRendering` fingerprints each one for that layer with
+  `PersistedLayerLegends.getLegendUpdatesForMapConfig`, so the editor saves
+  the legend and nothing else from the copy.
+- **Publishing and public viewers.** A published snapshot is compiled from
+  that copy, so its layers carry the resolved choice. Public viewers draw
+  from the snapshot and never read location settings. Both default and
+  limited publishes check that the location sources they read are still
+  current before any upload, and stop if they are not.
+- **What moves.** Only drawn positions. `spreadStackedPoints` places the
+  points that share one exact longitude and latitude, whatever their
+  altitude, on an Archimedean spiral around it, one slot per row in row
+  order, laid out in pixels at zoom 14 so the fan reads at city zoom. Points
+  without a finite longitude and latitude are left alone. It runs inside
+  `makeLayerSpecFromMapLayer`, after the sensitivity policy: a jittered
+  layer fans out around its displaced point, and aggregate-only layers and
+  DuckDB-aggregated cells are never spread.
+- **Clustered layers.** They cluster true positions, so every count is
+  honest. Points at one position share a cluster up to `CLUSTER_MAX_ZOOM`
+  (14). Past it, the lone-point layer (`-unclustered`, `maxzoom` 15) gives
+  way to a fanned-out copy drawn from its own source (`-spread`,
+  `minzoom` 15).
+- **What never moves.** Stored coordinates, feature properties (popups and
+  the feature inspector read them), bounds, the features a published
+  snapshot carries, and exported feature tables, which are read from SQL.
+- **`location_match`.** The same render-only copy adds the dataset's
+  `location_match` column to a located point layer's query and to a popup
+  that lists its fields, so a reader can tell a district's center from an
+  address. A popup its author left without fields stays empty, and a layer
+  that groups its rows does not get the column.
+  The editor's feature drawer and cluster table read the same copy, so an
+  author sees the fields a published popup will show.
+  The feature list and its CSV download also read that copy, so they include
+  `location_match` unless the popup is explicitly empty.
+- **Clicks.** Each fanned-out point is hit-testable and opens its own
+  popup. Without fan-out, clicking points that share a spot still opens only
+  the top one.

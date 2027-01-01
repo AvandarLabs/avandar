@@ -148,6 +148,22 @@ function _buildPublishMaps({
   });
 }
 
+/** Reports a failed input load against the dashboard's first map, if any. */
+function _makeInputErrorHandler(
+  avaMap: AvaMap.T | undefined,
+): (cause: unknown) => never {
+  return (cause: unknown): never => {
+    if (!avaMap) {
+      throw cause;
+    }
+    throw new MapPublishInputError({
+      mapId: avaMap.id,
+      mapName: avaMap.name,
+      cause,
+    });
+  };
+}
+
 async function _loadPublishMapMetadata({
   mapIds,
   workspaceId,
@@ -164,26 +180,23 @@ async function _loadPublishMapMetadata({
   const avaMaps = await promiseMap(mapIds, (mapId) => {
     return MapQueryInputsLoader.getMapForPublish({ mapId, workspaceId });
   });
-  const onInputError = (cause: unknown): never => {
-    const avaMap = avaMaps[0];
-    if (!avaMap) {
-      throw cause;
-    }
-    throw new MapPublishInputError({
-      mapId: avaMap.id,
-      mapName: avaMap.name,
-      cause,
-    });
-  };
+  const onInputError = _makeInputErrorHandler(avaMaps[0]);
   const metadata =
     suppliedMetadata ??
     (await MapQueryInputsLoader.loadWorkspaceMapQueryMetadata(
       workspaceId,
     ).catch(onInputError));
-  const loadedMaps = avaMaps.map((avaMap) => {
+  const hydratedMaps = avaMaps.map((avaMap) => {
     return {
       avaMap,
       inputs: MapQueryInputsLoader.hydrateMapQueryInputs({ avaMap, metadata }),
+    };
+  });
+  const loadedMaps = await promiseMap(hydratedMaps, async (hydratedMap) => {
+    return {
+      avaMap: hydratedMap.avaMap,
+      inputs:
+        await MapQueryInputsLoader.resolveLocatedMapQueryInputs(hydratedMap),
     };
   });
   return { metadata, loadedMaps, onInputError };

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useEffect } from "react";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -48,6 +49,42 @@ function _hasApplicableUpdate({
       !_isLegendEqual({ layer, update })
     );
   });
+}
+
+/**
+ * The same legend updates, fingerprinted for the layers of `targetConfig`
+ * instead of those of `sourceConfig`. Both must be copies of one map from one
+ * render, for example the saved config and the copy it is drawn from, whose
+ * layers load extra columns. Use it before applying a drawn layer's legend to
+ * a copy that lacks those columns.
+ *
+ * An update that was not derived from its `sourceConfig` layer is left out.
+ */
+function _getLegendUpdatesForMapConfig(
+  options: Readonly<{
+    legendUpdates: ReadonlyMap<MapLayer.Id, LayerLegendUpdate>;
+    sourceConfig: AvaMapConfig.T;
+    targetConfig: AvaMapConfig.T;
+  }>,
+): Map<MapLayer.Id, LayerLegendUpdate> {
+  const { legendUpdates, sourceConfig, targetConfig } = options;
+  return new Map(
+    targetConfig.layers.flatMap((targetLayer) => {
+      const update = legendUpdates.get(targetLayer.id);
+      const sourceLayer = sourceConfig.layers.find(
+        propEq("id", targetLayer.id),
+      );
+      if (
+        !update ||
+        !sourceLayer ||
+        update.layerFingerprint !== _makeFingerprintFromMapLayer(sourceLayer)
+      ) {
+        return [];
+      }
+      const layerFingerprint = _makeFingerprintFromMapLayer(targetLayer);
+      return [[targetLayer.id, { ...update, layerFingerprint }] as const];
+    }),
+  );
 }
 
 /** Applies every legend update whose fingerprint still matches its layer. */
@@ -102,6 +139,8 @@ function usePersistedLayerLegends(options: {
 export const PersistedLayerLegends = {
   /** Makes fingerprint from map layer. */
   makeFingerprintFromMapLayer: _makeFingerprintFromMapLayer,
+  /** Moves legend updates from one copy of a map's layers to another. */
+  getLegendUpdatesForMapConfig: _getLegendUpdatesForMapConfig,
   /** Provides persisted layer legends to calling components. */
   usePersistedLayerLegends,
   /** Applies matching legend updates to a config without persisting them. */

@@ -17,6 +17,7 @@ import type {
 import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 type RunLatLngLayerOptions = {
@@ -29,6 +30,8 @@ type RunLatLngLayerOptions = {
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
   assertQueryRelations?: QueryRelationAssertion;
+  requireCompleteLocationSources?: boolean;
+  onLocationSourcesRead?: LocationSourcesReadListener;
 };
 
 /** The layer's filtered rows, or undefined when its columns are incomplete. */
@@ -90,7 +93,8 @@ function _getLatLngPointSource(
  * aggregate the points when the row count would cost the browser more heap
  * than it has. A layer that cannot compile its own source SQL falls back to
  * structured-query execution, which is also where the Data Explorer's
- * large-dataset guard lives.
+ * large-dataset guard lives. That path runs no publication checks, so a layer
+ * that needs them fails instead.
  */
 export async function runLatLngLayer(
   options: RunLatLngLayerOptions,
@@ -105,9 +109,10 @@ export async function runLatLngLayer(
           rawSql,
           workspaceId: options.workspaceId,
           signal: options.signal,
-          ...(options.assertQueryRelations
-            ? { assertQueryRelations: options.assertQueryRelations }
-            : {}),
+          assertQueryRelations: options.assertQueryRelations,
+          requireCompleteLocationSources:
+            options.requireCompleteLocationSources,
+          onLocationSourcesRead: options.onLocationSourcesRead,
         });
       },
     });
@@ -122,9 +127,9 @@ export async function runLatLngLayer(
         : pointSource.rowCategoryValueName,
     };
   }
-  if (options.assertQueryRelations) {
+  if (options.assertQueryRelations || options.requireCompleteLocationSources) {
     throw new Error(
-      "Map queries with concept validation require compiled SQL.",
+      "Map queries with publication checks require compiled SQL.",
     );
   }
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({
