@@ -2,7 +2,10 @@ import { noop, where } from "@avandar/utils";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
+import {
+  createDeferred,
+  makeCatalogTestDataset,
+} from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useLocationScopeToken } from "@/hooks/datasets/useLocationScopeToken/useLocationScopeToken";
 import {
@@ -13,6 +16,7 @@ import {
   DISTRICT_COLUMN,
   makeCollected,
   mocks,
+  OTHER_DATASET_ID,
   OUTPUT_COLUMNS,
   renderCount,
   renderCounted,
@@ -283,6 +287,50 @@ describe("useMissingLocationCount with columns from before the setup", () => {
       expect(mocks.collectAddressChains).not.toHaveBeenCalled();
     },
   );
+
+  it("replaces the old list of a dataset shown after another one", async () => {
+    const otherColumns = ALL_COLUMNS.map((column) => {
+      return { ...column, datasetId: OTHER_DATASET_ID };
+    });
+    harness.getDatasetByIdMock.mockImplementation(async ({ id }) => {
+      return makeCatalogTestDataset({ id, workspaceId: WORKSPACE_ID });
+    });
+    harness.getBindingMock.mockImplementation(async ({ datasetId }) => {
+      return createGeocodingBindingFixture({ dataset_id: datasetId });
+    });
+    harness.queryClient.setQueryData(
+      [
+        ...COLUMNS_KEY,
+        "getAll",
+        where("dataset_id", "in", [OTHER_DATASET_ID]),
+      ],
+      otherColumns.slice(0, 2),
+    );
+    const { result, rerender } = renderHook(useMissingLocationCount, {
+      initialProps: DATASET_ID,
+      wrapper: ({ children }: { children: ReactNode }) => {
+        return (
+          <QueryClientProvider client={harness.queryClient}>
+            {children}
+          </QueryClientProvider>
+        );
+      },
+    });
+    await waitFor(() => {
+      expect(result.current.missingAddressCount).toBe(37);
+    });
+    mocks.getColumns.mockResolvedValue(otherColumns);
+    mocks.collectAddressChains.mockResolvedValue(makeCollected(5));
+
+    rerender(OTHER_DATASET_ID);
+
+    await waitFor(() => {
+      expect(result.current.missingAddressCount).toBe(5);
+    });
+    expect(mocks.collectAddressChains).toHaveBeenLastCalledWith(
+      expect.objectContaining({ datasetId: OTHER_DATASET_ID }),
+    );
+  });
 
   it("counts nothing when the columns cannot be read at all", async () => {
     const settings = createDeferred<DatasetGeocodingBinding.T>();

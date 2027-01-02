@@ -161,10 +161,11 @@ async function _countMissingAddresses(
 }
 
 /**
- * Whether to count again at once. Found locations read again while a count was
- * under way end that count, and nothing else would start another one. Once the
- * settings have to be read again, the next try ends before it reads any
- * address, and the newly verified settings start a count of their own.
+ * Whether to count again at once. Found locations that change, or are
+ * invalidated, while a count is under way end that count, and nothing else
+ * would start another one. Once the settings have to be read again, the next
+ * try ends before it reads any address, and the newly verified settings start
+ * a count of their own.
  */
 function _shouldCountAgain(failureCount: number, error: Error): boolean {
   return (

@@ -60,25 +60,28 @@ export function useCurrentLocationColumns(
   const isOutdated = useIsQueryOutdated(
     DatasetColumnClient.QueryKeys.getAll(columnsOfDataset),
   );
-  const [checkedEpoch, setCheckedEpoch] = useState<number>();
+  // Every dataset counts its own epochs, so another one can have the same.
+  const settingsVersion =
+    settingsEpoch === undefined ? undefined : `${datasetId}:${settingsEpoch}`;
+  const [checkedVersion, setCheckedVersion] = useState<string>();
   const locationColumns = getDatasetLocationColumns({
     binding,
     columns: columns ?? [],
   });
   const isIncomplete = columns !== undefined && locationColumns === undefined;
   const isNewlyVerified =
-    settingsEpoch !== undefined && settingsEpoch !== checkedEpoch;
+    settingsVersion !== undefined && settingsVersion !== checkedVersion;
   const isReadDue =
     (isOutdated && !isError) || (isNewlyVerified && (isError || isIncomplete));
   useEffect(() => {
-    if (settingsEpoch === undefined) {
+    if (settingsVersion === undefined) {
       return;
     }
-    setCheckedEpoch(settingsEpoch);
+    setCheckedVersion(settingsVersion);
     if (isReadDue) {
       void refetch({ cancelRefetch: false });
     }
-  }, [isReadDue, refetch, settingsEpoch]);
+  }, [isReadDue, refetch, settingsVersion]);
   // A paused read has not answered yet either, and goes on by itself.
   const isLoading = fetchStatus !== "idle" || isReadDue;
   return {

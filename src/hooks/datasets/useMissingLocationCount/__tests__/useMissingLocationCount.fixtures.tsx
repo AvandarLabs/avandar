@@ -42,6 +42,9 @@ import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/Qu
 export const IDS = GEOCODING_BINDING_FIXTURE_IDS;
 /** The dataset whose addresses are counted. */
 export const DATASET_ID = IDS.datasetId as Dataset.Id;
+/** Another located dataset in the same workspace. */
+export const OTHER_DATASET_ID =
+  "9e8d7c6b-5a49-4382-9716-253443526170" as Dataset.Id;
 /** The workspace the dataset is in. */
 export const WORKSPACE_ID = IDS.workspaceId as Workspace.Id;
 /** A workspace without the dataset. */
