@@ -57,21 +57,24 @@ it("retains the now() expression and cascading composite foreign key", () => {
 });
 
 it("names the change time of a table only if the shared trigger writes it", () => {
-  const withTrigger = (name: string, trigger: string): string => {
+  const withTrigger = ({
+    name,
+    trigger,
+  }: Readonly<{ name: string; trigger: string }>): string => {
     return `create table public.${name} (id uuid primary key, updated_at timestamptz not null default now()); ${trigger}`;
   };
   const { tables } = readSchemaFacts([
-    withTrigger(
-      "labels",
-      `create trigger tr__labels__set_updated_at before
+    withTrigger({
+      name: "labels",
+      trigger: `create trigger tr__labels__set_updated_at before
        update on public.labels for each row
        execute function public.util__set_updated_at ();`,
-    ),
-    withTrigger(
-      "folders",
-      `create trigger tr__folders__set_folder_time before insert or update on public.folders for each row execute function public.folders__set_time ();`,
-    ),
-    withTrigger("plans", ""),
+    }),
+    withTrigger({
+      name: "folders",
+      trigger: `create trigger tr__folders__set_folder_time before insert or update on public.folders for each row execute function public.folders__set_time ();`,
+    }),
+    withTrigger({ name: "plans", trigger: "" }),
     "create table public.links (id uuid primary key);",
   ]);
   expect(

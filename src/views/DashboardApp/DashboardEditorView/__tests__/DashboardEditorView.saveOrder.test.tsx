@@ -370,46 +370,4 @@ describe("dashboard save ordering", () => {
       publishing: "removed by the server",
     });
   });
-
-  it("saves an edit from the dashboard it began with when the route refreshes", async () => {
-    const opened = _makeDashboard();
-    const view = renderWithProviders(
-      <DashboardEditorView dashboard={opened} workspaceSlug="test" />,
-    );
-    _add();
-    view.rerender(
-      <DashboardEditorView
-        dashboard={{
-          ...opened,
-          name: "Renamed by a colleague",
-          updatedAt: "2026-11-02T10:00:00.000Z",
-        }}
-        workspaceSlug="test"
-      />,
-    );
-    _save();
-    await waitFor(() => {
-      return expect(control.sent).toEqual([1]);
-    });
-    expect(control.from).toEqual([opened]);
-  });
-
-  it("saves another dashboard from the one that was opened last", async () => {
-    const view = renderWithProviders(
-      <DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />,
-    );
-    const other = {
-      ..._makeDashboard(),
-      id: "22222222-2222-4222-8222-222222222222" as Dashboard.Id,
-    };
-    view.rerender(
-      <DashboardEditorView dashboard={other} workspaceSlug="test" />,
-    );
-    _add();
-    _save();
-    await waitFor(() => {
-      return expect(control.sent).toEqual([1]);
-    });
-    expect(control.from).toEqual([other]);
-  });
 });

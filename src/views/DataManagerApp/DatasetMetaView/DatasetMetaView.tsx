@@ -75,6 +75,14 @@ function useEditableDescription({
   };
 }
 
+/** Loads the page's data for the record that the person last saw. */
+function useSeenDatasetMetaData(loadedDataset: Dataset.T) {
+  const { seenDataset: dataset, onDatasetSaved } =
+    useSeenDataset(loadedDataset);
+  const data = useDatasetMetaData({ dataset, onDatasetSaved });
+  return { dataset, data };
+}
+
 /**
  * Everything Avandar knows about one dataset.
  *
@@ -90,9 +98,7 @@ export function DatasetMetaView({
 }: Readonly<Props>): ReactNode {
   const [activeTab, setActiveTab] = useState<DatasetTabId>("dataset-metadata");
   const [activeColumnName, setActiveColumnName] = useState<string>();
-  const { seenDataset: dataset, onDatasetSaved } =
-    useSeenDataset(loadedDataset);
-  const data = useDatasetMetaData({ dataset, onDatasetSaved });
+  const { dataset, data } = useSeenDatasetMetaData(loadedDataset);
   const descriptionField = useEditableDescription({
     dataset,
     updateDataset: data.updateDataset,

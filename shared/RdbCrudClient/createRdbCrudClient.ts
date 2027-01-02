@@ -75,14 +75,12 @@ export async function getSyncPendingOutcomesForTable(
 }
 
 /**
- * Builds a function that waits for the page's platform and returns the CRUD
- * functions of its backend: a test-only sync host when injected in a test
- * build, SQLite in the desktop shell, or Supabase on web.
+ * Returns the backend of a test-only sync host, if a test build injected one
+ * for this table.
  */
-function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
+function _getTestBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
-): () => Promise<RdbCrudFunctions<M>> {
-  const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+): (() => Promise<RdbCrudFunctions<M>>) | undefined {
   // Inline env checks let Vite prune the test binding from ordinary bundles.
   if (
     typeof import.meta !== "undefined" &&
@@ -92,7 +90,7 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
       import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
     const injectedSyncHost = getSyncTestHostRegistry()?.getHostForTable(
-      String(tableName),
+      String(modelSpec.tableName),
     );
     if (injectedSyncHost !== undefined) {
       const syncCrudFunctions: RdbCrudFunctions<M> = bindCrud<M>(
@@ -103,6 +101,22 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
         return syncCrudFunctions;
       };
     }
+  }
+  return undefined;
+}
+
+/**
+ * Builds a function that waits for the page's platform and returns the CRUD
+ * functions of its backend: a test-only sync host when injected in a test
+ * build, SQLite in the desktop shell, or Supabase on web.
+ */
+function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
+  modelSpec: Readonly<RdbCrudModelSpec<M>>,
+): () => Promise<RdbCrudFunctions<M>> {
+  const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+  const testGetter = _getTestBackendGetter(modelSpec);
+  if (testGetter !== undefined) {
+    return testGetter;
   }
   const options = {
     modelName,

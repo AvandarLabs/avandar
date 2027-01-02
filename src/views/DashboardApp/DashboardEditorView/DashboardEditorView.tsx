@@ -167,6 +167,22 @@ function useSeenDashboard(dashboard: Dashboard.T): RefObject<SeenDashboard> {
   return seenDashboardRef;
 }
 
+/** The save mutation, with what keeps overlapping saves in order. */
+function useOrderedDashboardSave(options: Readonly<UseSaveDashboardOptions>) {
+  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
+  const saveOrderRef = useRef(createDashboardSaveOrderState());
+  const appliedSaveSequenceRef = useRef(0);
+  const [saveDashboard] = useDashboardSaveMutation({
+    dashboard: options.dashboard,
+    savedMessage: options.savedMessage,
+    dispatch: options.dispatch,
+    pendingSavesRef,
+    appliedSaveSequenceRef,
+    onDashboardSaved: options.onDashboardSaved,
+  });
+  return { saveDashboard, pendingSavesRef, saveOrderRef };
+}
+
 function useSaveDashboard(
   options: Readonly<UseSaveDashboardOptions>,
 ): (savedData: AvaPageData) => void {
@@ -174,18 +190,9 @@ function useSaveDashboard(
   const notifySaveFailure = useNotifySaveFailure();
   const { dashboard, dashboardTitle, editorData } = options;
   const { id: dashboardId, workspaceId } = dashboard;
-  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
-  const saveOrderRef = useRef(createDashboardSaveOrderState());
-  const appliedSaveSequenceRef = useRef(0);
   const seenDashboardRef = useSeenDashboard(dashboard);
-  const [saveDashboard] = useDashboardSaveMutation({
-    dashboard,
-    savedMessage: options.savedMessage,
-    dispatch: options.dispatch,
-    pendingSavesRef,
-    appliedSaveSequenceRef,
-    onDashboardSaved: options.onDashboardSaved,
-  });
+  const { saveDashboard, pendingSavesRef, saveOrderRef } =
+    useOrderedDashboardSave(options);
   // Depends on the primitives, not on `options`: the caller builds that object
   // inline, so a new identity arrives on every render and the callback would
   // memoize nothing.
@@ -214,6 +221,8 @@ function useSaveDashboard(
       notifySaveFailure,
       editorData,
       seenDashboardRef,
+      pendingSavesRef,
+      saveOrderRef,
     ],
   );
 }

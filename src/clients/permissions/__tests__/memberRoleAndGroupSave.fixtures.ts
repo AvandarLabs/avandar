@@ -12,8 +12,11 @@ type InterruptibleWrite =
   | "DELETE user_group_memberships"
   | "PATCH workspace_memberships";
 
+/** The workspace of every stored row. */
 export const WORKSPACE_ID = "workspace" as Workspace.Id;
+/** The member whose access is edited. */
 export const MEMBER_ID = "member" as User.Id;
+/** The admin who edits the access. */
 export const ADMIN_ID = "admin" as User.Id;
 
 const { GlobalAdmin, GlobalEditor, GlobalViewer, EmptyMatrix } =
@@ -29,7 +32,14 @@ export const database: {
   interruptions: Partial<
     Record<InterruptibleWrite, () => Response | undefined>
   >;
-} = { tables: {}, signedInUserId: ADMIN_ID, interruptions: {} };
+} = {
+  /** The stored rows of each table. */
+  tables: {},
+  /** The person who is signed in. */
+  signedInUserId: ADMIN_ID,
+  /** What runs just before a write. */
+  interruptions: {},
+};
 
 /** A clock that stamps each write like the database does. */
 let clock = 0;
@@ -55,7 +65,10 @@ function _withParents(row: Row): Row {
   };
 }
 
-function _isMatch(row: Row, [path, filter]: readonly [string, string]) {
+function _isMatch({
+  row,
+  condition: [path, filter],
+}: Readonly<{ row: Row; condition: readonly [string, string] }>) {
   const value = path.split(".").reduce<unknown>((parent, key) => {
     return (parent as Row | null)?.[key];
   }, _withParents(row));
@@ -187,7 +200,7 @@ async function _fetchFromTables(
   });
   const matches = (database.tables[name] ?? []).filter((row) => {
     return filters.every((filter) => {
-      return _isMatch(row, filter);
+      return _isMatch({ row, condition: filter });
     });
   });
   if (method === "GET") {

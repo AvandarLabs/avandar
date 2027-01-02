@@ -161,6 +161,31 @@ function _makeRowFromAnswer({
   }, row);
 }
 
+/** The message and hint that a rule of the database gave, if any. */
+type RefusalRule = Readonly<{ message?: string | null; hint?: string | null }>;
+
+/** Builds the error of a request that did not save. */
+function _makeSaveError({
+  reason,
+  rule = {},
+  request,
+  tableName,
+}: Readonly<{
+  reason: string;
+  rule?: RefusalRule;
+  request: WebSaveRequest;
+  tableName: string;
+}>): SyncApplyError {
+  return new SyncApplyError({
+    code: ERROR_CODE_BY_REASON[reason] ?? "operation_refused",
+    reason,
+    message: rule.message ?? support.getMessage(reason),
+    hint: rule.hint ?? undefined,
+    operationId: request.operationId,
+    table: tableName,
+  });
+}
+
 /** Sends one request, and returns its rows or throws why it has none. */
 async function _applyRequest(
   options: Readonly<{
@@ -171,17 +196,9 @@ async function _applyRequest(
 ): Promise<SyncRow[]> {
   const { dbClient, tableName, request } = options;
   const makeError = (
-    reason: string,
-    rule: Readonly<{ message?: string | null; hint?: string | null }> = {},
+    refusal: Readonly<{ reason: string; rule?: RefusalRule }>,
   ): SyncApplyError => {
-    return new SyncApplyError({
-      code: ERROR_CODE_BY_REASON[reason] ?? "operation_refused",
-      reason,
-      message: rule.message ?? support.getMessage(reason),
-      hint: rule.hint ?? undefined,
-      operationId: request.operationId,
-      table: tableName,
-    });
+    return _makeSaveError({ ...refusal, request, tableName });
   };
   const { data: answer } = AnswerSchema.safeParse(
     await _sendUntilSettled({ dbClient, request }),
@@ -190,10 +207,10 @@ async function _applyRequest(
     if (OLD_PAGE_REASONS.has(answer.reason)) {
       support.checkForUpdate();
     }
-    throw makeError(answer.reason, answer);
+    throw makeError({ reason: answer.reason, rule: answer });
   }
   if (answer?.status === "update_required") {
-    throw makeError("update_required");
+    throw makeError({ reason: "update_required" });
   }
   const rows = answer?.rows[tableName] ?? [];
   const expectedRowCount = request.changes.filter((change) => {
@@ -201,7 +218,7 @@ async function _applyRequest(
     return change.kind !== "delete";
   }).length;
   if (answer === undefined || rows.length !== expectedRowCount) {
-    throw makeError("unconfirmed");
+    throw makeError({ reason: "unconfirmed" });
   }
   return rows.map((row) => {
     return _makeRowFromAnswer({ tableName, row });

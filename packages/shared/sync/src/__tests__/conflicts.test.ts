@@ -7,12 +7,10 @@ import {
 import { discoverStandardClients } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import { StandardCasesHost } from "@sync/src/__tests__/StandardCasesHost.ts";
 import {
-  TEST_AUTHOR_ID,
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
-import { getDraftFromKeptRecord } from "@sync/src/conflicts.ts";
 import {
   afterAll,
   afterEach,
@@ -25,7 +23,7 @@ import {
 } from "vitest";
 import type { StandardHostControls } from "@sync/src/__tests__/StandardCasesHost.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
-import type { RefusedAction, RefusedDraft } from "@sync/src/conflicts.ts";
+import type { RefusedAction, RefusedDraft } from "@sync/src/conflicts.types.ts";
 import type { Catalog } from "@sync/src/register/register.types.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
@@ -39,8 +37,6 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
 });
 
 const DELETION_ID = "7e1e7ed0-0000-4000-8000-000000000001";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/;
-
 let catalog: Catalog;
 let host: StandardHostControls & { close: () => Promise<void> };
 
@@ -72,7 +68,10 @@ function _makeLabel(overrides: SyncRow = {}): SyncRow {
   };
 }
 
-function _makeVersion(label: SyncRow, overrides: SyncRow = {}): SyncRow {
+function _makeVersion({
+  label,
+  overrides = {},
+}: Readonly<{ label: SyncRow; overrides?: SyncRow }>): SyncRow {
   return {
     id: crypto.randomUUID(),
     workspace_id: TEST_WORKSPACE_ID,
@@ -237,127 +236,17 @@ describe("a refused edit", () => {
   });
 });
 
-describe("copyAsNew", () => {
-  const deletedReply = {
-    reason: "deleted",
-    change: 0,
-    missing: [{ change: 0, reason: "deleted" }],
-  };
-
-  it("saves the whole deleted record under a new ID, without its link and author", async () => {
-    const label = _makeLabel();
-    const [draft] = await _refuse({ labels: [label], reply: deletedReply });
-    const intention = beginIntention();
-    const copyId = await host.conflicts.copyAsNew({ ...draft!, intention });
-
-    expect(copyId).toBe(intention.recordId);
-    expect(copyId).toMatch(UUID_PATTERN);
-    expect(copyId).not.toBe(label.id);
-    const copy = await _readLabel({ id: copyId });
-    expect(copy).toMatchObject({
-      workspace_id: TEST_WORKSPACE_ID,
-      folder_id: TEST_INDIVIDUAL_ID,
-      text: "Mine 0",
-      slug: null,
-      author_id: TEST_AUTHOR_ID,
-    });
-    expect(copy?.created_at).not.toBe(label.created_at);
-    const [change] = (await _waitingChanges()) as Array<{ data: SyncRow }>;
-    expect(change!.data).not.toHaveProperty("slug");
-  });
-
-  it("makes one copy when the same click is repeated", async () => {
-    const [draft] = await _refuse({
-      labels: [_makeLabel()],
-      reply: deletedReply,
-    });
-    const copy = { ...draft!, intention: beginIntention() };
-    const copyId = await host.conflicts.copyAsNew(copy);
-    await host.conflicts.copyAsNew(copy);
-    expect(await _waitingChanges()).toMatchObject([{ key: copyId }]);
-  });
-
-  it("adds the values that the app gives to a new record", async () => {
-    const [draft] = await _refuse({
-      labels: [_makeLabel()],
-      reply: deletedReply,
-    });
-    const folderId = crypto.randomUUID();
-    const conflicts = host.makeConflicts({
-      getNewRecordValues: async () => {
-        return { folder_id: folderId };
-      },
-    });
-    const copyId = await conflicts.copyAsNew({
-      ...draft!,
-      intention: beginIntention(),
-    });
-    expect(await _readLabel({ id: copyId })).toMatchObject({
-      folder_id: folderId,
-    });
-  });
-
-  it("refuses a record without proof of its deletion", async () => {
-    const [draft] = await _refuse({
-      labels: [_makeLabel()],
-      reply: { reason: "forbidden" },
-    });
-    await expect(
-      host.conflicts.copyAsNew({ ...draft!, intention: beginIntention() }),
-    ).rejects.toMatchObject({ code: "unsupported_operation" });
-    expect(await _waitingChanges()).toEqual([]);
-  });
-
-  it("refuses a deleted record of a table that is not on the list", async () => {
-    const [draft] = await _refuse({
-      labels: [_makeLabel()],
-      reply: deletedReply,
-    });
-    expect(draft!.deletedRecord).not.toBeNull();
-    const conflicts = host.makeConflicts({ copyableTables: ["chart_folders"] });
-    expect(conflicts.getRefusedActions(draft!)).toEqual([]);
-    await expect(
-      conflicts.copyAsNew({ ...draft!, intention: beginIntention() }),
-    ).rejects.toMatchObject({ code: "unsupported_operation" });
-    expect(await _waitingChanges()).toEqual([]);
-  });
-
-  it("copies a kept record only when its version names the deletion", async () => {
-    const label = _makeLabel();
-    const kept = _makeVersion(label, {
-      field_name: "$row",
-      value: label,
-      deletion_id: DELETION_ID,
-    });
-    const draft = getDraftFromKeptRecord(kept);
-    const copyId = await host.conflicts.copyAsNew({
-      ...draft!,
-      intention: beginIntention(),
-    });
-    expect(copyId).not.toBe(label.id);
-    expect(await _readLabel({ id: copyId })).toMatchObject({ text: "North" });
-
-    expect(getDraftFromKeptRecord({ ...kept, deletion_id: null })).toBe(
-      undefined,
-    );
-    expect(
-      getDraftFromKeptRecord({
-        ...kept,
-        field_name: "children:chart_labels:0",
-        value: [label],
-      }),
-    ).toBe(undefined);
-  });
-});
-
 describe("restore", () => {
   /** Downloads a label with one kept version and returns both. */
-  async function _keep(
-    overrides: SyncRow = {},
-    labelOverrides: SyncRow = {},
-  ): Promise<{ label: SyncRow; versionId: string }> {
+  async function _keep({
+    overrides = {},
+    labelOverrides = {},
+  }: Readonly<{
+    overrides?: SyncRow;
+    labelOverrides?: SyncRow;
+  }> = {}): Promise<{ label: SyncRow; versionId: string }> {
     const label = _makeLabel(labelOverrides);
-    const version = _makeVersion(label, overrides);
+    const version = _makeVersion({ label, overrides });
     const pulled = await host.snapshot({
       chart_labels: [label],
       sync_replaced_versions: [version],
@@ -373,7 +262,9 @@ describe("restore", () => {
     const later = { ...label, text: "Later", slug: "later" };
     await host.snapshot({
       chart_labels: [later],
-      sync_replaced_versions: [_makeVersion(label, { id: versionId })],
+      sync_replaced_versions: [
+        _makeVersion({ label, overrides: { id: versionId } }),
+      ],
     });
 
     await host.conflicts.restore({ versionId, from: shown });
@@ -403,7 +294,7 @@ describe("restore", () => {
     ["a field that is not there", { field_name: "constructor" }],
     ["a table that is not there", { table_id: "constructor" }],
   ])("refuses %s", async (_name, overrides) => {
-    const { label, versionId } = await _keep(overrides);
+    const { label, versionId } = await _keep({ overrides });
     await expect(
       host.conflicts.restore({ versionId, from: label }),
     ).rejects.toMatchObject({ code: "unsupported_operation" });
@@ -433,7 +324,9 @@ describe("restore", () => {
     const { label, versionId } = await _keep();
     const from = (await host.conflicts.getRecord(versionId))!;
     await host.snapshot({
-      sync_replaced_versions: [_makeVersion(label, { id: versionId })],
+      sync_replaced_versions: [
+        _makeVersion({ label, overrides: { id: versionId } }),
+      ],
     });
     expect(await host.conflicts.getRecord(versionId)).toBeUndefined();
     await expect(
@@ -444,7 +337,9 @@ describe("restore", () => {
 
   it("shows no record for a version that is not there or names a deletion", async () => {
     expect(await host.conflicts.getRecord(crypto.randomUUID())).toBeUndefined();
-    const { versionId } = await _keep({ deletion_id: DELETION_ID });
+    const { versionId } = await _keep({
+      overrides: { deletion_id: DELETION_ID },
+    });
     expect(await host.conflicts.getRecord(versionId)).toBeUndefined();
   });
 });

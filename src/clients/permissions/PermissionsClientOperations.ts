@@ -103,7 +103,6 @@ export async function getResourceEffectiveRole(
 type SaveMemberWorkspaceRolesParams = {
   workspaceId: Workspace.Id;
   userId: User.Id;
-
   /** The signed-in person. */
   savedByUserId: User.Id | undefined;
   targetMatrix: UserAppRolesMatrix;
@@ -111,10 +110,13 @@ type SaveMemberWorkspaceRolesParams = {
 };
 
 /** Whether a member has a role group, and it gives exactly these rights. */
-function _isRoleAsChosen(
-  role: StoredMemberRole | undefined,
-  targetMatrix: UserAppRolesMatrix,
-): boolean {
+function _isRoleAsChosen({
+  role,
+  targetMatrix,
+}: Readonly<{
+  role: StoredMemberRole | undefined;
+  targetMatrix: UserAppRolesMatrix;
+}>): boolean {
   return (
     role !== undefined &&
     role.roleGroupId !== null &&
@@ -123,12 +125,15 @@ function _isRoleAsChosen(
 }
 
 /** Whether the stored access is exactly the access that was chosen. */
-function _isAccessAsChosen(
-  stored: StoredMemberAccess,
-  { targetMatrix, userGroupIds }: SaveMemberWorkspaceRolesParams,
-): boolean {
+function _isAccessAsChosen({
+  stored,
+  chosen: { targetMatrix, userGroupIds },
+}: Readonly<{
+  stored: StoredMemberAccess;
+  chosen: SaveMemberWorkspaceRolesParams;
+}>): boolean {
   return (
-    _isRoleAsChosen(stored.role, targetMatrix) &&
+    _isRoleAsChosen({ role: stored.role, targetMatrix }) &&
     stored.userGroupIds.length === userGroupIds.length &&
     userGroupIds.every((id) => {
       return stored.userGroupIds.includes(id);
@@ -136,11 +141,14 @@ function _isAccessAsChosen(
   );
 }
 
-/** Writes the groups and the role of a member that differ from what is stored. */
-async function _writeMemberAccess(
-  deps: PermissionsOpDeps,
-  params: SaveMemberWorkspaceRolesParams & { storedRole: StoredMemberRole },
-): Promise<void> {
+/** Writes the groups and role of a member that differ from the stored ones. */
+async function _writeMemberAccess({
+  deps,
+  params,
+}: Readonly<{
+  deps: PermissionsOpDeps;
+  params: SaveMemberWorkspaceRolesParams & { storedRole: StoredMemberRole };
+}>): Promise<void> {
   const { dbClient } = deps;
   const { workspaceId, userId, targetMatrix, userGroupIds } = params;
   // The role comes last, because people who lower their own role can no longer
@@ -152,7 +160,7 @@ async function _writeMemberAccess(
     userGroupIds,
   });
   // Several role groups can hold equal rights. A member stays in their own.
-  if (_isRoleAsChosen(params.storedRole, targetMatrix)) {
+  if (_isRoleAsChosen({ role: params.storedRole, targetMatrix })) {
     return;
   }
   const roleGroupId = await getRoleGroupIdFromMatrix({
@@ -197,7 +205,7 @@ export async function saveMemberWorkspaceRoles(
   ]);
   // Comes before the permission check for admins who lowered their own role
   // and, because the answer got lost, save again.
-  if (_isAccessAsChosen(stored, params)) {
+  if (_isAccessAsChosen({ stored, chosen: params })) {
     return;
   }
   // Comes before the membership check, because a person who left the workspace
@@ -209,7 +217,10 @@ export async function saveMemberWorkspaceRoles(
     throw new WorkspaceMembershipNotFoundError();
   }
   try {
-    await _writeMemberAccess(deps, { ...params, storedRole: stored.role });
+    await _writeMemberAccess({
+      deps,
+      params: { ...params, storedRole: stored.role },
+    });
   } catch (error) {
     // Some groups may be stored already. The caller needs the error of the
     // write, so an error of this step only goes to the log.
@@ -225,7 +236,7 @@ export async function saveMemberWorkspaceRoles(
   // Row-level security skips a row that the person saving may no longer change
   // without an error, so only a new read shows what was saved.
   const saved = await getMemberAccessAfterSave(member);
-  if (!_isAccessAsChosen(saved, params)) {
+  if (!_isAccessAsChosen({ stored: saved, chosen: params })) {
     throw new MemberAccessConflictError();
   }
 }

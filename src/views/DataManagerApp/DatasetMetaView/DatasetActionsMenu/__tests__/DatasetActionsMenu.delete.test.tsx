@@ -197,8 +197,8 @@ async function _deleteDataset(): Promise<void> {
 }
 
 /** Ends the delete that the menu started. */
-function _finishDelete(result: Readonly<{ wasDeleted: boolean }>): void {
-  deleteDatasetMock.mock.calls[0]?.[1].onSuccess(result);
+function _finishDelete(wasDeleted: boolean): void {
+  deleteDatasetMock.mock.calls[0]?.[1].onSuccess({ wasDeleted });
 }
 
 describe("DatasetActionsMenu delete and crosswalk guards", () => {
@@ -230,7 +230,7 @@ describe("DatasetActionsMenu delete and crosswalk guards", () => {
 
   it("says that the dataset was deleted, and leaves its page", async () => {
     await _deleteDataset();
-    _finishDelete({ wasDeleted: true });
+    _finishDelete(true);
 
     expect(notifySuccessMock).toHaveBeenCalledWith({
       title: "Dataset deleted",
@@ -242,7 +242,7 @@ describe("DatasetActionsMenu delete and crosswalk guards", () => {
 
   it("claims no deletion, and leaves the page, when the dataset cannot be read", async () => {
     await _deleteDataset();
-    _finishDelete({ wasDeleted: false });
+    _finishDelete(false);
 
     expect(notifySuccessMock).not.toHaveBeenCalled();
     expect(notifyErrorMock).toHaveBeenCalledWith({

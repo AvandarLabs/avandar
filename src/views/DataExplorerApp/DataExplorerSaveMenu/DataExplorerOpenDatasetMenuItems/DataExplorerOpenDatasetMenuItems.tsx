@@ -73,7 +73,11 @@ async function _deleteOpenDataset({
   return await DatasetClient.fullDelete({ from: dataset });
 }
 
-function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
+/** Saves the open query over the dataset that it came from. */
+function useSaveOverDataset(): Pick<
+  OpenDatasetMenuActions,
+  "saveOverDataset" | "isSavingOver"
+> {
   const { t } = useLingui();
   const dispatch = DataExplorerStateManager.useDispatch();
   const [saveOverDataset] = useMutation({
@@ -103,6 +107,13 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   // closes. A second save must wait to name what the first one stored.
   const isSavingOver =
     useIsMutating({ mutationKey: SAVE_OVER_MUTATION_KEY }) > 0;
+  return { saveOverDataset, isSavingOver };
+}
+
+function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
+  const { t } = useLingui();
+  const dispatch = DataExplorerStateManager.useDispatch();
+  const { saveOverDataset, isSavingOver } = useSaveOverDataset();
   const notifyDeleteError = useNotifyDatasetDeleteError();
   const notifyUnavailable = useNotifyDatasetUnavailable();
   const [deleteDataset, isDeletingDataset] = useMutation({

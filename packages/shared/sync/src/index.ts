@@ -39,7 +39,7 @@ export type {
   CopyDraft,
   RefusedAction,
   RefusedDraft,
-} from "@sync/src/conflicts.ts";
+} from "@sync/src/conflicts.types.ts";
 export { createLocalCrudClient } from "@sync/src/createLocalCrudClient.ts";
 export type {
   LocalCrud,

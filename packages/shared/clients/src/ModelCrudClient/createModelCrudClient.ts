@@ -3,8 +3,8 @@ import {
   createLocalModelCrudChangeMethods,
   createModelCrudChangeMethods,
   createModelCrudInsertMethods,
-  createModelCrudReadMethods,
 } from "@clients/ModelCrudClient/createModelCrudMethods.ts";
+import { createModelCrudReadMethods } from "@clients/ModelCrudClient/createModelCrudReadMethods.ts";
 import { createServiceClient } from "@clients/ServiceClient/createServiceClient.ts";
 import type { ILogger } from "@avandar/logger";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
@@ -13,11 +13,13 @@ import type {
   ClientReturningOnlyPromises,
   CrudModelSpec,
   LocalModelCrudClient,
-  LocalModelCrudFunctions,
   ModelCrudClient,
+} from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type {
+  LocalModelCrudFunctions,
   ModelCrudFunctions,
   SharedModelCrudFunctions,
-} from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+} from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 import type { EmptyObject } from "type-fest";
 
 type CreateModelCrudClientOptions<

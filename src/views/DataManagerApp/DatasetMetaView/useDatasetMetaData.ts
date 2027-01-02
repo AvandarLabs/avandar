@@ -137,6 +137,29 @@ function useUpdateDatasetMutation(
   });
 }
 
+/** Puts the columns of a dataset in table order and numbers them. */
+function useOrderedDatasetColumns({
+  datasetId,
+  unorderedColumns,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  unorderedColumns: ReturnType<
+    typeof useDatasetMetaQueries
+  >["unorderedDatasetColumns"];
+}>) {
+  const datasetColumns = useMemo(() => {
+    return toColumnsInTableOrder(unorderedColumns);
+  }, [unorderedColumns]);
+  const columnCodes = useDatasetColumnCodes({
+    datasetId,
+    columns: datasetColumns,
+  });
+  const dateColumnNames = useMemo(() => {
+    return _buildDateColumnNames(datasetColumns);
+  }, [datasetColumns]);
+  return { datasetColumns, columnCodes, dateColumnNames };
+}
+
 /**
  * Loads the dataset's source record, columns, preview rows, summary metadata,
  * dictionary bindings, linked datasets, and update mutation for
@@ -151,13 +174,11 @@ export function useDatasetMetaData({
   onDatasetSaved: (savedDataset: Dataset.T) => void;
 }>): DatasetMetaData {
   const queries = useDatasetMetaQueries(dataset);
-  const datasetColumns = useMemo(() => {
-    return toColumnsInTableOrder(queries.unorderedDatasetColumns);
-  }, [queries.unorderedDatasetColumns]);
-  const columnCodes = useDatasetColumnCodes({
-    datasetId: dataset.id,
-    columns: datasetColumns,
-  });
+  const { datasetColumns, columnCodes, dateColumnNames } =
+    useOrderedDatasetColumns({
+      datasetId: dataset.id,
+      unorderedColumns: queries.unorderedDatasetColumns,
+    });
   const { linkedDatasets } = useLinkedDatasets(dataset.id);
   const [updateDataset, isUpdatePending] =
     useUpdateDatasetMutation(onDatasetSaved);
@@ -165,9 +186,6 @@ export function useDatasetMetaData({
     return { ...dataset, source: queries.source, columns: datasetColumns };
   }, [dataset, datasetColumns, queries.source]);
   const cloudSync = useDatasetCloudSync(queries.cloudSyncSource);
-  const dateColumnNames = useMemo(() => {
-    return _buildDateColumnNames(datasetColumns);
-  }, [datasetColumns]);
   const numColumns =
     datasetColumns?.length ?? queries.datasetMeta?.columns.length;
   const columnsSectionMeta = useColumnsSectionMeta({

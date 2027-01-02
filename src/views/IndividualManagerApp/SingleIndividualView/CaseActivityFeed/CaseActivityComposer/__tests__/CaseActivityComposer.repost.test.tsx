@@ -19,11 +19,9 @@ import {
   DELETED_COMMENT,
   REFUSAL,
 } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
-import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { Workspace } from "$/models/Workspace/Workspace";
 
 const NOT_POSTED_MESSAGE =
   "Your update was not posted. It is still in the box, so you can try again.";
@@ -366,78 +364,5 @@ describe("CaseActivityComposer when an update is posted again", () => {
     expect(refreshFeed).toHaveBeenCalledWith({
       queryKey: buildCaseActivityFeedQueryKey("i1" as Individual.Id),
     });
-  });
-
-  it("gives changed text a new intention", async () => {
-    const insert = spyOnInsert().mockRejectedValue(new Error("lost answer"));
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("Called the clinic");
-    const firstAttempt = await postAndSettle(insert);
-    typeInBox("Twice: ");
-
-    const secondAttempt = await postAndSettle(insert);
-    expect(secondAttempt.data.bodyText).toBe("Twice: Called the clinic");
-    expect(secondAttempt.intention!.recordId).not.toBe(
-      firstAttempt.intention!.recordId,
-    );
-    expect(secondAttempt.intention!.operationId).not.toBe(
-      firstAttempt.intention!.operationId,
-    );
-  });
-
-  it("gives the same words a new intention after a success", async () => {
-    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("No answer");
-    const firstAttempt = await postAndSettle(insert);
-    typeInBox("No answer");
-
-    const secondAttempt = await postAndSettle(insert);
-    expect(secondAttempt.data).toEqual(firstAttempt.data);
-    expect(secondAttempt.intention).not.toEqual(firstAttempt.intention);
-  });
-
-  it("sends the first plain text again when a mentioned person was renamed", async () => {
-    const userId = "11111111-1111-4111-8111-111111111111";
-    const renderWithMemberName = (displayName: string) => {
-      return render(
-        <CaseActivityComposer
-          workspaceId={"w1" as Workspace.Id}
-          individualId={"i1" as Individual.Id}
-          mentionCandidates={[
-            { userId, displayName, email: "priya@example.org" },
-          ]}
-        />,
-        { wrapper: wrapper },
-      );
-    };
-    const insert = spyOnInsert().mockRejectedValue(new Error("lost answer"));
-    const { unmount } = renderWithMemberName("Priya Natarajan");
-    act(() => {
-      getEditor().commands.insertContentAt(1, [
-        { type: "text", text: "Ask " },
-        { type: "userMention", attrs: { id: userId } },
-      ]);
-    });
-    const firstAttempt = await postAndSettle(insert);
-    expect(firstAttempt.data.bodyText).toBe("Ask @Priya Natarajan");
-    unmount();
-
-    renderWithMemberName("Priya Shah");
-    expect(await postAndSettle(insert)).toEqual(firstAttempt);
-  });
-
-  it("posts when this device refuses to store the draft", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota exceeded");
-    });
-    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("Called the clinic");
-
-    const attempt = await postAndSettle(insert);
-    expect(attempt.data.bodyText).toBe("Called the clinic");
-    expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
   });
 });

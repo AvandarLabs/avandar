@@ -137,7 +137,9 @@ export const storedAccess: {
   roleMatrix: UserAppRolesMatrix;
   userGroupIds: readonly string[];
 } = {
+  /** The rights that Amara holds through a role group. */
   roleMatrix: Permissions.RolesMatrix.Builtins.GlobalViewer,
+  /** The user groups that Amara is in. */
   userGroupIds: ["north"],
 };
 

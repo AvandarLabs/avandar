@@ -276,7 +276,7 @@ export const BindCrudWireFixture = {
   /** Loads the shared `packages/shared/sync/fixtures/wire.json` corpus. */
   loadWireValuesFixture: _loadWireValuesFixture,
 
-  /** Returns a stored note, with the given columns in place of the usual ones. */
+  /** Returns a stored note with the given columns replacing the usual ones. */
   makeNoteRow: _makeNoteRow,
 
   /** Binds the structural `Note` model to a `SyncHost`. */

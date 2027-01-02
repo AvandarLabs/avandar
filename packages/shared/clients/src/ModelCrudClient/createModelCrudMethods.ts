@@ -1,17 +1,18 @@
-import { makeObjectFromEntries, omit } from "@avandar/utils";
+import { makeObjectFromEntries } from "@avandar/utils";
 import type { ILogger } from "@avandar/logger";
-import type { FiltersByColumn, Intention, UnknownObject } from "@avandar/utils";
+import type { Intention, UnknownObject } from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
 import type {
   BaseLocalModelCrudClient,
   BaseModelCrudClient,
   CrudModelSpec,
-  LocalModelCrudFunctions,
-  ModelCrudFunctions,
-  ModelCrudPage,
-  SharedModelCrudFunctions,
   UpsertOptions,
 } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type {
+  LocalModelCrudFunctions,
+  ModelCrudFunctions,
+  SharedModelCrudFunctions,
+} from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 
 /** Runtime dependencies shared by all CRUD methods built for a model client. */
 export type ModelCrudMethodContext<
@@ -25,132 +26,6 @@ export type ModelCrudMethodContext<
   crudFunctions: CrudFunctions;
   baseLogger: ILogger;
 };
-
-type FetchPageParams<M extends CrudModelSpec> = {
-  where: FiltersByColumn<M["DBRead"]> | undefined;
-  orderBy?: ReadonlyArray<{
-    column: keyof M["DBRead"] & string;
-    direction: "asc" | "desc";
-  }>;
-  pageSize: number;
-  pageNum: number;
-  logger: ILogger;
-  totalRows: number | undefined;
-};
-
-async function _getTotalRowCount<M extends CrudModelSpec>({
-  ctx,
-  params,
-  pageRowCount,
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params: FetchPageParams<M>;
-  pageRowCount: number;
-}): Promise<number> {
-  if (params.totalRows !== undefined) {
-    return params.totalRows;
-  }
-  if (params.pageNum === 0 && pageRowCount < params.pageSize) {
-    // First page has fewer rows than requested, so no separate getCount needed.
-    return pageRowCount;
-  }
-  return (
-    (await ctx.crudFunctions.getCount({
-      where: params.where,
-      logger: params.logger,
-    })) ?? 0
-  );
-}
-
-async function _fetchPage<M extends CrudModelSpec>({
-  ctx,
-  params,
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params: FetchPageParams<M>;
-}): Promise<ModelCrudPage<M["Read"]>> {
-  const { pageNum, pageSize, logger } = params;
-  logger.log("Calling `getPage` with params", omit(params, "logger"));
-  const pageRows = await ctx.crudFunctions.getPage(params);
-  logger.log(
-    `Received ${ctx.modelName} DBRead page[${pageNum}] from database. Row count: ${pageRows.length}`,
-  );
-  const totalRows = await _getTotalRowCount({
-    ctx,
-    params,
-    pageRowCount: pageRows.length,
-  });
-  // Special case for 0 rows: we still report 1 page.
-  const totalPages = totalRows === 0 ? 1 : Math.ceil(totalRows / pageSize);
-  const nextPage = pageNum + 1 === totalPages ? undefined : pageNum + 1;
-  const prevPage = pageNum === 0 ? undefined : pageNum - 1;
-  const pageModels = pageRows.map((row) => {
-    return ctx.parsers.fromDBReadToModelRead(row);
-  });
-  logger.log(
-    `Parsed page [${pageNum}] of ${ctx.modelName}Read (count: ${pageRows.length})`,
-  );
-  return { rows: pageModels, nextPage, prevPage, totalRows, totalPages };
-}
-
-async function _getById<M extends CrudModelSpec>({
-  ctx,
-  params,
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params: { id: M["modelPrimaryKeyType"] | null | undefined };
-}): Promise<M["Read"] | undefined> {
-  const logger = ctx.baseLogger.appendName("getById");
-  logger.log("Calling `getById` with params", params);
-  const dbRow = await ctx.crudFunctions.getById({ id: params.id, logger });
-  logger.log(`Received ${ctx.modelName} DBRead`, dbRow);
-  if (!dbRow) {
-    return undefined;
-  }
-  const model = ctx.parsers.fromDBReadToModelRead(dbRow);
-  logger.log(`Parsed ${ctx.modelName}Read`, model);
-  return model;
-}
-
-async function _getAll<M extends CrudModelSpec>({
-  ctx,
-  params = {},
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params?: { where?: FiltersByColumn<M["DBRead"]>; batchSize?: number };
-}): Promise<Array<M["Read"]>> {
-  const logger = ctx.baseLogger.appendName("getAll");
-  logger.log("Calling `getAll` with params", params);
-  const { where, batchSize = ctx.defaultGetAllBatchSize } = params;
-  const firstPage = await _fetchPage({
-    ctx,
-    params: {
-      where,
-      pageSize: batchSize,
-      pageNum: 0,
-      logger,
-      totalRows: undefined,
-    },
-  });
-  let nextPage = firstPage.nextPage;
-  const allRows = firstPage.rows;
-  while (nextPage !== undefined) {
-    const newPage = await _fetchPage({
-      ctx,
-      params: {
-        where,
-        pageSize: batchSize,
-        pageNum: nextPage,
-        totalRows: firstPage.totalRows,
-        logger,
-      },
-    });
-    allRows.push(...newPage.rows);
-    nextPage = newPage.nextPage;
-  }
-  logger.log(`Received all ${ctx.modelName}Read (count: ${allRows.length})`);
-  return allRows;
-}
 
 async function _insert<M extends CrudModelSpec>({
   ctx,
@@ -267,72 +142,6 @@ async function _runDelete<M extends CrudModelSpec>({
   logger.log(`Finished \`${name}\``);
 }
 
-async function _getCount<M extends CrudModelSpec>({
-  ctx,
-  params = {},
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params?: { where?: FiltersByColumn<M["DBRead"]> };
-}): Promise<number | null> {
-  const logger = ctx.baseLogger.appendName("getCount");
-  logger.log("Calling `getCount` with params", params);
-  const count = await ctx.crudFunctions.getCount({
-    where: params.where,
-    logger,
-  });
-  logger.log(`${ctx.modelName} count`, count);
-  return count;
-}
-
-async function _getOne<M extends CrudModelSpec>({
-  ctx,
-  params = {},
-}: {
-  ctx: Readonly<ModelCrudMethodContext<M>>;
-  params?: { where?: FiltersByColumn<M["DBRead"]> };
-}): Promise<M["Read"] | undefined> {
-  const logger = ctx.baseLogger.appendName("getOne");
-  logger.log("Calling `getOne` with params", params);
-  const page = await _fetchPage({
-    ctx,
-    params: {
-      where: params.where,
-      pageSize: 1,
-      pageNum: 0,
-      logger,
-      totalRows: 1,
-    },
-  });
-  const model = page.rows[0];
-  logger.log(`Received ${ctx.modelName} Read`, model);
-  return model;
-}
-
-type ModelCrudReadMethods<M extends CrudModelSpec> = {
-  getById: (params: {
-    id: M["modelPrimaryKeyType"] | null | undefined;
-  }) => Promise<M["Read"] | undefined>;
-  getCount: (params?: {
-    where?: FiltersByColumn<M["DBRead"]>;
-  }) => Promise<number | null>;
-  getPage: (params: {
-    where?: FiltersByColumn<M["DBRead"]>;
-    orderBy?: ReadonlyArray<{
-      column: keyof M["DBRead"] & string;
-      direction: "asc" | "desc";
-    }>;
-    pageSize: number;
-    pageNum: number;
-  }) => Promise<ModelCrudPage<M["Read"]>>;
-  getAll: (params?: {
-    where?: FiltersByColumn<M["DBRead"]>;
-    batchSize?: number;
-  }) => Promise<Array<M["Read"]>>;
-  getOne: (params?: {
-    where?: FiltersByColumn<M["DBRead"]>;
-  }) => Promise<M["Read"] | undefined>;
-};
-
 type ModelCrudInsertMethods<M extends CrudModelSpec> = {
   insert: (
     params: UpsertOptions & { data: M["Insert"]; intention?: Intention },
@@ -352,44 +161,6 @@ type LocalModelCrudChangeMethods<M extends CrudModelSpec> = Pick<
   "update" | "delete" | "bulkDelete"
 >;
 
-/**
- * Builds the read CRUD methods (`getById`, `getCount`, `getPage`, `getAll`,
- * `getOne`) for `createModelCrudClient`.
- */
-export function createModelCrudReadMethods<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-): ModelCrudReadMethods<M> {
-  return {
-    getById: (params) => {
-      return _getById({ ctx, params });
-    },
-    getCount: (params) => {
-      return _getCount({ ctx, params });
-    },
-    getPage: (params) => {
-      const logger = ctx.baseLogger.appendName("getPage");
-      const { where, pageNum = 0, pageSize } = params;
-      return _fetchPage({
-        ctx,
-        params: {
-          pageNum,
-          pageSize,
-          where,
-          orderBy: params.orderBy,
-          logger,
-          totalRows: undefined,
-        },
-      });
-    },
-    getAll: (params) => {
-      return _getAll({ ctx, params });
-    },
-    getOne: (params) => {
-      return _getOne({ ctx, params });
-    },
-  };
-}
-
 /** Builds the methods that add records to the data store of a model client. */
 export function createModelCrudInsertMethods<M extends CrudModelSpec>(
   ctx: Readonly<ModelCrudMethodContext<M>>,
@@ -402,6 +173,50 @@ export function createModelCrudInsertMethods<M extends CrudModelSpec>(
       return _bulkInsert({ ctx, params });
     },
   };
+}
+
+/** Deletes the record that the person saw. */
+async function _deleteSeenRow<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: Readonly<{
+  ctx: Readonly<ModelCrudMethodContext<M, ModelCrudFunctions<M>>>;
+  params: Parameters<ModelCrudChangeMethods<M>["delete"]>[0];
+}>): Promise<void> {
+  const from = _makeSeenRow<M>({ ctx, record: params.from });
+  return _runDelete<M>({
+    ctx,
+    name: "delete",
+    params,
+    sendDelete: (logger) => {
+      return ctx.crudFunctions.delete({
+        from,
+        onlyIfUnchanged: params.onlyIfUnchanged,
+        logger,
+      });
+    },
+  });
+}
+
+/** Deletes the records that the person saw. */
+async function _bulkDeleteSeenRows<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: Readonly<{
+  ctx: Readonly<ModelCrudMethodContext<M, ModelCrudFunctions<M>>>;
+  params: Parameters<ModelCrudChangeMethods<M>["bulkDelete"]>[0];
+}>): Promise<void> {
+  const from = params.from.map((record) => {
+    return _makeSeenRow<M>({ ctx, record });
+  });
+  return _runDelete<M>({
+    ctx,
+    name: "bulkDelete",
+    params,
+    sendDelete: (logger) => {
+      return ctx.crudFunctions.bulkDelete({ from, logger });
+    },
+  });
 }
 
 /**
@@ -427,32 +242,10 @@ export function createModelCrudChangeMethods<M extends CrudModelSpec>(
       });
     },
     delete: async (params) => {
-      const from = _makeSeenRow<M>({ ctx, record: params.from });
-      return _runDelete<M>({
-        ctx,
-        name: "delete",
-        params,
-        sendDelete: (logger) => {
-          return ctx.crudFunctions.delete({
-            from,
-            onlyIfUnchanged: params.onlyIfUnchanged,
-            logger,
-          });
-        },
-      });
+      return _deleteSeenRow<M>({ ctx, params });
     },
     bulkDelete: async (params) => {
-      const from = params.from.map((record) => {
-        return _makeSeenRow<M>({ ctx, record });
-      });
-      return _runDelete<M>({
-        ctx,
-        name: "bulkDelete",
-        params,
-        sendDelete: (logger) => {
-          return ctx.crudFunctions.bulkDelete({ from, logger });
-        },
-      });
+      return _bulkDeleteSeenRows<M>({ ctx, params });
     },
   };
 }

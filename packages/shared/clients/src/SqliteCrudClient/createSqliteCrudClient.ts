@@ -11,10 +11,8 @@ import {
 } from "@clients/SqliteCrudClient/SqliteSqlHelpers.ts";
 import type { ILogger } from "@avandar/logger";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
-import type {
-  ClientReturningOnlyPromises,
-  ModelCrudFunctions,
-} from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { ClientReturningOnlyPromises } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { ModelCrudFunctions } from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 import type { RegisteredSupabaseDatabase } from "@clients/Register.types.ts";
 import type { SqliteTransport } from "@clients/SqliteCrudClient/SqliteTransport.types.ts";
 import type {

@@ -11,7 +11,7 @@ import type {
 
 type ItemContext = { item: string; atoms: string[]; table: SchemaRelation };
 const TARGET = '(?:"?(\\w+)"?\\.)?"?(\\w+)"?';
-// The shared trigger function, which writes the time of an update to this column.
+// The shared trigger function, which writes the update time to this column.
 const CHANGE_TIME_FUNCTION = "util__set_updated_at";
 const CHANGE_TIME_COLUMN = "updated_at";
 

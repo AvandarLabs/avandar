@@ -103,6 +103,33 @@ async function _deleteRows(
   });
 }
 
+/** Builds the functions that add records. */
+function _createInsertFunctions<M extends AnySupabaseCrudModelSpec>({
+  ctx,
+  restFunctions,
+}: Readonly<{
+  ctx: WebSaveContext;
+  restFunctions: RdbCrudFunctions<M>;
+}>): Pick<RdbCrudFunctions<M>, "insert" | "bulkInsert"> {
+  return {
+    insert: async ({ data, intention }) => {
+      const [row] = await _insertRows({
+        ctx,
+        rows: [data],
+        operationId: intention?.operationId,
+      });
+      return row as M["DBRead"];
+    },
+    bulkInsert: async (params) => {
+      return params.upsert
+        ? restFunctions.bulkInsert(params)
+        : ((await _insertRows({ ctx, rows: params.data })) as Array<
+            M["DBRead"]
+          >);
+    },
+  };
+}
+
 /**
  * Builds the CRUD functions of a web page. They read through Supabase REST and
  * save through `applyOnServer`, so that the server compares a change with what
@@ -125,21 +152,7 @@ export function createWebCrudFunctions<
   };
   return {
     ...restFunctions,
-    insert: async ({ data, intention }) => {
-      const [row] = await _insertRows({
-        ctx,
-        rows: [data],
-        operationId: intention?.operationId,
-      });
-      return row as M["DBRead"];
-    },
-    bulkInsert: async (params) => {
-      return params.upsert
-        ? restFunctions.bulkInsert(params)
-        : ((await _insertRows({ ctx, rows: params.data })) as Array<
-            M["DBRead"]
-          >);
-    },
+    ..._createInsertFunctions<M>({ ctx, restFunctions }),
     update: async ({ from, data, onlyIfUnchanged }) => {
       return (await _updateRow({
         ctx,

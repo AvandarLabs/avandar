@@ -29,17 +29,36 @@ type Props = {
   isSaving?: boolean;
 };
 
+/** Leaves the page of a dataset after its delete and says what happened. */
+function useFinishDatasetDelete(
+  dataset: Dataset.T,
+): (result: Readonly<{ wasDeleted: boolean }>) => void {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  const workspace = useCurrentWorkspace();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
+  return ({ wasDeleted }) => {
+    navigate(AppLinks.dataManagerHome(workspace.slug));
+    if (!wasDeleted) {
+      notifyUnavailable();
+      return;
+    }
+    notifySuccess({
+      title: t`Dataset deleted`,
+      message: t`${dataset.name} deleted successfully`,
+    });
+  };
+}
+
 function useDeleteDatasetAction(dataset: Dataset.T): {
   isLoadingLinkedDatasets: boolean;
   onDelete: () => void;
 } {
   const { t } = useLingui();
-  const navigate = useNavigate();
-  const workspace = useCurrentWorkspace();
+  const finishDelete = useFinishDatasetDelete(dataset);
   const { linkedDatasets, isLoading: isLoadingLinkedDatasets } =
     useLinkedDatasets(dataset.id);
   const notifyDeleteError = useNotifyDatasetDeleteError();
-  const notifyUnavailable = useNotifyDatasetUnavailable();
   const [deleteDataset, isDeletePending] = DatasetClient.useFullDelete({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onError: notifyDeleteError,
@@ -60,17 +79,7 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
         deleteDataset(
           { from: dataset },
           {
-            onSuccess: ({ wasDeleted }) => {
-              navigate(AppLinks.dataManagerHome(workspace.slug));
-              if (!wasDeleted) {
-                notifyUnavailable();
-                return;
-              }
-              notifySuccess({
-                title: t`Dataset deleted`,
-                message: t`${dataset.name} deleted successfully`,
-              });
-            },
+            onSuccess: finishDelete,
           },
         );
       },

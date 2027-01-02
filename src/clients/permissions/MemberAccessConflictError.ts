@@ -8,7 +8,7 @@ export class MemberAccessConflictError extends Error {
   /**
    * Creates the error without naming the person or the workspace.
    *
-   * @param options Takes as `cause` the refusal of the database, if it gave one.
+   * @param options Takes as `cause` the refusal of the database, if any.
    */
   constructor(options?: ErrorOptions) {
     super("The stored access differs from the chosen access.", options);

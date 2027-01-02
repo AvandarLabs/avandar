@@ -7,10 +7,8 @@ import type {
   FilterOperatorRecord,
   FiltersByColumn,
 } from "@avandar/utils";
-import type {
-  ModelCrudFunctions,
-  UpsertOptions,
-} from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { UpsertOptions } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { ModelCrudFunctions } from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 import type { RegisteredSupabaseDatabase } from "@clients/Register.types.ts";
 import type { AnySupabaseCrudModelSpec } from "@clients/SupabaseCrudClient/SupabaseCrudClient.types.ts";
 import type { PostgrestFilterBuilder } from "@supabase/postgrest-js";

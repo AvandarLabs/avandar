@@ -20,7 +20,7 @@ import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 import type {
   ConflictActions,
   ConflictActionsConfig,
-} from "@sync/src/conflicts.ts";
+} from "@sync/src/conflicts.types.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -136,6 +136,55 @@ function _seedData(table: CatalogTable): SyncRow {
     ...(child ? { folder_id: TEST_INDIVIDUAL_ID } : {}),
   };
 }
+/** Restores and copies records of the standard tables. */
+function _makeConflictActions({
+  catalog,
+  getRows,
+  overrides,
+}: Readonly<{
+  catalog: Catalog;
+  getRows: ConflictActionsConfig["getRows"];
+  overrides: Partial<ConflictActionsConfig>;
+}>): ConflictActions {
+  return createConflictActions({
+    getTables: async () => {
+      return catalog.tables;
+    },
+    copyableTables: ["chart_labels"],
+    getRows,
+    getPublicationColumns: () => {
+      return ["slug"];
+    },
+    getAccessColumns: () => {
+      return ["author_id"];
+    },
+    ...overrides,
+  });
+}
+
+/** Reads and sends the edits that wait in the store. */
+function _queueControls(command: Command) {
+  return {
+    /** What the person can still do with the records of a refused edit. */
+    refusedDrafts: async (operationId: string) => {
+      return RefusedDrafts.parse(
+        await command({ kind: "drafts", operationId }),
+      );
+    },
+    operations: async () => {
+      return RecordedOperations.parse(await command({ kind: "operations" }));
+    },
+    send: async (reply: unknown) => {
+      return DispatchReply.parse(
+        await command({ kind: "send", scope: "workspace", replies: [reply] }),
+      );
+    },
+    accept: () => {
+      return _accept(command);
+    },
+  };
+}
+
 function _controls(options: { catalog: Catalog; command: Command }) {
   const { catalog, command } = options;
   const server = makeScriptedServer(catalog);
@@ -156,20 +205,7 @@ function _controls(options: { catalog: Catalog; command: Command }) {
   const makeConflicts = (
     overrides: Partial<ConflictActionsConfig> = {},
   ): ConflictActions => {
-    return createConflictActions({
-      getTables: async () => {
-        return catalog.tables;
-      },
-      copyableTables: ["chart_labels"],
-      getRows: client,
-      getPublicationColumns: () => {
-        return ["slug"];
-      },
-      getAccessColumns: () => {
-        return ["author_id"];
-      },
-      ...overrides,
-    });
+    return _makeConflictActions({ catalog, getRows: client, overrides });
   };
   return {
     command,
@@ -177,23 +213,7 @@ function _controls(options: { catalog: Catalog; command: Command }) {
     /** Restores and copies through this host. */
     conflicts: makeConflicts(),
     makeConflicts,
-    /** What the person can still do with the records of a refused edit. */
-    refusedDrafts: async (operationId: string) => {
-      return RefusedDrafts.parse(
-        await command({ kind: "drafts", operationId }),
-      );
-    },
-    operations: async () => {
-      return RecordedOperations.parse(await command({ kind: "operations" }));
-    },
-    send: async (reply: unknown) => {
-      return DispatchReply.parse(
-        await command({ kind: "send", scope: "workspace", replies: [reply] }),
-      );
-    },
-    accept: () => {
-      return _accept(command);
-    },
+    ..._queueControls(command),
     snapshot: (rows: Record<string, SyncRow[]> = {}) => {
       return _snapshot({ server, command, rows });
     },

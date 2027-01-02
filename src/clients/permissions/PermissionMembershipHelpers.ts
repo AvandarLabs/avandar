@@ -196,6 +196,36 @@ export function hasDatabaseErrorCode(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
 }
 
+/** Adds a member to each of these user groups. */
+async function _addUserGroupMemberships({
+  dbClient,
+  userId,
+  userGroupIds,
+}: Readonly<{
+  dbClient: AvaSupabaseDBClient;
+  userId: User.Id;
+  userGroupIds: readonly string[];
+}>): Promise<void> {
+  // One request per group, so that a group the member already got from someone
+  // else does not stop the others from being added.
+  const results = await Promise.allSettled(
+    userGroupIds.map(async (userGroupId) => {
+      await dbClient
+        .from("user_group_memberships")
+        .insert({ user_group_id: userGroupId, user_id: userId })
+        .throwOnError();
+    }),
+  );
+  results.forEach((result) => {
+    if (
+      result.status === "rejected" &&
+      !hasDatabaseErrorCode(result.reason, UNIQUE_VIOLATION_CODE)
+    ) {
+      throw result.reason;
+    }
+  });
+}
+
 /**
  * Gives a member exactly these user groups within one workspace. A group they
  * already have keeps its stored entry, because the time of that entry says
@@ -232,23 +262,10 @@ export async function saveUserGroupMemberships({
       .in("user_group_id", removedGroupIds)
       .throwOnError();
   }
-  // One request per group, so that a group the member already got from someone
-  // else does not stop the others from being added.
-  const results = await Promise.allSettled(
-    addedGroupIds.map(async (userGroupId) => {
-      await dbClient
-        .from("user_group_memberships")
-        .insert({ user_group_id: userGroupId, user_id: userId })
-        .throwOnError();
-    }),
-  );
-  results.forEach((result) => {
-    if (
-      result.status === "rejected" &&
-      !hasDatabaseErrorCode(result.reason, UNIQUE_VIOLATION_CODE)
-    ) {
-      throw result.reason;
-    }
+  await _addUserGroupMemberships({
+    dbClient,
+    userId,
+    userGroupIds: addedGroupIds,
   });
 }
 
