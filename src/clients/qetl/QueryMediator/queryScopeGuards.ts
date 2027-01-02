@@ -1,7 +1,7 @@
 /**
- * Mid-flight scope assertions, lease-scoped retirement of obsolete dataset
- * views, and scope-linked query cancellation signals shared by `queryRunner`,
- * `queryRunnerRelationLoading`, and `loadRelationBytes`.
+ * Mid-flight scope assertions and lease-scoped retirement of obsolete dataset
+ * views shared by `queryRunner`, `queryRunnerRelationLoading`, and
+ * `loadRelationBytes`.
  */
 
 import { promiseMapSequential } from "@avandar/utils";
@@ -13,7 +13,6 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { isLocationAuthDeniedError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
-  assertLocationSnapshotsCurrent,
   getObsoleteSnapshotDatasetIds,
   LocationSnapshotObsoleteError,
   markSnapshotObsoleteErrorRetired,
@@ -34,10 +33,23 @@ export {
   markSnapshotObsoleteErrorRetired,
 } from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 
+/** The scope tickets and location answers one read depended on. */
+export type ScopedLocationRead = Readonly<{
+  ticketsByDatasetId?: Readonly<Record<string, LocationReadScopeTicket>>;
+  snapshotProofsByDatasetId?: Readonly<
+    Record<string, DatasetLocationSnapshotProofs>
+  >;
+}>;
+
 /** Inputs for checking active workspace auth and dependency tickets. */
 export type QueryScopeGuardOptions = Readonly<{
   workspaceAuthorization?: WorkspaceRunnerAuthorization;
   ticketsByDatasetId?: Readonly<Record<string, LocationReadScopeTicket>>;
+  /**
+   * The reads behind the virtual rows this query uses, checked along with its
+   * own. The list may grow while a guarded step runs.
+   */
+  nestedReads?: readonly ScopedLocationRead[];
 }>;
 
 /** Inputs for retiring obsolete dataset views under an already-held lease. */
@@ -58,16 +70,8 @@ export type RetireObsoleteDatasetsOptions = QueryScopeGuardOptions &
  */
 export type RunWithLeasedScopeGuardOptions<Result> =
   RetireObsoleteDatasetsOptions &
-    Readonly<{
-      operation: () => Promise<Result>;
-      snapshotProofsByDatasetId?: Readonly<
-        Record<string, DatasetLocationSnapshotProofs>
-      >;
-    }>;
-
-/** Inputs for linking final DuckDB SQL cancellation to scope revocations. */
-export type ScopeLinkedSignalOptions = QueryScopeGuardOptions &
-  Readonly<{ signal?: AbortSignal }>;
+    Pick<ScopedLocationRead, "snapshotProofsByDatasetId"> &
+    Readonly<{ operation: () => Promise<Result> }>;
 
 /**
  * Throws `LocationReadScopeError` when `workspaceAuthorization` no longer
@@ -146,10 +150,40 @@ export function captureDependencyTickets(
   );
 }
 
-/** Asserts that workspace auth and every dependency ticket are current. */
+/**
+ * Asserts that workspace auth and every dependency ticket, including those of
+ * nested reads, are current.
+ */
 export function assertQueryScopeCurrent(options: QueryScopeGuardOptions): void {
   assertWorkspaceAuthorizationCurrent(options.workspaceAuthorization);
   assertDependencyTicketsCurrent(options.ticketsByDatasetId);
+  options.nestedReads?.forEach((read) => {
+    assertDependencyTicketsCurrent(read.ticketsByDatasetId);
+  });
+}
+
+type ReadSnapshotOptions = Pick<QueryScopeGuardOptions, "nestedReads"> &
+  Pick<ScopedLocationRead, "snapshotProofsByDatasetId">;
+
+function _getObsoleteReadDatasetIds(
+  options: ReadSnapshotOptions,
+): Dataset.Id[] {
+  const reads = [options, ...(options.nestedReads ?? [])];
+  const obsoleteIds = reads.flatMap((read) => {
+    return getObsoleteSnapshotDatasetIds(read.snapshotProofsByDatasetId);
+  });
+  return [...new Set(obsoleteIds)];
+}
+
+/**
+ * Throws `LocationSnapshotObsoleteError` when a location answer the query or
+ * one of its nested reads used is no longer current.
+ */
+export function assertReadSnapshotsCurrent(options: ReadSnapshotOptions): void {
+  const obsoleteIds = _getObsoleteReadDatasetIds(options);
+  if (obsoleteIds.length > 0) {
+    throw new LocationSnapshotObsoleteError(obsoleteIds);
+  }
 }
 
 /**
@@ -192,7 +226,11 @@ function _selectObsoleteDatasetIds(
       obsoleteIds.add(datasetId);
     }
   });
-  Object.values(options.ticketsByDatasetId ?? {}).forEach((ticket) => {
+  const reads = [options, ...(options.nestedReads ?? [])];
+  const tickets = reads.flatMap((read) => {
+    return Object.values(read.ticketsByDatasetId ?? {});
+  });
+  tickets.forEach((ticket) => {
     if (
       options.datasetDuckDbLease.datasetIds.has(ticket.datasetId) &&
       (isWorkspaceObsolete || !LocationReadScope.isCurrent(ticket))
@@ -294,13 +332,11 @@ export async function runWithLeasedScopeGuard<Result>(
   try {
     const result = await options.operation();
     assertQueryScopeCurrent(options);
-    assertLocationSnapshotsCurrent(options.snapshotProofsByDatasetId);
+    assertReadSnapshotsCurrent(options);
     return result;
   } catch (error: unknown) {
     const scopeError = getQueryScopeErrorIfObsolete(options);
-    const obsoleteSnapshotDatasetIds = getObsoleteSnapshotDatasetIds(
-      options.snapshotProofsByDatasetId,
-    );
+    const obsoleteSnapshotDatasetIds = _getObsoleteReadDatasetIds(options);
     if (scopeError !== undefined) {
       await retireObsoleteDatasetsUnderLease({
         ...options,
@@ -319,75 +355,4 @@ export async function runWithLeasedScopeGuard<Result>(
     }
     throw error;
   }
-}
-
-function _linkCallerAbortSignal(
-  options: Readonly<{
-    callerSignal: AbortSignal | undefined;
-    controller: AbortController;
-  }>,
-): () => void {
-  const { callerSignal, controller } = options;
-  if (callerSignal === undefined) {
-    return () => {};
-  }
-  const onCallerAbort = () => {
-    if (!controller.signal.aborted) {
-      controller.abort(callerSignal.reason);
-    }
-  };
-  if (callerSignal.aborted) {
-    onCallerAbort();
-    return () => {};
-  }
-  callerSignal.addEventListener("abort", onCallerAbort, { once: true });
-  return () => {
-    callerSignal.removeEventListener("abort", onCallerAbort);
-  };
-}
-
-/**
- * Creates an `AbortSignal` that aborts immediately when either the caller's
- * signal fires or `LocationReadScope` invalidates the query's scope.
- */
-export function createScopeLinkedQuerySignal(
-  options: ScopeLinkedSignalOptions,
-): { signal: AbortSignal | undefined; cleanup: () => void } {
-  const {
-    signal: callerSignal,
-    workspaceAuthorization,
-    ticketsByDatasetId,
-  } = options;
-  if (
-    workspaceAuthorization === undefined &&
-    ticketsByDatasetId === undefined
-  ) {
-    return {
-      signal: callerSignal,
-      cleanup: () => {},
-    };
-  }
-  const controller = new AbortController();
-  const detachCallerSignal = _linkCallerAbortSignal({
-    callerSignal,
-    controller,
-  });
-  const abortIfObsolete = () => {
-    const scopeError = getQueryScopeErrorIfObsolete({
-      workspaceAuthorization,
-      ticketsByDatasetId,
-    });
-    if (scopeError !== undefined && !controller.signal.aborted) {
-      controller.abort(scopeError);
-    }
-  };
-  const unsubscribeScope = LocationReadScope.subscribe(abortIfObsolete);
-  abortIfObsolete();
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      unsubscribeScope();
-      detachCallerSignal();
-    },
-  };
 }

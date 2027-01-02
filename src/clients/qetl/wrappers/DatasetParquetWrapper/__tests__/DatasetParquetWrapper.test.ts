@@ -47,6 +47,7 @@ describe("DatasetParquetWrapper", () => {
     expect(downloadDatasetMock).toHaveBeenCalledWith({
       datasetId: DATASET_ID,
       workspaceId: WORKSPACE_ID,
+      throwIfNotFound: true,
     });
     expect(acquired).toEqual({
       ref: DATASET_REF,
@@ -68,7 +69,7 @@ describe("DatasetParquetWrapper", () => {
 
   it("reports the dataset it failed to download when storage has no parquet", async () => {
     mockDataset("csv_file");
-    downloadDatasetMock.mockResolvedValue(undefined);
+    downloadDatasetMock.mockRejectedValue(new Error("Object not found"));
     const wrapper = createDatasetParquetWrapper();
 
     await expect(
@@ -128,7 +129,7 @@ describe("DatasetParquetWrapper", () => {
 
   it("reads this device's copy when storage has none", async () => {
     mockDataset("csv_file");
-    downloadDatasetMock.mockResolvedValue(undefined);
+    downloadDatasetMock.mockRejectedValue(new Error("Object not found"));
     const localParquet = new Blob(["local-parquet"]);
     localDatasetGetByIdMock.mockResolvedValue({
       datasetId: DATASET_ID,

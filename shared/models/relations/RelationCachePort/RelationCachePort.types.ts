@@ -7,6 +7,22 @@ import type {
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts";
 
 /**
+ * What one dataset's locations were when a virtual dataset's rows were read
+ * from it: proven to have no location settings, or the revision of its
+ * settings and the stamp of its matches. Holds no address or session token.
+ */
+export type VirtualLocationSource =
+  | { datasetId: string; state: "unbound" }
+  | {
+      datasetId: string;
+      state: "ready";
+      bindingRevision: string;
+      stamp: string;
+      /** Whether the rows read carried the dataset's location columns. */
+      joinState: "joined" | "unjoined";
+    };
+
+/**
  * One stored relation's metadata, with no payload. Every field the reuse
  * predicate reads (`RelationCacheEntryFields`) plus the bookkeeping a port
  * implementation needs for eviction and audit.
@@ -26,6 +42,14 @@ export type RelationCacheEntry = RelationCacheEntryFields & {
   writtenAt: number;
   /** When the last freshness recheck ran. Unused before that lands. */
   freshnessCheckedAt: number | undefined;
+  /**
+   * Every dataset a virtual dataset's stored rows were read from, directly or
+   * through another virtual dataset. Missing for other datasets, and for
+   * virtual rows stored without it, which are never served.
+   */
+  locationSources?: readonly VirtualLocationSource[];
+  /** Names the write that stored this entry, so it only reads its own bytes. */
+  payloadToken?: string;
 };
 
 /** What `RelationCachePort.write` stores for one relation. */
@@ -39,6 +63,14 @@ export type RelationCacheWrite = {
    * source is acquired again; `undefined` for rows that never go stale.
    */
   staleAt: number | undefined;
+  /** See `RelationCacheEntry.locationSources`. */
+  locationSources?: readonly VirtualLocationSource[];
+  /**
+   * Throws once the rows may no longer be stored. Called before anything is
+   * replaced and again before the write commits, so a write that became
+   * obsolete leaves every prior entry it would have replaced as it was.
+   */
+  assertCurrent?: () => void;
 };
 
 /** One requested key that `probe` found no servable entry for. */
@@ -84,16 +116,21 @@ export type RelationCachePort = {
     keys: readonly RelationCacheKey[],
   ) => Promise<RelationCacheProbeResult>;
 
-  /** Reads a hit's payload. Never called by `probe` itself. */
+  /**
+   * Reads a hit's payload, or `undefined` when its bytes are gone or belong to
+   * a later write. Never called by `probe` itself.
+   */
   readPayload: (entry: RelationCacheEntry) => Promise<Blob | undefined>;
 
   /**
-   * Stores one relation. Idempotent on the identity's `identityKey`, and
-   * supersedes any other live entry for the same principal and relation.
-   * A quota-exceeded failure evicts to make room and retries exactly once;
-   * if the retry also fails, throws `RelationCacheWriteFailedError`.
+   * Stores these relations together or not at all, for example one relation's
+   * downloaded bytes, or every saved query one run rebuilt. Idempotent on each
+   * identity's `identityKey`, and supersedes any other live entry for the same
+   * principal and relation. A quota-exceeded failure evicts to make room and
+   * retries exactly once; if the retry also fails, throws
+   * `RelationCacheWriteFailedError`.
    */
-  write: (write: RelationCacheWrite) => Promise<void>;
+  write: (...writes: readonly RelationCacheWrite[]) => Promise<void>;
 
   /** Stamps `lastQueriedAt` on a hit, without touching its payload. */
   touch: (identityKey: string) => Promise<void>;

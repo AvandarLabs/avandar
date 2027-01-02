@@ -13,6 +13,7 @@ export const ConsentAuditContexts = [
   "user_message_text",
   "clarification_answer",
   "dictionary_suggestions",
+  "find_locations",
 ] as const;
 
 /** Consent-modal modes persisted with the decision. */

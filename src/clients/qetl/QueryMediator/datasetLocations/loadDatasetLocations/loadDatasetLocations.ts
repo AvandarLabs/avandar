@@ -58,7 +58,6 @@ function _onBoundFoundError(
 ): DatasetLocationEntry {
   LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
     error: options.error,
-    datasetId: options.ticket.datasetId,
     batchGuard: options.batchGuard,
   });
   _logSkippedJoin({ datasetId: options.datasetId, state: "unread-rows" });
@@ -96,7 +95,7 @@ async function _readFoundAndBuildEntry(
       bindingProof,
       ...(found.proof === undefined ? {} : { foundProof: found.proof }),
     });
-    return LocationCatalogBuilders.buildReadyLocationEntry({
+    return await LocationCatalogBuilders.buildReadyLocationEntry({
       datasetId,
       binding,
       locationColumns,
@@ -198,7 +197,6 @@ async function _readBindingOrDegrade(
   } catch (error) {
     LocationLoadAbortGuard.rethrowIfLocationLoadAborted({
       error,
-      datasetId: ticket.datasetId,
       batchGuard,
     });
     _logSkippedJoin({ datasetId, state: "unread-settings" });

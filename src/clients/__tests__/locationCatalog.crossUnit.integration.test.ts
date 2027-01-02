@@ -167,8 +167,10 @@ describe("locationCatalog runner retry isolation", () => {
       },
     });
     const bindingCallsBeforeFound = harness.getBindingCalls();
+    // The refused settings read ended the first ticket's access.
+    const ticketAfterRefusal = _captureTicketForUserA();
     await expect(
-      CatalogReads.readFoundLocations(ticket, BINDING_GB),
+      CatalogReads.readFoundLocations(ticketAfterRefusal, BINDING_GB),
     ).rejects.toThrow("Found location rows contain duplicate address keys");
     expect(harness.getFoundWebQueries()).toBe(1);
     expect(harness.getBindingCalls()).toBe(bindingCallsBeforeFound);

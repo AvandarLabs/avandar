@@ -1,25 +1,29 @@
-import { makeIdLookupMap, prop, propEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   assertCompleteLocationCatalog,
   assertRequiredLocationJoinsLoaded,
 } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
-import {
-  getRelationSources,
-  probeRelationCache,
-} from "@/clients/qetl/QueryMediator/getRelationSources";
-import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
+import { probeRelationCache } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { QueryAttempt } from "@/clients/qetl/QueryMediator/QueryAttempt/QueryAttempt";
 import {
   buildLeasedScopeGuard,
   getNeededParquetColumnsForQuery,
   readQueryCatalog,
 } from "@/clients/qetl/QueryMediator/queryRunnerCatalog";
+import {
+  acquireRelations,
+  getGuardedRelationSources,
+  reportRelationsInHand,
+} from "@/clients/qetl/QueryMediator/queryRunnerRelationAcquisition";
 import { runWithLeasedScopeGuard } from "@/clients/qetl/QueryMediator/queryScopeGuards";
+import { createCurrentLocationSourceReader } from "@/clients/qetl/QueryMediator/relationLoading/createCurrentLocationSourceReader";
+import { isVirtualDefinitionKind } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
+import { collectLoadedLocationSources } from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { DatasetLocationSnapshotProofs } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type {
   AcquiredRelationBytes,
@@ -27,7 +31,6 @@ import type {
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
   QetlRunQuery,
-  RelationFetchedListener,
   RelationSource,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
@@ -35,146 +38,14 @@ import type {
   DependencyScopeGuard,
   QueryCatalog,
 } from "@/clients/qetl/QueryMediator/queryRunnerCatalog";
-
-/** Sources resolved up front for a query that validates its relations. */
-type GuardedRelationSources = {
-  guardedVirtualSources: readonly RelationSource[];
-  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
-};
-
-type AcquireRelationsOptions = GuardedRelationSources & {
-  datasetIds: readonly Dataset.Id[];
-  definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
-  neededByDatasetId: NeededColumnsByDatasetId;
-  queryOptions: RunLeasedQueryOptions;
-  runQuery: QetlRunQuery;
-  runnerOptions: QetlRunnerOptions;
-};
-
-/**
- * Tells the caller each of these datasets is in hand, leaving out
- * `exceptIds`. A query without a callback reports nothing.
- */
-function _reportRelationsInHand(
-  options: Readonly<{
-    datasetIds: readonly Dataset.Id[];
-    exceptIds?: readonly Dataset.Id[];
-    onRelationFetched: RelationFetchedListener | undefined;
-  }>,
-): void {
-  const { onRelationFetched } = options;
-  if (!onRelationFetched) {
-    return;
-  }
-  const exceptIds = new Set<string>(options.exceptIds ?? []);
-  options.datasetIds.forEach((datasetId) => {
-    if (!exceptIds.has(datasetId)) {
-      notifyRelationFetched(onRelationFetched, datasetId);
-    }
-  });
-}
-
-/**
- * Resolves guarded sources once before cached relations can be served. A
- * guarded virtual source is never served from cache: its bytes do not say what
- * it read.
- */
-async function _getGuardedRelationSources(
-  queryOptions: Readonly<RunLeasedQueryOptions>,
-): Promise<GuardedRelationSources> {
-  const isGuarded =
-    queryOptions.assertQueryRelations !== undefined ||
-    queryOptions.requireCompleteLocationSources === true;
-  if (!isGuarded || queryOptions.queryDependencies.length === 0) {
-    return {
-      guardedVirtualSources: [],
-      prefetchedSourcesByDatasetId: new Map(),
-    };
-  }
-  const sources = await getRelationSources(queryOptions.queryDependencies);
-  const sourceIds = new Set(sources.map(prop("dataset.id")));
-  const hasUnavailableSource = queryOptions.queryDependencies.some((id) => {
-    return !sourceIds.has(id);
-  });
-  if (hasUnavailableSource) {
-    throw new Error("Cannot validate sources for every query dataset");
-  }
-  return {
-    guardedVirtualSources: sources.filter(propEq("sourceType", "virtual")),
-    prefetchedSourcesByDatasetId: makeIdLookupMap(sources, {
-      key: "dataset.id",
-    }),
-  };
-}
-
-async function _getUncachedRelationSources({
-  uncachedDatasetIds,
-  prefetchedSourcesByDatasetId,
-}: Readonly<{
-  uncachedDatasetIds: readonly Dataset.Id[];
-  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
-}>): Promise<RelationSource[]> {
-  const missingSourceIds = uncachedDatasetIds.filter((id) => {
-    return !prefetchedSourcesByDatasetId.has(id);
-  });
-  const additionalSources =
-    missingSourceIds.length > 0
-      ? await getRelationSources(missingSourceIds)
-      : [];
-  const sourcesById = new Map(prefetchedSourcesByDatasetId);
-  additionalSources.forEach((source) => {
-    sourcesById.set(source.dataset.id, source);
-  });
-  return uncachedDatasetIds.flatMap((id) => {
-    const source = sourcesById.get(id);
-    return source ? [source] : [];
-  });
-}
-
-/**
- * Serves the relations the storage tier holds and acquires the rest from
- * their sources. An empty uncached list skips `getRelationSources`, which
- * does not short-circuit on its own.
- */
-async function _acquireRelations(
-  options: Readonly<AcquireRelationsOptions>,
-): Promise<{
-  cachedRelations: AcquiredRelationBytes[];
-  fetchedRelationBytes: AcquiredRelationBytes[];
-}> {
-  const guardedIds = new Set(
-    options.guardedVirtualSources.map(prop("dataset.id")),
-  );
-  const { cachedRelations, growFromColumnsByDatasetId, uncachedDatasetIds } =
-    await RelationLoading.probeStorageRelationCache({
-      datasetIds: options.datasetIds.filter((id) => {
-        return !guardedIds.has(id);
-      }),
-      definitionByDatasetId: options.definitionByDatasetId,
-      neededByDatasetId: options.neededByDatasetId,
-      principalKey: options.runnerOptions.principalKey,
-      relationCache: options.runnerOptions.relationCache,
-    });
-  _reportRelationsInHand({
-    datasetIds: cachedRelations.map(prop("datasetId")),
-    onRelationFetched: options.queryOptions.onRelationFetched,
-  });
-  const relationSources = await _getUncachedRelationSources({
-    uncachedDatasetIds,
-    prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
-  });
-  const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
-    datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
-    growFromColumnsByDatasetId,
-    neededByDatasetId: options.neededByDatasetId,
-    relationSources: relationSources.concat(options.guardedVirtualSources),
-    runQuery: options.runQuery,
-    onRelationFetched: options.queryOptions.onRelationFetched,
-  });
-  return { cachedRelations, fetchedRelationBytes };
-}
+import type { GuardedRelationSources } from "@/clients/qetl/QueryMediator/queryRunnerRelationAcquisition";
+import type {
+  QueryLocationSources,
+  VirtualHitCheck,
+} from "@/clients/qetl/QueryMediator/relationLoading/virtualLocationSources";
 
 type LoadMissingRelationsOptions = GuardedRelationSources & {
+  attempt: QueryAttempt;
   catalog: QueryCatalog;
   datasetColumnSource: DatasetColumnSource;
   datasetIds: readonly Dataset.Id[];
@@ -183,8 +54,37 @@ type LoadMissingRelationsOptions = GuardedRelationSources & {
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
   scopeGuard: DependencyScopeGuard;
+  virtualHitCheck: VirtualHitCheck | undefined;
 };
 
+function _isVirtual(relation: AcquiredRelationBytes): boolean {
+  return isVirtualDefinitionKind(relation.definition?.kind);
+}
+
+/**
+ * The virtual relations whose new rows may be kept for later queries. Rows read
+ * from a source that could not be verified serve only the running query, except
+ * in a session that loads every relation as stored.
+ */
+function _getStorableVirtualRelations(
+  options: Readonly<{
+    datasetColumnSource: DatasetColumnSource;
+    relations: readonly AcquiredRelationBytes[];
+  }>,
+): AcquiredRelationBytes[] {
+  return options.relations.filter((relation) => {
+    return (
+      _isVirtual(relation) &&
+      (options.datasetColumnSource === "stored" ||
+        relation.locationSources !== undefined)
+    );
+  });
+}
+
+/**
+ * Acquires and loads what neither tier served. New virtual rows are left
+ * pending on the attempt, so only a query that succeeds stores them.
+ */
 async function _loadMissingRelations(
   options: Readonly<LoadMissingRelationsOptions>,
 ): Promise<void> {
@@ -194,18 +94,24 @@ async function _loadMissingRelations(
       snapshotProofsByDatasetId:
         options.catalog.locations.snapshotProofsByDatasetId,
       operation: () => {
-        return _acquireRelations({
-          guardedVirtualSources: options.guardedVirtualSources,
-          prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
-          datasetIds: options.datasetIds,
+        return acquireRelations({
+          ...options,
           definitionByDatasetId: options.catalog.definitionByDatasetId,
-          neededByDatasetId: options.neededByDatasetId,
-          queryOptions: options.queryOptions,
-          runQuery: options.runQuery,
-          runnerOptions: options.runnerOptions,
         });
       },
     });
+  const relations = cachedRelations.concat(fetchedRelationBytes);
+  relations.filter(_isVirtual).forEach(({ datasetId }) => {
+    options.attempt.provisionalDatasetIds.add(datasetId);
+  });
+  // Pending before the load: one that fails must still leave these rows here,
+  // so the views that did load are dropped.
+  options.attempt.pendingWrites.push(
+    ..._getStorableVirtualRelations({
+      datasetColumnSource: options.datasetColumnSource,
+      relations: fetchedRelationBytes,
+    }),
+  );
   const locationStatuses = await RelationLoading.loadRelationBytes({
     columnReplacements: options.catalog.columnReplacements,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
@@ -214,10 +120,7 @@ async function _loadMissingRelations(
         ? undefined
         : options.catalog.locations,
     locationReadScopeTicketsByDatasetId: options.catalog.ticketsByDatasetId,
-    principalKey: options.runnerOptions.principalKey,
-    relationCache: options.runnerOptions.relationCache,
-    relations: cachedRelations.concat(fetchedRelationBytes),
-    relationsToStore: fetchedRelationBytes,
+    relations,
     workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
   });
   if (options.queryOptions.requireCompleteLocationSources) {
@@ -226,6 +129,7 @@ async function _loadMissingRelations(
 }
 
 type ProbeMissingRelationsOptions = {
+  attempt: QueryAttempt;
   catalog: QueryCatalog;
   datasetColumnSource: DatasetColumnSource;
   guardedVirtualSources: readonly RelationSource[];
@@ -233,25 +137,36 @@ type ProbeMissingRelationsOptions = {
   queryOptions: RunLeasedQueryOptions;
   runnerOptions: QetlRunnerOptions;
   scopeGuard: DependencyScopeGuard;
+  virtualHitCheck: VirtualHitCheck | undefined;
 };
 
+/** The projection each dataset's loaded view must have been built with. */
+function _getProbeProjectionKeys(
+  options: Readonly<ProbeMissingRelationsOptions>,
+): Record<string, string> | undefined {
+  const { catalog, queryOptions, runnerOptions } = options;
+  return options.datasetColumnSource === "stored"
+    ? undefined
+    : LocationProjectionKey.fromCatalogForProbe({
+        columnReplacements: catalog.columnReplacements,
+        datasetIds: queryOptions.queryDependencies,
+        locations: catalog.locations,
+        ticketsByDatasetId: catalog.ticketsByDatasetId,
+        workspaceEpoch: runnerOptions.workspaceAuthorization?.workspaceEpoch,
+        getLoadedColumns: QueryableRelationColumns.getColumns,
+        getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
+      });
+}
+
+/**
+ * Finds the datasets DuckDB cannot serve, and notes on the attempt what the
+ * query reads from the ones it can.
+ */
 async function _probeMissingRelations(
   options: Readonly<ProbeMissingRelationsOptions>,
 ): Promise<Dataset.Id[]> {
-  const { catalog, datasetColumnSource, neededByDatasetId } = options;
-  const { queryOptions, runnerOptions, scopeGuard } = options;
-  const probeKeys =
-    datasetColumnSource === "stored"
-      ? undefined
-      : LocationProjectionKey.fromCatalogForProbe({
-          columnReplacements: catalog.columnReplacements,
-          datasetIds: queryOptions.queryDependencies,
-          locations: catalog.locations,
-          ticketsByDatasetId: catalog.ticketsByDatasetId,
-          workspaceEpoch: runnerOptions.workspaceAuthorization?.workspaceEpoch,
-          getLoadedColumns: QueryableRelationColumns.getColumns,
-          getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
-        });
+  const { catalog, neededByDatasetId, queryOptions, scopeGuard } = options;
+  const probeKeys = _getProbeProjectionKeys(options);
   const guardedIds = new Set(
     options.guardedVirtualSources.map(prop("dataset.id")),
   );
@@ -265,15 +180,23 @@ async function _probeMissingRelations(
         }),
         neededByDatasetId,
         probeKeys,
+        options.virtualHitCheck,
       );
     },
   });
-  // Cached virtual bytes carry no resolved concept plan to validate.
+  // A guarded virtual dataset runs its nested SQL even when its view is warm.
   const notInQueryableTier = [...guardedIds, ...probedMissingIds];
-  _reportRelationsInHand({
+  reportRelationsInHand({
     datasetIds: queryOptions.queryDependencies,
     exceptIds: notInQueryableTier,
     onRelationFetched: queryOptions.onRelationFetched,
+  });
+  QueryAttempt.recordServedColumns({
+    attempt: options.attempt,
+    datasetIds: queryOptions.queryDependencies.filter((datasetId) => {
+      return !notInQueryableTier.includes(datasetId);
+    }),
+    neededByDatasetId,
   });
   return notInQueryableTier;
 }
@@ -318,44 +241,128 @@ async function _prepareQueryCatalog(
 }
 
 /**
+ * How this query's cache probes check virtual datasets, or `undefined` for a
+ * session that loads relations as stored and so joins no locations.
+ */
+function _makeVirtualHitCheck(
+  options: Readonly<{
+    attempt: QueryAttempt;
+    catalog: QueryCatalog;
+    datasetColumnSource: DatasetColumnSource;
+    runnerOptions: QetlRunnerOptions;
+  }>,
+): VirtualHitCheck | undefined {
+  return options.datasetColumnSource === "stored"
+    ? undefined
+    : {
+        readCurrent: createCurrentLocationSourceReader({
+          attempt: options.attempt,
+          locations: options.catalog.locations,
+          runnerOptions: options.runnerOptions,
+        }),
+        virtualDatasetIds: new Set(
+          Object.keys(options.catalog.definitionByDatasetId),
+        ),
+      };
+}
+
+/**
+ * Notes on the attempt what the query's loaded datasets were read from, and
+ * returns what the load read.
+ */
+function _recordLoadedSources(
+  options: Readonly<{
+    attempt: QueryAttempt;
+    catalog: QueryCatalog;
+    datasetIds: readonly Dataset.Id[];
+  }>,
+): LoadedQueryRelations {
+  const { attempt, catalog, datasetIds } = options;
+  const locationSources = collectLoadedLocationSources({
+    datasetIds,
+    locations: catalog.locations,
+    virtualDatasetIds: new Set(Object.keys(catalog.definitionByDatasetId)),
+  });
+  QueryAttempt.recordSources({ attempt, sources: locationSources.sources });
+  return {
+    locationSources,
+    snapshotProofsByDatasetId:
+      catalog.locations.snapshotProofsByDatasetId ?? {},
+  };
+}
+
+/** Resolves guarded sources while the query's scope is leased. */
+async function _readGuardedSources(
+  options: Readonly<{
+    catalog: QueryCatalog;
+    queryOptions: RunLeasedQueryOptions;
+    scopeGuard: DependencyScopeGuard;
+  }>,
+): Promise<GuardedRelationSources> {
+  const { catalog, queryOptions, scopeGuard } = options;
+  return await runWithLeasedScopeGuard({
+    ...scopeGuard,
+    snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,
+    operation: () => {
+      return getGuardedRelationSources(queryOptions);
+    },
+  });
+}
+
+/** What a query read to load its relations, and the sources behind them. */
+type LoadedQueryRelations = Readonly<{
+  locationSources: QueryLocationSources;
+  snapshotProofsByDatasetId: Readonly<
+    Record<string, DatasetLocationSnapshotProofs>
+  >;
+}>;
+
+/**
  * Loads each query dataset into DuckDB from the queryable tier, the storage
  * tier, or a source acquire, reading catalog and location metadata first so
  * physical column coverage and view projections share one validated snapshot.
+ * New raw bytes are stored as they arrive. New virtual rows, loaded virtual
+ * views and the sources read are recorded on `attempt` until it commits.
  */
 export async function loadQueryRelations(
   options: Readonly<{
+    attempt: QueryAttempt;
     queryOptions: RunLeasedQueryOptions;
     runQuery: QetlRunQuery;
     runnerOptions: QetlRunnerOptions;
   }>,
-): Promise<Readonly<Record<string, DatasetLocationSnapshotProofs>>> {
-  const { queryOptions, runnerOptions } = options;
-  const { catalog, datasetColumnSource, neededByDatasetId, scopeGuard } =
-    await _prepareQueryCatalog({ queryOptions, runnerOptions });
-  const guardedSources = await runWithLeasedScopeGuard({
-    ...scopeGuard,
-    snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,
-    operation: () => {
-      return _getGuardedRelationSources(queryOptions);
-    },
-  });
-  const notInQueryableTier = await _probeMissingRelations({
+): Promise<LoadedQueryRelations> {
+  const { attempt, queryOptions, runnerOptions } = options;
+  const prepared = await _prepareQueryCatalog({ queryOptions, runnerOptions });
+  const { catalog } = prepared;
+  const scopeGuard = {
+    ...prepared.scopeGuard,
+    nestedReads: attempt.nestedReads,
+  };
+  const guardedSources = await _readGuardedSources({
     catalog,
-    datasetColumnSource,
-    guardedVirtualSources: guardedSources.guardedVirtualSources,
-    neededByDatasetId,
     queryOptions,
-    runnerOptions,
     scopeGuard,
   });
-  await _loadMissingRelations({
+  const loadOptions = {
     ...options,
+    ...prepared,
     ...guardedSources,
-    catalog,
-    datasetColumnSource,
-    datasetIds: notInQueryableTier,
-    neededByDatasetId,
     scopeGuard,
+    virtualHitCheck: _makeVirtualHitCheck({
+      ...prepared,
+      attempt,
+      runnerOptions,
+    }),
+  };
+  const notInQueryableTier = await _probeMissingRelations(loadOptions);
+  await _loadMissingRelations({
+    ...loadOptions,
+    datasetIds: notInQueryableTier,
   });
-  return catalog.locations.snapshotProofsByDatasetId ?? {};
+  return _recordLoadedSources({
+    attempt,
+    catalog,
+    datasetIds: queryOptions.queryDependencies,
+  });
 }

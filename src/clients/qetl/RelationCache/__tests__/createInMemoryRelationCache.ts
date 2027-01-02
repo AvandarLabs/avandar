@@ -97,10 +97,36 @@ function _buildStoredRecord(write: RelationCacheWrite): {
         definitionToken: "",
         columns: normalizeColumns(write.columns),
         staleAt: write.staleAt,
+        locationSources: write.locationSources,
       },
       payload: write.payload,
     },
   };
+}
+
+function _assertWritesCurrent(writes: readonly RelationCacheWrite[]): void {
+  writes.forEach((write) => {
+    write.assertCurrent?.();
+  });
+}
+
+/**
+ * Stores every write or none. The check before the commit runs before the map
+ * changes, which leaves the same rows as a rolled back transaction.
+ */
+function _storeTogether({
+  entriesByKey,
+  writes,
+}: {
+  entriesByKey: Map<string, StoredCacheRecord>;
+  writes: readonly RelationCacheWrite[];
+}): void {
+  _assertWritesCurrent(writes);
+  const storedRecords = writes.map(_buildStoredRecord);
+  _assertWritesCurrent(writes);
+  storedRecords.forEach(({ identityKey, record }) => {
+    entriesByKey.set(identityKey, record);
+  });
 }
 
 /**
@@ -117,9 +143,8 @@ export function createInMemoryRelationCache(): InMemoryRelationCache {
     readPayload: async (entry) => {
       return entriesByKey.get(entry.identityKey)?.payload;
     },
-    write: async (write) => {
-      const { identityKey, record } = _buildStoredRecord(write);
-      entriesByKey.set(identityKey, record);
+    write: async (...writes) => {
+      _storeTogether({ entriesByKey, writes });
     },
     touch: async (identityKey) => {
       const stored = entriesByKey.get(identityKey);

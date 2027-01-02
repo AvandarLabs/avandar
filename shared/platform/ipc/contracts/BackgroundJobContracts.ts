@@ -1,6 +1,10 @@
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
+import type {
+  GeocodeStartRefusedReply,
+  StartGeocodeDatasetOp,
+} from "$/platform/ipc/contracts/BackgroundJobStartHelpers.ts";
 import type { JOB_FAILURE_REASONS } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import type { Session } from "$/platform/types/AuthProvider.types.ts";
 
@@ -13,6 +17,12 @@ export type {
   KnownBackgroundJobErrorCode,
   SafeBackgroundJobErrorCode,
 } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
+export type {
+  ExpectedGeocodeBinding,
+  GeocodeStartRefusalHint,
+  GeocodeStartRefusedReply,
+  StartGeocodeDatasetOp,
+} from "$/platform/ipc/contracts/BackgroundJobStartHelpers.ts";
 
 /**
  * Non-secret identity of an authenticated desktop session instance.
@@ -51,14 +61,16 @@ export type DesktopSession =
     };
 
 /**
- * The four fixed background job operations permitted over desktop IPC and
- * direct authenticated HTTP.
+ * The fixed background job operations permitted over desktop IPC and direct
+ * authenticated HTTP. `startGeocodeDataset` can spend paid lookups, so unlike
+ * the others it is never resent automatically.
  */
 export type JobOp =
   | { kind: "byId"; jobId: string }
   | { kind: "unfinished" }
   | { kind: "cancel"; jobId: string }
-  | { kind: "wake" };
+  | { kind: "wake" }
+  | StartGeocodeDatasetOp;
 
 /**
  * Sanitized failure reasons returned by background job HTTP and desktop IPC
@@ -67,6 +79,9 @@ export type JobOp =
  * - `http`: the server answered with an HTTP 4xx or 5xx status.
  * - `network`: the request never produced a response.
  * - `session`: no usable session credentials, or the server rejected them.
+ * - `session_refreshed`: the server rejected the credentials of an operation
+ *   that is never resent, and refreshing them worked. The session is usable
+ *   and the server did nothing, so a person may ask again.
  * - `stale`: the session scope changed while the request was in flight.
  * - `cancel_not_allowed`: the server refused to cancel the job.
  * - `invalid`: the request or reply failed validation.
@@ -81,12 +96,17 @@ export type JobFailureReason = (typeof JOB_FAILURE_REASONS)[number];
  * - `rpcAccepted`: void cancel RPC returned 2xx (says nothing about final run
  *   status).
  * - `accepted`: wake edge function returned HTTP 204.
+ * - `started`: the start RPC queued a run and returned its job ID.
+ * - `startRefused`: the start RPC refused with a known hint, so nothing
+ *   started.
  * - `failure`: categorized failure with sanitized integer status and null data.
  */
 export type JobReply =
   | { kind: "rows"; rows: Array<BackgroundJob.T<"DBRead">> }
   | { kind: "rpcAccepted"; data: null }
   | { kind: "accepted"; status: 204; data: null }
+  | { kind: "started"; jobId: string }
+  | GeocodeStartRefusedReply
   | {
       kind: "failure";
       reason: JobFailureReason;
@@ -113,7 +133,8 @@ export type BackgroundJobExecuteRequest = {
 
 /**
  * Desktop IPC contracts for authenticated background job session management
- * and fixed operations (`byId`, `unfinished`, `cancel`, `wake`).
+ * and fixed operations (`byId`, `unfinished`, `cancel`, `wake`,
+ * `startGeocodeDataset`).
  */
 export const BackgroundJobContracts = {
   /** Inspects or explicitly recovers the desktop background job session. */

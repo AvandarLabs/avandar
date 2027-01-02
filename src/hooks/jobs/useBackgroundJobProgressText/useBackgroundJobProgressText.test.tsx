@@ -154,6 +154,36 @@ describe("useBackgroundJobProgressText", () => {
         "Finding locations is not available right now. Try again later, and contact support if it keeps happening.",
     },
     {
+      name: "failed with geocoding_reconciliation_required",
+      copy: {
+        jobType: "geocode_dataset",
+        phase: {
+          kind: "failed",
+          errorCode: "geocoding_reconciliation_required",
+        },
+      },
+      expectedMessage:
+        "Finding locations stopped because we are still confirming what the outside service received. Locations found so far are kept. A new run for this dataset cannot start until that is done. Try again later, and contact support if it keeps happening.",
+    },
+    {
+      name: "failed with geocoding_settings_changed",
+      copy: {
+        jobType: "geocode_dataset",
+        phase: { kind: "failed", errorCode: "geocoding_settings_changed" },
+      },
+      expectedMessage:
+        "Finding locations stopped because the address columns or settings of this dataset changed. Start finding locations again from the dataset to use the current ones.",
+    },
+    {
+      name: "failed with geocoding_store_unavailable",
+      copy: {
+        jobType: "geocode_dataset",
+        phase: { kind: "failed", errorCode: "geocoding_store_unavailable" },
+      },
+      expectedMessage:
+        "Finding locations is not available right now. Try again later, and contact support if it keeps happening.",
+    },
+    {
       name: "failed with unknown error code",
       copy: {
         jobType: "geocode_dataset",

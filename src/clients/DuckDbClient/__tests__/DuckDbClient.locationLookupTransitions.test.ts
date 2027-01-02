@@ -282,7 +282,7 @@ describe("DuckDbClient location lookup failure and retirement transitions", () =
     expect(sqlCalls.join("\n")).not.toContain("ava_geo_");
   });
 
-  it("drops partial views on failed view build, restores cache state, and recovers on the next reload", async () => {
+  it("drops partial views on failed view build, leaves the file cache on, and recovers on the next reload", async () => {
     vi.resetModules();
     stubWorker();
     const existingViews = new Set<string>();
@@ -315,7 +315,13 @@ describe("DuckDbClient location lookup failure and retirement transitions", () =
     ).rejects.toThrow("numbered view failed");
 
     expect(existingViews.has(DATASET_ID)).toBe(false);
-    expect(sqlCalls).toContain("SET enable_external_file_cache = true");
+    // What the failed load left the setting at, not what it was set to on the
+    // way: every load turns it off and on again.
+    expect(
+      sqlCalls.findLast((sql) => {
+        return sql.startsWith("SET enable_external_file_cache");
+      }),
+    ).toBe("SET enable_external_file_cache = true");
     expect(() => {
       DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([DATASET_ID]);
     }).toThrow(/invalid/i);

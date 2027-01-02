@@ -105,6 +105,8 @@ const PRECISION_LEVEL: Record<GeocodePrecision, number> = {
   unknown: 7,
 };
 
+const RESULT_TYPE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 const PARSE_FAILURE =
   "The address search provider sent an unexpected response.";
 
@@ -135,6 +137,11 @@ function _getPrecision({
 function _toCandidate(result: GeoapifyResult): GeocodeCandidate {
   const { rank, datasource } = result;
   const matchType = rank?.match_type?.toLowerCase();
+  const resultType =
+    result.result_type !== undefined &&
+    RESULT_TYPE_PATTERN.test(result.result_type)
+      ? result.result_type
+      : undefined;
   return {
     label: result.formatted,
     latitude: result.lat,
@@ -142,6 +149,7 @@ function _toCandidate(result: GeoapifyResult): GeocodeCandidate {
     confidence: rank?.confidence ?? 0,
     hasConfidence: rank?.confidence !== undefined,
     precision: _getPrecision({ resultType: result.result_type, matchType }),
+    resultType,
     matchType,
     countryCode: result.country_code?.toLowerCase(),
     street: result.street,

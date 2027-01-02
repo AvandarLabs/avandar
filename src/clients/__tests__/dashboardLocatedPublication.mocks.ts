@@ -14,12 +14,19 @@ const mocks = vi.hoisted(() => {
   return {
     harness: { current: undefined as NodeDuckDbHarness | undefined },
     acquire: vi.fn(),
+    /** Called as a publish reads the dashboard, and then returns nothing. */
+    dashboard: vi.fn(),
+    /** Called as a publish checks the slug, and then returns nothing. */
+    slug: vi.fn(),
+    /** Called as a publish reads its stored settings, and returns nothing. */
+    publishSettings: vi.fn(),
     datasets: vi.fn(),
     columns: vi.fn(),
     virtualDatasets: vi.fn(),
     virtualDataset: vi.fn(),
     csvSources: vi.fn(),
-    metadata: vi.fn(),
+    map: vi.fn(),
+    mapSalt: vi.fn(),
     session: vi.fn(),
     workspaces: vi.fn(),
     locationSettings: vi.fn(),
@@ -96,8 +103,15 @@ vi.mock("@/clients/WorkspaceClient", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: _cached({ getAll: mocks.datasets }) };
 });
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: _cached({ getAll: mocks.columns }) };
+vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
+  const { buildCachedClientMock } =
+    await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
+  return {
+    DatasetColumnClient: buildCachedClientMock({
+      clientName: "DatasetColumnClient",
+      methods: { getAll: mocks.columns },
+    }),
+  };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
@@ -133,16 +147,20 @@ vi.mock("@/clients/ontology/ConceptClient", () => {
     }),
   };
 });
-vi.mock(
-  "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader",
-  () => {
-    return {
-      MapQueryInputsLoader: {
-        loadWorkspaceMapQueryMetadata: mocks.metadata,
+vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
+  return {
+    ConceptAttributeClient: {
+      getAll: async () => {
+        return [];
       },
-    };
-  },
-);
+    },
+  };
+});
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  return {
+    AvaMapClient: { getById: mocks.map, getJitterSalt: mocks.mapSalt },
+  };
+});
 vi.mock(
   "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
   async () => {

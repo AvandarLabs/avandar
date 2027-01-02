@@ -1,5 +1,6 @@
 import { where } from "@avandar/utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -54,9 +55,14 @@ export type NestedParquetQueryResult = {
 };
 
 async function _getRawSql(ref: DatasetRef): Promise<string> {
-  const sourceDatasets = await VirtualDatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [ref.id]));
+  const sourceDatasets = await LocationReadScope.runRefusableRead({
+    datasetIds: [ref.id],
+    read: () => {
+      return VirtualDatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("dataset_id", "in", [ref.id]));
+    },
+  });
   const sourceDataset = sourceDatasets[0];
   if (!sourceDataset) {
     throw new Error(`No virtual source record for dataset '${ref.id}'`);

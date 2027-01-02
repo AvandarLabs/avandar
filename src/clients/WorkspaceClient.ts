@@ -1,3 +1,4 @@
+import { awaitSupabaseReadResponse } from "@avandar/clients";
 import { isDefined, prop } from "@avandar/utils";
 import { SubscriptionParsers } from "$/models/Subscription/SubscriptionParsers";
 import { WorkspaceParsers } from "$/models/Workspace/WorkspaceParsers";
@@ -38,12 +39,15 @@ async function _getWorkspacesOfCurrentUser({
     return [];
   }
 
-  const { data: memberships } = await dbClient
-    .from("workspace_memberships")
-    .select(`workspace:workspaces (*, subscription:subscriptions (*))`)
-    .eq("user_id", session.user.id)
-    .order("created_at", { ascending: false })
-    .throwOnError();
+  // Every location read is authorized against this list, and a refusal is told
+  // apart from another failure by the HTTP status `throwOnError` would drop.
+  const memberships = await awaitSupabaseReadResponse(
+    dbClient
+      .from("workspace_memberships")
+      .select(`workspace:workspaces (*, subscription:subscriptions (*))`)
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: false }),
+  );
 
   const workspaces = memberships.map(prop("workspace"));
   logger.log("Found user workspaces", workspaces);

@@ -17,15 +17,17 @@ Postgres, runs it with the handler for its type, and records how it ended.
 | `background_jobs__save_state(p_job_id, p_claim_id, p_state)` | Locks the job row first and saves the handler's progress state only while the job is running under `p_claim_id`. Stale calls are no-ops. |
 | `background_jobs__finish(p_job_id, p_claim_id, p_status, p_result, p_error_code)` | Locks the job row first, deletes the matching claim row and payload, and marks the job `succeeded`, `failed`, or `cancelled`. Stale calls are no-ops. |
 | `background_jobs__release(p_job_id, p_claim_id, p_state)` | Locks the job row first, invalidates the matching claim row, saves state, and puts the job back in `queued` without counting the attempt. Stale calls are no-ops. |
-| `rpc_background_jobs__cancel(p_job_id)` | The only user-callable function. Current workspace members may cancel jobs they created in that workspace (including dataset-less jobs) or jobs in that workspace whose dataset they can both see (`util__auth_user_may_select_dataset`) and edit (`util__auth_user_can_access_resource('dataset', dataset_id, 'editor')`). Cancelling a queued or running job marks it `cancelled` and deletes its claim and payload; cancelling an already finished job does nothing. Unauthorized or missing jobs raise hint `cancel_not_allowed` identically without altering job status, state, or payload. |
+| `rpc_background_jobs__cancel(p_job_id)` | User-callable (`authenticated`). Current workspace members may cancel jobs they created in that workspace (including dataset-less jobs) or jobs in that workspace whose dataset they can both see (`util__auth_user_may_select_dataset`) and edit (`util__auth_user_can_access_resource('dataset', dataset_id, 'editor')`). Cancelling a queued or running job marks it `cancelled` and deletes its claim and payload; cancelling an already finished job does nothing. Unauthorized or missing jobs raise hint `cancel_not_allowed` identically without altering job status, state, or payload. |
+| `rpc_background_jobs__start_geocode_dataset(p_dataset_id, p_chains, p_expected_binding)` | User-callable (`authenticated`). Dataset editors enqueue one `geocode_dataset` job after locking permissions, location settings, input columns, and monthly quota. See `docs/architecture/geocoding-architecture.md` for snapshot fields and refusal precedence. |
 
-All functions except `rpc_background_jobs__cancel` are service role only. Every
+All queue functions except `rpc_background_jobs__cancel` and
+`rpc_background_jobs__start_geocode_dataset` are service role only. Every
 service write checks running status and `p_claim_id` atomically after locking
 the job row `FOR UPDATE`, so a stale worker can never overwrite a replacement
 claimant's progress, status, state, or payload even when an attempt number
 repeats after a release. The `claim_id` stays private to Postgres,
-`createSupabaseJobStore`, and the work loop: it is never logged or exposed to
-handlers, clients, or `BackgroundJob`.
+`createSupabaseJobStore`, and `runClaimedJob`: it is never logged or exposed
+to handlers, clients, or `BackgroundJob`.
 
 Job statuses (`background_jobs__status`) are `queued`, `running`, `succeeded`,
 `failed`, and `cancelled`. A job's `result` holds counts only, never row data.
@@ -87,8 +89,10 @@ The model is `BackgroundJob` in
      `claim_id` instead of rolling back.
    - A per-run `AbortSignal` (`context.shutdownSignal`) aborts promptly on
      server shutdown, cancellation or lost claim ownership (any heartbeat
-     returning `false`), or handler inactivity. Pending `reportProgress` calls
-     waiting behind a stalled heartbeat unblock immediately and return `false`.
+     returning `false`, or a claim-scoped store call invoking
+     `RunningJobTracker.markOwnershipLost()`), or handler inactivity. Pending
+     `reportProgress` calls waiting behind a stalled heartbeat unblock
+     immediately and return `false`.
    - After `shutdownSignal` aborts, the loop waits at most 5 seconds
      (`UNRESPONSIVE_HANDLER_GRACE_MS`) for cleanup. If a handler never settles,
      the loop stops timers and heartbeats, ignores late callbacks, outcomes,
@@ -152,6 +156,65 @@ the HTTP server, work loop, idle exit timer, and coalesced shutdown for
   exceeding the 25-second `FORCED_EXIT_MS` deadline exits with code `1`,
   leaving any unsettled job to be reclaimed once its heartbeat goes stale.
 
+## Registered handlers
+
+### `geocode_dataset`
+
+`createGeocodeDatasetJobHandler`
+(`apps/job-server/src/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/createGeocodeDatasetJobHandler.ts`)
+is registered in `JOB_HANDLER_FACTORIES`
+(`apps/job-server/src/jobHandlers/jobHandlers.ts`). It locates missing
+dataset addresses across fallback levels `0 -> 1 -> 2` using the service
+submission ledger documented in
+`docs/architecture/geocoding-architecture.md`.
+
+- **Claim-scoped store capability:** For `geocode_dataset` runs,
+  `runClaimedJob` calls `JobStore.bindGeocodeRun`
+  (`apps/job-server/src/jobStore/createSupabaseJobStore/createSupabaseJobStore.ts`
+  and `createSupabaseGeocodeDatasetStore.ts`) and passes the resulting
+  `GeocodeDatasetStore` as `context.geocodeStore`. The `claimId` remains
+  private to Postgres, `createSupabaseJobStore`, and `runClaimedJob`, never
+  appearing on `context` or in logs. `bindGeocodeRun` receives
+  `RunningJobTracker.markOwnershipLost()` as `onLost`, so any scoped RPC
+  returning `lost` immediately latches ownership loss, stops timers, and
+  aborts `shutdownSignal` so neither `finish` nor `release` runs.
+- **Post-abort receipt observer:** Dispatch uses `submitAuthorizedBatch`
+  (`apps/job-server/src/jobHandlers/geocodeDataset/submitAuthorizedBatch/submitAuthorizedBatch.ts`)
+  bound to the independent `reconcileGeocodeSubmission` sink
+  (`apps/job-server/src/jobStore/createSupabaseJobStore/reconcileGeocodeSubmission.ts`,
+  calling `geocoding_submissions__reconcile` outside handler context). The
+  observer is armed once per authorized submission before `fetch`; if the
+  run aborts while the provider POST is in flight, a verified acceptance or
+  certified refusal arriving within the 5-second cleanup grace window
+  (`UNRESPONSIVE_HANDLER_GRACE_MS`) is reconciled once without keeping loop
+  shutdown open or letting the handler perform compensating actions.
+- **Batch polling and signal propagation:** `pollGeocodeBatch`
+  (`apps/job-server/src/jobHandlers/geocodeDataset/pollGeocodeBatch/pollGeocodeBatch.ts`)
+  polls one accepted provider batch ID with exponential backoff starting at
+  `5 s` and doubling to `60 s` (`5 s`, `10 s`, `20 s`, `40 s`, `60 s`,
+  repeating at `60 s`) under the single original 30-minute `deadline_at`
+  stamped at authorization. Every `fetch`, response body read, sleep, and
+  RPC propagates the run abort signal and clamps to remaining deadline
+  budget. Each read is fenced by `reportProgress` and `geocodeStore.inspect`
+  beforehand and `reportProgress` afterward. A failed or invalid read may
+  spend the single durable retry (`claimReadRetry`) only while time remains
+  before `deadline_at`.
+
+Public outcomes and error codes for `geocode_dataset`:
+
+| Outcome | Error code or stop reason | Meaning |
+| --- | --- | --- |
+| `succeeded` | none | All dataset chains are covered; `result` carries `foundCount`, `notFoundCount`, `lookupCount`, and `remainingCount`. |
+| `succeeded` | `stoppedReason: "allowance_reached"` | Monthly workspace allowance ran out with remaining first lookups; eligible fallbacks for already-started chains finished and `result` carries confirmed counts. |
+| `failed` | `daily_capacity_reached` | Global UTC-day lookup ceiling reached with no room for further eligible work; `result` carries partial counts. |
+| `failed` | `provider_unavailable` | Missing `GEOAPIFY_API_KEY`, definite provider refusal, or exhausted/expired batch read; preserves accepted usage and prior writes. |
+| `failed` | `geocoding_reconciliation_required` | Unverified dispatch/acceptance or ledger conflict while owned; confirmed counts only and durable hold remains protected. |
+| `failed` | `geocoding_settings_changed` | Location settings or input columns changed while owned; never recreates cleared locations. |
+| `failed` | `invalid_payload` | Malformed stored payload or state, or payload/job ownership mismatch. |
+| `failed` | `geocoding_store_unavailable` | The handler context has no claim-scoped `geocodeStore`, so the run stops before any lookup or location write. |
+| `failed` | `gave_up` | Handler threw or timed out for inactivity on its third attempt. |
+| `failed` | `unsupported_job_type` | Claimed job type has no registered handler. |
+
 ## Writing a handler
 
 A handler implements `JobHandler<Payload, State>` from
@@ -214,6 +277,9 @@ whitespace is stripped before validation and blank values count as missing.
 | `SB_SECRET_KEY` | none | Required. Service-role key: bypasses RLS. |
 | `AVA_JOB_SERVER_SECRET` | none | Required, 16 characters or more after trimming. Must match the edge secret of the same name. |
 | `JOB_SERVER_IDLE_EXIT_MS` | `300000` | Positive integer in milliseconds up to `MAX_IDLE_EXIT_MS` (`2147483647`). Values below `150000` ms (120 s stale timeout plus 30 s idle poll) can exit before an in-process stale retry, though shorter values remain valid for controlled local overrides. |
+| `GEOAPIFY_API_KEY` | none | Optional, trimmed; blank counts as missing. Affects only `geocode_dataset` jobs. |
+| `GEOAPIFY_BASE_URL` | `https://api.geoapify.com` | Validated HTTP(S) URL without credentials, query string, or hash. |
+| `GEOCODING_DAILY_LOOKUP_CEILING` | `2400` | Positive integer (up to `2147483647`). Global UTC-day lookup ceiling across all workspaces. |
 
 The edge function `jobs` reads `AVA_JOB_SERVER_URL` and
 `AVA_JOB_SERVER_SECRET`. The job server holds its own secrets and receives no
@@ -227,8 +293,9 @@ never "job", "geocode", "binding", or "provider").
 
 ### Auth, transport, and wake contract
 
-All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
-`cancel`, and `wake`) require live online authentication.
+Every background job operation (`getById`, `getUnfinishedForCurrentUser`,
+`cancel`, `wake`, and `startGeocodeDataset`) requires live online
+authentication.
 
 - **`JobSession`**
   (`shared/ServerApiClient/jobs/JobSession/JobSession.ts`) coordinates
@@ -246,13 +313,48 @@ All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
   `shared/platform/ipc/contracts/BackgroundJobContracts.ts`), never exposing
   bearer tokens across IPC and never falling back to renderer REST, SQLite, or
   offline queues. Web traffic uses `JobHttp` with single-flight 401 refresh.
+  After a 401 both paths refresh the session and resend the request once,
+  except a start, which is never resent
+  (`BackgroundJobWire.canResendAfterRejection`). A start whose refresh worked
+  answers `session_refreshed`, which leaves `JobSession` ready. A refresh that
+  failed answers `session`, which suspends it.
 - **`BackgroundJobClient`**
   (`src/clients/jobs/BackgroundJobClient/BackgroundJobClient.ts`) exposes
-  `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`, and
-  `wake`, plus `forJobSession(ticket, signal)` for pre-captured ticket calls.
-  Errors (`BackgroundJobClientError`, `JobUnavailableError`, `JobWakeError`,
+  `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`,
+  `wake`, and `startGeocodeDataset`, plus `forJobSession(ticket, signal)` for
+  pre-captured ticket calls. Errors (`BackgroundJobClientError`,
+  `GeocodeStartRefusedError`, `JobUnavailableError`, `JobWakeError`,
   `SessionExpiredError`) carry fixed messages and never include payloads,
   tokens, addresses, URLs, or raw server text.
+- **Starting a run.** `startGeocodeDataset({ datasetId, chains, expectedBinding })`
+  sends `rpc_background_jobs__start_geocode_dataset` at most once and returns
+  the accepted job ID. A web start can wait for the session first, so a caller
+  whose agreement can end in that time passes `canSend`. It is asked right
+  before the send and, unlike the abort signal, never gives up on a start
+  already sent. `createExpectedGeocodeBinding` copies the seven agreed
+  settings out of the save's result, keeping the timestamp's original text.
+  `getRefusalFromGeocodeChains` refuses an invalid selection as a whole before
+  anything is sent, and the desktop main process checks the same limits again.
+  `GeocodeStartRefusedError` carries one of the eight known hints and, for
+  `allowance_exceeded`, the lookups left. Its ninth kind, `session_refreshed`,
+  means the server rejected an old sign-in that has since been refreshed: the
+  person is still signed in and can press again. `GeocodeStartRefusedError` is
+  the only failure that proves nothing started. After any other error the run
+  may exist, so callers look for it among the unfinished jobs and never send
+  again on their own. The operation has no query or mutation hook, so no cache
+  holds the addresses.
+- **Late starts on desktop.** The renderer waits 45 seconds for an IPC answer,
+  and one HTTP request may take 15. Bun main sends a start only within 25
+  seconds of receiving it, and otherwise answers `network` without sending
+  (`NON_RESENDABLE_SEND_DEADLINE_MS` in
+  `apps/desktop/main/ipc/registerServerApiHandlers/BackgroundJobHandlers.ts`),
+  so nothing is sent after the renderer stops waiting on its own. An explicit
+  abort is different: it only stops the renderer listening and never reaches
+  Bun main. A start aborted while Bun main refreshes the token can still be
+  sent until that deadline, so callers treat an aborted start like any other
+  error that leaves the run uncertain. Signing out or switching accounts does
+  reach Bun main, which then sends nothing. On the web an abort stops a start
+  that has not been sent yet.
 - **Wake `204`/`null` vs public `void`, and error status codes.** `POST /jobs/wake`
   returns HTTP `204` on success, `503` when job server edge config is missing
   or invalid, and `502` when forwarding to the job server fails. Low-level
@@ -265,10 +367,10 @@ All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
   (offline, missing bridge, stale or unready session), `JobTransport.wake()`
   and `APIClient.post({ route: "jobs/wake" })` throw `JobUnavailableError` with
   no HTTP status, while `BackgroundJobClient` (`getById`,
-  `getUnfinishedForCurrentUser`, `cancel`, `wake`, and `forJobSession`) maps
-  admission blocks to `BackgroundJobClientError` (`kind: "unavailable"` or
-  `"stale"`, also with no HTTP status). Expired auth throws
-  `SessionExpiredError`.
+  `getUnfinishedForCurrentUser`, `cancel`, `wake`, `startGeocodeDataset`, and
+  `forJobSession`) maps admission blocks to `BackgroundJobClientError`
+  (`kind: "unavailable"` or `"stale"`, also with no HTTP status). Expired auth
+  throws `SessionExpiredError`.
 
 ### Metadata, RLS, polling, and recovery
 
@@ -348,22 +450,29 @@ payloads or active claim tokens. Offboarded members read zero rows.
   while withholding retry until a fresh `getById` read confirms the run is
   still active, whereas
   `cancelled` and `refused` (`cancel_not_allowed`) outcomes wait for the fresh
-  `getById` reconciliation so missing or denied rows disappear silently. When
-  an observed active job reaches a terminal state with a `datasetId`,
-  `BackgroundJobReadExecHelpers` cancels in-flight found-location reads and
-  invalidates the dataset's found-locations, location-settings, columns, and
-  dataset queries (`refetchType: "none"`). When the dataset location-finding
-  flow is integrated, it should consolidate this invalidation behind a single
-  broader dataset-location refresh helper so view projections and any desktop
-  mirror refresh stay in one place.
-- **Fixture limits.** Because no dataset location-finding handler is registered
-  in `@avandar/job-server` yet, current tests exercise the client, `JobSession`,
+  `getById` reconciliation so missing or denied rows disappear silently.
+- **Refresh after a run.** The first confirmed read that shows a run with a
+  `datasetId` as finished, whether or not it was seen running, calls
+  `refreshLocatedDataset`. It marks the dataset's found locations, location
+  settings, columns, and own record stale, along with every row query, the
+  workspace's maps, and the lookups left. It then asks the server whether this
+  person can still read the dataset, and re-reads what is on screen. A read
+  already in flight is marked stale again once it answers, so a refresh that
+  fails leaves nothing old marked fresh. Everyone who passes the same run and
+  session shares one refresh, and a failed one can be tried again. Once it has
+  succeeded, a later caller only has their access to the dataset checked again.
+  `FindLocationsRunWatcher` joins that refresh and reports the run only once it
+  succeeds. On the desktop only the stale marks are set and the refresh fails,
+  because the desktop reads its own copy of these records and cannot update it
+  on request.
+- **Fixture limits.** The app-side tests exercise the client, `JobSession`,
   `JobTransport`, Bun-main IPC handlers, stores, hooks, panel, lifecycle, and
   reattacher against controlled HTTP/IPC doubles and synthetic metadata
-  fixtures. End-to-end verification against a live server run, real database
-  retention across cancel, live heartbeat reclaim beyond 2 minutes, real
-  Electrobun shell connectivity, and post-run desktop mirror freshness remains
-  pending until the handler and triggering flow are integrated.
+  fixtures. The `geocode_dataset` handler is registered, but nothing in the app
+  queues a run yet, so end-to-end verification against a live server run, real
+  database retention across cancel, live heartbeat reclaim beyond 2 minutes,
+  real Electrobun shell connectivity, and post-run desktop mirror freshness
+  remains pending.
 
 ## Running it locally
 

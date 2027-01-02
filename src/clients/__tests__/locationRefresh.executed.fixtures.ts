@@ -334,6 +334,10 @@ export async function createNodeDuckDbHarness(
 ): Promise<NodeDuckDbHarness> {
   const dir = mkdtempSync(path.join(tmpdir(), "ava-location-refresh-"));
   await connection.run(`SET file_search_path = ${quoteSqlLiteral(dir)}`);
+  // DuckDB caches file bytes by name. The browser engine gives every registered
+  // file the same date, so it cannot tell that a file was replaced. Without
+  // this setting the Node engine would notice, and hide reads of old bytes.
+  await connection.run("SET validate_external_file_cache = 'NO_VALIDATION'");
   let tempCounter = 0;
   const nextTempFile = (prefix: string) => {
     tempCounter += 1;

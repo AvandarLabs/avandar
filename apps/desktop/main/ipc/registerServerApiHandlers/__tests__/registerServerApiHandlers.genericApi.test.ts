@@ -291,6 +291,7 @@ describe("registerServerApiHandlers generic API", () => {
 
   it.each([
     "rpc_background_jobs__cancel",
+    "rpc_background_jobs__start_geocode_dataset",
     "  RPC_BACKGROUND_JOBS__CANCEL  ",
     "public.rpc_background_jobs__cancel",
     "..",

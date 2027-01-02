@@ -3,6 +3,7 @@ import { prop, propEq } from "@avandar/utils";
 import { useMemo } from "react";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
 import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { usePublishDatasetColumns } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishDatasetColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -76,10 +77,17 @@ function usePublishMapReads({
   const [inputs, , mapsQuery] = useQuery({
     queryKey: ["publish-map-reads", dashboard, metadataVersion, metadata],
     queryFn: async () => {
-      return loadPublishMapInputs({
-        dashboard,
-        visibility: "public",
-        metadata,
+      return LocationReadScope.runRefusableRead({
+        datasetIds: LocationReadScope.getWorkspaceDatasetIds(
+          dashboard.workspaceId,
+        ),
+        read: () => {
+          return loadPublishMapInputs({
+            dashboard,
+            visibility: "public",
+            metadata,
+          });
+        },
       });
     },
     enabled: areMapsNeeded && metadata !== undefined,

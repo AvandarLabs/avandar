@@ -35,6 +35,8 @@ type FetchRelationBytesOptions = {
   neededByDatasetId: NeededColumnsByDatasetId;
   relationSources: readonly RelationSource[];
   runQuery: QetlRunQuery;
+  /** Awaited with each source's bytes before the next source is read. */
+  onRelationAcquired?: (relation: AcquiredRelationBytes) => Promise<void>;
   /** Called after each source's bytes arrive, in fetch order. */
   onRelationFetched?: RelationFetchedListener;
 };
@@ -131,6 +133,8 @@ async function _fetchRelationBytes(
         options.onRelationFetched,
         relationSource.dataset.id,
       );
+      // react-doctor-disable-next-line
+      await options.onRelationAcquired?.(relationBytes);
       return priorBytes.concat(relationBytes);
     },
     Promise.resolve([]),

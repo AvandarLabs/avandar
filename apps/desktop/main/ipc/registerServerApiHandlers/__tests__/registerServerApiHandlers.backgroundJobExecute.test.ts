@@ -4,10 +4,11 @@
  * malformed op, and valid online session).
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { __setIpcBridgeForTests, callIpc } from "$/platform/ipc/client";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts";
 import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import { createStartGeocodeDatasetOpForTest } from "$/test-utils/createStartGeocodeDatasetOpForTest";
 import {
   expectSessionOwner,
   makeCachedKeychainEntries,
@@ -26,6 +27,7 @@ import {
 import type {
   BackgroundJobExecuteRequest,
   JobOp,
+  JobReply,
 } from "$/platform/ipc/contracts/BackgroundJobContracts";
 
 const ALL_OPS: readonly JobOp[] = [
@@ -33,6 +35,7 @@ const ALL_OPS: readonly JobOp[] = [
   { kind: "unfinished" },
   { kind: "cancel", jobId: JOB_1_ID },
   { kind: "wake" },
+  createStartGeocodeDatasetOpForTest(),
 ];
 
 describe("registerServerApiHandlers background job execute admission", () => {
@@ -115,7 +118,7 @@ describe("registerServerApiHandlers background job execute admission", () => {
     },
   );
 
-  it("executes all four operations for an online session and rejects untrusted overrides", async () => {
+  it("executes the read, cancel, and wake operations for an online session and rejects untrusted overrides", async () => {
     const row = makeJobRow();
     const harness = makeDesktopApiHarness({
       apiFetch: async (rawUrl) => {

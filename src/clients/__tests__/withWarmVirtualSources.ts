@@ -103,6 +103,7 @@ async function _warmVirtualCache({
     columns: "all",
     payload: cached,
     staleAt: undefined,
+    locationSources: [{ datasetId: secondary.dataset.id, state: "unbound" }],
   });
   if (tier === "queryable") {
     await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
@@ -181,6 +182,10 @@ function _rememberQueryableSources({
       datasetId,
       columns: "all",
       staleAt: undefined,
+      virtualSources:
+        datasetId === virtual.dataset.id
+          ? [{ datasetId: secondary.dataset.id, state: "unbound" }]
+          : undefined,
     });
   });
 }

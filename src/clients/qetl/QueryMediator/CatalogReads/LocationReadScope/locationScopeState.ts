@@ -30,6 +30,7 @@ import {
   scopeState,
   setDatasetEpoch,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeStore";
+import { outdatePendingRequestsOnRevocation } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/outdatedRefusals";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocationReadScopeSessionReason } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
@@ -163,6 +164,7 @@ export function advanceSessionGeneration(
   const obsoleteGeneration = scopeState.sessionGeneration;
   const nextGeneration = obsoleteGeneration + 1;
   scopeState.sessionGeneration = nextGeneration;
+  outdatePendingRequestsOnRevocation(["session"]);
   if (options.preserveAdoptedSyncTransition !== true) {
     scopeState.lastAdoptedSyncTransition = undefined;
   }
@@ -297,6 +299,7 @@ export function revokeDatasetScope(
   const obsoleteDatasetEpoch = getDatasetEpoch(datasetId);
   const nextEpoch = obsoleteDatasetEpoch + 1;
   setDatasetEpoch({ datasetId, epoch: nextEpoch });
+  outdatePendingRequestsOnRevocation([datasetId]);
   cancelResetAndRemoveLocationQueries({
     queryClient: deps.queryClient,
     datasetId,
@@ -329,6 +332,7 @@ export function revokeWorkspaceScope(
   const nextWorkspaceEpoch = advanceWorkspaceEpoch(workspaceId);
   scopeState.workspaceAuthRevocationEpoch += 1;
   const workspaceDatasetIds = getWorkspaceDatasetIds(workspaceId);
+  outdatePendingRequestsOnRevocation(workspaceDatasetIds);
   const getObsoleteDatasetEpoch =
     _snapshotAndAdvanceWorkspaceDatasetEpochs(workspaceDatasetIds);
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);

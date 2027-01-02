@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acquireMock,
   BASE_TTL_MS,
-  buildLocationRowsSql,
+  makeLocationRowsSqlFromRowTuples,
   createExecutedLocationMediator,
   foundLocationsGetAllByDatasetIdMock,
   KNOWN_FOUND_LOCATION,
@@ -83,7 +83,7 @@ async function _buildRefreshPhases(
   return [
     {
       blob: await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
+        makeLocationRowsSqlFromRowTuples([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
       ),
       expected: [
         [1, 4.6097, -74.0817, "address"],
@@ -92,7 +92,7 @@ async function _buildRefreshPhases(
     },
     {
       blob: await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
+        makeLocationRowsSqlFromRowTuples([KNOWN_ROW_SQL, NEW_ROW_SQL]),
       ),
       expected: [
         [1, 4.6097, -74.0817, "address"],
@@ -101,7 +101,7 @@ async function _buildRefreshPhases(
     },
     {
       blob: await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([REMOVED_ROW_SQL, NEW_ROW_SQL]),
+        makeLocationRowsSqlFromRowTuples([REMOVED_ROW_SQL, NEW_ROW_SQL]),
       ),
       expected: [
         [2, -12.0464, -77.0428, "placed by hand"],
@@ -182,10 +182,10 @@ afterEach(() => {
 
 async function _prepareVirtualBaseSource(harness: NodeDuckDbHarness) {
   const blobV1 = await harness.writeParquetBlobFromSql(
-    buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
+    makeLocationRowsSqlFromRowTuples([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
   );
   const blobV2 = await harness.writeParquetBlobFromSql(
-    buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
+    makeLocationRowsSqlFromRowTuples([KNOWN_ROW_SQL, NEW_ROW_SQL]),
   );
   let activeBlob = blobV1;
   acquireMock.mockImplementation(async () => {
@@ -237,6 +237,43 @@ describe("location refresh and virtual dataset integration, executed", () => {
     });
   });
 
+  it("joins found locations to a replaced file by its own columns, not those of the file before it", async () => {
+    await runWithExecutedNodeDuckDb(async ({ harness, relationCache }) => {
+      foundLocationsGetAllByDatasetIdMock.mockResolvedValue([
+        KNOWN_FOUND_LOCATION,
+        REMOVED_FOUND_LOCATION,
+      ]);
+      const rowsSql = makeLocationRowsSqlFromRowTuples([
+        KNOWN_ROW_SQL,
+        REMOVED_ROW_SQL,
+      ]);
+      const mediator = await createExecutedLocationMediator(relationCache);
+      await _writeCachedDatasetBlob({
+        relationCache,
+        blob: await harness.writeParquetBlobFromSql(
+          `SELECT row_id, city FROM (${rowsSql})`,
+        ),
+      });
+      await mediator.runQuery({
+        rawSql: `SELECT row_id FROM "${LOCATED_DATASET_ID}"`,
+      });
+
+      await _writeCachedDatasetBlob({
+        relationCache,
+        blob: await harness.writeParquetBlobFromSql(rowsSql),
+      });
+      QueryableRelationColumns.markReloadRequired(LOCATED_DATASET_ID);
+      const result = await mediator.runQuery({
+        rawSql: `SELECT row_id, latitude, longitude, location_match FROM "${LOCATED_DATASET_ID}" ORDER BY row_id`,
+      });
+
+      expect(_projectRowTuples(result)).toEqual([
+        [1, 4.6097, -74.0817, "address"],
+        [2, -12.0464, -77.0428, "placed by hand"],
+      ]);
+    });
+  });
+
   it("rebuilds the real Node DuckDB joined view after a same-count hand edit without refetching cached bytes", async () => {
     await runWithExecutedNodeDuckDb(async ({ harness, relationCache }) => {
       let currentNow = 1_700_000_000_000;
@@ -244,7 +281,7 @@ describe("location refresh and virtual dataset integration, executed", () => {
         return currentNow;
       });
       const parquetBlob = await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([KNOWN_ROW_SQL]),
+        makeLocationRowsSqlFromRowTuples([KNOWN_ROW_SQL]),
       );
       await _writeCachedDatasetBlob({ relationCache, blob: parquetBlob });
       foundLocationsGetAllByDatasetIdMock.mockResolvedValueOnce([

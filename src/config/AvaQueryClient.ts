@@ -2,6 +2,7 @@ import { getIsOnline } from "@avandar/browser-utils";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { SessionExpiredError } from "$/ServerApiClient";
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
@@ -47,8 +48,14 @@ export const AvaQueryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
 
-      // Still fetch on mount if the query is stale or absent.
-      refetchOnMount: true,
+      // Still fetch on mount if the query is stale or absent. An answer read
+      // at an unknown time (`updatedAt: 0`) is read again online even by a
+      // query that never goes stale, since its age says nothing about it.
+      refetchOnMount: (query) => {
+        return query.state.dataUpdatedAt === 0 && getIsOnline()
+          ? "always"
+          : true;
+      },
 
       // Online: 6 minutes (the prior baseline). Offline: never stale, so
       // React Query serves the persisted cache and does not try to refetch.
@@ -73,11 +80,15 @@ export const AvaQueryClient = new QueryClient({
         // answer, so it only delays the error the caller is waiting on. Both
         // halves of authorization are listed: the principal-level refusal and
         // the per-relation ones, for a dataset list or for a queried concept.
+        // So are changed access and any read the server answered with 401 or
+        // 403: the client already refreshed an expired token before sending
+        // it, and a second try that fails another way would hide the refusal.
         if (
           error instanceof WorkspaceMembershipDeniedError ||
           error instanceof WorkspaceRelationsDeniedError ||
           error instanceof ConceptRelationDeniedError ||
-          error instanceof LocationReadScopeError
+          error instanceof LocationReadScopeError ||
+          getRefusedReadStatusFromError(error) !== undefined
         ) {
           return false;
         }

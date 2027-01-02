@@ -1,7 +1,7 @@
 import { match } from "ts-pattern";
-import { z } from "zod";
 import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobRowHelpers } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
+import { BackgroundJobStartHelpers } from "$/platform/ipc/contracts/BackgroundJobStartHelpers.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
   BackgroundJobExecuteRequest,
@@ -13,8 +13,6 @@ import type {
   Owner,
 } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 
-const UUID_SCHEMA = z.uuid();
-
 /**
  * Sanitized failure reasons a background job reply may carry, in the order
  * {@link JobFailureReason} documents them.
@@ -23,6 +21,7 @@ export const JOB_FAILURE_REASONS = [
   "http",
   "network",
   "session",
+  "session_refreshed",
   "stale",
   "cancel_not_allowed",
   "invalid",
@@ -30,12 +29,18 @@ export const JOB_FAILURE_REASONS = [
 
 const JOB_FAILURE_REASON_SET = new Set<unknown>(JOB_FAILURE_REASONS);
 
+const CAN_RESEND_AFTER_REJECTION: Record<JobOp["kind"], boolean> = {
+  byId: true,
+  unfinished: true,
+  cancel: true,
+  wake: true,
+  // Accepting a start can spend paid lookups, so only a person's new press
+  // may send another one.
+  startGeocodeDataset: false,
+};
+
 function _isFailureReason(value: unknown): value is JobFailureReason {
   return JOB_FAILURE_REASON_SET.has(value);
-}
-
-function _isValidUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_SCHEMA.safeParse(value).success;
 }
 
 function _isTaggedRecord(
@@ -58,7 +63,7 @@ function _parseOwner(raw: unknown): Owner | undefined {
     return undefined;
   }
   if (
-    !_isValidUuid(raw.userId) ||
+    !BackgroundJobRowHelpers.isValidUuid(raw.userId) ||
     !BackgroundJobRowHelpers.isNonNegativeSafeInt(raw.generation)
   ) {
     return undefined;
@@ -77,12 +82,12 @@ function _parseJobOp(raw: unknown): JobOp | undefined {
     return BackgroundJobRowHelpers.hasExactKeys({ record: raw, keys });
   };
   if (raw.kind === "byId" && hasKeys(["kind", "jobId"])) {
-    return _isValidUuid(raw.jobId)
+    return BackgroundJobRowHelpers.isValidUuid(raw.jobId)
       ? { kind: "byId", jobId: raw.jobId }
       : undefined;
   }
   if (raw.kind === "cancel" && hasKeys(["kind", "jobId"])) {
-    return _isValidUuid(raw.jobId)
+    return BackgroundJobRowHelpers.isValidUuid(raw.jobId)
       ? { kind: "cancel", jobId: raw.jobId }
       : undefined;
   }
@@ -92,7 +97,7 @@ function _parseJobOp(raw: unknown): JobOp | undefined {
   if (raw.kind === "wake" && hasKeys(["kind"])) {
     return { kind: "wake" };
   }
-  return undefined;
+  return BackgroundJobStartHelpers.parseStartOp(raw);
 }
 
 function _parseSessionRequest(
@@ -192,6 +197,9 @@ function _isValidFailureStatus(
     .with("session", () => {
       return status === 0 || status === 401;
     })
+    .with("session_refreshed", () => {
+      return status === 401;
+    })
     .with("invalid", () => {
       return status === 0 || (isInteger && status >= 100 && status <= 599);
     })
@@ -270,9 +278,18 @@ function _parseJobReply(raw: unknown): JobReply {
   ) {
     return _parseWireRows(raw.rows);
   }
-  return raw.kind === "failure"
-    ? (_parseFailureReply(raw) ?? BackgroundJobFailureReplies.invalid())
-    : BackgroundJobFailureReplies.invalid();
+  if (
+    raw.kind === "started" &&
+    hasKeys(["kind", "jobId"]) &&
+    BackgroundJobRowHelpers.isValidUuid(raw.jobId)
+  ) {
+    return { kind: "started", jobId: raw.jobId };
+  }
+  const refusedOrFailed =
+    raw.kind === "failure"
+      ? _parseFailureReply(raw)
+      : BackgroundJobStartHelpers.parseStartRefusedReply(raw);
+  return refusedOrFailed ?? BackgroundJobFailureReplies.invalid();
 }
 
 /**
@@ -285,10 +302,19 @@ export const BackgroundJobWire = {
   isFailureReason: _isFailureReason,
 
   /** Returns whether `value` is a syntactically valid RFC UUID string. */
-  isValidUuid: _isValidUuid,
+  isValidUuid: BackgroundJobRowHelpers.isValidUuid,
 
   /** Validates a strict {@link JobOp} without allowing extra keys. */
   parseJobOp: _parseJobOp,
+
+  /**
+   * Returns whether an operation may be sent again automatically after the
+   * server rejected its credentials. False for an operation that can spend
+   * money.
+   */
+  canResendAfterRejection: (kind: JobOp["kind"]): boolean => {
+    return CAN_RESEND_AFTER_REJECTION[kind];
+  },
 
   /** Validates a strict `backgroundJobs.session` request payload. */
   parseSessionRequest: _parseSessionRequest,

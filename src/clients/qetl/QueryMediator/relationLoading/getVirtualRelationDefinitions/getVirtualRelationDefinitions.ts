@@ -1,5 +1,6 @@
 import { where } from "@avandar/utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -18,6 +19,11 @@ export function makeVirtualRelationDefinition(
   return { kind: VIRTUAL_SQL_DEFINITION_KIND, text: rawSql };
 }
 
+/** Whether cached rows of this definition kind are a virtual dataset's. */
+export function isVirtualDefinitionKind(kind: string | undefined): boolean {
+  return kind === VIRTUAL_SQL_DEFINITION_KIND;
+}
+
 /**
  * Each virtual dataset's definition among `datasetIds`, read from the same
  * cached virtual records acquisition reads, so a probe's token and the rows
@@ -28,7 +34,8 @@ export function makeVirtualRelationDefinition(
  * A failed read is logged and finds no definitions, so the query still runs:
  * every other dataset is served as before, and a virtual dataset probes with
  * no definition, so it is served only from rows cached before its definition
- * was keyed, and otherwise acquired again.
+ * was keyed, and otherwise acquired again. A read the server refuses also ends
+ * location access, which stops the query.
  */
 export async function getVirtualRelationDefinitions(
   datasetIds: readonly Dataset.Id[],
@@ -37,9 +44,14 @@ export async function getVirtualRelationDefinitions(
     return {};
   }
   try {
-    const sources = await VirtualDatasetClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("dataset_id", "in", datasetIds));
+    const sources = await LocationReadScope.runRefusableRead({
+      datasetIds,
+      read: () => {
+        return VirtualDatasetClient.withCache(AvaQueryClient)
+          .withEnsureQueryData()
+          .getAll(where("dataset_id", "in", datasetIds));
+      },
+    });
     return Object.fromEntries(
       sources.map((source) => {
         return [source.datasetId, makeVirtualRelationDefinition(source.rawSql)];

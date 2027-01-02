@@ -12,6 +12,13 @@ export const MAX_ADDRESS_COLUMNS = 6;
  */
 export const MAX_ADDRESS_KEY_BYTES = 2_000;
 
+/**
+ * Maximum UTF-8 byte length of an `addressText` or lookup level text.
+ * Matches `rpc_background_jobs__start_geocode_dataset` while accommodating
+ * 2,000-byte multibyte keys plus translated country suffixes.
+ */
+export const MAX_GEOCODE_TEXT_BYTES = 2_500;
+
 /** How many texts one address may try, from the full address down. */
 export const MAX_CHAIN_LEVELS = 3;
 

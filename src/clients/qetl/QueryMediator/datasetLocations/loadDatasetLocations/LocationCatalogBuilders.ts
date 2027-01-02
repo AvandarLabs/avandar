@@ -37,6 +37,7 @@ export type DatasetLocationsCatalog = Readonly<{
   bindingByDatasetId: Readonly<Record<string, DatasetGeocodingBinding.T>>;
   locationColumnsByDatasetId: Readonly<Record<string, DatasetLocationColumns>>;
   locationJoinByDatasetId: Readonly<Record<string, DuckDbLocationJoin>>;
+  /** Digests of the location stamps, or `UNREAD_LOCATIONS_STAMP`. */
   stampByDatasetId: Readonly<Record<string, string>>;
   stateByDatasetId: Readonly<Record<string, DatasetLocationState>>;
   snapshotProofsByDatasetId?: Readonly<
@@ -130,9 +131,9 @@ type BuildReadyLocationEntryOptions = Readonly<{
   snapshotProofs: DatasetLocationSnapshotProofs;
 }>;
 
-function _buildReadyLocationEntry(
+async function _buildReadyLocationEntry(
   options: BuildReadyLocationEntryOptions,
-): DatasetLocationEntry {
+): Promise<DatasetLocationEntry> {
   const { datasetId, binding, locationColumns, addresses, snapshotProofs } =
     options;
   const locationJoin: DuckDbLocationJoin = Object.freeze({
@@ -143,11 +144,9 @@ function _buildReadyLocationEntry(
     lookupRowCount: addresses.length,
     outputColumnNames: locationColumns.outputColumnNames,
   });
-  const stamp = LocationLookup.buildStamp({
-    binding,
-    locationColumns,
-    addresses,
-  });
+  const stamp = await LocationLookup.digestStamp(
+    LocationLookup.buildStamp({ binding, locationColumns, addresses }),
+  );
   return {
     datasetId,
     state: "ready",
@@ -212,7 +211,7 @@ export const LocationCatalogBuilders = {
   validateLocationLoadTickets: _validateLocationLoadTickets,
   /** Deep-freezes validated input and output column names for a join. */
   freezeLocationColumns: _freezeLocationColumns,
-  /** Builds a frozen `"ready"` location entry with join SQL and stamp. */
+  /** Builds a `"ready"` location entry with join SQL and stamp digest. */
   buildReadyLocationEntry: _buildReadyLocationEntry,
   /** Assembles a frozen `DatasetLocationsCatalog` from per-dataset entries. */
   makeDatasetLocationsCatalogFromEntries:

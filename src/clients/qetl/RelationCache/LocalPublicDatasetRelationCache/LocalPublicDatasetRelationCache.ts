@@ -1,3 +1,4 @@
+import { promiseMapSequential } from "@avandar/utils";
 import { RelationCacheWriteFailedError } from "$/models/relations/RelationCachePort/RelationCacheWriteFailedError";
 import { isQuotaExceededError } from "@/clients/qetl/RelationCache/isQuotaExceededError";
 import {
@@ -94,8 +95,34 @@ async function _readPayload(
  */
 async function _touch(): Promise<void> {}
 
-async function _putRow(row: LocalPublicDataset.Read): Promise<void> {
-  await AvaDexie.DB.LocalPublicDataset.put(row);
+function _assertWritesCurrent(writes: readonly RelationCacheWrite[]): void {
+  writes.forEach((write) => {
+    write.assertCurrent?.();
+  });
+}
+
+/**
+ * Puts one row per write in one transaction, which an `assertCurrent` that
+ * throws rolls back whole.
+ */
+async function _putRows(
+  options: Readonly<{
+    rows: readonly LocalPublicDataset.Read[];
+    writes: readonly RelationCacheWrite[];
+  }>,
+): Promise<void> {
+  const { rows, writes } = options;
+  await AvaDexie.DB.transaction(
+    "rw",
+    AvaDexie.DB.LocalPublicDataset,
+    async () => {
+      _assertWritesCurrent(writes);
+      await promiseMapSequential(rows, (row) => {
+        return AvaDexie.DB.LocalPublicDataset.put(row);
+      });
+      _assertWritesCurrent(writes);
+    },
+  );
 }
 
 /**
@@ -132,11 +159,10 @@ async function _evictToMakeRoomFor(incomingBytes: number): Promise<void> {
 }
 
 /**
- * Stores one downloaded snapshot. Validates that the relation is a `"dataset"`
- * under a public-session principal, retrying once after evicting on quota
- * errors.
+ * The row that stores one downloaded snapshot. Throws unless the relation is a
+ * `"dataset"` under a public-session principal.
  */
-async function _write(write: RelationCacheWrite): Promise<void> {
+function _makeRowFromWrite(write: RelationCacheWrite): LocalPublicDataset.Read {
   if (write.identity.relation.kind !== "dataset") {
     throw new Error(
       `LocalPublicDatasetRelationCache only stores "dataset" relations, ` +
@@ -150,7 +176,7 @@ async function _write(write: RelationCacheWrite): Promise<void> {
         `principal, got ${describePrincipalShape(write.identity.principal)}`,
     );
   }
-  const row: LocalPublicDataset.Read = {
+  return {
     dashboardId: parts.dashboardId,
     datasetId: write.identity.relation.id,
     bucket: parts.bucket,
@@ -158,16 +184,27 @@ async function _write(write: RelationCacheWrite): Promise<void> {
     parquetData: write.payload,
     downloadedAt: new Date().toISOString(),
   };
+}
 
+/**
+ * Stores these downloaded snapshots together, retrying once after evicting on
+ * quota errors.
+ */
+async function _write(...writes: readonly RelationCacheWrite[]): Promise<void> {
+  const rows = writes.map(_makeRowFromWrite);
   try {
-    await _putRow(row);
+    await _putRows({ rows, writes });
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
-    await _evictToMakeRoomFor(write.payload.size);
+    _assertWritesCurrent(writes);
+    const incomingBytes = writes.reduce((sum, { payload }) => {
+      return sum + payload.size;
+    }, 0);
+    await _evictToMakeRoomFor(incomingBytes);
     try {
-      await _putRow(row);
+      await _putRows({ rows, writes });
     } catch {
       throw new RelationCacheWriteFailedError(firstError);
     }
@@ -231,8 +268,9 @@ export const LocalPublicDatasetRelationCache: RelationCachePort = {
   readPayload: _readPayload,
 
   /**
-   * Stores one downloaded snapshot. Throws if the relation is not a
-   * `"dataset"` or the principal is not a public-session principal. On a
+   * Stores these downloaded snapshots in one transaction. Throws if a relation
+   * is not a `"dataset"` or a principal is not a public-session principal,
+   * and keeps every prior row when an `assertCurrent` throws. On a
    * quota-exceeded failure, evicts to make room and retries once; if the
    * retry also fails, throws `RelationCacheWriteFailedError`.
    */

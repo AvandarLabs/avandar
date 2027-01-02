@@ -7,10 +7,15 @@ import {
   getLocatedDatasetBindings,
   getLocatedDatasetIds,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const OTHER_WORKSPACE_ID =
   "99999999-9999-4999-8999-999999999992" as Workspace.Id;
+
+const USER_ID = "99999999-9999-4999-8999-999999999993" as User.Id;
 
 const { geocodingBindingGetAllMock } = vi.hoisted(() => {
   return { geocodingBindingGetAllMock: vi.fn() };
@@ -25,8 +30,21 @@ vi.mock(
   },
 );
 
+function _captureTicket(datasetId: Dataset.Id) {
+  return LocationReadScope.capture({
+    userId: USER_ID,
+    workspaceId: WORKSPACE_ID,
+    datasetId,
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  LocationReadScope.resetForTest();
+  LocationReadScope.setDependenciesForTest({
+    duckDbClient: { dropTableViewAndFile: vi.fn(async () => {}) },
+  });
+  LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
   geocodingBindingGetAllMock.mockResolvedValue([]);
 });
 
@@ -122,5 +140,65 @@ describe("getLocatedDatasetBindings", () => {
         workspace_id: { eq: OTHER_WORKSPACE_ID },
       },
     });
+  });
+
+  it.each([
+    { status: 401, isOtherCurrent: false },
+    { status: 403, isOtherCurrent: true },
+  ])(
+    "ends location access when the server answers $status",
+    async ({ status, isOtherCurrent }) => {
+      const publishedTicket = _captureTicket(DATASET_IDS[0]);
+      const otherTicket = _captureTicket(DATASET_IDS[2]);
+      const refusal = Object.assign(new Error("refused"), { status });
+      geocodingBindingGetAllMock.mockRejectedValueOnce(refusal);
+
+      await expect(
+        getLocatedDatasetBindings({
+          datasetIds: [DATASET_IDS[0]],
+          workspaceId: WORKSPACE_ID,
+        }),
+      ).rejects.toBe(refusal);
+
+      expect({
+        published: LocationReadScope.isCurrent(publishedTicket),
+        other: LocationReadScope.isCurrent(otherTicket),
+      }).toEqual({ published: false, other: isOtherCurrent });
+    },
+  );
+
+  it.each([401, 403])(
+    "ends access to a dataset on %s when another one it was read with changed meanwhile",
+    async (status) => {
+      const publishedTicket = _captureTicket(DATASET_IDS[0]);
+      const refusal = Object.assign(new Error("refused"), { status });
+      geocodingBindingGetAllMock.mockImplementationOnce(async () => {
+        LocationReadScope.revoke(DATASET_IDS[2]);
+        throw refusal;
+      });
+
+      await expect(
+        getLocatedDatasetBindings({
+          datasetIds: [DATASET_IDS[0], DATASET_IDS[2]],
+          workspaceId: WORKSPACE_ID,
+        }),
+      ).rejects.toBe(refusal);
+
+      expect(LocationReadScope.isCurrent(publishedTicket)).toBe(false);
+    },
+  );
+
+  it("fails when access to a dataset ends while its settings are read", async () => {
+    geocodingBindingGetAllMock.mockImplementationOnce(async () => {
+      LocationReadScope.revoke(DATASET_IDS[0]);
+      return [{ datasetId: DATASET_IDS[0], id: "binding-1" }];
+    });
+
+    await expect(
+      getLocatedDatasetBindings({
+        datasetIds: [DATASET_IDS[0]],
+        workspaceId: WORKSPACE_ID,
+      }),
+    ).rejects.toMatchObject({ name: "LocationReadScopeError" });
   });
 });

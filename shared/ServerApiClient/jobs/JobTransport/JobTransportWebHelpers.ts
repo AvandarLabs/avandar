@@ -1,4 +1,5 @@
 import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
+import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobHttp } from "$/ServerApiClient/jobs/JobHttp/JobHttp.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
@@ -21,6 +22,7 @@ type SendWebAttemptOptions = {
   config: Readonly<WebEndpointConfig>;
   accessToken: string;
   signal?: AbortSignal;
+  canSend?: () => boolean;
   deps: Readonly<JobTransportDeps>;
 };
 
@@ -30,6 +32,7 @@ type RecoverWeb401Options = {
   config: Readonly<WebEndpointConfig>;
   rejectedBearer: string;
   signal?: AbortSignal;
+  canSend?: () => boolean;
   deps: Readonly<JobTransportDeps>;
 };
 
@@ -65,7 +68,7 @@ function _readWebEndpointConfig(
 async function _sendWebAttempt(
   options: Readonly<SendWebAttemptOptions>,
 ): Promise<JobReply> {
-  const { op, ticket, config, accessToken, signal, deps } = options;
+  const { op, ticket, config, accessToken, signal, canSend, deps } = options;
   const preFence = JobTransportWebAuthHelpers.checkWebFence({
     ticket,
     signal,
@@ -74,6 +77,10 @@ async function _sendWebAttempt(
   });
   if (preFence !== undefined) {
     return preFence;
+  }
+  // Nothing is awaited between this check and the request.
+  if (canSend?.() === false) {
+    return BackgroundJobFailureReplies.network();
   }
   const rawReply = await JobHttp.send({
     op,
@@ -106,7 +113,7 @@ async function _sendWebAttempt(
 async function _recoverWebAfter401(
   options: Readonly<RecoverWeb401Options>,
 ): Promise<JobReply> {
-  const { op, ticket, config, rejectedBearer, signal, deps } = options;
+  const { op, ticket, config, rejectedBearer, signal, canSend, deps } = options;
   const retryBearer =
     await JobTransportWebAuthHelpers.acquireRefreshedRetryBearer({
       ticket,
@@ -117,12 +124,16 @@ async function _recoverWebAfter401(
   if (retryBearer.kind === "failure") {
     return retryBearer.reply;
   }
+  if (!BackgroundJobWire.canResendAfterRejection(op.kind)) {
+    return BackgroundJobFailureReplies.sessionRefreshed();
+  }
   const retryReply = await _sendWebAttempt({
     op,
     ticket,
     config,
     accessToken: retryBearer.accessToken,
     signal,
+    canSend,
     deps,
   });
   if (
@@ -151,21 +162,25 @@ async function _sendInitialAndRecover(
       config: options.config,
       rejectedBearer: options.accessToken,
       signal: options.signal,
+      canSend: options.canSend,
       deps: options.deps,
     });
   }
   return firstReply;
 }
 
+type ExecuteWebOptions = {
+  op: JobOp;
+  ticket: Readonly<JobTicket>;
+  signal?: AbortSignal;
+  canSend?: () => boolean;
+  deps: Readonly<JobTransportDeps>;
+};
+
 async function _executeWeb(
-  options: Readonly<{
-    op: JobOp;
-    ticket: Readonly<JobTicket>;
-    signal?: AbortSignal;
-    deps: Readonly<JobTransportDeps>;
-  }>,
+  options: Readonly<ExecuteWebOptions>,
 ): Promise<JobReply> {
-  const { op, ticket, signal, deps } = options;
+  const { op, ticket, signal, canSend, deps } = options;
   const preFence = JobTransportWebAuthHelpers.checkWebFence({
     ticket,
     signal,
@@ -193,15 +208,19 @@ async function _executeWeb(
     config,
     accessToken: initial.accessToken,
     signal,
+    canSend,
     deps,
   });
 }
 
 /**
  * Web-side background job HTTP execution and single-retry 401 recovery helpers
- * used exclusively by `JobTransport`.
+ * used exclusively by `JobTransport`. A paid start is never resent.
  */
 export const JobTransportWebHelpers = {
-  /** Executes one owner-fenced web background job op with single 401 retry. */
+  /**
+   * Executes one owner-fenced web background job op, refreshing once on 401
+   * and resending only operations that cannot spend money.
+   */
   executeWeb: _executeWeb,
 };

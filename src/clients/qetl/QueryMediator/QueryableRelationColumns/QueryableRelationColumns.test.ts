@@ -143,4 +143,34 @@ describe("QueryableRelationColumns", () => {
       QueryableRelationColumns.getEarliestStaleAt([DATASET_ID]),
     ).toBeUndefined();
   });
+
+  it("remembers what a view's rows were read from until they are replaced", () => {
+    const virtualSources = [
+      { datasetId: "upload-1", state: "unbound" },
+    ] as const;
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: "all",
+      staleAt: undefined,
+      locationJoinState: "joined",
+      virtualSources,
+    });
+    expect(QueryableRelationColumns.getVirtualSources(DATASET_ID)).toEqual(
+      virtualSources,
+    );
+    expect(QueryableRelationColumns.getLocationJoinState(DATASET_ID)).toBe(
+      "joined",
+    );
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: "all",
+      staleAt: undefined,
+    });
+    expect(
+      QueryableRelationColumns.getVirtualSources(DATASET_ID),
+    ).toBeUndefined();
+    expect(
+      QueryableRelationColumns.getLocationJoinState(DATASET_ID),
+    ).toBeUndefined();
+  });
 });

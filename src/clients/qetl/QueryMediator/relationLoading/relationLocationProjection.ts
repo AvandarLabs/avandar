@@ -8,6 +8,7 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
+import { isVirtualDefinitionKind } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DuckDbLocationLoadStatus } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbLocationJoin } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -186,7 +187,8 @@ export function getParquetLoadCheckContext(
 
 /**
  * Updates `LocationReadScope` joined tracking and records the loaded relation's
- * columns, freshness, composed projection key, and optional scope ticket.
+ * columns, freshness, composed projection key, optional scope ticket, and, for
+ * a virtual dataset, the sources its rows were read from.
  */
 export function recordLoadedRelation(
   options: RecordLoadedRelationOptions,
@@ -217,5 +219,12 @@ export function recordLoadedRelation(
       locationState !== undefined && locationState !== "unbound"
         ? ticket
         : undefined,
+    locationJoinState:
+      locationState === "ready"
+        ? _getProjectionLoadState({ coveredJoin, locationLoadStatus })
+        : undefined,
+    virtualSources: isVirtualDefinitionKind(relation.definition?.kind)
+      ? (relation.locationSources ?? "unverified")
+      : undefined,
   });
 }

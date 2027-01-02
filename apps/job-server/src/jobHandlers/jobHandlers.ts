@@ -1,3 +1,4 @@
+import { createGeocodeDatasetJobHandler } from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/createGeocodeDatasetJobHandler";
 import type { JobHandlerFactory } from "@job-server/jobHandlers/JobHandler.types";
 
 /**
@@ -5,4 +6,6 @@ import type { JobHandlerFactory } from "@job-server/jobHandlers/JobHandler.types
  * once. A claimed job whose type has no handler here finishes as failed with
  * `unsupported_job_type`.
  */
-export const JOB_HANDLER_FACTORIES: readonly JobHandlerFactory[] = [];
+export const JOB_HANDLER_FACTORIES: readonly JobHandlerFactory[] = [
+  createGeocodeDatasetJobHandler,
+];

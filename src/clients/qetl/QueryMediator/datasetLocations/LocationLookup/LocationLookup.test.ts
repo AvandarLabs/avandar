@@ -329,3 +329,22 @@ describe("LocationLookup.buildStamp", () => {
     expect(stamp).not.toContain("-98.765432");
   });
 });
+
+describe("LocationLookup.digestStamp", () => {
+  it("has one short length and differs whenever the stamp does", async () => {
+    const buildStamp = (status: GeocodedAddress.T["status"]) => {
+      return LocationLookup.buildStamp({
+        binding: _makeBinding(),
+        locationColumns: _makeLocationColumns(),
+        addresses: [_makeAddress({ status })],
+      });
+    };
+    const found = await LocationLookup.digestStamp(buildStamp("found"));
+
+    expect(found).toMatch(/^[0-9a-f]{64}$/);
+    expect(await LocationLookup.digestStamp(buildStamp("found"))).toBe(found);
+    expect(await LocationLookup.digestStamp(buildStamp("not_found"))).not.toBe(
+      found,
+    );
+  });
+});

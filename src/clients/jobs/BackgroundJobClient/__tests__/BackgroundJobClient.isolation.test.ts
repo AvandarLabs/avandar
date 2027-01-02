@@ -1,5 +1,5 @@
 /*
- * Unit tests for mid-flight fencing across all four operations, post-await
+ * Unit tests for mid-flight fencing across every operation, post-await
  * staleness on failure replies, and desktop IPC execution.
  */
 

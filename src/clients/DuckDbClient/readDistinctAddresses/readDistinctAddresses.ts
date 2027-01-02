@@ -53,27 +53,54 @@ function _toRowCount(value: unknown): number {
   return rowCount;
 }
 
+/**
+ * Wraps the distinct address query so every text value starts with `~`.
+ * Decoding Arrow text drops a byte order mark (U+FEFF) that starts a value, so
+ * the prefix keeps a stored leading mark inside the value it belongs to.
+ * `_decodeCollectionText` takes the prefix off again.
+ */
+function _buildCollectionTransferSql(
+  options: Readonly<{ distinctSql: string; partCount: number }>,
+): string {
+  const { distinctSql, partCount } = options;
+  const textColumnNames = [
+    "address_key",
+    "address_text",
+    ...Array.from({ length: partCount }, (_unused, index) => {
+      return `part_${index}`;
+    }),
+  ];
+  const textSelectSql = textColumnNames
+    .map((columnName) => {
+      return `'~' || d.${columnName} AS ${columnName}`;
+    })
+    .join(",\n  ");
+  return `SELECT
+  ${textSelectSql},
+  d.row_count
+FROM (
+${distinctSql}
+) AS d
+ORDER BY d.address_key`;
+}
+
+function _decodeCollectionText(value: unknown): string {
+  if (typeof value !== "string" || !value.startsWith("~")) {
+    throw new Error("Expected prefixed address text from DuckDB");
+  }
+  return value.slice(1);
+}
+
 function _toDistinctAddressRow(
   options: Readonly<{ row: UnknownRow; partCount: number }>,
 ): DistinctAddressRow {
   const { partCount, row } = options;
-  if (
-    typeof row.address_key !== "string" ||
-    typeof row.address_text !== "string"
-  ) {
-    throw new Error("Expected string address key and text from DuckDB");
-  }
-  const parts = Array.from({ length: partCount }, (_unused, index) => {
-    const rawPart = row[`part_${index}`];
-    if (typeof rawPart === "string") {
-      return rawPart;
-    }
-    return rawPart === null || rawPart === undefined ? "" : String(rawPart);
-  });
   return {
-    addressKey: row.address_key,
-    addressText: row.address_text,
-    parts,
+    addressKey: _decodeCollectionText(row.address_key),
+    addressText: _decodeCollectionText(row.address_text),
+    parts: Array.from({ length: partCount }, (_unused, index) => {
+      return _decodeCollectionText(row[`part_${index}`]);
+    }),
     rowCount: _toRowCount(row.row_count),
   };
 }
@@ -86,6 +113,7 @@ async function _queryDistinctAddresses(
     datasetDuckDbLease: DatasetDuckDbLease;
   }>,
 ): Promise<DistinctAddresses> {
+  const partCount = options.addressColumnOriginalNames.length;
   const relationSql = `read_parquet(${quoteSqlLiteral(options.tableName)})`;
   const distinctSql = AddressChainSql.buildDistinctAddresses({
     relationSql,
@@ -99,13 +127,12 @@ async function _queryDistinctAddresses(
     [SANITIZE_RAW_QUERY_ERRORS]: true as const,
   };
   const distinctResult = await options.client.runRawQuery<UnknownRow>(
-    distinctSql,
+    _buildCollectionTransferSql({ distinctSql, partCount }),
     queryOptions,
   );
   const rowCountResult = await options.client.runRawQuery<{
     row_count: number | bigint;
   }>(rowCountSql, queryOptions);
-  const partCount = options.addressColumnOriginalNames.length;
   return {
     addresses: distinctResult.data.map((row) => {
       return _toDistinctAddressRow({ row, partCount });

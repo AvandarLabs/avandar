@@ -34,6 +34,9 @@ const FAILED_PHASE_MESSAGES: Record<
   gave_up: msg`Finding locations stopped after several tries. Locations found so far are kept. Try again.`,
   invalid_payload: msg`The addresses for this run could not be read. Start finding locations again from the dataset.`,
   unsupported_job_type: msg`Finding locations is not available right now. Try again later, and contact support if it keeps happening.`,
+  geocoding_reconciliation_required: msg`Finding locations stopped because we are still confirming what the outside service received. Locations found so far are kept. A new run for this dataset cannot start until that is done. Try again later, and contact support if it keeps happening.`,
+  geocoding_settings_changed: msg`Finding locations stopped because the address columns or settings of this dataset changed. Start finding locations again from the dataset to use the current ones.`,
+  geocoding_store_unavailable: msg`Finding locations is not available right now. Try again later, and contact support if it keeps happening.`,
   unknown: msg`Finding locations stopped unexpectedly. Locations found so far are kept. Start finding locations again from the dataset, and contact support if it keeps happening.`,
 };
 

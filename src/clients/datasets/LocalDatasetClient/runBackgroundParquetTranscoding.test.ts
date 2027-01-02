@@ -15,6 +15,7 @@ import {
   _makeLocationBinding,
   _makeLocatedFixture,
 } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.fixtures";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -326,6 +327,35 @@ describe("runBackgroundParquetTranscoding reconciliation", () => {
     expect(mocks.updateColumn.mock.calls).toEqual(expectedPhysicalUpdates);
     expect(mocks.notifyWarning).toHaveBeenCalledTimes(1);
   });
+
+  it.each(
+    (
+      ["getDatasetOne", "getColumnsAll", "getBindingByDatasetId"] as const
+    ).flatMap((refusedRead) => {
+      return [401, 403].map((status) => {
+        return { refusedRead, status };
+      });
+    }),
+  )(
+    "ends location access when the server answers $status to $refusedRead",
+    async ({ refusedRead, status }) => {
+      LocationReadScope.resetForTest();
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_ID);
+      const ticket = LocationReadScope.capture({
+        userId: USER_ID,
+        workspaceId: WORKSPACE_ID,
+        datasetId: DATASET_ID,
+      });
+      mocks[refusedRead].mockRejectedValue(
+        Object.assign(new Error("refused"), { status }),
+      );
+
+      await _runCsvTranscode();
+
+      expect(mocks.updateColumn).not.toHaveBeenCalled();
+      expect(LocationReadScope.isCurrent(ticket)).toBe(false);
+    },
+  );
 
   it("skips reconciliation when settings cannot be verified", async () => {
     mocks.getBindingByDatasetId.mockRejectedValue(new Error("settings failed"));

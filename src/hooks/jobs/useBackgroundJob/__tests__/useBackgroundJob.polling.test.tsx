@@ -18,6 +18,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
+import { GeocodingAllowanceClient } from "@/clients/datasets/GeocodingAllowanceClient/GeocodingAllowanceClient";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -49,7 +50,7 @@ import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 const OUTCOME_CASES = [
   ["77777777-7777-4777-8777-777777777701", "running", "failed", true],
   ["77777777-7777-4777-8777-777777777702", "running", "cancelled", true],
-  ["77777777-7777-4777-8777-777777777703", "succeeded", undefined, false],
+  ["77777777-7777-4777-8777-777777777703", "succeeded", undefined, true],
   ["77777777-7777-4777-8777-777777777704", "running", "succeeded", false],
 ] as const;
 
@@ -210,7 +211,7 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     noHbHook.unmount();
   });
 
-  it("stops on terminal and invalidates exact dataset keys", async () => {
+  it("stops on terminal and marks stale what the run changed, not another dataset", async () => {
     const endProps = {
       status: "succeeded" as const,
       progress_current: 4,
@@ -259,11 +260,18 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     replyRow = makeJobRow(endProps);
     await advanceTimers(2_000);
     const readsAtEnd = harness.getById.mock.calls.length;
+    const { workspaceId } = makeJobModel();
     const expected = [
       keysA.foundKey,
       keysA.settingsKey,
-      keysA.columnsKey,
+      // Every column list that names the dataset, so not one list's exact key.
+      keysA.columnsKey.slice(0, 2),
       keysA.datasetKey,
+      [workspaceId, "mapLayerData"],
+      ["mapLayerFeatureList", workspaceId],
+      ["mapLayerFeatureCount", workspaceId],
+      ["mapTimeExtent", workspaceId],
+      GeocodingAllowanceClient.QueryKeys.get({ workspaceId }),
     ];
     const done = { job: makeJobModel(endProps), isActive: false };
     expect(hook.current).toEqual(done);
@@ -272,6 +280,9 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(cancelled).toContainEqual(keysA.foundKey);
     expect(invalidated).toEqual(expected);
     expect(queryClient.getQueryData(keysA.foundKey)).toEqual(SAVED_LOCATIONS);
+    expect(queryClient.getQueryState(keysA.columnsKey)?.isInvalidated).toBe(
+      true,
+    );
     datasetBKeys.forEach((key) => {
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
     });

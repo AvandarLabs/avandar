@@ -6,6 +6,7 @@
 import { expect, vi } from "vitest";
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { createStartGeocodeDatasetOpForTest } from "$/test-utils/createStartGeocodeDatasetOpForTest";
 import {
   BackgroundJobClient,
   forJobSession,
@@ -15,6 +16,7 @@ import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTransport";
+import type { StartGeocodeDatasetOptions } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import type { Session } from "@supabase/supabase-js";
 
 /** Synthetic valid user UUID for the signed-in test session. */
@@ -38,15 +40,16 @@ export const MISSING_JOB_ID =
 /** Sentinel text that must never leak into errors, keys, or console output. */
 export const PRIVATE_SENTINEL = "synthetic-private-job-secret-8472";
 
-/** All four client operation names for parameterized fencing tests. */
+/** Every client operation name for parameterized fencing tests. */
 export const BACKGROUND_JOB_OPS = [
   "getById",
   "getUnfinishedForCurrentUser",
   "cancel",
   "wake",
+  "startGeocodeDataset",
 ] as const;
 
-/** Union of the four `BackgroundJobClient` operation names. */
+/** Union of the `BackgroundJobClient` operation names. */
 export type BackgroundJobOpName = (typeof BACKGROUND_JOB_OPS)[number];
 
 const FUTURE_EXPIRES_MS = 9_999_999_999_000;
@@ -61,7 +64,8 @@ const DESK_SESSION = {
   mode: "online" as const,
   expiresAt: FUTURE_EXPIRES_MS,
 };
-const WEB_SESSION: Session = {
+/** Synthetic web session of user A that is valid for job requests. */
+export const WEB_SESSION: Session = {
   access_token: "tok-a",
   refresh_token: "ref-a",
   expires_in: 3600,
@@ -163,6 +167,19 @@ export async function expectClientErrorKind(
   return (caught as BackgroundJobClientError).kind;
 }
 
+/** Builds valid options for starting to find a dataset's locations. */
+export function makeStartOptions(
+  overrides: Readonly<Partial<StartGeocodeDatasetOptions>> = {},
+): StartGeocodeDatasetOptions {
+  const { chains, expectedBinding } = createStartGeocodeDatasetOpForTest();
+  return {
+    datasetId: expectedBinding.datasetId,
+    chains,
+    expectedBinding,
+    ...overrides,
+  };
+}
+
 /** Invokes one named operation on `BackgroundJobClient` or `forJobSession`. */
 export function runBackgroundJobOp(
   options: Readonly<{
@@ -183,6 +200,9 @@ export function runBackgroundJobOp(
   }
   if (options.op === "cancel") {
     return api.cancel({ jobId: JOB_1_ID });
+  }
+  if (options.op === "startGeocodeDataset") {
+    return api.startGeocodeDataset(makeStartOptions());
   }
   return api.wake();
 }

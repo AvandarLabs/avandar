@@ -1,4 +1,5 @@
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -19,12 +20,30 @@ export function getNullableDatasetByIdQueryKey(
   return ["DatasetClient", "getByIdNullable", { id: datasetId }] as const;
 }
 
+function _fetchDatasetRow(
+  options: Readonly<{ datasetId: Dataset.Id; queryClient: QueryClient }>,
+): Promise<Dataset.T | null> {
+  const { datasetId, queryClient } = options;
+  return LocationReadScope.runRefusableRead({
+    datasetIds: [datasetId],
+    read: () => {
+      return queryClient.fetchQuery<Dataset.T | null>({
+        queryKey: getNullableDatasetByIdQueryKey(datasetId),
+        meta: { persist: false },
+        queryFn: async () => {
+          return (await DatasetClient.getById({ id: datasetId })) ?? null;
+        },
+      });
+    },
+  });
+}
+
 /**
  * Reads a single dataset through TanStack Query without throwing when
  * `DatasetClient.getById` resolves to `undefined`. Uses a dedicated
  * non-persisted `DatasetClient` query key, removes `null` absence entries so
  * denial is never sticky across restored access, and lets transport errors
- * propagate untouched.
+ * propagate untouched. A read the server refuses also ends location access.
  */
 export async function readNullableDatasetById(
   options: Readonly<{
@@ -33,13 +52,7 @@ export async function readNullableDatasetById(
   }>,
 ): Promise<Dataset.T | undefined> {
   const queryKey = getNullableDatasetByIdQueryKey(options.datasetId);
-  const result = await options.queryClient.fetchQuery<Dataset.T | null>({
-    queryKey,
-    meta: { persist: false },
-    queryFn: async () => {
-      return (await DatasetClient.getById({ id: options.datasetId })) ?? null;
-    },
-  });
+  const result = await _fetchDatasetRow(options);
   if (result === null) {
     const liveQuery = options.queryClient.getQueryCache().find({
       queryKey,

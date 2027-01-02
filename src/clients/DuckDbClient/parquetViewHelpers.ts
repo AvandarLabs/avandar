@@ -69,26 +69,21 @@ export function hasMissingRequiredHeaders(
 export async function createParquetView(
   options: ParquetViewLoadContext & ParquetProjectionClauses,
 ): Promise<void> {
-  await options.conn.query("SET enable_external_file_cache = false");
-  try {
-    await options.client.runRawQuery(
-      `CREATE VIEW IF NOT EXISTS "$tableName$" AS
+  await options.client.runRawQuery(
+    `CREATE VIEW IF NOT EXISTS "$tableName$" AS
     SELECT * $excludeClause$ $replaceClause$
     FROM read_parquet("$tableName$")`,
-      {
-        conn: options.conn,
-        datasetDuckDbLease: options.datasetDuckDbLease,
-        [TRUSTED_INTERNAL_SQL]: true,
-        params: {
-          tableName: options.tableName,
-          replaceClause: options.replaceClause,
-          excludeClause: options.excludeClause,
-        },
+    {
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      [TRUSTED_INTERNAL_SQL]: true,
+      params: {
+        tableName: options.tableName,
+        replaceClause: options.replaceClause,
+        excludeClause: options.excludeClause,
       },
-    );
-  } finally {
-    await options.conn.query("SET enable_external_file_cache = true");
-  }
+    },
+  );
 }
 
 /** Creates an `ava_rows_` or `ava_raw_` view over the Parquet file. */

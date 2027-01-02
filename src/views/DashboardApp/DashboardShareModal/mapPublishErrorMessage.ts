@@ -1,5 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
+import { MapPublishDependenciesError } from "@/clients/dashboards/DashboardClient/MapPublishDependenciesError";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import type { I18n } from "@lingui/core";
@@ -7,22 +8,10 @@ import type { I18n } from "@lingui/core";
 /** Fallback message when map inputs cannot be prepared for publishing. */
 export const MAP_PUBLISH_INPUTS_UNAVAILABLE = msg`A map could not be prepared for publishing. Open it in Maps to check its layers.`;
 
-/** Translates known map publish errors for preview and notifications. */
-export function mapPublishErrorMessage(
-  error: unknown,
-  i18n: I18n,
-): string | undefined {
-  if (error instanceof MapPublishInputError) {
-    const { mapName } = error;
-    return mapName === undefined
-      ? i18n._(MAP_PUBLISH_INPUTS_UNAVAILABLE)
-      : i18n._(
-          msg`We couldn't load what the map "${mapName}" needs to publish. Open it in Maps to check its layers.`,
-        );
-  }
-  if (!(error instanceof MapSnapshotPublishError)) {
-    return undefined;
-  }
+function _snapshotPublishErrorMessage(
+  options: Readonly<{ error: MapSnapshotPublishError; i18n: I18n }>,
+): string {
+  const { error, i18n } = options;
   const { mapName } = error;
   const layerNames = error.layerNames.join(", ");
   return matchLiteral(error.reason, {
@@ -47,4 +36,30 @@ export function mapPublishErrorMessage(
       );
     },
   });
+}
+
+/** Translates known map publish errors for preview and notifications. */
+export function mapPublishErrorMessage(
+  error: unknown,
+  i18n: I18n,
+): string | undefined {
+  if (error instanceof MapPublishInputError) {
+    const { mapName } = error;
+    return mapName === undefined
+      ? i18n._(MAP_PUBLISH_INPUTS_UNAVAILABLE)
+      : i18n._(
+          msg`We couldn't load what the map "${mapName}" needs to publish. Open it in Maps to check its layers.`,
+        );
+  }
+  if (error instanceof MapPublishDependenciesError) {
+    const { mapName } = error;
+    const layerNames = error.layerNames.join(", ");
+    return i18n._(
+      msg`The map "${mapName}" can't be published because we can't check which data it uses. Open the map, then choose different data for these layers or remove them, even if they are hidden: ${layerNames}.`,
+    );
+  }
+  if (!(error instanceof MapSnapshotPublishError)) {
+    return undefined;
+  }
+  return _snapshotPublishErrorMessage({ error, i18n });
 }

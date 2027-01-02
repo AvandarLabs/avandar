@@ -129,9 +129,9 @@ describe("useRefreshPostgresTableDataset", () => {
         userId: USER_ID,
       }),
     );
-    expect(dropLocalDatasetMock).toHaveBeenCalledWith({
-      datasetId: DATASET_ID,
-    });
+    expect(dropLocalDatasetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ datasetId: DATASET_ID }),
+    );
   });
 
   it("marks the dataset page's queries and open data queries stale so they show the table's current rows", async () => {

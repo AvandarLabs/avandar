@@ -128,11 +128,14 @@ describe("loadDatasetLocations mixed catalog reads", () => {
       },
     });
     expect(catalog.stampByDatasetId[BOUND_DATASET_ID]).toBe(
-      LocationLookup.buildStamp({
-        binding,
-        locationColumns: catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
-        addresses: [foundRow],
-      }),
+      await LocationLookup.digestStamp(
+        LocationLookup.buildStamp({
+          binding,
+          locationColumns:
+            catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
+          addresses: [foundRow],
+        }),
+      ),
     );
     expect(catalog.locationJoinByDatasetId[UNBOUND_DATASET_ID]).toBeUndefined();
     expect(catalog.stampByDatasetId[UNBOUND_DATASET_ID]).toBeUndefined();
@@ -172,11 +175,14 @@ describe("loadDatasetLocations mixed catalog reads", () => {
       UNREAD_LOCATIONS_STAMP,
     );
     expect(catalog.stampByDatasetId[BOUND_DATASET_ID]).toBe(
-      LocationLookup.buildStamp({
-        binding,
-        locationColumns: catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
-        addresses: [],
-      }),
+      await LocationLookup.digestStamp(
+        LocationLookup.buildStamp({
+          binding,
+          locationColumns:
+            catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
+          addresses: [],
+        }),
+      ),
     );
   });
 

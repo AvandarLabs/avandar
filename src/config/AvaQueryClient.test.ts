@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SubscriptionParsers } from "$/models/Subscription/SubscriptionParsers";
 import { SessionExpiredError } from "$/ServerApiClient";
+import { LocationAuthDeniedError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -93,6 +94,35 @@ describe("AvaQueryClient retry policy", () => {
       conceptId: "22222222-2222-4222-8222-222222222222" as Concept.Id,
     });
     expect(retry(0, denial)).toBe(false);
+  });
+
+  it.each([401, 403] as const)(
+    "does not retry a location read the server refused with %s",
+    (status) => {
+      const retry = _getRetryPredicate();
+      const refusal = new LocationAuthDeniedError({
+        message: "Failed to read location settings",
+        status,
+      });
+      expect(retry(0, refusal)).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a 401 status", { status: 401 }],
+    ["a 403 status", { status: 403 }],
+    ["the code of an expired token", { code: "PGRST301" }],
+    ["the code of a missing privilege", { code: "42501" }],
+  ] as const)("does not retry a read refused with %s", (_label, refusal) => {
+    const retry = _getRetryPredicate();
+    const error = Object.assign(new Error("refused"), refusal);
+    expect(retry(0, error)).toBe(false);
+  });
+
+  it("retries a read the server failed to answer", () => {
+    const retry = _getRetryPredicate();
+    const error = Object.assign(new Error("server error"), { status: 500 });
+    expect(retry(0, error)).toBe(true);
   });
 
   it("still does not retry an expired session", () => {

@@ -1,8 +1,11 @@
 import { makeObject } from "@avandar/utils";
+import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetsPlan,
   PublishWarning,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
 /**
  * Deeply compares plain JSON-like values for publish preview freshness checks.
@@ -45,6 +48,28 @@ export function isDeepEqual({
       );
     })
   );
+}
+
+/**
+ * Throws when the dashboard is not the one whose publish preview was reviewed.
+ * `publishDashboard` calls it first, so nothing unreviewed is published.
+ */
+export function assertFreshReviewedConfig({
+  dashboard,
+  params,
+}: Readonly<{
+  dashboard: Dashboard.T;
+  params: PublishDashboardParams;
+}>): void {
+  if (
+    params.reviewedPublish &&
+    !isDeepEqual({
+      left: dashboard.config,
+      right: params.reviewedPublish.dashboardConfig,
+    })
+  ) {
+    throw new PublishPreviewStaleError(params.dashboardId);
+  }
 }
 
 function _normalizeWarning(warning: Readonly<PublishWarning>): PublishWarning {

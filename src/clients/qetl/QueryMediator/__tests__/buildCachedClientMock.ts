@@ -22,6 +22,22 @@ type CachedClientMock<Methods extends Record<string, MockQueryFn>> = Methods & {
   };
 };
 
+/**
+ * A key with no params is a prefix of every key of the method, as in the app.
+ */
+function _makeQueryKey(
+  options: Readonly<{
+    clientName: string;
+    methodName: string;
+    params: unknown;
+  }>,
+): readonly unknown[] {
+  const { clientName, methodName, params } = options;
+  return params === undefined
+    ? [clientName, methodName]
+    : [clientName, methodName, params];
+}
+
 function _wrapCachedMethods(
   options: Readonly<{
     clientName: string;
@@ -35,7 +51,11 @@ function _wrapCachedMethods(
         methodName,
         (params?: unknown) => {
           return options.read({
-            queryKey: [options.clientName, methodName, params],
+            queryKey: _makeQueryKey({
+              clientName: options.clientName,
+              methodName,
+              params,
+            }),
             queryFn: () => {
               return fn(params);
             },
@@ -66,7 +86,7 @@ export function buildCachedClientMock<
         return [
           methodName,
           (params?: unknown) => {
-            return [clientName, methodName, params];
+            return _makeQueryKey({ clientName, methodName, params });
           },
         ] as const;
       }),

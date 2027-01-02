@@ -3,6 +3,7 @@
  * by `CatalogReads`.
  */
 
+import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { isSnapshotProofFreshByTime } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import {
   LocationReadScope,
@@ -153,6 +154,45 @@ function _createSingleUseRunnerQueryFn<Data>(
 }
 
 /**
+ * Runs the ticket's fetch, or waits on one already pending for the same query,
+ * and ends access if the server refuses it. Changed access cancels the fetch,
+ * so its request is also watched until the server answers.
+ */
+function _fetchUnderTicket<Data>(
+  options: TicketReadOptions<Data>,
+): Promise<Data> {
+  const { queryClient, queryKey, ticket, buildDatasetQuery } = options;
+  let request: Promise<Data> | undefined;
+  return LocationReadScope.runRefusableRead({
+    ticket,
+    getQuery: () => {
+      return queryClient.getQueryCache().find({ queryKey });
+    },
+    getRequest: () => {
+      return request;
+    },
+    read: () => {
+      return queryClient.fetchQuery({
+        queryKey,
+        meta: { persist: false },
+        structuralSharing: false,
+        staleTime: Number.NEGATIVE_INFINITY,
+        retry: false,
+        queryFn: _createSingleUseRunnerQueryFn({
+          queryClient,
+          queryKey,
+          executeFetch: (context) => {
+            request = options.executeFetch(context);
+            return request;
+          },
+          buildDatasetQuery,
+        }),
+      });
+    },
+  });
+}
+
+/**
  * Reads a ticket-scoped location snapshot from the shared TanStack QueryCache,
  * returning both the frozen value and its current consumption proof.
  */
@@ -166,31 +206,20 @@ export async function readScopedLocationSnapshot<Data>(
   if (fresh.hit) {
     return { value: fresh.value, proof: fresh.proof };
   }
-  const guardedQueryFn = _createSingleUseRunnerQueryFn({
-    queryClient,
-    queryKey,
-    executeFetch: options.executeFetch,
-    buildDatasetQuery,
-  });
   try {
-    const result = await queryClient.fetchQuery({
-      queryKey,
-      meta: { persist: false },
-      structuralSharing: false,
-      staleTime: Number.NEGATIVE_INFINITY,
-      retry: false,
-      queryFn: guardedQueryFn,
-    });
+    const result = await _fetchUnderTicket(options);
     const proof = _assertLiveProofAfterFetch({
       ...options,
       expectedValue: result,
     });
     return { value: result, proof };
   } catch (error) {
-    if (!LocationReadScope.isCurrent(ticket)) {
+    const safeError = LocationSnapshots.normalizeError({ error, kind });
+    // A refusal ended this ticket itself, so report it and not the change.
+    if (getRefusedReadStatusFromError(safeError) === undefined) {
       LocationReadScope.assertCurrent(ticket);
     }
-    throw LocationSnapshots.normalizeError({ error, kind });
+    throw safeError;
   } finally {
     _restoreSharedBuilderOptions({ queryClient, queryKey, buildDatasetQuery });
   }

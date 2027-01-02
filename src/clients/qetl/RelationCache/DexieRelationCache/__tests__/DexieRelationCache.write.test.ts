@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RelationCacheWriteFailedError } from "$/models/relations/RelationCachePort/RelationCacheWriteFailedError";
 import {
   DATASET_A,
+  DATASET_B,
   makeWorkspaceCacheKey,
   makeWorkspaceCacheWrite,
   WORKSPACE_PRINCIPAL,
@@ -150,6 +151,39 @@ describe("DexieRelationCache.write quota handling", () => {
     expect(putCalls).toBe(2);
     const rows = await db.RelationCacheEntry.toArray();
     expect(rows).toHaveLength(1);
+  });
+
+  it("stores both relations written together after the second exceeds the quota once", async () => {
+    let hasFailed = false;
+    const originalPut = db.RelationCacheEntry.put.bind(db.RelationCacheEntry);
+    const putSpy = vi
+      .spyOn(db.RelationCacheEntry, "put")
+      .mockImplementation((entry) => {
+        if (entry.tableName === DATASET_B && !hasFailed) {
+          hasFailed = true;
+          throw new DOMException(
+            "The quota has been exceeded.",
+            "QuotaExceededError",
+          );
+        }
+        return originalPut(entry);
+      });
+
+    await DexieRelationCache.write(
+      makeWorkspaceCacheWrite(),
+      makeWorkspaceCacheWrite({
+        identity: { relation: { kind: "dataset", id: DATASET_B } },
+      }),
+    );
+
+    putSpy.mockRestore();
+    expect(hasFailed).toBe(true);
+    const rows = await db.RelationCacheEntry.orderBy("tableName").toArray();
+    expect(
+      rows.map(({ tableName }) => {
+        return tableName;
+      }),
+    ).toEqual([DATASET_A, DATASET_B]);
   });
 
   it("throws a typed RelationCacheWriteFailedError, carrying the original cause, when the retry also fails", async () => {

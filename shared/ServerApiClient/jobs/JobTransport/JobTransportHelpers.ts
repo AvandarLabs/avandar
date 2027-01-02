@@ -16,6 +16,7 @@ import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRef
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
   BackgroundJobExecuteRequest,
+  JobFailureReason,
   JobOp,
   JobReply,
 } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
@@ -111,6 +112,18 @@ function _areUnfinishedRowsValid(options: {
   });
 }
 
+function _canOpFailWithReason(
+  options: Readonly<{ op: JobOp; reason: JobFailureReason }>,
+): boolean {
+  const { op, reason } = options;
+  if (reason === "cancel_not_allowed") {
+    return op.kind === "cancel";
+  }
+  return reason === "session_refreshed"
+    ? !BackgroundJobWire.canResendAfterRejection(op.kind)
+    : true;
+}
+
 function _validateReplyForOp(
   options: Readonly<{
     op: JobOp;
@@ -121,9 +134,9 @@ function _validateReplyForOp(
   const { op, rawReply, expectedUserId } = options;
   const parsed = BackgroundJobWire.parseJobReply(rawReply);
   if (parsed.kind === "failure") {
-    return parsed.reason === "cancel_not_allowed" && op.kind !== "cancel"
-      ? BackgroundJobFailureReplies.invalid(0)
-      : parsed;
+    return _canOpFailWithReason({ op, reason: parsed.reason })
+      ? parsed
+      : BackgroundJobFailureReplies.invalid(0);
   }
   const isValid = match(op)
     .with({ kind: "wake" }, () => {
@@ -131,6 +144,9 @@ function _validateReplyForOp(
     })
     .with({ kind: "cancel" }, () => {
       return parsed.kind === "rpcAccepted";
+    })
+    .with({ kind: "startGeocodeDataset" }, () => {
+      return parsed.kind === "started" || parsed.kind === "startRefused";
     })
     .with({ kind: "byId" }, ({ jobId }) => {
       return (

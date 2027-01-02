@@ -6,16 +6,30 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualLocationSource } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 
 /** The key of a dataset loaded with no renames, casts, or conversions. */
 const EMPTY_PROJECTION_KEY = getProjectionKey([]);
+
+/** Whether a loaded view carries the location columns its dataset has. */
+export type LocationJoinState = "joined" | "unjoined" | "missing-inputs";
+
+/**
+ * What a loaded virtual dataset's rows were read from, or `"unverified"` when
+ * that is not known for every source.
+ */
+export type LoadedVirtualSources =
+  | readonly VirtualLocationSource[]
+  | "unverified";
 
 type LoadedRelationRecord = Readonly<{
   columns: readonly string[] | "all";
   staleAt: number | undefined;
   projectionKey: string | undefined;
   locationTicket: LocationReadScopeTicket | undefined;
+  locationJoinState: LocationJoinState | undefined;
+  virtualSources: LoadedVirtualSources | undefined;
 }>;
 
 const loadedRelationsByDatasetId = new Map<string, LoadedRelationRecord>();
@@ -32,6 +46,8 @@ type RememberLoadedRelationOptions = Readonly<{
   staleAt: number | undefined;
   projectionKey?: string;
   locationTicket?: LocationReadScopeTicket;
+  locationJoinState?: LocationJoinState;
+  virtualSources?: LoadedVirtualSources;
 }>;
 
 function _remember(options: RememberLoadedRelationOptions): void {
@@ -41,6 +57,8 @@ function _remember(options: RememberLoadedRelationOptions): void {
     staleAt: options.staleAt,
     projectionKey: options.projectionKey,
     locationTicket: options.locationTicket,
+    locationJoinState: options.locationJoinState,
+    virtualSources: options.virtualSources,
   });
 }
 
@@ -82,6 +100,18 @@ function _getLocationTicket(
   datasetId: Dataset.Id,
 ): LocationReadScopeTicket | undefined {
   return loadedRelationsByDatasetId.get(datasetId)?.locationTicket;
+}
+
+function _getLocationJoinState(
+  datasetId: Dataset.Id,
+): LocationJoinState | undefined {
+  return loadedRelationsByDatasetId.get(datasetId)?.locationJoinState;
+}
+
+function _getVirtualSources(
+  datasetId: Dataset.Id,
+): LoadedVirtualSources | undefined {
+  return loadedRelationsByDatasetId.get(datasetId)?.virtualSources;
 }
 
 function _isLocationScoped(datasetId: Dataset.Id): boolean {
@@ -136,8 +166,10 @@ export const QueryableRelationColumns = {
    * Records the column set currently loaded into DuckDB for this dataset,
    * the epoch ms from which those rows are stale (`undefined` for rows that
    * never go stale), the projection key its view was built with (`undefined`
-   * for a `stored` session's load, which has no projection), and an optional
-   * `locationTicket` for located or degraded workspace views.
+   * for a `stored` session's load, which has no projection), an optional
+   * `locationTicket` for located or degraded workspace views, whether the view
+   * carries its dataset's location columns, and, for a virtual dataset, the
+   * sources its rows were read from.
    */
   remember: _remember,
 
@@ -171,6 +203,19 @@ export const QueryableRelationColumns = {
    * loads. Read by `probeRelationCache`.
    */
   getLocationTicket: _getLocationTicket,
+
+  /**
+   * Whether the loaded view carries the location columns of a dataset with
+   * readable location settings, or `undefined` for any other dataset.
+   */
+  getLocationJoinState: _getLocationJoinState,
+
+  /**
+   * The sources a loaded virtual dataset's rows were read from, `"unverified"`
+   * when they are not all known, or `undefined` for a dataset this process did
+   * not load as a virtual one.
+   */
+  getVirtualSources: _getVirtualSources,
 
   /**
    * Reports whether this dataset's loaded view carries a composed location

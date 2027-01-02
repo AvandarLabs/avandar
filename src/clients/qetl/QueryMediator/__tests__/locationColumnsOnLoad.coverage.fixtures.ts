@@ -24,6 +24,7 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
+import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -107,35 +108,52 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   };
 });
 
+type TestRegistryOptions = Readonly<{
+  getDataset: (id: Dataset.Id) => Promise<{ sourceType: string }>;
+  getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
+  runParquetQuery: (query: {
+    rawSql: string;
+    datasetId: Dataset.Id;
+  }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
+}>;
+
+type TestAcquireRequest = {
+  ref: { kind: "dataset"; id: Dataset.Id };
+  columns: readonly string[] | "all";
+};
+
+/** Runs a virtual dataset's SQL, and hands any other dataset to the mock. */
+async function _acquireTestRelation({
+  options,
+  request,
+}: {
+  options: TestRegistryOptions;
+  request: TestAcquireRequest;
+}) {
+  const { ref } = request;
+  const dataset = await options.getDataset(ref.id);
+  if (dataset.sourceType === "virtual") {
+    const rawSql = await options.getRawSql(ref);
+    const nested = await options.runParquetQuery({ rawSql, datasetId: ref.id });
+    return {
+      ref,
+      parquetBlob: nested.parquetBlob,
+      sourceVersion: undefined,
+      maxAgeMs: undefined,
+    };
+  }
+  return await acquireMock(request, dataset);
+}
+
 vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
   return {
-    createDefaultRegistry: (options: {
-      getDataset: (id: Dataset.Id) => Promise<{ sourceType: string }>;
-      getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
-      runParquetQuery: (query: {
-        rawSql: string;
-      }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
-    }) => {
+    createDefaultRegistry: (options: TestRegistryOptions) => {
       return {
-        resolve: (ref: { kind: "dataset"; id: Dataset.Id }) => {
+        resolve: () => {
           return {
             name: "test-wrapper",
-            acquire: async (request: {
-              ref: { kind: "dataset"; id: Dataset.Id };
-              columns: readonly string[] | "all";
-            }) => {
-              const dataset = await options.getDataset(ref.id);
-              if (dataset.sourceType === "virtual") {
-                const rawSql = await options.getRawSql(ref);
-                const nested = await options.runParquetQuery({ rawSql });
-                return {
-                  ref,
-                  parquetBlob: nested.parquetBlob,
-                  sourceVersion: undefined,
-                  maxAgeMs: undefined,
-                };
-              }
-              return await acquireMock(request, dataset);
+            acquire: async (request: TestAcquireRequest) => {
+              return await _acquireTestRelation({ options, request });
             },
           };
         },
@@ -237,7 +255,7 @@ export function makeLocatedColumnsWithNotes(
 
 /** Options accepted by `createLocatedWorkspaceMediator`. */
 export type CreateLocatedWorkspaceMediatorOptions = {
-  relationCache: InMemoryRelationCache;
+  relationCache: RelationCachePort;
   getQueryDependencies: QetlRunnerOptions["getQueryDependencies"];
   getDuckDbLeaseDatasetIds?: QetlRunnerOptions["getDuckDbLeaseDatasetIds"];
   assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];

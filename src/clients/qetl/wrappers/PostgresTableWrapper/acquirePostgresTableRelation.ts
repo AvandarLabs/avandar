@@ -52,7 +52,8 @@ export type AcquirePostgresTableRelationParams<TRelation> = {
  * transport-level failure, and `too_large` is overwhelmingly the likely
  * cause for this specific route. A 403 is the one transport status the edge
  * function does produce on purpose, when the caller may not see the
- * dataset, so it is reported as `forbidden` instead.
+ * dataset, so it is reported as `forbidden` instead. The HTTP status is kept
+ * so the wrapper can tell a refusal from a failure of the database itself.
  */
 async function _throwForFailedRowsResponse(
   options: Readonly<{ response: Response; datasetId: Dataset.Id }>,
@@ -81,7 +82,7 @@ async function _throwForFailedRowsResponse(
     classifiedError !== undefined
       ? String(classifiedError.message)
       : `Failed to read the rows of Postgres dataset '${datasetId}' (${response.status})`;
-  throw Object.assign(new Error(message), { code });
+  throw Object.assign(new Error(message), { code, status: response.status });
 }
 
 /**

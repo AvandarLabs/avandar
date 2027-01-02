@@ -3,6 +3,7 @@ import {
   POSTGRES_MAX_BYTES_PER_ACQUIRE,
   PostgresCsvEstimate,
 } from "$/connectors/postgres/PostgresCsvEstimate/PostgresCsvEstimate";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
 import { acquirePostgresTableRelation } from "@/clients/qetl/wrappers/PostgresTableWrapper/acquirePostgresTableRelation";
 import type { RelationCapabilities } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
@@ -95,20 +96,25 @@ async function _acquirePostgresTable(
   }>,
 ): Promise<AcquiredRelation> {
   const { ref, wrapperOptions } = options;
-  const acquired = await acquirePostgresTableRelation({
-    datasetId: ref.id,
-    readCsv: async ({ csvText }) => {
-      return await wrapperOptions.readCsv({
+  const acquired = await LocationReadScope.runRefusableRead({
+    datasetIds: [ref.id],
+    read: () => {
+      return acquirePostgresTableRelation({
         datasetId: ref.id,
-        csvText,
-        // A Postgres table declares every column's type, which the
-        // `connectors` edge function reads from `information_schema` at
-        // import. The dataset stores those types, so the rows are read as
-        // text and cast to them rather than guessed from the values.
-        columnTypes: "source-schema",
+        readCsv: async ({ csvText }) => {
+          return await wrapperOptions.readCsv({
+            datasetId: ref.id,
+            csvText,
+            // A Postgres table declares every column's type, which the
+            // `connectors` edge function reads from `information_schema` at
+            // import. The dataset stores those types, so the rows are read as
+            // text and cast to them rather than guessed from the values.
+            columnTypes: "source-schema",
+          });
+        },
+        rowsFetch: wrapperOptions.rowsFetch,
       });
     },
-    rowsFetch: wrapperOptions.rowsFetch,
   });
   return {
     ref,

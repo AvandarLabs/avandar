@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { loadPublishWorkspaceMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 
@@ -24,9 +25,13 @@ export function usePublishWorkspaceMetadata({
   return useQuery({
     queryKey: ["publish-workspace-metadata", dashboard, targetVisibility],
     queryFn: async () => {
-      const metadata = await loadPublishWorkspaceMetadata(
-        dashboard.workspaceId,
-      );
+      const { workspaceId } = dashboard;
+      const metadata = await LocationReadScope.runRefusableRead({
+        datasetIds: LocationReadScope.getWorkspaceDatasetIds(workspaceId),
+        read: () => {
+          return loadPublishWorkspaceMetadata(workspaceId);
+        },
+      });
       nextWorkspaceMetadataVersion += 1;
       return { metadata, version: nextWorkspaceMetadataVersion };
     },

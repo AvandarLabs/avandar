@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import {
   CONCEPT_1,
   createDeferred,
@@ -56,7 +57,7 @@ const { loadParquetMock, loadQueryRelationsMock } = vi.hoisted(() => {
     loadParquetMock: vi.fn(async () => {
       return {};
     }),
-    loadQueryRelationsMock: vi.fn(async () => {}),
+    loadQueryRelationsMock: vi.fn(),
   };
 });
 
@@ -188,7 +189,7 @@ beforeEach(() => {
   resetLocationScopeIntegrationState();
   loadParquetMock.mockClear();
   loadQueryRelationsMock.mockReset();
-  loadQueryRelationsMock.mockResolvedValue(undefined);
+  loadQueryRelationsMock.mockResolvedValue(NO_LOADED_QUERY_RELATIONS);
 });
 
 afterEach(async () => {
@@ -257,6 +258,7 @@ describe("locationScope revocation and isolation regressions", () => {
     loadQueryRelationsMock.mockImplementationOnce(async () => {
       loadStarted.resolve();
       await releaseLoad.promise;
+      return NO_LOADED_QUERY_RELATIONS;
     });
     const inFlightQuery = retainedMediator.runQuery({
       rawSql: `SELECT * FROM "${DATASET_1}"`,

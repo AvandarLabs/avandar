@@ -70,12 +70,9 @@ vi.mock(
     return { uninstallPluginAndDeleteDatasets: mocks.uninstall };
   },
 );
-vi.mock(
-  "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/useKeepModalOpenWhile",
-  () => {
-    return { useKeepModalOpenWhile: mocks.keepOpen };
-  },
-);
+vi.mock("@/lib/hooks/ui/useKeepModalOpenWhile", () => {
+  return { useKeepModalOpenWhile: mocks.keepOpen };
+});
 vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: mocks.notifySuccess,

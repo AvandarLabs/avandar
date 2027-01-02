@@ -1,6 +1,11 @@
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
+import { QueryAttempt } from "@/clients/qetl/QueryMediator/QueryAttempt/QueryAttempt";
+import {
+  commitQueryAttempt,
+  retireObsoleteAttempt,
+} from "@/clients/qetl/QueryMediator/QueryAttempt/settleQueryAttempt";
 import {
   getCoordinatedLeaseIds,
   prepareAuthorizedQueryPlan,
@@ -8,21 +13,18 @@ import {
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import {
   assertDependencyTicketsCurrent,
-  assertLocationSnapshotsCurrent,
   assertQueryScopeCurrent,
-  createScopeLinkedQuerySignal,
-  isSnapshotObsoleteErrorRetired,
   LocationSnapshotObsoleteError,
-  retireObsoleteDatasetsUnderLease,
   runWithLeasedScopeGuard,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
+import { createScopeLinkedQuerySignal } from "@/clients/qetl/QueryMediator/scopeLinkedQuerySignal";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-import type { DatasetLocationSnapshotProofs } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
+import type { QueryAttemptGuard } from "@/clients/qetl/QueryMediator/QueryAttempt/settleQueryAttempt";
 import type {
   QetlRunnerOptions,
   QetlRunQuery,
@@ -57,34 +59,42 @@ async function _runFinalDuckDbQuery<RowObject extends UnknownObject>(
       );
 }
 
-type LeasedQueryContext = Readonly<{
-  runnerOptions: QetlRunnerOptions;
-  queryOptions: RunLeasedQueryOptions;
-  runQuery: QetlRunQuery;
+/** Runs one nested query as part of the attempt that needs its rows. */
+type RunNestedQuery = (
+  options: Readonly<{
+    attempt: QueryAttempt;
+    nestedOptions: RunQetlQueryOptions;
+  }>,
+) => Promise<Blob | QueryResult.T<UnknownRow>>;
+
+/** Which attempt a nested query belongs to, and the dataset it rebuilds. */
+type QueryNesting = Readonly<{
+  materializedDatasetId: Dataset.Id | undefined;
+  parent: QueryAttempt;
 }>;
 
-type SnapshotProofMap = Readonly<Record<string, DatasetLocationSnapshotProofs>>;
+type LeasedQueryContext = Readonly<{
+  nesting: QueryNesting | undefined;
+  runnerOptions: QetlRunnerOptions;
+  queryOptions: RunLeasedQueryOptions;
+  runNestedQuery: RunNestedQuery;
+}>;
 
 async function _executeScopedFinalSql<RowObject extends UnknownObject>(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
     queryOptions: RunLeasedQueryOptions;
-    scopeGuard: QueryScopeGuardOptions;
-    snapshotProofsByDatasetId: SnapshotProofMap;
+    guard: QueryAttemptGuard;
   }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
-  const { runnerOptions, queryOptions, scopeGuard, snapshotProofsByDatasetId } =
-    options;
+  const { runnerOptions, queryOptions, guard } = options;
   const { signal, cleanup } = createScopeLinkedQuerySignal({
-    ...scopeGuard,
+    ...guard,
     signal: queryOptions.signal,
   });
   try {
     return await runWithLeasedScopeGuard({
-      ...scopeGuard,
-      datasetIds: queryOptions.queryDependencies,
-      datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-      snapshotProofsByDatasetId,
+      ...guard,
       operation: () => {
         return _runFinalDuckDbQuery<RowObject>({
           runnerOptions,
@@ -98,19 +108,39 @@ async function _executeScopedFinalSql<RowObject extends UnknownObject>(
   }
 }
 
+/** The `runQuery` an attempt's nested acquisitions run their SQL through. */
+function _makeNestedRunQuery(
+  options: Readonly<{ attempt: QueryAttempt; runNestedQuery: RunNestedQuery }>,
+): QetlRunQuery {
+  const { attempt, runNestedQuery } = options;
+  return ((nestedOptions: Readonly<RunQetlQueryOptions>) => {
+    return runNestedQuery({ attempt, nestedOptions });
+  }) as QetlRunQuery;
+}
+
 async function _runLeasedQueryAttempt<RowObject extends UnknownObject>(
   options: LeasedQueryContext &
-    Readonly<{ scopeGuard: QueryScopeGuardOptions }>,
+    Readonly<{ attempt: QueryAttempt; scopeGuard: QueryScopeGuardOptions }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
-  const { runnerOptions, queryOptions, scopeGuard } = options;
-  const snapshotProofsByDatasetId = await loadQueryRelations(options);
+  const { attempt, nesting, queryOptions } = options;
+  const { locationSources, snapshotProofsByDatasetId } =
+    await loadQueryRelations({
+      attempt,
+      queryOptions,
+      runQuery: _makeNestedRunQuery(options),
+      runnerOptions: options.runnerOptions,
+    });
+  const guard: QueryAttemptGuard = {
+    ...options.scopeGuard,
+    datasetIds: queryOptions.queryDependencies,
+    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    nestedReads: attempt.nestedReads,
+    snapshotProofsByDatasetId,
+  };
   // Strictly after the datasets: a concept's view reads their `ava_rows_`
   // views, and DuckDB binds a view's sources when it is defined.
   await runWithLeasedScopeGuard({
-    ...scopeGuard,
-    datasetIds: queryOptions.queryDependencies,
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    snapshotProofsByDatasetId,
+    ...guard,
     operation: () => {
       return loadConceptRelations({
         conceptRelations: queryOptions.conceptRelations,
@@ -118,15 +148,20 @@ async function _runLeasedQueryAttempt<RowObject extends UnknownObject>(
       });
     },
   });
-  const result = await _executeScopedFinalSql<RowObject>({
-    runnerOptions,
-    queryOptions,
-    scopeGuard,
-    snapshotProofsByDatasetId,
-  });
-  queryOptions.onLocationSourcesRead?.(() => {
-    assertQueryScopeCurrent(scopeGuard);
-    assertLocationSnapshotsCurrent(snapshotProofsByDatasetId);
+  const result = await _executeScopedFinalSql<RowObject>({ ...options, guard });
+  if (nesting === undefined) {
+    await commitQueryAttempt({ ...options, guard });
+    return result;
+  }
+  QueryAttempt.mergeIntoParent({
+    attempt,
+    materializedDatasetId: nesting.materializedDatasetId,
+    ownRead: {
+      snapshotProofsByDatasetId,
+      ticketsByDatasetId: options.scopeGuard.ticketsByDatasetId,
+    },
+    parent: nesting.parent,
+    sources: locationSources,
   });
   return result;
 }
@@ -144,27 +179,22 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
     datasetIds: queryOptions.queryDependencies,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
   });
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attemptIndex = 0; attemptIndex < 2; attemptIndex += 1) {
+    const attempt = QueryAttempt.create(options.nesting?.parent);
     try {
       return await _runLeasedQueryAttempt<RowObject>({
         ...options,
+        attempt,
         scopeGuard,
       });
     } catch (error: unknown) {
+      await retireObsoleteAttempt({ attempt, error, queryOptions, scopeGuard });
       if (!(error instanceof LocationSnapshotObsoleteError)) {
         throw error;
       }
-      if (!isSnapshotObsoleteErrorRetired(error)) {
-        await retireObsoleteDatasetsUnderLease({
-          ...scopeGuard,
-          datasetIds: queryOptions.queryDependencies,
-          obsoleteSnapshotDatasetIds: error.datasetIds,
-          datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-        });
-      }
       assertQueryScopeCurrent(scopeGuard);
       queryOptions.signal?.throwIfAborted();
-      if (attempt > 0) {
+      if (attemptIndex > 0) {
         throw error;
       }
     }
@@ -206,14 +236,17 @@ function _toLeasedQueryOptions(
   };
 }
 
+type RunQueryOptions = Readonly<{
+  nesting: QueryNesting | undefined;
+  runnerOptions: QetlRunnerOptions;
+  queryOptions: RunQetlQueryOptions;
+  runNestedQuery: RunNestedQuery;
+}>;
+
 async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
-  options: Readonly<{
-    runnerOptions: QetlRunnerOptions;
-    queryOptions: RunQetlQueryOptions;
-    runQuery: QetlRunQuery;
-  }>,
+  options: RunQueryOptions,
 ): Promise<Blob | QueryResult.T<RowObject>> {
-  const { queryOptions, runnerOptions, runQuery } = options;
+  const { queryOptions, runnerOptions } = options;
   const {
     conceptRelations,
     locationReadScopeTicketsByDatasetId,
@@ -227,21 +260,16 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
   });
   assertDependencyTicketsCurrent(locationReadScopeTicketsByDatasetId);
   return _runCoordinatedLeasedQuery<RowObject>({
+    ...options,
     datasetIds,
-    runnerOptions,
-    runQuery,
-    queryOptions,
     queryDependencies,
     conceptRelations,
     locationReadScopeTicketsByDatasetId,
   });
 }
 
-type RunCoordinatedLeasedQueryOptions = {
+type RunCoordinatedLeasedQueryOptions = RunQueryOptions & {
   datasetIds: readonly string[];
-  runnerOptions: QetlRunnerOptions;
-  runQuery: QetlRunQuery;
-  queryOptions: RunQetlQueryOptions;
   queryDependencies: readonly Dataset.Id[];
   conceptRelations: readonly ConceptRelationPlan[];
   locationReadScopeTicketsByDatasetId?: Readonly<
@@ -259,8 +287,9 @@ function _runCoordinatedLeasedQuery<
     lease: options.queryOptions.datasetDuckDbLease,
     operation: (datasetDuckDbLease) => {
       return _runLeasedQuery<RowObject>({
+        nesting: options.nesting,
         runnerOptions: options.runnerOptions,
-        runQuery: options.runQuery,
+        runNestedQuery: options.runNestedQuery,
         queryOptions: _toLeasedQueryOptions({
           queryOptions: options.queryOptions,
           datasetDuckDbLease,
@@ -274,36 +303,62 @@ function _runCoordinatedLeasedQuery<
   });
 }
 
+/**
+ * The options a nested query runs with. The outer query's policy assertion and
+ * completeness requirement belong to the whole execution, so they apply to
+ * every dataset it materializes. Its source check is not passed down: the outer
+ * query reports one that covers the nested reads.
+ */
+function _inheritQueryGuards(
+  options: Readonly<{
+    nestedOptions: RunQetlQueryOptions;
+    queryOptions: RunQetlQueryOptions;
+  }>,
+): RunQetlQueryOptions {
+  const { nestedOptions, queryOptions } = options;
+  return {
+    ...nestedOptions,
+    isNestedQuery: true,
+    derivedDatasetId:
+      queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
+    ...(queryOptions.requireCompleteLocationSources
+      ? { requireCompleteLocationSources: true }
+      : {}),
+    ...(queryOptions.assertQueryRelations
+      ? { assertQueryRelations: queryOptions.assertQueryRelations }
+      : {}),
+  };
+}
+
 /** Builds the `runQuery` a Qetl client exposes from its runner policy. */
 export function createQetlQueryRunner(
   runnerOptions: Readonly<QetlRunnerOptions>,
 ): QetlRunQuery {
-  const runQuery = (
-    queryOptions: Readonly<RunQetlQueryOptions>,
+  const runNestableQuery = (
+    options: Readonly<{
+      nesting?: QueryNesting;
+      queryOptions: RunQetlQueryOptions;
+    }>,
   ): Promise<Blob | QueryResult.T<UnknownRow>> => {
-    // The assertion belongs to this execution, including nested acquisitions.
-    const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
-      return runQuery({
-        ...nestedOptions,
-        isNestedQuery: true,
-        derivedDatasetId:
-          queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
-        ...(queryOptions.requireCompleteLocationSources
-          ? {
-              requireCompleteLocationSources: true,
-              onLocationSourcesRead: queryOptions.onLocationSourcesRead,
-            }
-          : {}),
-        ...(queryOptions.assertQueryRelations
-          ? { assertQueryRelations: queryOptions.assertQueryRelations }
-          : {}),
-      });
-    };
     return _runQuery({
+      nesting: options.nesting,
       runnerOptions,
-      queryOptions,
-      runQuery: runNestedQuery as QetlRunQuery,
+      queryOptions: options.queryOptions,
+      runNestedQuery: ({ attempt, nestedOptions }) => {
+        return runNestableQuery({
+          nesting: {
+            materializedDatasetId: nestedOptions.derivedDatasetId,
+            parent: attempt,
+          },
+          queryOptions: _inheritQueryGuards({
+            nestedOptions,
+            queryOptions: options.queryOptions,
+          }),
+        });
+      },
     });
   };
-  return runQuery as QetlRunQuery;
+  return ((queryOptions: Readonly<RunQetlQueryOptions>) => {
+    return runNestableQuery({ queryOptions });
+  }) as QetlRunQuery;
 }

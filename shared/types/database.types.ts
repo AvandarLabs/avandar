@@ -2580,6 +2580,72 @@ export type Database = {
         }
         Relationships: []
       }
+      geocoding_submissions: {
+        Row: {
+          accepted_at: string | null
+          authorized_at: string | null
+          created_at: string
+          dataset_id: string
+          deadline_at: string | null
+          first_count: number
+          job_id: string
+          level: number
+          lookup_count: number
+          provider_batch_id: string | null
+          reserved_at: string
+          retry_used: boolean
+          sequence_no: number
+          status: string
+          submission_id: string
+          text_refs: number[]
+          updated_at: string
+          usage_date: string | null
+          workspace_id: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          dataset_id: string
+          deadline_at?: string | null
+          first_count: number
+          job_id: string
+          level: number
+          lookup_count: number
+          provider_batch_id?: string | null
+          reserved_at?: string
+          retry_used?: boolean
+          sequence_no: number
+          status: string
+          submission_id?: string
+          text_refs: number[]
+          updated_at?: string
+          usage_date?: string | null
+          workspace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          authorized_at?: string | null
+          created_at?: string
+          dataset_id?: string
+          deadline_at?: string | null
+          first_count?: number
+          job_id?: string
+          level?: number
+          lookup_count?: number
+          provider_batch_id?: string | null
+          reserved_at?: string
+          retry_used?: boolean
+          sequence_no?: number
+          status?: string
+          submission_id?: string
+          text_refs?: number[]
+          updated_at?: string
+          usage_date?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       individuals: {
         Row: {
           assigned_to: string | null
@@ -3872,6 +3938,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      background_jobs__lock_geocode_binding: {
+        Args: {
+          p_dataset_id: string
+          p_expected_binding: Json
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      background_jobs__lock_geocode_run: {
+        Args: { p_claim_id: string; p_job_id: string }
+        Returns: string
+      }
       background_jobs__release: {
         Args: { p_claim_id: string; p_job_id: string; p_state: Json }
         Returns: undefined
@@ -4344,6 +4422,10 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["datasets__duckdb_data_type"]
       }
+      datasets__geocoded_addresses__upsert_provider_results: {
+        Args: { p_claim_id: string; p_job_id: string; p_results: Json }
+        Returns: Json
+      }
       datasets__geocoding_bindings__add_location_columns: {
         Args: { p_dataset_id: string; p_workspace_id: string }
         Returns: string[]
@@ -4384,6 +4466,82 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: undefined
+      }
+      geocoding_submissions__authorize: {
+        Args: {
+          p_claim_id: string
+          p_daily_ceiling: number
+          p_job_id: string
+          p_submission_id: string
+        }
+        Returns: Json
+      }
+      geocoding_submissions__claim_read_retry: {
+        Args: { p_claim_id: string; p_job_id: string; p_submission_id: string }
+        Returns: Json
+      }
+      geocoding_submissions__inspect: {
+        Args: { p_claim_id: string; p_job_id: string }
+        Returns: Json
+      }
+      geocoding_submissions__payload_dictionary: {
+        Args: {
+          p_dataset_id: string
+          p_job_id: string
+          p_payload: Json
+          p_state: Json
+        }
+        Returns: {
+          has_eligible_uncovered: boolean
+          is_first: boolean
+          level: number
+          text_ref: number
+        }[]
+      }
+      geocoding_submissions__quota_room: {
+        Args: {
+          p_daily_ceiling: number
+          p_exclude_submission_id: string
+          p_workspace_id: string
+        }
+        Returns: {
+          daily_room: number
+          monthly_room: number
+          utc_today: string
+        }[]
+      }
+      geocoding_submissions__reconcile: {
+        Args: { p_batch_id: string; p_submission_id: string; p_verdict: string }
+        Returns: Json
+      }
+      geocoding_submissions__reserve: {
+        Args: {
+          p_claim_id: string
+          p_daily_ceiling: number
+          p_job_id: string
+          p_level: number
+          p_text_refs: number[]
+        }
+        Returns: Json
+      }
+      geocoding_submissions__settle: {
+        Args: {
+          p_batch_id: string
+          p_claim_id: string
+          p_job_id: string
+          p_submission_id: string
+          p_verdict: string
+        }
+        Returns: Json
+      }
+      geocoding_submissions__settle_locked: {
+        Args: {
+          p_batch_id: string
+          p_expected_job_id: string
+          p_submission_id: string
+          p_verdict: string
+        }
+        Returns: Json
       }
       maps__auth_user_may_select: {
         Args: { p_map_id: string }
@@ -4434,6 +4592,10 @@ export type Database = {
       rpc_background_jobs__cancel: {
         Args: { p_job_id: string }
         Returns: undefined
+      }
+      rpc_background_jobs__start_geocode_dataset: {
+        Args: { p_chains: Json; p_dataset_id: string; p_expected_binding: Json }
+        Returns: string
       }
       rpc_concept_statuses__save: {
         Args: {

@@ -10,6 +10,7 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { markLocationLookupTracked } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import {
   CONCEPT_1,
   createDeferred,
@@ -135,7 +136,11 @@ vi.mock(
 );
 
 vi.mock("@/clients/qetl/QueryMediator/queryRunnerRelationLoading", () => {
-  return { loadQueryRelations: vi.fn(async () => {}) };
+  return {
+    loadQueryRelations: vi.fn(async () => {
+      return NO_LOADED_QUERY_RELATIONS;
+    }),
+  };
 });
 
 vi.mock(

@@ -124,6 +124,28 @@ describe("LocalPublicDatasetRelationCache.write", () => {
     expect(rows[0]?.snapshotRevision).toBe(isoRevision);
   });
 
+  it.each([1, 2])(
+    "stores neither of two relations written together when check %i fails",
+    async (failingCheck) => {
+      const assertCurrent = vi.fn((): void => {
+        if (assertCurrent.mock.calls.length === failingCheck) {
+          throw new Error("The source changed");
+        }
+      });
+
+      await expect(
+        LocalPublicDatasetRelationCache.write(makePublicCacheWrite(), {
+          ...makePublicCacheWrite({
+            identity: { relation: { kind: "dataset", id: DATASET_B } },
+          }),
+          assertCurrent,
+        }),
+      ).rejects.toThrow("The source changed");
+
+      expect(await db.LocalPublicDataset.toArray()).toEqual([]);
+    },
+  );
+
   it("retries once after a quota-exceeded failure and succeeds", async () => {
     let putCalls = 0;
     const originalPut = db.LocalPublicDataset.put.bind(db.LocalPublicDataset);

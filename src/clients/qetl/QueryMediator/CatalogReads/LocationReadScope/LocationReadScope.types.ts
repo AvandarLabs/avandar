@@ -8,7 +8,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { DuckDbTableMethods } from "@/clients/DuckDbClient/duckDbClientMethods.types";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 /**
  * Immutable ticket binding a dataset location read to an authenticated scope.
@@ -108,6 +108,27 @@ export type VerifyWorkspaceSessionEntryOptions = Readonly<{
   signOutSequenceBefore: number;
   workspaceEpochBefore: number;
 }>;
+
+/**
+ * Inputs for a read that ends access when the server refuses it. A read under a
+ * `ticket` began with the access the ticket was captured for. Any other read
+ * names its `datasetIds` and begins with the access held at the call.
+ */
+export type RefusableReadOptions<Data> = Readonly<{
+  /** Sends the request. Runs again when a refusal answered an older one. */
+  read: () => Promise<Data>;
+  /** Finds the query running the read, which reports the failure itself. */
+  getQuery?: () => Query | undefined;
+  /**
+   * Finds the request `read` sent, when `read` can end before the request is
+   * answered, as a cancelled query does. Its refusal counts even then.
+   */
+  getRequest?: () => Promise<unknown> | undefined;
+}> &
+  (
+    | Readonly<{ datasetIds: readonly Dataset.Id[]; ticket?: undefined }>
+    | Readonly<{ ticket: LocationReadScopeTicket; datasetIds?: undefined }>
+  );
 
 /** Inputs for tracking a joined dataset loaded in DuckDB for cleanup. */
 export type TrackJoinedDatasetOptions = Readonly<{

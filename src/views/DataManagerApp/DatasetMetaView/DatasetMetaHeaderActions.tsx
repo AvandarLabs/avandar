@@ -3,6 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Badge } from "@mantine/core";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { DatasetActionsMenu } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu";
+import { FindLocationsRunWatcher } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsRunWatcher/FindLocationsRunWatcher";
+import { useStartedLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/useStartedLocationsRun";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type { ReactNode } from "react";
@@ -14,7 +16,9 @@ type Props = {
 
 /**
  * Trailing action cluster rendered inside `DatasetMetaHeader`: share-only
- * badge and dataset overflow menu.
+ * badge, dataset overflow menu, and the watcher that refreshes the dataset
+ * when a run started from that menu ends. The window the run was started in
+ * is closed by then.
  */
 export function DatasetMetaHeaderActions({
   dataset,
@@ -25,6 +29,9 @@ export function DatasetMetaHeaderActions({
   // True when the user has no data_sources app role; the dataset is visible
   // only through a resource share.
   const isShareOnlyAccess = !!appRoles && !appRoles.data_sources;
+  const { jobId, onRunFinished, onRunStarted } = useStartedLocationsRun(
+    dataset.id,
+  );
 
   return (
     <>
@@ -37,7 +44,20 @@ export function DatasetMetaHeaderActions({
           </Badge>
         </Tooltip>
       ) : null}
-      <DatasetActionsMenu dataset={dataset} cloudSync={cloudSync} />
+      <DatasetActionsMenu
+        dataset={dataset}
+        cloudSync={cloudSync}
+        onLocationsRunStarted={onRunStarted}
+      />
+      {jobId === undefined ? null : (
+        <FindLocationsRunWatcher
+          key={jobId}
+          jobId={jobId}
+          onFinished={() => {
+            onRunFinished(jobId);
+          }}
+        />
+      )}
     </>
   );
 }

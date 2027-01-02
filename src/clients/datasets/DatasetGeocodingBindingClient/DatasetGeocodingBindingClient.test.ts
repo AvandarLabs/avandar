@@ -12,7 +12,12 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
-        return { from: vi.fn(), rpc: rpcMock };
+        return {
+          from: vi.fn(),
+          schema: () => {
+            return { rpc: rpcMock };
+          },
+        };
       },
     },
   };

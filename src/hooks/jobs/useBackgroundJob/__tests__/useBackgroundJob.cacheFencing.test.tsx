@@ -1,6 +1,7 @@
 /**
  * Cache-write fencing on same-tick retirement, shell-only revoked-scope
- * cleanup, transient `onCancel` stripping, and UUID casing normalization tests.
+ * cleanup, transient `onCancel` stripping, and UUID casing normalization
+ * tests.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

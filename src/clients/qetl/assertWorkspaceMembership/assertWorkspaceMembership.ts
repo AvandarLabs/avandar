@@ -9,6 +9,7 @@ import {
 import { revokeWorkspaceScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -82,8 +83,12 @@ function _syncSessionOwnerBeforeMembershipRead(
 }
 
 async function _readCurrentUserWorkspaces(
-  workspaceId: Workspace.Id,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetIds: readonly Dataset.Id[];
+  }>,
 ): Promise<Array<{ id: Workspace.Id }>> {
+  const { workspaceId, datasetIds } = options;
   const generationBeforeMembership = LocationReadScope.getSessionGeneration();
   const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(workspaceId);
   const workspaceAuthRevocationEpochBefore =
@@ -94,9 +99,14 @@ async function _readCurrentUserWorkspaces(
   // `getQueryData` read would skip all three and would also trust forever the
   // empty list `WorkspaceClient.getWorkspacesOfCurrentUser` caches as a
   // success when the session read fails.
-  const workspaces = await WorkspaceClient.withCache(AvaQueryClient)
-    .withFetchQuery()
-    .getWorkspacesOfCurrentUser();
+  const workspaces = await LocationReadScope.runRefusableRead({
+    datasetIds,
+    read: () => {
+      return WorkspaceClient.withCache(AvaQueryClient)
+        .withFetchQuery()
+        .getWorkspacesOfCurrentUser();
+    },
+  });
   if (LocationReadScope.getSessionGeneration() !== generationBeforeMembership) {
     _rejectChangedGeneration(workspaceId);
   }
@@ -143,9 +153,13 @@ async function _readCurrentUserWorkspaces(
  * failure stays distinguishable from a denial. An offline authorization window
  * is an accepted policy for this system but is not implemented here.
  *
+ * A server that refuses the workspace list also ends location access: to the
+ * whole session with HTTP 401, and to `datasetIds` with HTTP 403.
+ *
  * @param options.workspaceId The workspace the caller wants to act in.
  * @param options.userId The principal the caller is acting for, which must be
  * the authenticated user. Defaults to the authenticated user.
+ * @param options.datasetIds The datasets the caller is about to read.
  * @returns The authenticated user id, cross-checked against `userId` when one
  * was given.
  * @throws WorkspaceMembershipDeniedError if nobody is authenticated, if
@@ -157,6 +171,7 @@ export async function assertWorkspaceMembership(
   options: Readonly<{
     workspaceId: Workspace.Id;
     userId?: UserId;
+    datasetIds?: readonly Dataset.Id[];
   }>,
 ): Promise<UserId> {
   const authenticatedUserId = await _readAuthenticatedUserId(
@@ -173,7 +188,10 @@ export async function assertWorkspaceMembership(
     });
   }
 
-  const workspaces = await _readCurrentUserWorkspaces(options.workspaceId);
+  const workspaces = await _readCurrentUserWorkspaces({
+    workspaceId: options.workspaceId,
+    datasetIds: options.datasetIds ?? [],
+  });
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
   if (!workspaces.some(propEq("id", options.workspaceId))) {

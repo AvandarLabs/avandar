@@ -13,6 +13,7 @@ import {
   _makeColumn,
   EXPECTED_ORIGIN_BY_SOURCE_TYPE,
 } from "@/clients/dashboards/DashboardClient/__tests__/publishSnapshotSources.fixtures";
+import { capturePublishAccess } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
@@ -147,6 +148,7 @@ async function _publishWholeDataset({
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
+      ...capturePublishAccess()(DASHBOARD.workspaceId),
       slices: { [DATASET_ID]: { mode: "all_columns" } },
       plansByDataset: new Map(hasPlan ? [[DATASET_ID, datasetPlan]] : []),
       requiredLocationOutputsByDatasetId,
@@ -275,6 +277,7 @@ describe("preparePublishSnapshot", () => {
     datasetGetAllMock.mockResolvedValue([_makeDataset("csv_file")]);
     datasetColumnGetAllMock.mockResolvedValue([...columns]);
     const prepared = await preparePublishSnapshot({
+      access: capturePublishAccess()(DASHBOARD.workspaceId),
       dashboard: {
         ...DASHBOARD,
         config: {

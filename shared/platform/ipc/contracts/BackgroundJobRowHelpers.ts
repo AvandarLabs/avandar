@@ -1,4 +1,5 @@
 import { isDefined, isPlainObject } from "@avandar/utils";
+import { z } from "zod";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type { Json } from "$/types/database.types.ts";
@@ -14,6 +15,9 @@ export const KNOWN_BACKGROUND_JOB_ERROR_CODES = [
   "gave_up",
   "invalid_payload",
   "unsupported_job_type",
+  "geocoding_reconciliation_required",
+  "geocoding_settings_changed",
+  "geocoding_store_unavailable",
 ] as const;
 
 /** Known allowlisted background job failure code union. */
@@ -28,6 +32,7 @@ export type SafeBackgroundJobErrorCode =
   | KnownBackgroundJobErrorCode
   | typeof UNKNOWN_BACKGROUND_JOB_ERROR_CODE;
 
+const UUID_SCHEMA = z.uuid();
 const KNOWN_ERROR_CODE_SET = new Set<string>(KNOWN_BACKGROUND_JOB_ERROR_CODES);
 
 /**
@@ -189,8 +194,10 @@ function _parseWireRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
 
 /**
  * Row validation, allowlisted summary restriction, and error-code
- * normalization helpers used by `BackgroundJobWire`. `JobHttpTransportHelpers`
- * and `BackgroundJobContracts` import this file's shared constants.
+ * normalization helpers used by `BackgroundJobWire`, whose shape checks
+ * `BackgroundJobStartHelpers`, `JobHttpStartHelpers` and
+ * `JobHttpTransportHelpers` also use. `JobHttpTransportHelpers` and
+ * `BackgroundJobContracts` import this file's shared constants.
  */
 export const BackgroundJobRowHelpers = {
   /** Returns whether `value` is a plain object with no custom prototype. */
@@ -198,6 +205,11 @@ export const BackgroundJobRowHelpers = {
 
   /** Returns whether `record` contains exactly the keys listed in `keys`. */
   hasExactKeys: _hasExactKeys,
+
+  /** Returns whether `value` is a syntactically valid RFC UUID string. */
+  isValidUuid: (value: unknown): value is string => {
+    return typeof value === "string" && UUID_SCHEMA.safeParse(value).success;
+  },
 
   /** Returns whether `value` is a nonnegative safe integer. */
   isNonNegativeSafeInt: _isNonNegativeSafeInt,

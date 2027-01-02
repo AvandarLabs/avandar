@@ -99,6 +99,26 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
     },
     { name: "empty text", body: JSON.stringify({ text: "   " }) },
     {
+      name: "uppercase countryCode",
+      body: JSON.stringify({ text: PRIVATE_SENTINEL, countryCode: "PE" }),
+    },
+    {
+      name: "punctuated countryCode",
+      body: JSON.stringify({ text: PRIVATE_SENTINEL, countryCode: "p-" }),
+    },
+    {
+      name: "blank countryCode",
+      body: JSON.stringify({ text: PRIVATE_SENTINEL, countryCode: "  " }),
+    },
+    {
+      name: "short countryCode",
+      body: JSON.stringify({ text: PRIVATE_SENTINEL, countryCode: "p" }),
+    },
+    {
+      name: "long countryCode",
+      body: JSON.stringify({ text: PRIVATE_SENTINEL, countryCode: "per" }),
+    },
+    {
       name: "wrong body shape",
       body: JSON.stringify(PRIVATE_SENTINEL),
     },
@@ -127,7 +147,11 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
       return [];
     });
     const request = _createRequest(
-      JSON.stringify({ text: "  Lima, Perú  ", lang: "es" }),
+      JSON.stringify({
+        text: "  Lima, Perú  ",
+        lang: "es",
+        countryCode: "pe",
+      }),
     );
     const response = await _postSearch({
       request,
@@ -137,6 +161,7 @@ describe("geocode validation at the MiniServer parsing boundary", () => {
     expect(search).toHaveBeenCalledWith({
       text: "Lima, Perú",
       lang: "es",
+      countryCode: "pe",
       signal: request.signal,
     });
   });

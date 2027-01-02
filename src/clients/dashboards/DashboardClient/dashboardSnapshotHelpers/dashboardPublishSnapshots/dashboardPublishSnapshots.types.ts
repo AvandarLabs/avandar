@@ -8,7 +8,10 @@ import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettin
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { PreparedPublishSnapshot } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type {
+  PreparedPublishSnapshot,
+  PublishAccess,
+} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { LocationSourcesReadListener } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -27,10 +30,12 @@ export type SnapshotDatasetOptions = {
   derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
   /** Collects the checks to repeat before anything is uploaded. */
   onLocationSourcesRead: LocationSourcesReadListener;
+  onRelationFetched: PublishAccess["recordDatasetUsed"];
 };
 
 /** Options for preparing dashboard publish snapshots. */
 export type PreparePublishSnapshotOptions = {
+  access: PublishAccess;
   dashboard: Dashboard.T;
   settings: PublishSettings.T;
   maps: readonly PublishMap[];
@@ -50,7 +55,7 @@ export type WorkspaceSnapshotQueryOptions = Omit<
 };
 
 /** Options for uploading all prepared dashboard dataset snapshots. */
-export type UploadDashboardSnapshotsOptions = {
+export type UploadDashboardSnapshotsOptions = PublishAccess & {
   bucket: SnapshotBucketName;
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   dashboard: Dashboard.T;

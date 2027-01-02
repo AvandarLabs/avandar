@@ -40,6 +40,7 @@ export type AdoptedSyncTransition = Readonly<{
 export type LocationScopeState = {
   sessionGeneration: number;
   signOutSequence: number;
+  tokenRefreshCount: number;
   workspaceAuthRevocationEpoch: number;
   authenticatedUserId: User.Id | undefined;
   lastAuthenticatedUserId: User.Id | undefined;
@@ -68,6 +69,7 @@ const defaultDependencies: LocationScopeDependencies = {
 const INITIAL_SCOPE_STATE: Readonly<LocationScopeState> = {
   sessionGeneration: 1,
   signOutSequence: 0,
+  tokenRefreshCount: 0,
   workspaceAuthRevocationEpoch: 0,
   authenticatedUserId: undefined,
   lastAuthenticatedUserId: undefined,
@@ -124,9 +126,29 @@ export function setDatasetEpoch(
   datasetEpochByDatasetId.set(options.datasetId, options.epoch);
 }
 
+/** Notes every dataset's epoch and returns a check that one is unchanged. */
+export function captureDatasetEpochs(): (datasetId: Dataset.Id) => boolean {
+  const noted = new Map(datasetEpochByDatasetId);
+  return (datasetId) => {
+    return datasetEpochByDatasetId.get(datasetId) === noted.get(datasetId);
+  };
+}
+
 /** Returns the current per-workspace revocation epoch. */
 export function getWorkspaceEpoch(workspaceId: Workspace.Id): number {
   return workspaceEpochByWorkspaceId.get(workspaceId) ?? 0;
+}
+
+/** Notes every workspace's epoch and returns a check that one is unchanged. */
+export function captureWorkspaceEpochs(): (
+  workspaceId: Workspace.Id,
+) => boolean {
+  const noted = new Map(workspaceEpochByWorkspaceId);
+  return (workspaceId) => {
+    return (
+      workspaceEpochByWorkspaceId.get(workspaceId) === noted.get(workspaceId)
+    );
+  };
 }
 
 /** Advances and returns the per-workspace revocation epoch. */

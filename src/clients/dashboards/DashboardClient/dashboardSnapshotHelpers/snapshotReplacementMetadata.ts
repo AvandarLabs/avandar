@@ -4,6 +4,7 @@ import {
   getLocatedDatasetBindings,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -31,11 +32,16 @@ async function _getConvertedDatasetIds(
   if (options.datasetIds.length === 0) {
     return [];
   }
-  const bindings = await DictionaryBindingClient.getAll({
-    where: {
-      dataset_id: { in: [...options.datasetIds] },
-      mode: { eq: "convert" },
-      workspace_id: { eq: options.workspaceId },
+  const bindings = await LocationReadScope.runRefusableRead({
+    datasetIds: options.datasetIds,
+    read: () => {
+      return DictionaryBindingClient.getAll({
+        where: {
+          dataset_id: { in: [...options.datasetIds] },
+          mode: { eq: "convert" },
+          workspace_id: { eq: options.workspaceId },
+        },
+      });
     },
   });
   return bindings.map(prop("datasetId"));

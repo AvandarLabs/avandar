@@ -8,6 +8,7 @@ import { uuid } from "$/lib/uuid";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import { NO_LOADED_QUERY_RELATIONS } from "@/clients/qetl/QueryMediator/__tests__/loadedQueryRelations.fixtures";
 import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import {
   getMapMock,
@@ -139,6 +140,7 @@ beforeEach(() => {
   getStatusesMock.mockResolvedValue([{ id: "active", name: "Active" }]);
   loadQueryRelationsMock.mockImplementation(async () => {
     operations.push("loadDatasets");
+    return NO_LOADED_QUERY_RELATIONS;
   });
   claimMock.mockImplementation(
     async ({ dashboard: current }: { dashboard: Dashboard.T }) => {

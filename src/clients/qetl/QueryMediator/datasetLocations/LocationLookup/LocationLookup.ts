@@ -1,3 +1,4 @@
+import { hashTextPayload } from "$/utils/privacy/sessionSecretUtils";
 import { getGeocodingBindingRevision } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
@@ -130,4 +131,12 @@ export const LocationLookup = {
    * IDs and revisions.
    */
   buildStamp: _buildStamp,
+  /**
+   * The SHA-256 hex digest of a stamp: one short length for any row count, and
+   * different whenever the stamp is. Stored query entries can keep the digest
+   * without keeping a stamp that grows with the number of found addresses.
+   */
+  digestStamp: async (stamp: string): Promise<string> => {
+    return await hashTextPayload(stamp);
+  },
 };

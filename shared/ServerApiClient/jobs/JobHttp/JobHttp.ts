@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobHttpReadHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpReadHelpers.ts";
+import { JobHttpStartHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpStartHelpers.ts";
 import { JobHttpTransportHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpTransportHelpers.ts";
 import type {
   JobOp,
@@ -24,27 +25,6 @@ export type JobHttpSendOptions = {
   signal?: AbortSignal;
   isCurrent: () => boolean;
 };
-
-async function _readCancelHint(
-  response: Response,
-): Promise<string | undefined> {
-  try {
-    const parsed: unknown = await response.json();
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed) &&
-      "hint" in parsed &&
-      typeof parsed.hint === "string"
-    ) {
-      return parsed.hint;
-    }
-    return undefined;
-  } catch {
-    JobHttpTransportHelpers.cancelUnusedBody(response);
-    return undefined;
-  }
-}
 
 async function _classifyCancelResponse(
   options: Readonly<{
@@ -70,11 +50,11 @@ async function _classifyCancelResponse(
       : BackgroundJobFailureReplies.stale();
   }
   if (Number.isInteger(status) && status >= 400 && status <= 499) {
-    const hint = await _readCancelHint(response);
+    const errorBody = await JobHttpTransportHelpers.readErrorBody(response);
     if (!transport.isCurrent()) {
       return BackgroundJobFailureReplies.stale();
     }
-    return hint === "cancel_not_allowed"
+    return errorBody?.hint === "cancel_not_allowed"
       ? { kind: "failure", reason: "cancel_not_allowed", status, data: null }
       : { kind: "failure", reason: "http", status, data: null };
   }
@@ -93,15 +73,10 @@ async function _executeCancel(
   }>,
 ): Promise<JobReply> {
   const { transport, jobId } = options;
-  const attempt = await JobHttpTransportHelpers.sendAttempt({
+  const attempt = await JobHttpTransportHelpers.sendRpcAttempt({
     transport,
-    url: `${transport.baseUrl}/rest/v1/rpc/rpc_background_jobs__cancel`,
-    method: "POST",
-    headers: {
-      ...JobHttpTransportHelpers.buildReadHeaders(transport),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ p_job_id: jobId }),
+    rpcName: "rpc_background_jobs__cancel",
+    args: { p_job_id: jobId },
   });
   if (attempt.kind === "failure") {
     return attempt.reply;
@@ -191,15 +166,18 @@ async function _send(options: Readonly<JobHttpSendOptions>): Promise<JobReply> {
     .with({ kind: "wake" }, () => {
       return _executeWake(transport);
     })
+    .with({ kind: "startGeocodeDataset" }, (startOp) => {
+      return JobHttpStartHelpers.executeStart({ transport, op: startOp });
+    })
     .exhaustive();
 }
 
 /**
- * Pure, fixed-endpoint HTTP client for the four authenticated background job
- * operations (`byId`, `unfinished`, `cancel`, `wake`). Used by
- * `BackgroundJobHandlers` in desktop Bun main and by `JobTransportWebHelpers`
- * on the web, with explicit credentials, injected `fetch`, bounded timeouts,
- * and owner-fencing checks.
+ * Pure, fixed-endpoint HTTP client for the authenticated background job
+ * operations (`byId`, `unfinished`, `cancel`, `wake`, `startGeocodeDataset`).
+ * Used by `BackgroundJobHandlers` in desktop Bun main and by
+ * `JobTransportWebHelpers` on the web, with explicit credentials, injected
+ * `fetch`, bounded timeouts, and owner-fencing checks.
  */
 export const JobHttp = {
   /**

@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -252,6 +254,49 @@ describe("assertWorkspaceRelations", () => {
 
     expect(error).toBeInstanceOf(WorkspaceRelationsDeniedError);
     expect(fetchDatasetsMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends access to a missing dataset when another reference changed while the list was read", async () => {
+    const pendingList = createDeferred<Array<{ id: Dataset.Id }>>();
+    fetchDatasetsMock.mockReturnValue(pendingList.promise);
+    const epochBefore = LocationReadScope.getDatasetEpoch(FOREIGN_DATASET_ID);
+    const outcome = getThrownError(
+      assertWorkspaceRelations({
+        workspaceId: WORKSPACE_ID,
+        referencedDatasetIds: [OWNED_DATASET_ID, FOREIGN_DATASET_ID],
+      }),
+    );
+
+    LocationReadScope.revoke(OWNED_DATASET_ID);
+    pendingList.resolve(makeDatasetList([OWNED_DATASET_ID]));
+
+    expect(await outcome).toMatchObject({
+      name: "WorkspaceRelationsDeniedError",
+      deniedDatasetIds: [FOREIGN_DATASET_ID],
+    });
+    expect(LocationReadScope.getDatasetEpoch(FOREIGN_DATASET_ID)).toBe(
+      epochBefore + 1,
+    );
+  });
+
+  it("leaves a missing dataset alone when its own access changed while the list was read", async () => {
+    const pendingList = createDeferred<Array<{ id: Dataset.Id }>>();
+    fetchDatasetsMock.mockReturnValue(pendingList.promise);
+    const outcome = getThrownError(
+      assertWorkspaceRelations({
+        workspaceId: WORKSPACE_ID,
+        referencedDatasetIds: [FOREIGN_DATASET_ID],
+      }),
+    );
+
+    LocationReadScope.revoke(FOREIGN_DATASET_ID);
+    const newerEpoch = LocationReadScope.getDatasetEpoch(FOREIGN_DATASET_ID);
+    pendingList.resolve(makeDatasetList([OWNED_DATASET_ID]));
+
+    expect(await outcome).toMatchObject({ code: "dataset-epoch-mismatch" });
+    expect(LocationReadScope.getDatasetEpoch(FOREIGN_DATASET_ID)).toBe(
+      newerEpoch,
+    );
   });
 
   it("serves a fresh cache entry without a second read", async () => {

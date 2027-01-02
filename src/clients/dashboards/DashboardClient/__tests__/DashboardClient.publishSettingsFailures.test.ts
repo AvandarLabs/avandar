@@ -134,6 +134,7 @@ describe("DashboardClient.publishDashboard with publish settings (ordering and f
         returnType: "parquet",
         requireCompleteLocationSources: true,
         onLocationSourcesRead: expect.any(Function),
+        onRelationFetched: expect.any(Function),
       });
       expect(savePublishSettingsMock).not.toHaveBeenCalled();
       expect(persistedVisibilityState.snapshotRevision).toBe(SNAPSHOT_REVISION);
@@ -245,7 +246,7 @@ describe("DashboardClient.publishDashboard with publish settings (ordering and f
     );
   });
 
-  it("does not read map dependencies without custom limits", async () => {
+  it("does not read chart dependencies without custom limits", async () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",

@@ -27,6 +27,12 @@ const row: ConsentAuditEntry.T = {
 };
 
 describe("ConsentAuditEntryParsers", () => {
+  it("accepts the context recorded when a location run starts", () => {
+    expect(ConsentAuditEntry.isValidConsentAuditContext("find_locations")).toBe(
+      true,
+    );
+  });
+
   it("validates the runtime consent audit literal unions", () => {
     expect(ConsentAuditEntry.isValidConsentDecisionKind("approved")).toBe(true);
     expect(

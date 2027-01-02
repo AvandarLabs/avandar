@@ -36,6 +36,19 @@ async function deleteDataset(options: {
 }
 
 /**
+ * The HTTP status a failed download stands for. The storage service answers
+ * most failures with HTTP 400 and names the real status in `statusCode`.
+ */
+function _getDownloadStatus(
+  error: Readonly<{ status?: number; statusCode?: string }>,
+): number | undefined {
+  const namedStatus = Number(error.statusCode);
+  return Number.isInteger(namedStatus) && namedStatus > 0
+    ? namedStatus
+    : error.status;
+}
+
+/**
  * Downloads a dataset's Parquet file from object storage.
  * @param options The options for downloading the dataset's Parquet file.
  * @param options.workspaceId The ID of the workspace the dataset belongs to.
@@ -43,7 +56,8 @@ async function deleteDataset(options: {
  * for.
  * @param options.throwIfNotFound Whether to throw an error if the Parquet file
  * is not found. If false, the function will return undefined if the Parquet
- * file is not found. Defaults to false (does not throw error).
+ * file is not found. Defaults to false (does not throw error). The thrown
+ * error carries the HTTP status of the failure.
  * @returns
  */
 async function downloadDataset(options: {
@@ -72,7 +86,9 @@ async function downloadDataset({
 
   if (error) {
     if (throwIfNotFound) {
-      throw new Error(error.message);
+      throw Object.assign(new Error(error.message), {
+        status: _getDownloadStatus(error),
+      });
     }
     return undefined;
   }

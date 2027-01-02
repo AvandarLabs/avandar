@@ -1,9 +1,14 @@
-import { assertIsDefined, makeIdLookupMap, prop, where } from "@avandar/utils";
+import { assertIsDefined, makeIdLookupMap, prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import {
+  assertPublishAccessCurrent,
+  getPublishDatasetIds,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import { PublishReads } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/publishSnapshotReads";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
@@ -11,15 +16,10 @@ import { INCOMPLETE_LOCATION_SOURCES_MESSAGE } from "@/clients/dashboards/Dashbo
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { IncompleteLocationSourcesError } from "@/clients/qetl/QueryMediator/datasetLocations/assertCompleteLocationSources/assertCompleteLocationSources";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
-import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
@@ -54,6 +54,7 @@ async function _runWorkspaceSnapshotQuery(
     returnType: "parquet",
     requireCompleteLocationSources: true,
     onLocationSourcesRead: options.onLocationSourcesRead,
+    onRelationFetched: options.onRelationFetched,
     ...(options.assertQueryRelations
       ? {
           assertQueryRelations: options.assertQueryRelations,
@@ -70,11 +71,10 @@ async function _downloadOpenDataSnapshot(
   if (localDataset?.parseStatus === "ready" && localDataset.parquetData) {
     return localDataset.parquetData;
   }
-  const openDataDataset = await OpenDataDatasetClient.getOne(
-    where("dataset_id", "eq", dataset.id),
-  );
+  const openDataDataset = await PublishReads.getOpenData(dataset.id);
   assertIsDefined(openDataDataset, { name: "openDataDataset" });
-  return await OpenDatasetParquetStorageClient.download({
+  return await PublishReads.downloadOpenData({
+    datasetId: dataset.id,
     catalogListingId: openDataDataset.catalogListingId,
   });
 }
@@ -82,9 +82,7 @@ async function _downloadOpenDataSnapshot(
 async function _getVirtualDatasetSnapshotBlob(
   options: Readonly<SnapshotDatasetOptions>,
 ): Promise<Blob> {
-  const virtualDataset = await VirtualDatasetClient.getOne(
-    where("dataset_id", "eq", options.dataset.id),
-  );
+  const virtualDataset = await PublishReads.getVirtual(options.dataset.id);
   assertIsDefined(virtualDataset, { name: "virtualDataset" });
   return await _runWorkspaceSnapshotQuery({
     ...options,
@@ -146,10 +144,9 @@ async function _getSnapshotDatasetBlob(
       // A whole-dataset slice with no replaced, converted, or filled columns
       // is copied from the stored upload parquet; anything else is queried.
       return canCopyStoredParquet
-        ? DatasetParquetStorageClient.downloadDataset({
-            workspaceId: options.workspaceId,
+        ? PublishReads.downloadStoredDataset({
             datasetId: dataset.id,
-            throwIfNotFound: true,
+            workspaceId: options.workspaceId,
           })
         : _queryDatasetSnapshotBlob(options);
     })
@@ -162,30 +159,35 @@ async function _getSnapshotDatasetBlob(
     .exhaustive();
 }
 
+/**
+ * Loads the charted datasets, and notes the access that they and every dataset
+ * the maps read, directly or through a saved query, are published under.
+ */
 async function _getPublishDatasets(
-  dashboard: Readonly<Dashboard.T>,
+  options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PublishDatasets> {
+  const { access, dashboard } = options;
   const candidateIds = getDatasetIdsFromDashboardConfig(dashboard.config);
+  const usedIds = getPublishDatasetIds({ ...options, candidateIds });
+  usedIds.forEach(access.recordDatasetUsed);
   const datasets =
     candidateIds.length === 0
       ? []
-      : await DatasetClient.getAll({
-          where: {
-            id: { in: candidateIds as Dataset.Id[] },
-            workspace_id: { eq: dashboard.workspaceId },
-          },
+      : await PublishReads.getDatasets({
+          datasetIds: candidateIds,
+          workspaceId: dashboard.workspaceId,
         });
   const datasetIds = datasets.map(prop("id"));
   const resolvedIds = new Set(datasetIds);
   const missingIds = candidateIds.filter((datasetId) => {
-    return !resolvedIds.has(datasetId as Dataset.Id);
+    return !resolvedIds.has(datasetId);
   });
   if (missingIds.length > 0) {
     throw new Error(
       `Cannot publish: configured datasets are unavailable or outside this workspace (${missingIds.join(", ")}).`,
     );
   }
-  return { datasets, datasetIds };
+  return { ...access, datasets, datasetIds };
 }
 
 async function _getPublishDatasetColumns({
@@ -198,12 +200,7 @@ async function _getPublishDatasetColumns({
   if (datasetIds.length === 0) {
     return [];
   }
-  return await DatasetColumnClient.getAll({
-    where: {
-      dataset_id: { in: [...datasetIds] },
-      workspace_id: { eq: workspaceId },
-    },
-  });
+  return await PublishReads.getColumns({ datasetIds, workspaceId });
 }
 
 /** Validates the dataset files required by a dashboard publication. */
@@ -211,7 +208,8 @@ export async function preparePublishSnapshot(
   options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
-  const { datasets, datasetIds } = await _getPublishDatasets(dashboard);
+  const publishDatasets = await _getPublishDatasets(options);
+  const { datasets, datasetIds } = publishDatasets;
   const columns = await _getPublishDatasetColumns({
     datasetIds,
     workspaceId: dashboard.workspaceId,
@@ -234,11 +232,10 @@ export async function preparePublishSnapshot(
     workspaceId: dashboard.workspaceId,
   });
   return {
+    ...publishDatasets,
     plan,
     datasetIdsWithColumnReplacements,
     requiredLocationOutputsByDatasetId,
-    datasets,
-    datasetIds,
     slices: settings.slices,
     plansByDataset: makeIdLookupMap(plan.datasets, { key: "datasetId" }),
     derivedSnapshotAssertionContext: PublishSettings.hasLimits(settings)
@@ -280,6 +277,7 @@ async function _materializeDashboardSnapshot({
     workspaceId: options.dashboard.workspaceId,
     derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
     onLocationSourcesRead,
+    onRelationFetched: options.recordDatasetUsed,
   });
   return { datasetId: dataset.id, parquetBlob };
 }
@@ -330,7 +328,8 @@ async function _settleSnapshotSteps<Result>(
 
 /**
  * Reads every snapshot before writing any of them, so a dataset that cannot
- * be published leaves storage untouched.
+ * be published leaves storage untouched. A snapshot query's own check covers
+ * only what its SQL reads, so the publish's own access is checked too.
  */
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
@@ -350,6 +349,7 @@ async function _uploadDashboardSnapshots(
   sourceAssertions.forEach((assertSourcesCurrent) => {
     assertSourcesCurrent();
   });
+  assertPublishAccessCurrent(options);
   await _settleSnapshotSteps(
     snapshots.map(({ datasetId, parquetBlob }) => {
       return PublicDatasetParquetStorageClient.uploadDataset({
@@ -385,6 +385,8 @@ export async function uploadPreparedSnapshots(
     datasetIdsWithColumnReplacements:
       options.prepared.datasetIdsWithColumnReplacements,
     datasets: options.prepared.datasets,
+    isAccessCurrent: options.prepared.isAccessCurrent,
+    recordDatasetUsed: options.prepared.recordDatasetUsed,
     logger: options.logger,
     slices: options.prepared.slices,
     plansByDataset: options.prepared.plansByDataset,

@@ -9,6 +9,7 @@ import {
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { createWorkspaceQetlClientCache } from "@/clients/qetl/WorkspaceQuerySession/createWorkspaceQetlClientCache";
+import { getRefusableDatasetIdsFromSql } from "@/clients/qetl/WorkspaceQuerySession/getRefusableDatasetIdsFromSql";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -136,23 +137,27 @@ function _assertPlatformBoundaryUnchanged(
   }
 }
 
+type AuthorizeWorkspaceSessionEntryOptions = {
+  workspaceId: Workspace.Id;
+  datasetIds: readonly Dataset.Id[];
+  generationBefore: number;
+  signOutSequenceBefore: number;
+  workspaceEpochBefore: number;
+};
+
 async function _authorizeWorkspaceSessionEntry(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    generationBefore: number;
-    signOutSequenceBefore: number;
-    workspaceEpochBefore: number;
-  }>,
+  options: Readonly<AuthorizeWorkspaceSessionEntryOptions>,
 ): Promise<WorkspaceQetlClientOptions> {
   const {
     workspaceId,
+    datasetIds,
     generationBefore,
     signOutSequenceBefore,
     workspaceEpochBefore,
   } = options;
   // The assertion owns the session read and hands back the principal it
   // verified, so a query costs one session read rather than two.
-  const userId = await assertWorkspaceMembership({ workspaceId });
+  const userId = await assertWorkspaceMembership({ workspaceId, datasetIds });
   try {
     const { sessionGeneration, workspaceEpoch } =
       LocationReadScope.verifyWorkspaceSessionEntry({
@@ -211,23 +216,19 @@ async function _authorizeCollectAddressChainsEntry(
   options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
 ): Promise<WorkspaceQetlClientOptions> {
   const { workspaceId, datasetId } = options;
-  const generationBefore = LocationReadScope.getSessionGeneration();
-  const signOutSequenceBefore = LocationReadScope.getSignOutSequence();
-  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(workspaceId);
-  const platform = await waitForPlatform();
-  _assertPlatformBoundaryUnchanged({
+  const boundaryBefore = {
     workspaceId,
-    generationBefore,
-    signOutSequenceBefore,
-    workspaceEpochBefore,
-  });
+    generationBefore: LocationReadScope.getSessionGeneration(),
+    signOutSequenceBefore: LocationReadScope.getSignOutSequence(),
+    workspaceEpochBefore: LocationReadScope.getWorkspaceEpoch(workspaceId),
+  };
+  const platform = await waitForPlatform();
+  _assertPlatformBoundaryUnchanged(boundaryBefore);
   LocationReadScope.recordPlatform(platform);
 
   const auth = await _authorizeWorkspaceSessionEntry({
-    workspaceId,
-    generationBefore,
-    signOutSequenceBefore,
-    workspaceEpochBefore,
+    ...boundaryBefore,
+    datasetIds: [datasetId],
   });
   const datasetEpochBefore = LocationReadScope.getDatasetEpoch(datasetId);
   const workspaceAuthRevocationEpochBefore =
@@ -264,6 +265,10 @@ async function _runAuthorizedWorkspaceQuery<
   const { workspaceId, returnType = "js", ...queryParams } = options.params;
   const auth = await _authorizeWorkspaceSessionEntry({
     workspaceId,
+    datasetIds: getRefusableDatasetIdsFromSql({
+      rawSql: queryParams.rawSql,
+      workspaceId,
+    }),
     generationBefore: LocationReadScope.getSessionGeneration(),
     signOutSequenceBefore: LocationReadScope.getSignOutSequence(),
     workspaceEpochBefore: LocationReadScope.getWorkspaceEpoch(workspaceId),

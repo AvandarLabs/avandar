@@ -30,7 +30,6 @@ export type DatasetMetaResult = NonNullable<
 
 const META_QUERY_OPTIONS = {
   staleTime: Infinity,
-  refetchOnMount: false,
   retry: false,
   refetchOnWindowFocus: false,
 } as const;

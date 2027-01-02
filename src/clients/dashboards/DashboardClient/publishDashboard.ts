@@ -1,10 +1,10 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import {
-  prepareMapSnapshots,
-  uploadMapSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+  assertPublishAccessCurrent,
+  capturePublishAccess,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/capturePublishAccess";
+import { uploadMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
@@ -17,10 +17,14 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
+import {
+  loadPublishInputs,
+  prepareRefusableMapSnapshots,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishRefusableSteps";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
+  assertFreshReviewedConfig,
   hasMatchingEffectivePlan,
-  isDeepEqual,
 } from "@/clients/dashboards/DashboardClient/publishPlanComparisonHelpers";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
@@ -34,6 +38,7 @@ import type {
   PublishDashboardParams,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { PreparePublishSnapshotOptions } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.types";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
@@ -138,27 +143,25 @@ async function _getPublishSettings({
   return settings;
 }
 async function _prepareDashboardSnapshots(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    settings: PublishSettings.T;
-    visibility: PublishDashboardParams["visibility"];
-    reviewedPublish?: PublishDashboardParams["reviewedPublish"];
-  }>,
+  options: Readonly<
+    Pick<PreparePublishSnapshotOptions, "access" | "dashboard" | "settings"> &
+      Pick<PublishDashboardParams, "visibility" | "reviewedPublish">
+  >,
 ): Promise<{
   prepared: PreparedPublishSnapshot;
   mapSnapshots: MapSnapshot[];
 }> {
   const { dashboard, settings, visibility } = options;
-  const mapInputs = PublishSettings.hasLimits(settings)
-    ? await loadPublishDatasetInputs({ dashboard, visibility })
-    : undefined;
+  const hasLimits = PublishSettings.hasLimits(settings);
+  const inputs = await loadPublishInputs({ dashboard, hasLimits, visibility });
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
-    maps: mapInputs?.maps ?? [],
-    derivedDatasets: mapInputs?.derivedDatasets ?? [],
-    workspaceDatasets: mapInputs?.datasets,
-    workspaceDatasetColumns: mapInputs?.datasetColumns,
+    access: options.access,
+    maps: inputs.maps,
+    derivedDatasets: inputs.derivedDatasets,
+    workspaceDatasets: inputs.datasets,
+    workspaceDatasetColumns: inputs.datasetColumns,
   });
   if (
     options.reviewedPublish &&
@@ -171,38 +174,22 @@ async function _prepareDashboardSnapshots(
   }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
-  const mapSnapshots = await prepareMapSnapshots({
+  const mapSnapshots = await prepareRefusableMapSnapshots({
     dashboard,
     visibility,
-    ...(mapInputs
-      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
-      : {}),
+    inputsByMapId: inputs.inputsByMapId,
+    ...(hasLimits ? { publishSettings: settings } : {}),
   });
   return { prepared, mapSnapshots };
 }
-function _assertFreshReviewedConfig({
-  dashboard,
-  params,
-}: Readonly<{
-  dashboard: Dashboard.T;
-  params: PublishDashboardParams;
-}>): void {
-  if (
-    params.reviewedPublish &&
-    !isDeepEqual({
-      left: dashboard.config,
-      right: params.reviewedPublish.dashboardConfig,
-    })
-  ) {
-    throw new PublishPreviewStaleError(params.dashboardId);
-  }
-}
 async function _prepareDashboardForPublish({
   context,
+  getAccess,
   logger,
   params,
 }: Readonly<{
   context: DashboardMutationContext;
+  getAccess: ReturnType<typeof capturePublishAccess>;
   logger: ILogger;
   params: PublishDashboardParams;
 }>): Promise<{
@@ -216,10 +203,11 @@ async function _prepareDashboardForPublish({
     dashboardId: params.dashboardId,
     logger,
   });
-  _assertFreshReviewedConfig({ dashboard, params });
+  assertFreshReviewedConfig({ dashboard, params });
   await _validatePublishSlug({ context, dashboard, params });
   const settings = await _getPublishSettings({ context, params });
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
+    access: getAccess(dashboard.workspaceId),
     dashboard,
     settings,
     visibility: params.visibility,
@@ -264,8 +252,7 @@ async function _stagePublishSnapshot(
     }
   >,
 ): Promise<{ claimedDashboard: Dashboard.T; snapshotRevision: string }> {
-  const { bucket, context, dashboard, logger, mapSnapshots, prepared } =
-    options;
+  const { bucket, context, dashboard, mapSnapshots, prepared } = options;
   const claimedDashboard = await createTransitionClaim({
     context,
     dashboard,
@@ -278,6 +265,7 @@ async function _stagePublishSnapshot(
   const snapshotRevision = claimedDashboard.snapshotTransitionRevision;
   try {
     await uploadPreparedSnapshots({ ...options, snapshotRevision });
+    assertPublishAccessCurrent(prepared);
     await uploadMapSnapshots({
       bucket,
       dashboardId: dashboard.id,
@@ -290,12 +278,12 @@ async function _stagePublishSnapshot(
       snapshotRevision,
       datasetIds: prepared.datasetIds,
     });
+    assertPublishAccessCurrent(prepared);
   } catch (error: unknown) {
     await _abortStagedPublishSnapshot({
-      context,
+      ...options,
       dashboard: claimedDashboard,
       error,
-      logger,
     });
     throw error;
   }
@@ -371,10 +359,11 @@ export async function publishDashboard(
     params: PublishDashboardParams;
   }>,
 ): Promise<Dashboard.T> {
+  const getAccess = capturePublishAccess();
   const { context, params } = options;
   const logger = context.clientLogger.appendName("publishDashboard");
   const { dashboard, prepared, uploadBucket, mapSnapshots } =
-    await _prepareDashboardForPublish({ context, logger, params });
+    await _prepareDashboardForPublish({ context, getAccess, logger, params });
   const { claimedDashboard, snapshotRevision } = await _stagePublishSnapshot({
     bucket: uploadBucket,
     context,
