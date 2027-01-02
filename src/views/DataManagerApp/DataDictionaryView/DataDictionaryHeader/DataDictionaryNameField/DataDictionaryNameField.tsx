@@ -1,5 +1,6 @@
 import { EditableDisplayText } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { DataDictionaryClient } from "@/clients/dataDictionaries/DataDictionaryClient/DataDictionaryClient";
 import { notifyError } from "@/utils/notifications/notify";
@@ -9,6 +10,28 @@ import type { ReactNode } from "react";
 type Props = {
   dictionary: DataDictionary.T;
 };
+
+/** Saves a new name, and gives the page the saved record for its next save. */
+function useRenameDictionary(): ReturnType<
+  typeof DataDictionaryClient.useUpdate
+> {
+  const { t } = useLingui();
+  const queryClient = useQueryClient();
+  return DataDictionaryClient.useUpdate({
+    queryToInvalidate: DataDictionaryClient.QueryKeys.getAll(),
+    onSuccess: (savedDictionary) => {
+      queryClient.setQueryData(
+        DataDictionaryClient.QueryKeys.getById({ id: savedDictionary.id }),
+        savedDictionary,
+      );
+    },
+    onError: () => {
+      notifyError(
+        t`The name could not be saved. Please try again or reach out to support.`,
+      );
+    },
+  });
+}
 
 /**
  * The dictionary's name as inline-editable text. A rename saves on its own,
@@ -23,14 +46,7 @@ export function DataDictionaryNameField({
   useEffect(() => {
     setName(dictionary.name);
   }, [dictionary.name]);
-  const [updateDictionary, isUpdating] = DataDictionaryClient.useUpdate({
-    queryToInvalidate: DataDictionaryClient.QueryKeys.getAll(),
-    onError: () => {
-      notifyError(
-        t`The name could not be saved. Please try again or reach out to support.`,
-      );
-    },
-  });
+  const [updateDictionary, isUpdating] = useRenameDictionary();
 
   return (
     <EditableDisplayText
