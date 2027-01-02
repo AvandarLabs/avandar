@@ -88,7 +88,7 @@ describe("undefinedsToNullsDeep", () => {
     expect(result).toEqual({});
   });
 
-  it("accepts a value that is not an object", () => {
+  it("turns undefined into null in a value that is not an object", () => {
     expect(undefinedsToNullsDeep(undefined)).toBe(null);
     expect(undefinedsToNullsDeep("text")).toBe("text");
     expect(undefinedsToNullsDeep([undefined, { a: undefined }])).toEqual([

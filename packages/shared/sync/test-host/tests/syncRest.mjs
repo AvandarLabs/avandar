@@ -2,6 +2,7 @@
 import "./syncRest/pullCases.mjs";
 import "./syncRest/pullDuringWritesCases.mjs";
 import "./syncRest/applyParityCases.mjs";
+import "./syncRest/applyRuleCases.mjs";
 import "./syncRest/applyLocksCases.mjs";
 import "./syncRest/writeInventoryCases.mjs";
 import "./syncRest/kitInstallationCases.mjs";
