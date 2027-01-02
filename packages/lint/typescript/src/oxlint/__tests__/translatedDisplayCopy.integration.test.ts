@@ -4,7 +4,9 @@ import { FIXTURES, MESSAGE, RULE_NAME } from "./translatedDisplayCopy.fixtures";
 
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
 function _getGuidedPasses() {
-  return guidedPasses ??= lintGuidedFixtures({ ruleName: RULE_NAME, fixtures: FIXTURES });
+  return guidedPasses ??= lintGuidedFixtures({
+    ruleName: RULE_NAME, fixtures: FIXTURES,
+  });
 }
 describeRuleFixtures({
   ruleName: RULE_NAME,

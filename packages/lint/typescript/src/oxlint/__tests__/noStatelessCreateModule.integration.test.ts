@@ -4,11 +4,14 @@ import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelper
 
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
 function _getGuidedPasses() {
-  return guidedPasses ??= lintGuidedFixtures({ ruleName: RULE_NAME, fixtures: FIXTURES });
+  return guidedPasses ??= lintGuidedFixtures({
+    ruleName: RULE_NAME, fixtures: FIXTURES,
+  });
 }
 
 describeRuleFixtures({
-  ruleName: RULE_NAME, pageName: RULE_NAME, fixtures: FIXTURES, guidedPasses: _getGuidedPasses,
+  ruleName: RULE_NAME, pageName: RULE_NAME, fixtures: FIXTURES,
+  guidedPasses: _getGuidedPasses,
 });
 
 it("reports exact callee spans without changing sources in any fix mode", async () => {
