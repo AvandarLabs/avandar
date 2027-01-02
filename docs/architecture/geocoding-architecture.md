@@ -931,7 +931,7 @@ On top of `ready`:
 
 | Condition | What changes |
 | --- | --- |
-| Addresses with no answer yet | The prompt. Its button opens the flow at "Check and agree". |
+| Addresses with no answer yet | The prompt. Its button opens the flow at "Check and agree". Left out while the page follows a run it started, until that run's locations are shown. |
 | An address column is gone | The warning with the number of missing columns, and no prompt. The column's name cannot be shown: its catalog row is gone and the settings keep only IDs. A list of columns that may be outdated is read again before any column is called gone. |
 | Offline | Counts and settings stay. "Change settings" and "Find" stay visible but disabled, with "Finding locations needs an internet connection." |
 | Cannot edit, or the desktop app | Counts, settings, the new-address count and the review action. No "Change settings" or "Find". |
@@ -949,7 +949,8 @@ On top of `ready`:
   or once the columns expire, leaves the section and the review action in
   place. Invalidating the settings, a reconnect or a failed read withdraws them
   until the answer is verified again. So does any new read of the columns while
-  an address column is gone. When other settings come back, the found locations
+  an address column is gone. So does an edit in the columns table, until the
+  columns are read again. When other settings come back, the found locations
   are read again once for them.
 - **Identical answers.** Reading the same found locations again under the same
   settings updates the fetch time without ending a publication that is already
