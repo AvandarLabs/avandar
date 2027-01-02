@@ -31,8 +31,16 @@ type Props = {
  * drawn from props alone: counts, settings, the new-address prompt, the
  * missing-column warning, the offline reason, and the actions.
  */
-export function DatasetLocationsSectionBody(props: Readonly<Props>): ReactNode {
-  const { summary, canEdit, isOnline } = props;
+export function DatasetLocationsSectionBody({
+  summary,
+  missingAddressCount,
+  onCountAgain,
+  canEdit,
+  isOnline,
+  reviewAction,
+  onChangeSettings,
+  onFindMissingLocations,
+}: Readonly<Props>): ReactNode {
   const isBroken = summary.missingAddressColumnCount > 0;
   const canChangeSettings = canEdit && !isBroken;
   return (
@@ -48,24 +56,24 @@ export function DatasetLocationsSectionBody(props: Readonly<Props>): ReactNode {
         ) : undefined
       }
       actions={
-        props.reviewAction || canChangeSettings ? (
+        reviewAction || canChangeSettings ? (
           <LocationsSectionActions
-            reviewAction={props.reviewAction}
+            reviewAction={reviewAction}
             canChangeSettings={canChangeSettings}
             isOnline={isOnline}
-            onChangeSettings={props.onChangeSettings}
+            onChangeSettings={onChangeSettings}
           />
         ) : undefined
       }
     >
       <LocationsSectionContent
         summary={summary}
-        missingAddressCount={props.missingAddressCount}
-        onCountAgain={props.onCountAgain}
+        missingAddressCount={missingAddressCount}
+        onCountAgain={onCountAgain}
         canEdit={canEdit}
         isOnline={isOnline}
-        onChangeSettings={props.onChangeSettings}
-        onFindMissingLocations={props.onFindMissingLocations}
+        onChangeSettings={onChangeSettings}
+        onFindMissingLocations={onFindMissingLocations}
       />
     </AppViewSection>
   );

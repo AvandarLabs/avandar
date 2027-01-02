@@ -1,4 +1,5 @@
 /** What the section says when a dataset's addresses cannot be counted. */
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
@@ -110,9 +111,7 @@ describe("the section when the addresses cannot be counted", () => {
       await settle();
       _expectNoFailure();
       expect(
-        screen.queryAllByText(/not located yet/).map((element) => {
-          return element.textContent;
-        }),
+        screen.queryAllByText(/not located yet/).map(prop("textContent")),
       ).toEqual(prompts);
       expect(mocks.collectAddressChains).toHaveBeenCalledTimes(2);
     },

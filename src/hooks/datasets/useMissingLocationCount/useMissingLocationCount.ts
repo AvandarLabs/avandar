@@ -68,12 +68,12 @@ type CachedCount = Readonly<{
 }>;
 
 /** What to count, and the means to check that it is still current. */
-type CountMissingAddressesOptions = Readonly<{
+type CountMissingAddressesOptions = {
   inputs: CountInputs;
   isScopeCurrent: () => boolean;
   queryClient: QueryClient;
   signal: AbortSignal;
-}>;
+};
 
 /** What the cache can vouch for about a dataset's settings at this moment. */
 function _getBindingProof(
@@ -139,7 +139,7 @@ async function _collectMissingAddressCount(
 }
 
 async function _countMissingAddresses(
-  options: CountMissingAddressesOptions,
+  options: Readonly<CountMissingAddressesOptions>,
 ): Promise<CachedCount> {
   const { inputs, isScopeCurrent, queryClient, signal } = options;
   const { addresses, bindingRevision } = inputs;
@@ -233,12 +233,13 @@ function useCountInputs(
 
 /** The count, in a cache entry of its own for everything it is made from. */
 function _getCountQuery(
-  options: Omit<CountMissingAddressesOptions, "signal"> &
-    Readonly<{
+  options: Readonly<
+    Omit<CountMissingAddressesOptions, "signal"> & {
       datasetId: Dataset.Id;
       scopeToken: string | undefined;
       workspaceId: Workspace.Id;
-    }>,
+    }
+  >,
 ) {
   const {
     datasetId,
@@ -378,11 +379,14 @@ export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
     !isError &&
     foundEpoch !== undefined &&
     (counted?.foundEpoch ?? foundEpoch) !== foundEpoch;
-  useEffect(() => {
-    if (isOutdated) {
-      void refetch({ cancelRefetch: false });
-    }
-  }, [isOutdated, refetch]);
+  useEffect(
+    function recountOutdatedLocations() {
+      if (isOutdated) {
+        void refetch({ cancelRefetch: false });
+      }
+    },
+    [isOutdated, refetch],
+  );
   const isCountShown = canCount && !isCounting && !isError && !isOutdated;
   const isUncounted =
     counted !== undefined && counted.missingAddressCount === undefined;

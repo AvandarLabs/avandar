@@ -213,7 +213,7 @@ describe("collectAddressChains totals and chain selection", () => {
     );
   });
 
-  it("handles all-blank, empty, and all-attempted datasets accurately", async () => {
+  it("returns no missing chains and preserves totals for blank, empty, and fully attempted datasets", async () => {
     readDistinctAddressesMock.mockResolvedValueOnce({
       rowCount: 4,
       addresses: [],

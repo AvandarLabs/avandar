@@ -42,10 +42,10 @@ export type DatasetLocationsData =
   | { status: "repair"; missingColumnCount: number }
   | { status: "ready"; summary: DatasetLocationsSummary };
 
-type DatasetInWorkspace = Readonly<{
+type DatasetInWorkspace = {
   datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
-}>;
+};
 
 /** One list for every render, so the summary is not built again for it. */
 const NO_MEMBERS: readonly [] = [];
@@ -78,12 +78,15 @@ function useRereadForNewSettings(
   const [rereadEpoch, setRereadEpoch] = useState<number>();
   const isRereadDue =
     isDropped && settingsEpoch !== undefined && settingsEpoch !== rereadEpoch;
-  useEffect(() => {
-    if (isRereadDue) {
-      setRereadEpoch(settingsEpoch);
-      reread();
-    }
-  }, [isRereadDue, reread, settingsEpoch]);
+  useEffect(
+    function rereadFoundLocationsForNewSettings() {
+      if (isRereadDue) {
+        setRereadEpoch(settingsEpoch);
+        reread();
+      }
+    },
+    [isRereadDue, reread, settingsEpoch],
+  );
   return isRereadDue;
 }
 
@@ -92,11 +95,12 @@ function useRereadForNewSettings(
  * settings and this workspace. An empty list means that none were found.
  */
 function useVerifiedFoundLocations(
-  options: DatasetInWorkspace &
-    Readonly<{
+  options: Readonly<
+    DatasetInWorkspace & {
       binding: DatasetGeocodingBinding.T | undefined;
       settingsEpoch: number | undefined;
-    }>,
+    }
+  >,
 ): { results: GeocodedAddress.T[] | undefined; isLoading: boolean } {
   const { binding, datasetId, settingsEpoch, workspaceId } = options;
   const queryClient = useQueryClient();
@@ -167,7 +171,7 @@ function _readUnansweredAgain(
 }
 
 /** The verified reads behind the section, and which are under way. */
-function useLocationReads(options: DatasetInWorkspace) {
+function useLocationReads(options: Readonly<DatasetInWorkspace>) {
   const { datasetId, workspaceId } = options;
   const queryClient = useQueryClient();
   const { binding } = useDatasetGeocodingBinding(datasetId);

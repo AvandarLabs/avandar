@@ -49,15 +49,9 @@ function useIsQueryOutdated(queryKey: QueryKey): boolean {
 }
 
 /**
- * Finds the address and output columns of a dataset's location settings among
- * its current columns, in the same cached list the query engine counts with.
- * The engine calls every address missing when that list lacks any of them.
- *
- * A reconnect or a new session only marks the list outdated, and a list cached
- * before the locations were set up lacks the output columns. This reads such a
- * list again, but not before the settings are verified, since that shows the
- * person can still read the dataset. A failed read, or a list that still lacks
- * a column, is read once more each time the settings are verified again.
+ * Matches the configured address and output columns against the dataset's
+ * current columns. `useCountInputs` uses the match to decide what to count.
+ * `useLocationReads` uses the column list to show what is still available.
  */
 export function useCurrentLocationColumns(
   options: Readonly<{
@@ -78,6 +72,8 @@ export function useCurrentLocationColumns(
   const settingsVersion =
     settingsEpoch === undefined ? undefined : `${datasetId}:${settingsEpoch}`;
   const [checkedVersion, setCheckedVersion] = useState<string>();
+  // The query engine counts from this same list and treats every address as
+  // missing when a configured column is absent.
   const locationColumns = getDatasetLocationColumns({
     binding,
     columns: columns ?? [],
@@ -85,17 +81,23 @@ export function useCurrentLocationColumns(
   const isIncomplete = columns !== undefined && locationColumns === undefined;
   const isNewlyVerified =
     settingsVersion !== undefined && settingsVersion !== checkedVersion;
+  // A reconnect or new session can mark the list outdated. Retry a failed
+  // read or an incomplete list once per verification of the settings.
   const isReadDue =
     (isOutdated && !isError) || (isNewlyVerified && (isError || isIncomplete));
-  useEffect(() => {
-    if (settingsVersion === undefined) {
-      return;
-    }
-    setCheckedVersion(settingsVersion);
-    if (isReadDue) {
-      void refetch({ cancelRefetch: false });
-    }
-  }, [isReadDue, refetch, settingsVersion]);
+  useEffect(
+    function verifyCurrentLocationColumns() {
+      // Verified settings show that the person can still read the dataset.
+      if (settingsVersion === undefined) {
+        return;
+      }
+      setCheckedVersion(settingsVersion);
+      if (isReadDue) {
+        void refetch({ cancelRefetch: false });
+      }
+    },
+    [isReadDue, refetch, settingsVersion],
+  );
   // A routine read of a list that can be trusted, such as one that only
   // expired, leaves it in use. Its answer replaces the list if it differs.
   // An outdated list is not trusted either, and makes a read due above.

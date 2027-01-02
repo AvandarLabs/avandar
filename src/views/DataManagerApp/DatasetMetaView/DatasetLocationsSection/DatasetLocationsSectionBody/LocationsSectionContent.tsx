@@ -25,8 +25,15 @@ type Props = {
  * counts, settings, the new-address prompt or why there is no count, and the
  * offline reason.
  */
-export function LocationsSectionContent(props: Readonly<Props>): ReactNode {
-  const { summary, canEdit, isOnline } = props;
+export function LocationsSectionContent({
+  summary,
+  missingAddressCount,
+  onCountAgain,
+  canEdit,
+  isOnline,
+  onChangeSettings,
+  onFindMissingLocations,
+}: Readonly<Props>): ReactNode {
   const isBroken = summary.missingAddressColumnCount > 0;
   return (
     <Stack gap="md">
@@ -35,21 +42,21 @@ export function LocationsSectionContent(props: Readonly<Props>): ReactNode {
           missingColumnCount={summary.missingAddressColumnCount}
           canEdit={canEdit}
           isOnline={isOnline}
-          onChangeSettings={props.onChangeSettings}
+          onChangeSettings={onChangeSettings}
         />
       ) : null}
       <LocationMatchCountList matchCounts={summary.matchCounts} />
       <LocationSettingsFacts summary={summary} />
       {isBroken ? null : (
         <MissingLocationsPrompt
-          missingAddressCount={props.missingAddressCount}
+          missingAddressCount={missingAddressCount}
           canEdit={canEdit}
           isOnline={isOnline}
-          onFindLocations={props.onFindMissingLocations}
+          onFindLocations={onFindMissingLocations}
         />
       )}
-      {!isBroken && props.onCountAgain ? (
-        <CountFailedCallout onRetry={props.onCountAgain} />
+      {!isBroken && onCountAgain ? (
+        <CountFailedCallout onRetry={onCountAgain} />
       ) : null}
       {canEdit && !isOnline ? <OfflineReason /> : null}
     </Stack>

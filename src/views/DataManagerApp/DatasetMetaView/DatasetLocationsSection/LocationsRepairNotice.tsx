@@ -14,11 +14,20 @@ type Props = {
  * What `CurrentDatasetLocations` shows when address columns are gone and the
  * found locations are not known: the warning and its fix, without any counts.
  */
-export function LocationsRepairNotice(props: Readonly<Props>): ReactNode {
-  const { canEdit, isOnline } = props;
+export function LocationsRepairNotice({
+  missingColumnCount,
+  canEdit,
+  isOnline,
+  onChangeSettings,
+}: Readonly<Props>): ReactNode {
   return (
     <Stack gap="md">
-      <MissingAddressColumnsCallout {...props} />
+      <MissingAddressColumnsCallout
+        missingColumnCount={missingColumnCount}
+        canEdit={canEdit}
+        isOnline={isOnline}
+        onChangeSettings={onChangeSettings}
+      />
       {canEdit && !isOnline ? <OfflineReason /> : null}
     </Stack>
   );

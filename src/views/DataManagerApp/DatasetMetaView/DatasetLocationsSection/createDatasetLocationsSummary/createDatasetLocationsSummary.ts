@@ -1,4 +1,4 @@
-import { objectKeys } from "@avandar/utils";
+import { objectKeys, prop, propEq } from "@avandar/utils";
 import {
   LOCATION_MATCH_NOT_FOUND,
   LOCATION_MATCH_PLACED_BY_HAND,
@@ -104,15 +104,11 @@ export function createDatasetLocationsSummary(
     addressColumnIds: binding.addressColumnIds,
     columns,
   });
-  const setUpBy = members.find((member) => {
-    return member.userId === binding.consentedBy;
-  });
+  const setUpBy = members.find(propEq("userId", binding.consentedBy));
   return {
     matchCounts: _countByMatch(results),
     addressCount: results.length,
-    addressColumnNames: addressColumns.map((column) => {
-      return column.name;
-    }),
+    addressColumnNames: addressColumns.map(prop("name")),
     missingAddressColumnCount: missingColumnCount,
     countryName: getCountryNameFromCodeAndLanguage({
       countryCode: binding.countryCode,

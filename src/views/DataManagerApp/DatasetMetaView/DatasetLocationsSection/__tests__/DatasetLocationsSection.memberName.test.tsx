@@ -111,7 +111,7 @@ describe("who set up the locations, in a new session", () => {
     expect(shownTexts.join("")).not.toContain("Sam Rivera");
   });
 
-  it("leaves the members out of the cache that the next page restores", async () => {
+  it("marks the session's member list as excluded from persistence", async () => {
     await renderKnownSection();
 
     const lists = harness.queryClient

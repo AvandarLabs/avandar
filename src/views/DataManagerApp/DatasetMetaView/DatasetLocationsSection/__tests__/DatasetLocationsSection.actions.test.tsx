@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DATASET_ID,
@@ -91,9 +92,7 @@ describe("the actions of DatasetLocationsSection", () => {
     await settle();
 
     expect(
-      screen.getAllByRole("button", { hidden: true }).map((button) => {
-        return button.textContent;
-      }),
+      screen.getAllByRole("button", { hidden: true }).map(prop("textContent")),
     ).toEqual(["Review locations"]);
   });
 

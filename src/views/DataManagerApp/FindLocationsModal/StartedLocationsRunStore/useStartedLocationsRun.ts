@@ -46,16 +46,16 @@ function _subscribeToSession(listener: () => void): () => void {
 type RunOwner = Parameters<typeof StartedLocationsRunStore.getJobId>[0];
 
 /** The dataset a page shows, and what its render was signed in with. */
-type PageSession = Readonly<{
+type PageSession = {
   datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
   accessToken: string | undefined;
   scope: JobScope | undefined;
-}>;
+};
 
 /** Who the page follows a run for when a window says whose run it is. */
 function _getReportedOwner(
-  options: Readonly<{ page: PageSession; reported: LocationsRunOwner }>,
+  options: Readonly<{ page: Readonly<PageSession>; reported: LocationsRunOwner }>,
 ): RunOwner | undefined {
   const { page, reported } = options;
   const { accessToken, datasetId, ticket, workspaceId } = reported;
@@ -68,7 +68,7 @@ function _getReportedOwner(
 }
 
 /** Who the page follows a run for when nothing says whose run it is. */
-function _getRenderOwner(page: PageSession): RunOwner | undefined {
+function _getRenderOwner(page: Readonly<PageSession>): RunOwner | undefined {
   // This is called from a window that can outlive the session it was opened
   // in. The access token tells sessions apart even when the window opened
   // before the job session was ready.

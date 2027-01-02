@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -77,11 +78,7 @@ function ReviewActionDouble({
 
 function _matchCountTexts(): Array<string | null> {
   const list = screen.getByRole("list", { name: "Match quality" });
-  return within(list)
-    .getAllByRole("listitem")
-    .map((item) => {
-      return item.textContent;
-    });
+  return within(list).getAllByRole("listitem").map(prop("textContent"));
 }
 
 describe("DatasetLocationsSectionBody", () => {

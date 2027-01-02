@@ -5,6 +5,7 @@
  */
 
 import "fake-indexeddb/auto";
+import { propEq } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { QueryObserver } from "@tanstack/react-query";
 import {
@@ -135,9 +136,7 @@ async function _refetchOnPage<Data>(query: CatalogQuery<Data>): Promise<void> {
   CatalogReads.setDependenciesForTest({
     getDatasetById: async ({ id }) => {
       const datasets: Dataset.T[] = await mocks.datasets();
-      return datasets.find((dataset) => {
-        return dataset.id === id;
-      });
+      return datasets.find(propEq("id", id));
     },
   });
   const observer = new QueryObserver(getScopeDependencies().queryClient, query);
