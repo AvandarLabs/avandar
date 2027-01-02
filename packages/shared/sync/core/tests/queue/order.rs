@@ -590,3 +590,19 @@ fn the_generated_catalog_links_a_reaction_to_its_comment() {
     refuse_next(&mut core, "forbidden");
     assert_eq!(states(&core), [Refused, Blocked]);
 }
+
+#[test]
+fn the_generated_catalog_refuses_a_change_of_seats_and_keeps_no_edit() {
+    let generated = include_str!("../../../../../../shared/sync/catalog.gen.json");
+    let computer = Computer::new(parse_catalog(generated).for_workspace());
+    let mut core = computer.open();
+    let seats = json!({"max_seats_allowed": 99});
+
+    let result = core.submit(update("subscriptions", id(70), seats));
+
+    assert!(
+        matches!(result, Err(SyncError::TableNotWritable { .. })),
+        "{result:?}"
+    );
+    assert_eq!(core.operations().expect("operations"), vec![]);
+}

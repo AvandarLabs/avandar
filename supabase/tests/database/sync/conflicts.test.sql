@@ -399,6 +399,15 @@ select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.edit(pg_temp.seen('be
 select is(pg_temp.save('kim', jsonb_build_array(pg_temp.edit(pg_temp.seen('kim', 'web', 'concepts', pg_temp.id_of('concept')), '{"name": "late"}'))),
   '{"status": "refused", "reason": "unavailable", "change": 0}', 'a record the person still sees is not listed as missing');
 select is(pg_temp.kept(), '[]', 'a refused save keeps no version');
+select pg_temp.seed('subscriptions', jsonb_build_object('subscription_owner_id', (select id from people where name = 'ana'),
+  'max_seats_allowed', 10));
+select is(pg_temp.outcome('ana', jsonb_build_array(pg_temp.edit(pg_temp.seen('ana', platform, 'subscriptions', s.id),
+  '{"max_seats_allowed": 99}'))), 'table_not_writable', format('no save changes the number of seats from the %s', platform))
+from public.subscriptions s cross join unnest(array['web', 'desktop']) platform
+where s.workspace_id = 'd8100001-0000-4000-8000-000000000001';
+select is((select max_seats_allowed from public.subscriptions where workspace_id = 'd8100001-0000-4000-8000-000000000001'),
+  10, 'the number of seats stays');
+select is(pg_temp.kept(), '[]', 'a refused change of seats keeps no version');
 rollback to savepoint scenario;
 
 -- A save that waited while the table got a new column.
