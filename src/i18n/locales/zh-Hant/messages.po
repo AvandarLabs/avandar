@@ -9401,11 +9401,6 @@ msgstr "選擇最常見的值"
 msgid "Please try again. The PDF was not created."
 msgstr "請再試一次。PDF未創建。"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
-#~ msgid "Check your internet connection, then select it in the menu again. If it "
-#~ "keeps failing, reload the page."
-#~ msgstr "請檢查您的網路連線，然後在選單中重新選取它。如果持續失敗，請重新載入頁面。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx

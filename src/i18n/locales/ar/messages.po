@@ -9752,12 +9752,6 @@ msgstr "اختر القيمة الأكثر تكرارًا"
 msgid "Please try again. The PDF was not created."
 msgstr "يرجى المحاولة مرة أخرى. لم يتم إنشاء PDF."
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
-#~ msgid "Check your internet connection, then select it in the menu again. If it "
-#~ "keeps failing, reload the page."
-#~ msgstr "تحقق من اتصالك بالإنترنت، ثم اختره من القائمة مرة أخرى. إذا استمر "
-#~ "الفشل، أعد تحميل الصفحة."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx

@@ -9907,12 +9907,6 @@ msgstr "Escolha o valor mais frequente"
 msgid "Please try again. The PDF was not created."
 msgstr "Por favor, tente novamente. O PDF não foi criado."
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
-#~ msgid "Check your internet connection, then select it in the menu again. If it "
-#~ "keeps failing, reload the page."
-#~ msgstr "Verifique sua conexão com a internet e selecione-o novamente no menu. "
-#~ "Se o problema persistir, recarregue a página."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
