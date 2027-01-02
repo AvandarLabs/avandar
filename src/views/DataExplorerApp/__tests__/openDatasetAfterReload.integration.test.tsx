@@ -11,6 +11,7 @@ import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/Virtual
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
+import { EMPTY_EXPLORER_URL_SEARCH } from "@/views/DataExplorerApp/DataExplorerUrlState";
 import {
   chooseMenuItem,
   createFakeQueryServer,
@@ -21,6 +22,7 @@ import {
   reload,
   typeQuery,
 } from "./openDatasetAfterReload.fixtures";
+import type { ExplorerPage } from "./openDatasetAfterReload.fixtures";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -296,5 +298,86 @@ describe("a delete after a reload", () => {
     });
     expect(mocks.deleteLocalDatasetCopy).toHaveBeenCalledWith(DATASET.id);
     expect(fullDeleteSpy).not.toHaveBeenCalled();
+  });
+});
+
+const OTHER_DATASET_ID = "dataset-2" as typeof DATASET.id;
+
+/** Resets the editor, and types a new query. */
+function _startNewQuery(page: ExplorerPage): void {
+  act(() => {
+    page.dispatch.resetState();
+  });
+  typeQuery(page, "SELECT unsaved");
+}
+
+/** Opens another dataset, and edits its query. */
+function _openOtherDataset(page: ExplorerPage): void {
+  act(() => {
+    page.dispatch.setOpenDataset({
+      datasetId: OTHER_DATASET_ID,
+      name: "Other",
+      sourceType: "virtual",
+    });
+  });
+  typeQuery(page, "SELECT unsaved");
+}
+
+/** Starts a delete whose read of the dataset waits for `finishRead`. */
+async function _startDeleteWithHeldRead(): Promise<{
+  page: ExplorerPage;
+  finishRead: (dataset: typeof DATASET | undefined) => Promise<HTMLElement>;
+}> {
+  const page = await reload(openDataset(server.getStored()));
+  const read = Promise.withResolvers<typeof DATASET | undefined>();
+  getDatasetSpy.mockReturnValue(read.promise);
+  await chooseMenuItem("Delete: Cases by week");
+  return {
+    page,
+    finishRead: async (dataset) => {
+      read.resolve(dataset);
+      return await screen.findByRole("dialog", { name: "Delete dataset" });
+    },
+  };
+}
+
+describe("the editor after a delete", () => {
+  it.each([
+    ["another dataset was opened", _openOtherDataset, OTHER_DATASET_ID],
+    ["a new query was started", _startNewQuery, undefined],
+  ])(
+    "keeps the query when %s before the confirmation appeared",
+    async (_, leaveDataset, openDatasetId) => {
+      for (const storedDataset of [RENAMED_DATASET, undefined]) {
+        mocks.notifySuccess.mockClear();
+        mocks.notifyError.mockClear();
+        const { page, finishRead } = await _startDeleteWithHeldRead();
+        leaveDataset(page);
+        const searchBefore = page.getSearch();
+        const confirmation = await finishRead(storedDataset);
+        fireEvent.click(within(confirmation).getByText("Delete"));
+        await waitFor(() => {
+          expect(
+            mocks.notifySuccess.mock.calls.length +
+              mocks.notifyError.mock.calls.length,
+          ).toBe(1);
+        });
+        expect(page.getState().openDataset?.datasetId).toBe(openDatasetId);
+        expect(page.getState().rawSql).toBe("SELECT unsaved");
+        expect(page.getSearch()).toEqual(searchBefore);
+        cleanup();
+      }
+    },
+  );
+
+  it("is empty when the deleted dataset was still open", async () => {
+    const page = await reload(openDataset(server.getStored()));
+    const confirmation = await _startDelete();
+    fireEvent.click(within(confirmation).getByText("Delete"));
+    await waitFor(() => {
+      expect(page.getState().openDataset).toBeUndefined();
+    });
+    expect(page.getState().rawSql).toBeUndefined();
+    expect(page.getSearch()).toEqual(EMPTY_EXPLORER_URL_SEARCH);
   });
 });

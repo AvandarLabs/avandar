@@ -25,6 +25,17 @@ import type {
 const initialDataExplorerState: DataExplorerAppState =
   INITIAL_DATA_EXPLORER_STATE;
 
+/** Clears the SQL. The form is then trivially in sync: both are empty. */
+function _clearRawSql(state: DataExplorerAppState): DataExplorerAppState {
+  return {
+    ...state,
+    rawSql: undefined,
+    pendingChatQuery: undefined,
+    isStructuredQueryInSync: true,
+    sqlSyncWarnings: [],
+  };
+}
+
 /**
  * This store is used to manage the state of the Data Explorer app.
  *
@@ -158,15 +169,8 @@ export const DataExplorerStateManager = createAppStateManager({
     ...DataExplorerVizActions,
 
     setRawSql: (state: DataExplorerAppState, rawSql: string | undefined) => {
-      // When SQL is cleared we are trivially back in sync (both empty).
       if (rawSql === undefined || rawSql === "") {
-        return {
-          ...state,
-          rawSql: undefined,
-          pendingChatQuery: undefined,
-          isStructuredQueryInSync: true,
-          sqlSyncWarnings: [],
-        };
+        return _clearRawSql(state);
       }
       // Setting raw SQL via this action does not run the parser; the parser
       // is wired up in the SQL view because it needs dataset metadata. Mark
@@ -178,6 +182,25 @@ export const DataExplorerStateManager = createAppStateManager({
         lastResultColumns: undefined,
         isStructuredQueryInSync: false,
         sqlSyncWarnings: state.sqlSyncWarnings,
+      };
+    },
+
+    /**
+     * Closes a dataset that was deleted, and clears its query. Does nothing if
+     * it is no longer the open one, so that the person keeps the query they
+     * moved on to while the delete was being confirmed or was running.
+     */
+    closeDeletedDataset: (
+      state: DataExplorerAppState,
+      datasetId: OpenDatasetInfo["datasetId"],
+    ): DataExplorerAppState => {
+      if (state.openDataset?.datasetId !== datasetId) {
+        return state;
+      }
+      return {
+        ..._clearRawSql(state),
+        queryTrigger: "structured_change",
+        openDataset: undefined,
       };
     },
 

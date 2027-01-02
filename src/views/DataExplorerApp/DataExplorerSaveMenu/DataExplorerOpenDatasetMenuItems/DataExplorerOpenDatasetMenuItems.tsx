@@ -137,10 +137,8 @@ function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   const [deleteDataset, isDeletingDataset] = useMutation({
     mutationFn: _deleteOpenDataset,
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: ({ wasDeleted }) => {
-      dispatch.setQueryTrigger("structured_change");
-      dispatch.setOpenDataset(undefined);
-      dispatch.setRawSql(undefined);
+    onSuccess: ({ wasDeleted }, { datasetId }) => {
+      dispatch.closeDeletedDataset(datasetId);
       if (!wasDeleted) {
         notifyUnavailable();
         return;
