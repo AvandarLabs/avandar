@@ -1478,13 +1478,15 @@ select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(concept))) from sta
 select is(pg_temp.kept('eve'), '["children:individuals:0 Ana 1 by eve"]', 'a case is kept for the person who wrote a value that is still in it');
 select ok(pg_temp.kept('ben') ? 'children:individuals:0 Ana 2+third case by nobody', 'and for nobody when every value they wrote was changed elsewhere');
 rollback to savepoint unsaved;
--- A child record stays with the person who added it, as long as they could
--- read it until the delete.
+-- A child record stays with the person who added it, if they could read it when
+-- it was deleted.
 create temporary table added as select gen_random_uuid() as id;
 select is(pg_temp.outcome('eve', jsonb_build_array(jsonb_build_object('table', 'individuals', 'key', id, 'kind', 'insert', 'data',
   jsonb_build_object('concept_id', pg_temp.id_of('concept'), 'name', 'Eve', 'external_id', 'eve')))), 'accepted', 'a person adds a case') from added;
 select pg_temp.update_directly('ana', 'individuals', id, '{"name": "Ana", "external_id": "ana"}') from added;
 select pg_temp.touch('individuals');
+-- Only the writer of the ID is left, so nothing else can name the person.
+delete from private.sync_last_writers where row_id = (select id from added) and field_name <> 'id';
 select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(concept))) from stale;
 select is(pg_temp.kept('eve'), '["children:individuals:0 Ana by eve"]', 'the case is kept for the person who added it, with its last values');
 rollback to savepoint unsaved;
@@ -1514,7 +1516,8 @@ rollback to savepoint scenario;
 savepoint scenario;
 create temporary table stale as select pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('map')) as seen;
 select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
-select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(pg_temp.seen('eve', 'web', 'comments', pg_temp.id_of('comment')), '{"body_text": "Eve"}')));
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(pg_temp.seen('eve', 'web', 'comments', pg_temp.id_of('comment')), '{"body_text": "Eve"}'))),
+  'accepted', 'a person saves a comment');
 update private.sync_last_writers set value_digest = null;
 savepoint saved;
 select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
