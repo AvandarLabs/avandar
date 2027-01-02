@@ -30,7 +30,8 @@ A row made entirely of numbers has its own layout. At narrow widths, the
 numbers form pairs and an odd last number spans both tracks. The editor uses
 the same rule so an author can see the result on a narrow canvas. Both
 layouts use logical edges, so the first number in a pair sits on the right
-in Arabic.
+in Arabic. Empty list columns do not interrupt a pair, including when their
+nested lists are empty. A divider remains visible.
 
 ## Edit, Reader and Phone
 
@@ -68,13 +69,16 @@ map is drawn only after every dataset in it has been checked.
 starts from the saved filter choices. The reader's changes live in that
 view and Reset restores the original choices. On a narrow frame the bar
 uses up to two lines and puts the remaining choices under More filters.
-The popover fits the available space and returns focus to its trigger
-when dismissed from the keyboard.
+An outside press or keyboard focus leaving the bar and its lists folds it
+again, with chosen filters first. On a narrow page the list fits within the
+page margins and the visible Phone frame. It returns focus to its trigger
+when dismissed from the keyboard. The clear control has a 40-pixel touch
+height.
 
 A view address can name one chart through the `tile` search parameter.
 [useHighlightTile](../../src/views/DataPageView/reader/useHighlightTile/useHighlightTile.ts)
 waits for the target and the laid-out filter bar, brings the chart below
-the sticky header where space permits, and focuses it with a visible
-outline. The [reload notice](../../src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx)
+the sticky filter bar with a 16-pixel gap where space permits, and focuses
+it with a visible outline. The [reload notice](../../src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx)
 uses a light surface across the draft and existing page views so the
 message is readable against different shells.
