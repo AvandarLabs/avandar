@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 
 type Props = {
   /**
-   * The action that opens the review. It is rendered as given and the section
-   * never remounts it, so it must block its own entry offline.
+   * The action that opens the review. It is rendered as given and stays
+   * mounted when the connection is lost or the right to edit changes, so it
+   * must block its own entry offline. Whatever invalidates the settings
+   * unmounts it with the rest of the section, so it must keep any open state
+   * outside this slot.
    */
   reviewAction: ReactNode;
   canChangeSettings: boolean;
@@ -29,7 +32,7 @@ export function LocationsSectionActions({
     <>
       {/* The divs keep a blocked button, whose wrapper is full width, from
           squeezing its neighbor. The first is always rendered, so the review
-          action is never remounted. */}
+          action stays mounted when "Change settings" comes or goes. */}
       <div>{reviewAction}</div>
       {canChangeSettings ? (
         <div>

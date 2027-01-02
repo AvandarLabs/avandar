@@ -13,8 +13,11 @@ type Props = {
   isOnline: boolean;
   /**
    * The action that opens the review, beside "Change settings". It is rendered
-   * as given and the section never remounts it, so it must block its own entry
-   * offline.
+   * as given and stays mounted when the connection is lost or the right to
+   * edit changes, so it must block its own entry offline. Whatever
+   * invalidates the settings, such as saving them, a finished run or a
+   * reconnect, unmounts it with the rest of the section. So it must keep any
+   * open state outside this slot.
    */
   reviewAction?: ReactNode;
   onChangeSettings: () => void;

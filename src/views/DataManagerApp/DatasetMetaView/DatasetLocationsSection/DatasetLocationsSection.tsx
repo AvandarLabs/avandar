@@ -10,7 +10,9 @@ type Props = {
   /**
    * The action that opens the review of found locations, shown beside "Change
    * settings" while the locations are known. It must block its own entry
-   * offline.
+   * offline. Whatever invalidates the settings, such as saving them, a
+   * finished run or a reconnect, unmounts it, so it must keep any open state
+   * outside this slot.
    */
   reviewAction?: ReactNode;
 };
