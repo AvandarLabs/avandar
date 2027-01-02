@@ -52,6 +52,24 @@ export function isPrimitiveModuleConstant(node) {
   );
 }
 
+function _proveObjectPattern({
+  properties,
+  getModulePropertyName,
+  proveChild,
+}) {
+  return properties.every((property) => {
+    if (property.type === "RestElement") {
+      return proveChild(property);
+    }
+    const name = getModulePropertyName(property);
+    return (
+      name !== undefined &&
+      !REFLECTIVE_NAMES.has(name) &&
+      proveChild(property.value)
+    );
+  });
+}
+
 /**
  * Proves that a parameter or destructuring pattern accesses no reflective
  * keys or unproved defaults. Used by moduleBuilderProof.
@@ -63,63 +81,34 @@ export function proveModulePattern({
   getModulePropertyName,
   proveRuntimeNode,
 }) {
+  const proveChild = (child) => {
+    return proveModulePattern({
+      node: child,
+      state,
+      root,
+      getModulePropertyName,
+      proveRuntimeNode,
+    });
+  };
   switch (node.type) {
     case "Identifier":
       return node.name !== "this";
     case "AssignmentPattern":
       return (
-        proveModulePattern({
-          node: node.left,
-          state,
-          root,
-          getModulePropertyName,
-          proveRuntimeNode,
-        }) && proveRuntimeNode({ node: node.right, state, root })
+        proveChild(node.left) &&
+        proveRuntimeNode({ node: node.right, state, root })
       );
     case "RestElement":
-      return proveModulePattern({
-        node: node.argument,
-        state,
-        root,
-        getModulePropertyName,
-        proveRuntimeNode,
-      });
+      return proveChild(node.argument);
     case "ArrayPattern":
       return node.elements.every((element) => {
-        return (
-          element === null ||
-          proveModulePattern({
-            node: element,
-            state,
-            root,
-            getModulePropertyName,
-            proveRuntimeNode,
-          })
-        );
+        return element === null || proveChild(element);
       });
     case "ObjectPattern":
-      return node.properties.every((property) => {
-        if (property.type === "RestElement") {
-          return proveModulePattern({
-            node: property,
-            state,
-            root,
-            getModulePropertyName,
-            proveRuntimeNode,
-          });
-        }
-        const name = getModulePropertyName(property);
-        return (
-          name !== undefined &&
-          !REFLECTIVE_NAMES.has(name) &&
-          proveModulePattern({
-            node: property.value,
-            state,
-            root,
-            getModulePropertyName,
-            proveRuntimeNode,
-          })
-        );
+      return _proveObjectPattern({
+        properties: node.properties,
+        getModulePropertyName,
+        proveChild,
       });
     default:
       return false;
@@ -239,6 +228,29 @@ function _proveOperator({ node, state, root, proveRuntimeNode }) {
   }
 }
 
+function _proveMemberOrCallExpression({
+  node,
+  state,
+  root,
+  proveValue,
+  prove,
+}) {
+  if (node.type === "MemberExpression") {
+    return (
+      !node.optional &&
+      !node.computed &&
+      node.property.type === "Identifier" &&
+      !REFLECTIVE_NAMES.has(node.property.name) &&
+      prove(node.object)
+    );
+  }
+  return (
+    !node.optional &&
+    proveValue({ node: node.callee, state, root }) === "function" &&
+    node.arguments.every(prove)
+  );
+}
+
 function _proveRuntimeExpression({
   node,
   state,
@@ -269,19 +281,14 @@ function _proveRuntimeExpression({
         );
       });
     case "MemberExpression":
-      return (
-        !node.optional &&
-        !node.computed &&
-        node.property.type === "Identifier" &&
-        !REFLECTIVE_NAMES.has(node.property.name) &&
-        prove(node.object)
-      );
     case "CallExpression":
-      return (
-        !node.optional &&
-        proveValue({ node: node.callee, state, root }) === "function" &&
-        node.arguments.every(prove)
-      );
+      return _proveMemberOrCallExpression({
+        node,
+        state,
+        root,
+        proveValue,
+        prove,
+      });
     default:
       // Unsupported syntax may observe external state or invoke unproved code.
       return _proveOperator({ node, state, root, proveRuntimeNode });

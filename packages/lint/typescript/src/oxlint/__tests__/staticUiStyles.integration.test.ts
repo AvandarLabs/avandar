@@ -37,6 +37,34 @@ const fixtures: StyleFixture[] = [
   ...negativeAttributes.map((attribute, index) => {return { path: `negative-${index}.tsx`, source: `const view = <Box ${attribute} />;\n`, reports: [], targets: [] }}),
   { path: "negative.tsx", source: 'const view = <Box p="md" styles={{ root: { width, flex: 1 } }} className={css.box} />;\nconst other = <Box style={{ [key]: 1 }} styles={{ ...other }} className="flex logo-w-full w-fullish" />;\nconst x = <Box style={{}} styles={{ root: () => 1 }} className={`w-full ${x}`} />;\n', reports: [], targets: [] },
 ];
+function _assertFixtureTargetSpans({
+  fixture,
+  reports,
+}: Readonly<{
+  fixture: (typeof fixtures)[number];
+  reports: Awaited<
+    ReturnType<typeof lintGuidedFixtures>
+  >[number]["output"]["diagnostics"];
+}>): void {
+  let cursor = 0;
+  fixture.targets.forEach((target, index) => {
+    const start =
+      "last" in fixture && fixture.last
+        ? fixture.source.lastIndexOf(target)
+        : fixture.source.indexOf(target, cursor);
+    expect(start, `${fixture.path}: ${target}`).toBeGreaterThanOrEqual(0);
+    const span = reports[index]!.labels[0]!.span;
+    expect(span).toMatchObject({
+      offset: Buffer.byteLength(fixture.source.slice(0, start)),
+      length: Buffer.byteLength(target),
+    });
+    expect(span.line).toBe(Number(fixture.reports[index]!.split(":")[0]));
+    expect(reports[index]!.severity).toBe("error");
+    expect(reports[index]!.code).toBe("avandar(static-ui-styles)");
+    cursor = start + target.length;
+  });
+}
+
 function _assertFixtureReport({
   fixture,
   output,
@@ -69,23 +97,7 @@ function _assertFixtureReport({
     return bytes.subarray(span.offset, span.offset + span.length).toString();
   });
   expect(actual).toEqual(fixture.targets);
-  let cursor = 0;
-  fixture.targets.forEach((target, index) => {
-    const start =
-      "last" in fixture && fixture.last
-        ? fixture.source.lastIndexOf(target)
-        : fixture.source.indexOf(target, cursor);
-    expect(start, `${fixture.path}: ${target}`).toBeGreaterThanOrEqual(0);
-    const span = reports[index]!.labels[0]!.span;
-    expect(span).toMatchObject({
-      offset: Buffer.byteLength(fixture.source.slice(0, start)),
-      length: Buffer.byteLength(target),
-    });
-    expect(span.line).toBe(Number(fixture.reports[index]!.split(":")[0]));
-    expect(reports[index]!.severity).toBe("error");
-    expect(reports[index]!.code).toBe("avandar(static-ui-styles)");
-    cursor = start + target.length;
-  });
+  _assertFixtureTargetSpans({ fixture, reports });
 }
 
 let passes: ReturnType<typeof lintGuidedFixtures> | undefined;
