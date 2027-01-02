@@ -1,8 +1,9 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
-import { makeUiWitnessesFromSource } from "./makeUiWitnessesFromSource.ts";
+
 import { getTestWitnessContextFromSource } from "./getTestWitnessContextFromSource.ts";
 import { makeHeaderWitnessFromSource } from "./makeHeaderWitnessFromSource.ts";
 import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
+import { makeUiWitnessesFromSource } from "./makeUiWitnessesFromSource.ts";
 import type { Proof, SeedKind } from "./nativeSafeRules.types.ts";
 
 const JS_SEED: string = '\nif (Boolean(1)) console.log("coverage");';

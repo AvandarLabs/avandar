@@ -1,4 +1,5 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
+
 import { getTestWitnessContextFromSource } from "./getTestWitnessContextFromSource.ts";
 import type { SeedKind } from "./nativeSafeRules.types.ts";
 
@@ -42,6 +43,51 @@ _${marker}Consume(${marker}Translator);
   ];
 }
 
+function _getModuleWitness({
+  path,
+  marker,
+  markerIndex,
+}: Readonly<{
+  path: string;
+  marker: string;
+  markerIndex: number;
+}>): [string, string] | undefined {
+  if (!/\.tsx?$/.test(path) || path.endsWith(".d.ts")) {
+    return undefined;
+  }
+  return ["stateless-module-builders", `
+import { createModule as ${marker}Make } from "@avandar/modules";
+const AvandarCoverage${markerIndex}Module = ${marker}Make("Coverage", {
+  builder: () => ({ count: 1 }),
+});
+`];
+}
+
+function _getTestWitness({
+  path,
+  source,
+  marker,
+}: Readonly<{
+  path: string;
+  source: string;
+  marker: string;
+}>): [string, string] | undefined {
+  if (!/\.(?:test|spec)\.(?:[jt]sx?|mjs)$/.test(path)) {
+    return undefined;
+  }
+  const { hasNonVitestTests, vitestBinding } =
+    getTestWitnessContextFromSource(source);
+  if (hasNonVitestTests || !vitestBinding) {
+    return undefined;
+  }
+  return ["closed-tautologies", `
+import { expect as expect${marker} } from "vitest";
+${vitestBinding}("coverage assertion", () => {
+  expect${marker}(true).toBe(true);
+});
+`];
+}
+
 /**
  * Builds the independently ranged guided UI and Vitest witnesses for
  * createNativeSeedFromSource. Names derive from its collision-free marker.
@@ -57,44 +103,18 @@ export function makeUiWitnessesFromSource({
   markerIndex: number;
   kind: SeedKind;
 }>): Array<[string, string]> {
-  const marker = `avandarCoverage${markerIndex}`;
   if (kind === "jsx") {
     return _getJsxWitnesses({ path, markerIndex });
   }
+  const marker = `avandarCoverage${markerIndex}`;
   const baseSections = /\.[jt]sx?$/.test(path)
     ? _getJavaScriptWitnesses(marker)
     : [];
-  const moduleWitness: [string, string] | undefined =
-    /\.tsx?$/.test(path) && !path.endsWith(".d.ts")
-      ? ["stateless-module-builders", `
-import { createModule as ${marker}Make } from "@avandar/modules";
-const AvandarCoverage${markerIndex}Module = ${marker}Make("Coverage", {
-  builder: () => ({ count: 1 }),
-});
-`]
-      : undefined;
-  const testWitness: [string, string] | undefined = (() => {
-    if (!/\.(?:test|spec)\.(?:[jt]sx?|mjs)$/.test(path)) {
-      return undefined;
-    }
-    const { hasNonVitestTests, vitestBinding } =
-      getTestWitnessContextFromSource(source);
-    if (hasNonVitestTests || !vitestBinding) {
-      return undefined;
-    }
-    return ["closed-tautologies", `
-import { expect as expect${marker} } from "vitest";
-${vitestBinding}("coverage assertion", () => {
-  expect${marker}(true).toBe(true);
-});
-`];
-  })();
-  return [
-    ...baseSections,
-    ...[moduleWitness, testWitness].filter(
-      (entry): entry is [string, string] => {
-        return entry !== undefined;
-      },
-    ),
-  ];
+  const optionalSections = [
+    _getModuleWitness({ path, marker, markerIndex }),
+    _getTestWitness({ path, source, marker }),
+  ].filter((entry): entry is [string, string] => {
+    return entry !== undefined;
+  });
+  return [...baseSections, ...optionalSections];
 }

@@ -1,15 +1,23 @@
-import { isPrimitiveConstant } from "./collectionSafety.js";
+import {
+  isPrimitiveModuleConstant,
+  proveModulePattern,
+  proveModuleRuntimeNode,
+} from "./moduleBuilderRuntimeProof.js";
 import { findVariableFromIdentifier } from "./scopeLookup.js";
 import { unwrapTransparentExpression } from "./transparentWrappers.js";
 
 const FUNCTION_TYPES = new Set([
-  "ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration",
-]);
-const REFLECTIVE_NAMES = new Set([
-  "__proto__", "prototype", "constructor", "caller", "callee", "arguments",
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+  "FunctionDeclaration",
 ]);
 const RESERVED_MEMBERS = new Set([
-  "__proto__", "getModuleName", "getState", "setState", "set", "mixin",
+  "__proto__",
+  "getModuleName",
+  "getState",
+  "setState",
+  "set",
+  "mixin",
 ]);
 
 /**
@@ -18,13 +26,20 @@ const RESERVED_MEMBERS = new Set([
  * and builder return keys.
  */
 export function getModulePropertyName(property) {
-  if (property.type !== "Property" || property.computed || property.kind !== "init") {
+  if (
+    property.type !== "Property" ||
+    property.computed ||
+    property.kind !== "init"
+  ) {
     return undefined;
   }
   if (property.key.type === "Identifier") {
     return property.key.name;
   }
-  if (property.key.type === "Literal" && typeof property.key.value === "string") {
+  if (
+    property.key.type === "Literal" &&
+    typeof property.key.value === "string"
+  ) {
     return property.key.value;
   }
   return undefined;
@@ -40,12 +55,17 @@ function _getBuilderReturn(builder) {
     return undefined;
   }
   const declarations = body.body.slice(0, -1);
-  if (declarations.some((statement) => {
-    return statement.type !== "VariableDeclaration" ||
-      statement.kind !== "const" || statement.declarations.some((entry) => {
-        return entry.id.type !== "Identifier" || !entry.init;
-      });
-  })) {
+  if (
+    declarations.some((statement) => {
+      return (
+        statement.type !== "VariableDeclaration" ||
+        statement.kind !== "const" ||
+        statement.declarations.some((entry) => {
+          return entry.id.type !== "Identifier" || !entry.init;
+        })
+      );
+    })
+  ) {
     return undefined;
   }
   return {
@@ -61,46 +81,46 @@ function _getBuilderReturn(builder) {
 export function getBuilderMembers(builder) {
   builder = unwrapTransparentExpression(builder);
   if (
-    !FUNCTION_TYPES.has(builder?.type) || builder.async || builder.generator ||
+    !FUNCTION_TYPES.has(builder?.type) ||
+    builder.async ||
+    builder.generator ||
     builder.params.length !== 0
   ) {
     return undefined;
   }
   const returned = _getBuilderReturn(builder);
-  if (returned?.result?.type !== "ObjectExpression" || !returned.result.properties.length) {
+  if (
+    returned?.result?.type !== "ObjectExpression" ||
+    !returned.result.properties.length
+  ) {
     return undefined;
   }
   const members = returned.result.properties;
   const names = members.map(getModulePropertyName);
-  if (names.some((name) => {
-    return name === undefined || RESERVED_MEMBERS.has(name);
-  }) || new Set(names).size !== names.length) {
+  if (
+    names.some((name) => {
+      return name === undefined || RESERVED_MEMBERS.has(name);
+    }) ||
+    new Set(names).size !== names.length
+  ) {
     return undefined;
   }
   return members;
 }
 
-function _isPrimitiveModuleConstant(node) {
-  if (isPrimitiveConstant(node) || (node?.type === "Literal" && node.bigint !== undefined && node.bigint !== null)) {
-    return true;
-  }
-  if (node?.type === "TemplateLiteral") {
-    return node.expressions.length === 0;
-  }
-  return node?.type === "UnaryExpression" && ["+", "-"].includes(node.operator) &&
-    node.argument.type === "Literal" &&
-    (typeof node.argument.value === "number" || (node.operator === "-" && typeof node.argument.bigint === "string"));
-}
-
 function _isInside({ node, owner }) {
-  return owner !== undefined && node.range[0] >= owner.range[0] &&
-    node.range[1] <= owner.range[1];
+  return (
+    owner !== undefined &&
+    node.range[0] >= owner.range[0] &&
+    node.range[1] <= owner.range[1]
+  );
 }
 
 function _getStableDefinition({ state, identifier }) {
   const variable = findVariableFromIdentifier(state.sourceCode, identifier);
   if (
-    !variable || variable.defs.length !== 1 ||
+    !variable ||
+    variable.defs.length !== 1 ||
     variable.references.some((reference) => {
       return reference.isWrite() && !reference.init;
     })
@@ -108,21 +128,46 @@ function _getStableDefinition({ state, identifier }) {
     return undefined;
   }
   const definition = variable.defs[0];
-  if (definition.type === "FunctionName" && FUNCTION_TYPES.has(definition.node.type)) {
+  if (
+    definition.type === "FunctionName" &&
+    FUNCTION_TYPES.has(definition.node.type)
+  ) {
     return { variable, value: definition.node };
   }
-  if (definition.type === "Variable" && definition.parent.kind === "const" && definition.node.id.type === "Identifier" && definition.node.init && definition.node.range[1] <= identifier.range[0]) {
+  if (
+    definition.type === "Variable" &&
+    definition.parent.kind === "const" &&
+    definition.node.id.type === "Identifier" &&
+    definition.node.init &&
+    definition.node.range[1] <= identifier.range[0]
+  ) {
     return { variable, value: definition.node.init };
   }
   return undefined;
 }
 
-function _getInvocationDefinition({ state, identifier, root }) {
-  const variable = findVariableFromIdentifier(state.sourceCode, identifier);
-  const definition = variable?.defs.length === 1 ? variable.defs[0] : undefined;
-  return definition && _isInside({ node: definition.node, owner: root })
-    ? definition
-    : undefined;
+function _proveRuntimeNode({ node, state, root }) {
+  return proveModuleRuntimeNode({
+    node,
+    state,
+    root,
+    functionTypes: FUNCTION_TYPES,
+    getModulePropertyName,
+    proveFunction: _proveFunction,
+    provePattern: _provePattern,
+    proveValue: _proveValue,
+    proveRuntimeNode: _proveRuntimeNode,
+  });
+}
+
+function _provePattern({ node, state, root }) {
+  return proveModulePattern({
+    node,
+    state,
+    root,
+    getModulePropertyName,
+    proveRuntimeNode: _proveRuntimeNode,
+  });
 }
 
 // A closed binding is evaluated independently of the invocation that reads
@@ -130,11 +175,17 @@ function _getInvocationDefinition({ state, identifier, root }) {
 // their enclosing function, so they are proved with that function in scope.
 function _proveValue({ node, state, root }) {
   node = unwrapTransparentExpression(node);
-  if (_isPrimitiveModuleConstant(node)) {
+  if (isPrimitiveModuleConstant(node)) {
     return "primitive";
   }
   if (FUNCTION_TYPES.has(node?.type)) {
-    return _proveFunction({ node, state, root: _isInside({ node, owner: root }) ? root : node }) ? "function" : undefined;
+    return _proveFunction({
+      node,
+      state,
+      root: _isInside({ node, owner: root }) ? root : node,
+    })
+      ? "function"
+      : undefined;
   }
   if (node?.type !== "Identifier") {
     return undefined;
@@ -149,7 +200,9 @@ function _proveValue({ node, state, root }) {
   }
   state.visiting.add(binding.variable);
   const kind = _proveValue({
-    node: binding.value, state, root: isLocal ? root : undefined,
+    node: binding.value,
+    state,
+    root: isLocal ? root : undefined,
   });
   state.visiting.delete(binding.variable);
   if (kind && !isLocal) {
@@ -171,165 +224,15 @@ function _proveFunction({ node, state, root }) {
     return true;
   }
   state.visiting.add(node);
-  const isProved = node.params.every((param) => {
-    return _provePattern({ node: param, state, root });
-  }) && _proveRuntimeNode({ node: node.body, state, root });
+  const isProved =
+    node.params.every((param) => {
+      return _provePattern({ node: param, state, root });
+    }) && _proveRuntimeNode({ node: node.body, state, root });
   state.visiting.delete(node);
   if (isProved) {
     provedFunctions.add(node);
   }
   return isProved;
-}
-
-function _provePattern({ node, state, root }) {
-  switch (node.type) {
-    case "Identifier":
-      return node.name !== "this";
-    case "AssignmentPattern":
-      return _provePattern({ node: node.left, state, root }) &&
-        _proveRuntimeNode({ node: node.right, state, root });
-    case "RestElement":
-      return _provePattern({ node: node.argument, state, root });
-    case "ArrayPattern":
-      return node.elements.every((element) => {
-        return element === null ||
-          _provePattern({ node: element, state, root });
-      });
-    case "ObjectPattern":
-      return node.properties.every(property => {
-        if (property.type === "RestElement") {
-          return _provePattern({ node: property, state, root });
-        }
-        const name = getModulePropertyName(property);
-        return name !== undefined && !REFLECTIVE_NAMES.has(name) &&
-          _provePattern({ node: property.value, state, root });
-      });
-    default:
-      return false;
-  }
-}
-
-function _isInvocationWrite({ state, target, root }) {
-  if (target.type !== "Identifier") {
-    return false;
-  }
-  const definition = _getInvocationDefinition({
-    state, identifier: target, root,
-  });
-  if (definition?.type !== "Parameter" && !(definition?.type === "Variable" && definition.parent.kind === "let")) {
-    return false;
-  }
-  const variable = findVariableFromIdentifier(state.sourceCode, target);
-  return state.sourceCode.getScope(target).variableScope ===
-    variable.scope.variableScope;
-}
-
-function _proveRuntimeIdentifier({ node, state, root }) {
-  const definition = _getInvocationDefinition({
-    state, identifier: node, root,
-  });
-  // A captured function can be called through a proven direct binding.
-  // Reading arbitrary properties or passing that function as runtime data
-  // could depend on mutable properties attached outside this function.
-  return (
-    definition?.type === "Parameter" ||
-    (definition?.type === "Variable" && definition.node.range[1] <= node.range[0]) ||
-    _proveValue({ node, state, root }) === "primitive"
-  );
-}
-
-function _proveStatement({ node, state, root }) {
-  const prove = (child) => {
-    return _proveRuntimeNode({ node: child, state, root });
-  };
-  switch (node.type) {
-    case "BlockStatement":
-      return node.body.every(prove);
-    case "ReturnStatement":
-      return node.argument === null || prove(node.argument);
-    case "ExpressionStatement":
-      return prove(node.expression);
-    case "VariableDeclaration":
-      return ["const", "let"].includes(node.kind) && node.declarations.every(entry => {
-        return _provePattern({ node: entry.id, state, root }) &&
-          entry.init && prove(entry.init);
-      });
-    case "IfStatement":
-      return prove(node.test) && prove(node.consequent) &&
-        (node.alternate === null || prove(node.alternate));
-    default:
-      return false;
-  }
-}
-
-function _proveOperator({ node, state, root }) {
-  const prove = (child) => {
-    return _proveRuntimeNode({ node: child, state, root });
-  };
-  switch (node.type) {
-    case "ConditionalExpression":
-      return prove(node.test) && prove(node.consequent) &&
-        prove(node.alternate);
-    case "BinaryExpression":
-      return !["in", "instanceof"].includes(node.operator) && prove(node.left) && prove(node.right);
-    case "LogicalExpression":
-      return prove(node.left) && prove(node.right);
-    case "UnaryExpression":
-      return node.operator !== "delete" && prove(node.argument);
-    case "AwaitExpression":
-      return prove(node.argument);
-    case "AssignmentExpression":
-    case "UpdateExpression": {
-      const target = node.type === "AssignmentExpression"
-        ? node.left
-        : node.argument;
-      return _isInvocationWrite({ state, target, root }) &&
-        (node.type === "UpdateExpression" || prove(node.right));
-    }
-    default:
-      return false;
-  }
-}
-
-function _proveRuntimeNode({ node, state, root }) {
-  node = unwrapTransparentExpression(node);
-  if (!node) {
-    return false;
-  }
-  if (FUNCTION_TYPES.has(node.type)) {
-    return _proveFunction({ node, state, root });
-  }
-  if (node.type.endsWith("Statement") || node.type === "VariableDeclaration") {
-    return _proveStatement({ node, state, root });
-  }
-  const prove = (child) => {
-    return _proveRuntimeNode({ node: child, state, root });
-  };
-  switch (node.type) {
-    case "Literal":
-      return _isPrimitiveModuleConstant(node);
-    case "Identifier":
-      return _proveRuntimeIdentifier({ node, state, root });
-    case "TemplateLiteral":
-      return node.expressions.every(prove);
-    case "ArrayExpression":
-      return node.elements.every((element) => {
-        return element === null || prove(element);
-      });
-    case "ObjectExpression":
-      return node.properties.every(property => {
-        const name = getModulePropertyName(property);
-        return name !== undefined && name !== "__proto__" && prove(property.value);
-      });
-    case "MemberExpression":
-      return !node.optional && !node.computed && node.property.type === "Identifier" &&
-        !REFLECTIVE_NAMES.has(node.property.name) && prove(node.object);
-    case "CallExpression":
-      return !node.optional && _proveValue({ node: node.callee, state, root }) === "function" && node.arguments.every(prove);
-    default:
-      // Unsupported syntax may observe external state or invoke unproved code.
-      return _proveOperator({ node, state, root });
-  }
 }
 
 /**
@@ -350,19 +253,24 @@ export function isStatelessBuilder({ sourceCode, builder }) {
   const { declarations } = _getBuilderReturn(
     unwrapTransparentExpression(builder),
   );
-  return declarations.every((statement) => {
-    return statement.declarations.every((entry) => {
-      const variables = sourceCode.getDeclaredVariables(statement);
-      const variable = variables.find((binding) => {
-        return binding.identifiers.includes(entry.id);
+  return (
+    declarations.every((statement) => {
+      return statement.declarations.every((entry) => {
+        const variables = sourceCode.getDeclaredVariables(statement);
+        const variable = variables.find((binding) => {
+          return binding.identifiers.includes(entry.id);
+        });
+        return (
+          variable?.defs.length === 1 &&
+          !variable.references.some((reference) => {
+            return reference.isWrite() && !reference.init;
+          }) &&
+          _proveValue({ node: entry.init, state }) !== undefined
+        );
       });
-      return variable?.defs.length === 1 &&
-        !variable.references.some((reference) => {
-          return reference.isWrite() && !reference.init;
-        }) &&
-        _proveValue({ node: entry.init, state }) !== undefined;
-    });
-  }) && members.every((member) => {
-    return _proveValue({ node: member.value, state }) !== undefined;
-  });
+    }) &&
+    members.every((member) => {
+      return _proveValue({ node: member.value, state }) !== undefined;
+    })
+  );
 }

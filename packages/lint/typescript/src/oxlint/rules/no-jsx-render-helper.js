@@ -41,56 +41,105 @@ function _returnValue(fn) {
   return valid ? last.argument : undefined;
 }
 
+function _getTopLevelComponentNode(node) {
+  const statement =
+    node.parent?.type === "VariableDeclarator" ? node.parent.parent : node;
+  const declaration =
+    statement.parent?.type === "ExportNamedDeclaration" ||
+    statement.parent?.type === "ExportDefaultDeclaration"
+      ? statement.parent
+      : statement;
+  if (declaration.parent?.type !== "Program") {
+    return undefined;
+  }
+  const name =
+    node.id?.name ??
+    (node.parent?.type === "VariableDeclarator"
+      ? node.parent.id.name
+      : undefined);
+  return name && /^[A-Z]/.test(name) ? node : undefined;
+}
+
 function _isOwnedByComponent(reference) {
   let node = reference.identifier.parent;
   const call = node;
-  while (node && !["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(node.type)) {node = node.parent;}
-  if (!node) {return false;}
-  const statement = node.parent?.type === "VariableDeclarator" ? node.parent.parent : node;
-  const declaration = statement.parent?.type === "ExportNamedDeclaration" || statement.parent?.type === "ExportDefaultDeclaration" ? statement.parent : statement;
-  if (declaration.parent?.type !== "Program") {return false;}
-  const name = node.id?.name ?? (node.parent?.type === "VariableDeclarator" ? node.parent.id.name : undefined);
-  if (!name || !/^[A-Z]/.test(name)) {return false;}
-  const returned = node.body.type === "BlockStatement" ? node.body.body.filter((entry) => {return entry.type === "ReturnStatement"}).map((entry) => {return entry.argument}) : [node.body];
+  while (
+    node &&
+    ![
+      "FunctionDeclaration",
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+    ].includes(node.type)
+  ) {
+    node = node.parent;
+  }
+  const owner = node ? _getTopLevelComponentNode(node) : undefined;
+  if (!owner) {
+    return false;
+  }
+  const returned =
+    owner.body.type === "BlockStatement"
+      ? owner.body.body
+          .filter((entry) => {
+            return entry.type === "ReturnStatement";
+          })
+          .map((entry) => {
+            return entry.argument;
+          })
+      : [owner.body];
   return returned.some((value) => {
-    return value && (
-      (_isJsxNode(value) && call.range[0] >= value.range[0] &&
-        call.range[1] <= value.range[1]) || value === call
+    return (
+      value &&
+      ((_isJsxNode(value) &&
+        call.range[0] >= value.range[0] &&
+        call.range[1] <= value.range[1]) ||
+        value === call)
     );
   });
 }
 
-function _reportHelper({ context, declaration }) {
-  const target = (() => {
-    if (declaration.type === "FunctionDeclaration") {
-      return { fn: declaration, id: declaration.id };
-    }
+function _getHelperTarget(declaration) {
+  if (declaration.type === "FunctionDeclaration") {
+    return { fn: declaration, id: declaration.id };
+  }
+  if (
+    declaration.type === "VariableDeclaration" &&
+    declaration.kind === "const" &&
+    declaration.declarations.length === 1
+  ) {
+    const item = declaration.declarations[0];
     if (
-      declaration.type === "VariableDeclaration" &&
-      declaration.kind === "const" && declaration.declarations.length === 1
+      item.id.type === "Identifier" &&
+      ["ArrowFunctionExpression", "FunctionExpression"].includes(
+        item.init?.type,
+      )
     ) {
-      const item = declaration.declarations[0];
-      if (
-        item.id.type === "Identifier" &&
-        ["ArrowFunctionExpression", "FunctionExpression"].includes(item.init?.type)
-      ) {
-        return { fn: item.init, id: item.id };
-      }
+      return { fn: item.init, id: item.id };
     }
-    return undefined;
-  })();
+  }
+  return undefined;
+}
+
+function _reportHelper({ context, declaration }) {
+  const target = _getHelperTarget(declaration);
   if (!target) {
     return;
   }
   const { fn, id } = target;
   if (
-    !id || /^[A-Z]/.test(id.name) || /^use[A-Z0-9]/.test(id.name) ||
-    fn.async || fn.generator || !_isJsxNode(_returnValue(fn))
+    !id ||
+    /^[A-Z]/.test(id.name) ||
+    /^use[A-Z0-9]/.test(id.name) ||
+    fn.async ||
+    fn.generator ||
+    !_isJsxNode(_returnValue(fn))
   ) {
     return;
   }
   const binding = getDirectCallBindingFromDeclaration(
-    context.sourceCode, declaration, fn,
+    context.sourceCode,
+    declaration,
+    fn,
   );
   if (!binding || !binding.references.every(_isOwnedByComponent)) {
     return;

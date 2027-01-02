@@ -43,19 +43,43 @@ function _isInsideTest({ sourceCode, node }) {
   return binding?.source === "vitest" && ["it", "test"].includes(binding.imported);
 }
 
+function _isTautologicalMatcher({ sourceCode, matcher, left, args }) {
+  if (
+    ["toBe", "toEqual", "toStrictEqual"].includes(matcher) &&
+    args.length === 1
+  ) {
+    const right = args[0];
+    return (
+      (_isPrimitiveLiteral(left) &&
+        _isPrimitiveLiteral(right) &&
+        left.value === right.value) ||
+      (matcher === "toBe" && _isSamePrimitiveConst({ sourceCode, left, right }))
+    );
+  }
+  if (args.length === 0 && _isPrimitiveLiteral(left)) {
+    return (
+      (matcher === "toBeTruthy" && left.value === true) ||
+      (matcher === "toBeFalsy" && left.value === false)
+    );
+  }
+  return false;
+}
+
 function _reportTautology({ context, node }) {
   const member = node.callee;
   if (
-    node.optional || member.type !== "MemberExpression" ||
-    member.computed || member.optional ||
+    node.optional ||
+    member.type !== "MemberExpression" ||
+    member.computed ||
+    member.optional ||
     member.property.type !== "Identifier"
   ) {
     return;
   }
-  const matcher = member.property.name;
   const expectation = member.object;
   if (
-    expectation.type !== "CallExpression" || expectation.optional ||
+    expectation.type !== "CallExpression" ||
+    expectation.optional ||
     expectation.arguments.length !== 1 ||
     expectation.callee.type !== "Identifier" ||
     !/^(?:expect|assert|_expect|_assert)/.test(expectation.callee.name)
@@ -67,26 +91,18 @@ function _reportTautology({ context, node }) {
     identifier: expectation.callee,
   });
   if (
-    binding?.source !== "vitest" || binding.imported !== "expect" ||
+    binding?.source !== "vitest" ||
+    binding.imported !== "expect" ||
     !_isInsideTest({ sourceCode: context.sourceCode, node })
   ) {
     return;
   }
-  const left = expectation.arguments[0];
-  const isTautology = (() => {
-    if (["toBe", "toEqual", "toStrictEqual"].includes(matcher) &&
-      node.arguments.length === 1) {
-      const right = node.arguments[0];
-      return (_isPrimitiveLiteral(left) && _isPrimitiveLiteral(right) &&
-        left.value === right.value) ||
-        (matcher === "toBe" && _isSamePrimitiveConst({ sourceCode: context.sourceCode, left, right }));
-    }
-    if (node.arguments.length === 0 && _isPrimitiveLiteral(left)) {
-      return (matcher === "toBeTruthy" && left.value === true) ||
-        (matcher === "toBeFalsy" && left.value === false);
-    }
-    return false;
-  })();
+  const isTautology = _isTautologicalMatcher({
+    sourceCode: context.sourceCode,
+    matcher: member.property.name,
+    left: expectation.arguments[0],
+    args: node.arguments,
+  });
   if (isTautology) {
     context.report({ node: member.property, messageId: "tautology" });
   }
