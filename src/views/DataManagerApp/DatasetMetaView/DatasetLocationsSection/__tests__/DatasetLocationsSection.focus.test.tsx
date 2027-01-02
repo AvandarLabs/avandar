@@ -3,6 +3,7 @@ import { modals, ModalsProvider } from "@mantine/modals";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   DATASET_ID,
   settle,
@@ -12,6 +13,7 @@ import { createGeocodingBindingFixture } from "@/test-utils/createGeocodingBindi
 import {
   FIND_BUTTON,
   renderKnownSection,
+  REVIEW_BUTTON,
   sectionMocks,
   setUpSectionTest,
   SETTINGS_BUTTON,
@@ -99,6 +101,11 @@ async function _startSettingsReread(): Promise<{
   };
 }
 
+/** The element around everything the section shows. */
+function _getSectionElement(): HTMLElement {
+  return screen.getByTestId("place").firstElementChild as HTMLElement;
+}
+
 function _expectFocusInSection(): void {
   expect(document.activeElement).not.toBe(document.body);
   expect(screen.getByTestId("place")).toContainElement(
@@ -148,13 +155,15 @@ describe("the focus after Find locations closes", () => {
     _expectFocusInSection();
   });
 
-  it("returns to the section after an earlier opening failed", async () => {
+  it("returns to the section though it went elsewhere the last time", async () => {
     await renderKnownSection();
-    sectionMocks.openModal.mockImplementationOnce(() => {
-      throw new Error("Made-up load failure");
+    await _openWindowFrom(SETTINGS_BUTTON);
+    act(() => {
+      modals.closeAll();
     });
-    fireEvent.click(_focusButton(SETTINGS_BUTTON));
-    await settleModalImport();
+    _focusButton(REVIEW_BUTTON);
+    await settle();
+    expect(screen.getByRole("button", REVIEW_BUTTON)).toHaveFocus();
     await _openWindowFrom(SETTINGS_BUTTON);
     const { finish } = await _startSettingsReread();
     await finish();
@@ -175,4 +184,58 @@ describe("the focus after Find locations closes", () => {
       expect(opener).toHaveFocus();
     },
   );
+});
+
+describe("the focus when Find locations cannot be opened", () => {
+  beforeEach(() => {
+    sectionMocks.openModal.mockImplementation(() => {
+      throw new Error("Made-up load failure");
+    });
+  });
+
+  it.each(OPENERS)("returns to the button $name, just once", async (button) => {
+    await renderKnownSection();
+    const opener = _focusButton(button);
+
+    fireEvent.click(opener);
+    expect(opener).not.toHaveFocus();
+    await settleModalImport();
+
+    expect(opener).toHaveFocus();
+    const section = _getSectionElement();
+    section.focus();
+    expect(section).toHaveFocus();
+  });
+
+  it("stays where the person moved it meanwhile", async () => {
+    await renderKnownSection();
+    fireEvent.click(_focusButton(SETTINGS_BUTTON));
+    const review = _focusButton(REVIEW_BUTTON);
+
+    await settleModalImport();
+
+    expect(review).toHaveFocus();
+    const section = _getSectionElement();
+    section.focus();
+    expect(section).toHaveFocus();
+  });
+});
+
+describe("the section's element while it has nothing to show", () => {
+  it("takes no space once access ended after the window was opened", async () => {
+    await renderKnownSection();
+    await _openWindowFrom(SETTINGS_BUTTON);
+    const section = _getSectionElement();
+    expect(section).not.toHaveStyle({ position: "absolute" });
+    harness.getDatasetByIdMock.mockResolvedValue(undefined);
+
+    act(() => {
+      LocationReadScope.revoke(DATASET_ID);
+    });
+    await settle();
+
+    expect(section).toBeEmptyDOMElement();
+    // Only an element out of the flow adds no gap between its neighbors.
+    expect(section).toHaveStyle({ position: "absolute" });
+  });
 });

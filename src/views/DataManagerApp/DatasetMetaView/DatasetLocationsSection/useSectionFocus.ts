@@ -20,11 +20,20 @@ export function useSectionFocus(
   isElementKept: boolean;
   /** Call this as the press of a button starts to open Find locations. */
   onLaunch: () => void;
+  /** Call this when Find locations could not be opened after all. */
+  onLaunchFailed: () => void;
   /** For the section's element. */
   onFocus: (event: FocusEvent<HTMLElement>) => void;
 } {
   const pressedButtonRef = useRef<Element | null>(null);
   const [isElementKept, setIsElementKept] = useState(false);
+  const passFocusOn = () => {
+    const pressedButton = pressedButtonRef.current;
+    pressedButtonRef.current = null;
+    if (pressedButton instanceof HTMLElement && pressedButton.isConnected) {
+      pressedButton.focus({ preventScroll: true });
+    }
+  };
   return {
     isElementKept,
     onLaunch: () => {
@@ -35,14 +44,16 @@ export function useSectionFocus(
       pressedButtonRef.current = pressedButton;
       setIsElementKept(true);
     },
-    onFocus: (event) => {
-      if (event.target !== event.currentTarget) {
-        return;
+    onLaunchFailed: () => {
+      // The person can have moved on while the window was loading.
+      if (document.activeElement === sectionRef.current) {
+        passFocusOn();
       }
-      const pressedButton = pressedButtonRef.current;
       pressedButtonRef.current = null;
-      if (pressedButton instanceof HTMLElement && pressedButton.isConnected) {
-        pressedButton.focus({ preventScroll: true });
+    },
+    onFocus: (event) => {
+      if (event.target === event.currentTarget) {
+        passFocusOn();
       }
     },
   };

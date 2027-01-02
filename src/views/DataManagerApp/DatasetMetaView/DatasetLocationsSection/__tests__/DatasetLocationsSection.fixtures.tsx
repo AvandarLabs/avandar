@@ -202,7 +202,7 @@ export async function renderKnownSection() {
 export function renderLauncher() {
   return renderHook(
     () => {
-      return useFindLocationsLauncher(DATASET_ID);
+      return useFindLocationsLauncher({ datasetId: DATASET_ID });
     },
     {
       wrapper: ({ children }: Readonly<{ children: ReactNode }>) => {
