@@ -76,7 +76,7 @@ fn a_value_that_somebody_saved_since_the_refusal_stays_in_a_later_edit() {
 }
 
 #[test]
-fn a_discarded_hidden_edit_changes_what_hidden_edits_name_and_nothing_else() {
+fn a_hidden_edit_behind_a_discarded_hidden_one_names_the_value_before_it() {
     let change_text = |from: &str, text: &str| {
         let change = Change::update("comments", COMMENT, object(json!({"body_text": text})));
         edit(change.with_from(object(json!({"body_text": from}))))

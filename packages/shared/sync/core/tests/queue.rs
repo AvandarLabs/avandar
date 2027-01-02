@@ -2,14 +2,24 @@
 
 #[path = "queue/account.rs"]
 mod account;
+#[path = "queue/computed_values.rs"]
+mod computed_values;
+#[path = "queue/delete_children.rs"]
+mod delete_children;
 #[path = "queue/deletes.rs"]
 mod deletes;
+#[path = "queue/dependencies.rs"]
+mod dependencies;
 #[path = "queue/discard.rs"]
 mod discard;
 #[path = "queue/file_wait.rs"]
 mod file_wait;
+#[path = "queue/harness.rs"]
+mod harness;
 #[path = "queue/order.rs"]
 mod order;
+#[path = "queue/release.rs"]
+mod release;
 #[path = "queue/repair.rs"]
 mod repair;
 #[path = "queue/saved_rows.rs"]
@@ -26,6 +36,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use OperationState::{Blocked, Refused};
+use harness::*;
 use rusqlite::Connection;
 use saved_rows::SavedRows;
 use serde_json::{Value, json};
@@ -160,91 +171,12 @@ fn sent_change(core: &Core, edit: Uuid) -> Value {
     request["changes"][0].clone()
 }
 
-/// One computer's store file, reopened as often as a test needs.
-struct Computer {
-    _dir: TempDir,
-    path: PathBuf,
-    catalog: Catalog,
-}
-
-impl Computer {
-    fn new(catalog: Catalog) -> Self {
-        let dir = TempDir::new().expect("tempdir");
-        Self {
-            path: dir.path().join("data.sqlite"),
-            _dir: dir,
-            catalog,
-        }
-    }
-
-    fn open(&self) -> Core {
-        Core::open(&self.path, self.catalog.clone()).expect("open store")
-    }
-
-    /// Opens the store and downloads one note and one individual.
-    fn download(&self) -> Core {
-        let mut core = self.open();
-        let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": "on the server"});
-        let other = json!({"id": OTHER, "workspace_id": WORKSPACE, "name": "on the server"});
-        let changes = json!({
-            "notes": [{"key": NOTE, "version": "1", "row": note}],
-            "individuals": [{"key": OTHER, "version": "1", "row": other}],
-        });
-        download(&mut core, &changes);
-        core
-    }
-}
-
-fn downloaded_core() -> (Core, Computer) {
-    let computer = Computer::new(catalog());
-    (computer.download(), computer)
-}
-
-fn download(core: &mut Core, changes: &Value) {
-    let server = Answers(|request: &Value| {
-        let is_known = request["serverId"] == json!(SERVER);
-        let changes = if is_known { changes } else { &json!({}) };
-        Ok(
-            json!({"serverId": SERVER, "changes": changes, "gone": {}, "more": {},
-            "complete": is_known}),
-        )
-    });
-    pull(core, &server).expect("download the workspace");
-}
-
 /// Downloads a comment with the ID that this computer gave to its own.
 fn download_comment(core: &mut Core) {
     let comment = json!({"id": COMMENT, "workspace_id": WORKSPACE, "individual_id": null,
         "body_text": "on the server"});
     let changes = json!({"comments": [{"key": COMMENT, "version": "1", "row": comment}]});
     download(core, &changes);
-}
-
-/// Answers every request from its content.
-struct Answers<F>(F);
-
-impl<F: Fn(&Value) -> Result<Value, DeliveryError>> Transport for Answers<F> {
-    fn request(&self, _: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
-        let request = serde_json::from_slice(bytes).expect("request JSON");
-        (self.0)(&request).map(|reply| reply.to_string().into_bytes())
-    }
-}
-
-fn accept_next(core: &mut Core) {
-    let server = Answers(|request: &Value| {
-        Ok(json!({"operationId": request["operationId"], "status": "accepted", "rows": {}}))
-    });
-    send_next(core, &server).expect("settle the edit");
-}
-
-fn refuse_next(core: &mut Core, reason: &str) {
-    let server = Answers(|request: &Value| {
-        Ok(
-            json!({"operationId": request["operationId"], "status": "refused",
-            "reason": reason, "change": 0}),
-        )
-    });
-    send_next(core, &server).expect("settle the refusal");
 }
 
 fn claimed(core: &mut Core, now: Instant) -> SendAttempt {

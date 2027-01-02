@@ -1,5 +1,5 @@
-//! The starting values of later edits when an edit of several records leaves the
-//! line or returns to it.
+//! The starting values of later edits when an edit leaves the line or returns to
+//! it.
 
 use OperationState::Waiting;
 
@@ -181,4 +181,192 @@ fn the_edit_behind_a_released_one_names_the_value_after_both_changes_of_a_field(
 
     assert_eq!(seen_values(&core, later, "title"), ["final"]);
     assert!(server.take_all(&mut core).is_empty());
+}
+
+/// A server that holds the note as this computer downloaded it.
+fn server_with_note() -> SavedRows {
+    let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": "on the server",
+        "body": "text"});
+    SavedRows::holding(&[("notes", note)])
+}
+
+#[test]
+fn the_edit_behind_a_refused_one_names_the_value_before_it() {
+    for has_restart in [false, true] {
+        let (mut core, computer) = downloaded_core();
+        save(&mut core, change_title("on the server", "first"));
+        let second = save(&mut core, change_title("first", "second"));
+        let third = save(&mut core, change_title("second", "third"));
+        refuse_next(&mut core, "constraint_violation");
+        if has_restart {
+            drop(core);
+            core = computer.open();
+        }
+
+        let from = |core: &Core, edit| sent_change(core, edit)["from"]["title"].clone();
+        assert_eq!(from(&core, second), "on the server");
+        assert_eq!(from(&core, third), "second", "the second edit comes first");
+        let server = server_with_note();
+        assert!(server.take_all(&mut core).is_empty(), "{has_restart}");
+        assert_eq!(server.value("notes", NOTE, "title"), Some(json!("third")));
+    }
+}
+
+#[test]
+fn a_strict_edit_of_another_field_is_accepted_after_the_refusal() {
+    for has_restart in [false, true] {
+        let (mut core, computer) = downloaded_core();
+        download_comment(&mut core);
+        let server = SavedRows::holding(&[(
+            "comments",
+            Value::Object(row(&core, "comments", COMMENT).expect("a visible comment")),
+        )]);
+        let text = Change::update("comments", COMMENT, object(json!({"body_text": "first"})))
+            .with_from(object(json!({"body_text": "on the server"})));
+        save(&mut core, edit(text));
+        let seen = row(&core, "comments", COMMENT).expect("a visible comment");
+        let link = Change::update("comments", COMMENT, object(json!({"individual_id": OTHER})))
+            .with_from(seen)
+            .only_if_unchanged();
+        let strict = save(&mut core, edit(link));
+        refuse_next(&mut core, "constraint_violation");
+        if has_restart {
+            drop(core);
+            core = computer.open();
+        }
+
+        assert_eq!(sent_change(&core, strict)["onlyIfUnchanged"], true);
+        assert!(server.take_all(&mut core).is_empty());
+        assert_eq!(states(&core), [Refused, OperationState::Accepted]);
+    }
+}
+
+#[test]
+fn an_edit_that_names_another_value_than_the_refused_one_keeps_it() {
+    let (mut core, _computer) = downloaded_core();
+    save(&mut core, change_title("on the server", "first"));
+    let after_a_change = save(&mut core, change_title("from a colleague", "second"));
+    let without = save(&mut core, edit_title(NOTE, "third"));
+    let named = save(&mut core, change_title("first", "fourth"));
+    let before = core.operations().expect("operations");
+    refuse_next(&mut core, "constraint_violation");
+
+    let bytes = |edit| {
+        let edits = core.operations().expect("operations");
+        let mut edits = edits.into_iter().chain(before.clone());
+        let now = edits.find(|saved| saved.operation_id == edit);
+        let old = edits.find(|saved| saved.operation_id == edit);
+        now.map(|edit| edit.request_bytes) == old.map(|edit| edit.request_bytes)
+    };
+    for edit in [after_a_change, without, named] {
+        assert!(bytes(edit), "an edit in between changes the title");
+    }
+}
+
+#[test]
+fn a_starting_value_that_differs_only_in_empty_names_is_still_replaced_after_a_refusal() {
+    let pages = table(
+        "pages",
+        &[],
+        vec![column("config", "json", "insert_optional_updatable")],
+    );
+    let computer = Computer::new(catalog_with(vec![pages]));
+    let mut core = computer.download();
+    let config = |from: Value, to: Value| {
+        let change = Change::update("pages", id(80), object(json!({"config": to})));
+        edit(change.with_from(object(json!({"config": from}))))
+    };
+    let start = json!({"zoom": 1});
+    let page = json!({"id": id(80), "workspace_id": WORKSPACE, "config": start});
+    let changes = json!({"pages": [{"key": id(80), "version": "1", "row": page}]});
+    download(&mut core, &changes);
+    let first = json!({"zoom": 2, "layers": [{"name": "a", "color": null}], "title": null});
+    save(&mut core, config(start.clone(), first));
+    let seen = json!({"zoom": 2, "layers": [{"name": "a"}]});
+    let second = save(&mut core, config(seen, json!({"zoom": 3})));
+
+    refuse_next(&mut core, "constraint_violation");
+
+    assert_eq!(sent_change(&core, second)["from"]["config"], start);
+}
+
+#[test]
+fn an_edit_behind_a_corrected_create_names_the_corrected_value() {
+    let change_text = |from: &str, text: &str| {
+        let change = Change::update("comments", COMMENT, object(json!({"body_text": text})));
+        edit(change.with_from(object(json!({"body_text": from}))))
+    };
+    for has_restart in [false, true] {
+        let (mut core, computer) = downloaded_core();
+        save(&mut core, insert_comment_with(REFUSED, COMMENT, "first"));
+        let second = save(&mut core, change_text("first", "second"));
+        let third = save(&mut core, change_text("second", "third"));
+        refuse_next(&mut core, "constraint_violation");
+        let late = save(&mut core, change_text("third", "fourth"));
+        if has_restart {
+            drop(core);
+            core = computer.open();
+        }
+
+        let correction = insert_comment_with(FIXED, COMMENT, "corrected");
+        fix(&mut core, REFUSED, correction).expect("fix");
+
+        let from = |edit| sent_change(&core, edit)["from"]["body_text"].clone();
+        assert_eq!(
+            [second, third, late].map(from),
+            ["corrected", "second", "third"]
+        );
+        let server = SavedRows::default();
+        assert!(server.take_all(&mut core).is_empty());
+        assert_eq!(
+            server.value("comments", COMMENT, "body_text"),
+            Some(json!("fourth"))
+        );
+    }
+}
+
+#[test]
+fn a_repeated_save_is_the_same_edit_after_its_starting_value_was_corrected() {
+    let (mut core, _computer) = downloaded_core();
+    save(&mut core, change_title("on the server", "first"));
+    let second = change_title("first", "second");
+    let saved = core.submit(second.clone()).expect("save");
+    refuse_next(&mut core, "constraint_violation");
+    let before = core.operations().expect("operations");
+
+    let repeated = core.submit(second.clone()).expect("the same save again");
+
+    assert_eq!((repeated.seq, repeated.rows), (saved.seq, saved.rows));
+    assert_eq!(core.operations().expect("operations"), before);
+    let mut other = second;
+    other.changes[0] = other.changes[0].clone().only_if_unchanged();
+    let result = core.submit(other);
+    assert!(
+        matches!(result, Err(SyncError::OperationIdReused { .. })),
+        "{result:?}"
+    );
+}
+
+/// Edits the title and refers to the comment in the same save.
+fn link_and_change_title(core: &mut Core, from: &str, title: &str) -> Uuid {
+    let change = Change::update("notes", NOTE, object(json!({"title": title})));
+    let changes = vec![
+        insert_reaction(REACTION, COMMENT).changes.remove(0),
+        change.with_from(object(json!({"title": from}))),
+    ];
+    save(core, Operation::new(id(106), Some(WORKSPACE), changes))
+}
+
+#[test]
+fn an_edit_behind_one_that_a_refusal_hides_names_the_value_before_it() {
+    let (mut core, _computer) = downloaded_core();
+    save(&mut core, insert_comment(COMMENT));
+    let hidden = link_and_change_title(&mut core, "on the server", "hidden");
+    let shown = save(&mut core, change_title("hidden", "shown"));
+    refuse_next(&mut core, "constraint_violation");
+
+    assert_eq!(states(&core), [Refused, Blocked, Waiting]);
+    assert_eq!(sent_change(&core, shown)["from"]["title"], "on the server");
+    assert!(server_with_note().take_all(&mut core).is_empty());
+    discard(&mut core, REFUSED, &[hidden]).expect("discard");
 }

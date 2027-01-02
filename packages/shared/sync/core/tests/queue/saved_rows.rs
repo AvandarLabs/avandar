@@ -20,6 +20,7 @@ pub struct SavedRows {
 }
 
 impl SavedRows {
+    /// Starts a server that holds these rows.
     pub fn holding(rows: &[(&str, Value)]) -> Self {
         let server = Self::default();
         for (table, row) in rows {
@@ -35,6 +36,7 @@ impl SavedRows {
         self.rows.borrow_mut().insert((table.to_owned(), key), row);
     }
 
+    /// Reads one stored value, or None when the record or column is absent.
     pub fn value(&self, table: &str, key: Uuid, column: &str) -> Option<Value> {
         let rows = self.rows.borrow();
         let row = rows.get(&(table.to_owned(), key.to_string()))?;
