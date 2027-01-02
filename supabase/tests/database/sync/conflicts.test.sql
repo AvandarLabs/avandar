@@ -763,11 +763,11 @@ rollback to savepoint scenario;
 
 -- Kept mappings follow their layout, not only their crosswalk.
 savepoint scenario;
-insert into private.sync_last_writers (table_id, row_id, field_name, user_id, operation_id)
-select t.table_id, t.id, 'id', (select id from people where name = 'eve'), gen_random_uuid() from (
-  select 'crosswalks__mappings' as table_id, id from public.crosswalks__mappings where crosswalk_id = pg_temp.id_of('crosswalk')
-  union all select 'crosswalks', pg_temp.id_of('crosswalk')) t;
-update private.sync_last_writers set field_name = 'name' where table_id = 'crosswalks';
+insert into private.sync_last_writers (table_id, row_id, field_name, user_id, operation_id, value_digest)
+select t.table_id, t.id, t.field_name, (select id from people where name = 'eve'), gen_random_uuid(), private.sync_last_writers__digest(t.value) from (
+  select 'crosswalks__mappings' as table_id, id, 'id' as field_name, to_jsonb(id) as value
+  from public.crosswalks__mappings where crosswalk_id = pg_temp.id_of('crosswalk')
+  union all select 'crosswalks', id, 'name', to_jsonb(name) from public.crosswalks where id = pg_temp.id_of('crosswalk')) t;
 create function pg_temp.mappings_of (p_name text) returns text[] language plpgsql as $$
 declare v_ids text[];
 begin
@@ -891,6 +891,19 @@ begin
   execute format('insert into public.%1$I (%2$s) select %2$s from jsonb_populate_record(null::public.%1$I, $1)',
     v_table, (select string_agg(format('%I', k), ',') from jsonb_object_keys(v_row) k)) using v_row;
   reset role;
+end;
+$$;
+/** Changes fields of a record without a save, which records no writer. */
+create function pg_temp.update_directly (p_name text, p_table text, p_key uuid, p_data jsonb) returns void language plpgsql as $$
+declare v_count bigint;
+begin
+  perform pg_temp.sign_in(p_name);
+  set local role authenticated;
+  execute format('update public.%1$I t set (%2$s) = (select %2$s from jsonb_populate_record(null::public.%1$I, $1)) where t.id = $2',
+    p_table, (select string_agg(format('%I', k), ',') from jsonb_object_keys(p_data) k)) using p_data, p_key;
+  get diagnostics v_count = row_count;
+  reset role;
+  if v_count <> 1 then raise exception '% could not change the record', p_name; end if;
 end;
 $$;
 /** Deletes a record without a save, which leaves no proof. */
@@ -1358,17 +1371,173 @@ select is((select count(*) from public.sync_replaced_versions where field_name l
 select is((select count(*) from public.sync_replaced_versions where field_name = '$row'), 1::bigint, 'and leaves the case');
 rollback to savepoint scenario;
 
+-- A kept version names an author only if the stored value is the one that they
+-- saved.
+savepoint scenario;
+create function pg_temp.share_map (p_name text, p_role public.role_level) returns void language sql as $$
+  insert into public.resource_shares (workspace_id, resource_type, resource_id, principal_type, principal_id, role)
+  select 'd8100001-0000-4000-8000-000000000001', 'map', pg_temp.id_of('map'), 'user', id, p_role from people where name = p_name;
+$$;
+select pg_temp.share_map('ben', 'admin');
+create temporary table stale as select pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('map')) as seen;
+savepoint unsaved;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))), 'accepted', 'a person saves the name of a map') from stale;
+savepoint saved;
+select pg_temp.update_directly('ana', 'maps', pg_temp.id_of('map'), '{"name": "Ana"}');
+savepoint changed;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))), 'accepted', 'a name saved elsewhere is replaced') from stale;
+select is(pg_temp.kept('ben'), '["name Ana by nobody"]', 'a name saved elsewhere is kept as the work of nobody');
+select is(pg_temp.kept('eve'), '[]', 'the person who saved the name before it does not read it');
+rollback to savepoint changed;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'a map with a name saved elsewhere is deleted') from stale;
+select is(pg_temp.kept('ben'), '["$row Ana by nobody"]', 'a map with a name saved elsewhere is kept as the work of nobody');
+select is(pg_temp.kept('eve'), '[]', 'the person who saved its name before does not read it');
+rollback to savepoint saved;
+delete from public.resource_shares where resource_id = pg_temp.id_of('map') and principal_id = (select id from people where name = 'eve');
+select pg_temp.update_directly('ana', 'maps', pg_temp.id_of('map'), '{"name": "Ana"}');
+savepoint changed;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select pg_temp.share_map('eve', 'editor');
+select is(pg_temp.seen('eve', 'web', 'maps', pg_temp.id_of('map')) #>> '{from,name}', 'Ben', 'a person who gets a map back reads its name');
+select is(pg_temp.kept('eve'), '[]', 'and not the one that was written in between');
+rollback to savepoint changed;
+select pg_temp.share_map('eve', 'editor');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept('ben'), '["$row Ana by nobody"]', 'a deleted map that a person got back is kept as the work of nobody');
+select is(pg_temp.kept('eve'), '[]', 'and they read none of it');
+rollback to savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select is(pg_temp.kept('eve'), '["name Eve by eve"]', 'a name that is still as its author saved it is kept as their work');
+rollback to savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept('eve'), '["$row Eve by eve"]', 'so is a deleted map with that name');
+rollback to savepoint saved;
+select pg_temp.update_directly('ana', 'maps', pg_temp.id_of('map'), '{"name": "Eve"}');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select is(pg_temp.kept('eve'), '["name Eve by eve"]', 'a name keeps its author when somebody writes the same one again');
+rollback to savepoint unsaved;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"config": {"title": "B", "note": null}}'))) from stale;
+select pg_temp.update_directly('ana', 'maps', pg_temp.id_of('map'), '{"config": {"title": "B"}}');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"config": {"title": "C"}}'))) from stale;
+select is(pg_temp.kept('eve'), '["config {\"title\": \"B\"} by eve"]', 'a JSON value keeps its author without an empty name');
+rollback to savepoint unsaved;
+create function pg_temp.capitalize_name () returns trigger language plpgsql as $$ begin new.name := upper(new.name); return new; end; $$;
+create trigger tr__maps__capitalize_name before update on public.maps for each row execute function pg_temp.capitalize_name();
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select is(pg_temp.kept('eve'), '["name EVE by eve"]', 'a name that a trigger sets during a save is the work of the person who saved');
+rollback to savepoint unsaved;
+create function pg_temp.rename_later () returns trigger language plpgsql as $$
+begin
+  update public.maps set name = 'Later' where id = new.id;
+  return null;
+end;
+$$;
+create constraint trigger tr__maps__rename_later after update on public.maps deferrable initially deferred
+  for each row when (new.name = 'Eve') execute function pg_temp.rename_later();
+set constraints all deferred;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select is(pg_temp.kept('ben'), '["name Later by nobody"]', 'a name that a trigger sets after a save is kept as the work of nobody');
+select is(pg_temp.kept('eve'), '[]', 'the person who saved does not read it');
+rollback to savepoint scenario;
+
+-- The same for child records that a delete takes along.
+savepoint scenario;
+/** Gives records a new change time, as in a transaction of their own. */
+create function pg_temp.touch (p_table text) returns void language plpgsql as $$
+begin
+  set local session_replication_role = replica;
+  execute format('update public.%I set updated_at = updated_at + interval ''1 second''', p_table);
+  set local session_replication_role = origin;
+end;
+$$;
+create temporary table stale as select pg_temp.seen('ben', 'desktop', 'individuals', pg_temp.id_of('case')) as item,
+  pg_temp.seen('ben', 'desktop', 'concepts', pg_temp.id_of('concept')) as concept;
+savepoint unsaved;
+select is(pg_temp.outcome('eve', jsonb_build_array(pg_temp.edit(pg_temp.seen('eve', 'web', 'comments', pg_temp.id_of('comment')), '{"body_text": "Eve"}'))),
+  'accepted', 'a person saves a comment');
+select pg_temp.touch('comments');
+savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(item))) from stale;
+select is(pg_temp.kept('eve'), '["children:comments:0 ? by eve"]', 'a comment that is still as its author saved it is kept as their work');
+rollback to savepoint saved;
+select pg_temp.update_directly('eve', 'comments', pg_temp.id_of('comment'), '{"body_text": "elsewhere"}');
+select pg_temp.touch('comments');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(item))) from stale;
+select ok(pg_temp.kept('ben') ? 'children:comments:0 ? by nobody', 'a comment changed elsewhere is kept as the work of nobody');
+select is(pg_temp.kept('eve'), '[]', 'the person who saved it before does not read it');
+rollback to savepoint unsaved;
+select is(pg_temp.outcome('eve', jsonb_build_array(
+  pg_temp.edit(pg_temp.seen('eve', 'web', 'individuals', pg_temp.id_of('case')), '{"name": "Eve 1", "external_id": "eve 1"}'),
+  pg_temp.edit(pg_temp.seen('eve', 'web', 'individuals', pg_temp.id_of('other case')), '{"name": "Eve 2"}'))), 'accepted', 'a person saves two cases');
+select pg_temp.update_directly('ana', 'individuals', pg_temp.id_of('case'), '{"name": "Ana 1"}');
+select pg_temp.update_directly('ana', 'individuals', pg_temp.id_of('other case'), '{"name": "Ana 2"}');
+select pg_temp.touch('individuals');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(concept))) from stale;
+select is(pg_temp.kept('eve'), '["children:individuals:0 Ana 1 by eve"]', 'a case is kept for the person who wrote a value that is still in it');
+select ok(pg_temp.kept('ben') ? 'children:individuals:0 Ana 2+third case by nobody', 'and for nobody when every value they wrote was changed elsewhere');
+rollback to savepoint unsaved;
+-- A child record stays with the person who added it, as long as they could
+-- read it until the delete.
+create temporary table added as select gen_random_uuid() as id;
+select is(pg_temp.outcome('eve', jsonb_build_array(jsonb_build_object('table', 'individuals', 'key', id, 'kind', 'insert', 'data',
+  jsonb_build_object('concept_id', pg_temp.id_of('concept'), 'name', 'Eve', 'external_id', 'eve')))), 'accepted', 'a person adds a case') from added;
+select pg_temp.update_directly('ana', 'individuals', id, '{"name": "Ana", "external_id": "ana"}') from added;
+select pg_temp.touch('individuals');
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(concept))) from stale;
+select is(pg_temp.kept('eve'), '["children:individuals:0 Ana by eve"]', 'the case is kept for the person who added it, with its last values');
+rollback to savepoint unsaved;
+insert into public.resource_shares (workspace_id, resource_type, resource_id, principal_type, principal_id, role)
+select 'd8100001-0000-4000-8000-000000000001', 'dataset', pg_temp.id_of('shared dataset'), 'user', id, 'admin' from people where name = 'ben';
+create temporary table dataset as select pg_temp.seen('ben', 'desktop', 'datasets', pg_temp.id_of('shared dataset')) as seen;
+create temporary table added as select gen_random_uuid() as id;
+select is(pg_temp.outcome('eve', jsonb_build_array(jsonb_build_object('table', 'dataset_columns', 'key', added.id, 'kind', 'insert', 'data',
+  to_jsonb(c) - array['id', 'created_at', 'updated_at'] || jsonb_build_object('dataset_id', pg_temp.id_of('shared dataset'), 'name', 'Eve')))),
+  'accepted', 'a person adds a column to a dataset') from added, public.dataset_columns c where c.id = pg_temp.id_of('plain');
+create temporary table share as select * from public.resource_shares
+where resource_id = pg_temp.id_of('shared dataset') and principal_id = (select id from people where name = 'eve');
+delete from public.resource_shares where id in (select id from share);
+select pg_temp.update_directly('ana', 'dataset_columns', id, '{"name": "Ana"}') from added;
+select pg_temp.touch('dataset_columns');
+savepoint closed;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from dataset;
+select is(pg_temp.kept('eve'), '[]', 'a person who lost the dataset before its delete reads none of its columns');
+rollback to savepoint closed;
+insert into public.resource_shares select * from share;
+select is(pg_temp.seen('eve', 'web', 'dataset_columns', id) #>> '{from,name}', 'Ana', 'a person who got the dataset back reads the column') from added;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from dataset;
+select is(pg_temp.kept('eve'), '["children:dataset_columns:0 Ana by eve"]', 'and reads the same values of it after the delete');
+rollback to savepoint scenario;
+
+-- A writer without the digest of a value.
+savepoint scenario;
+create temporary table stale as select pg_temp.seen('ben', 'web', 'maps', pg_temp.id_of('map')) as seen;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(seen, '{"name": "Eve"}'))) from stale;
+select pg_temp.save('eve', jsonb_build_array(pg_temp.edit(pg_temp.seen('eve', 'web', 'comments', pg_temp.id_of('comment')), '{"body_text": "Eve"}')));
+update private.sync_last_writers set value_digest = null;
+savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.edit(seen, '{"name": "Ben"}'))) from stale;
+select is(pg_temp.kept(), '["name Eve by nobody"]', 'without a digest a name is kept as the work of nobody');
+rollback to savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(seen))) from stale;
+select is(pg_temp.kept(), '["$row Eve by nobody"]', 'so is a deleted map');
+rollback to savepoint saved;
+select pg_temp.save('ben', jsonb_build_array(pg_temp.removal(pg_temp.seen('ben', 'web', 'individuals', pg_temp.id_of('case')) || '{"from": {"name": "Older"}}')));
+select ok(pg_temp.kept() ? 'children:comments:0 ? by nobody', 'and a comment of a deleted case');
+rollback to savepoint scenario;
+
 -- A case type with 10,000 cases, half of them last written by each person.
 savepoint scenario;
 set local session_replication_role = replica;
 insert into public.individuals (workspace_id, concept_id, status_id, name, external_id)
 select 'd8100001-0000-4000-8000-000000000001', pg_temp.id_of('concept'), pg_temp.id_of('status'), 'Large case ' || n, 'large-' || n
 from generate_series(1, 9997) n;
-insert into private.sync_last_writers (table_id, row_id, field_name, user_id, operation_id)
-select 'individuals', i.id, f.name, p.id, gen_random_uuid()
-from (select id, row_number() over (order by id) as position from public.individuals where concept_id = pg_temp.id_of('concept')) i
+insert into private.sync_last_writers (table_id, row_id, field_name, user_id, operation_id, value_digest)
+select 'individuals', i.id, f.name, p.id, gen_random_uuid(), private.sync_last_writers__digest(f.value)
+from (select *, row_number() over (order by id) as position from public.individuals where concept_id = pg_temp.id_of('concept')) i
 join people p on p.name = case i.position % 2 when 0 then 'ana' else 'eve' end
-cross join (values ('name'), ('external_id'), ('status_id')) f (name);
+cross join lateral (values ('name', to_jsonb(i.name)), ('external_id', to_jsonb(i.external_id)), ('status_id', to_jsonb(i.status_id))) f (name, value);
 set local session_replication_role = origin;
 analyze public.individuals;
 analyze private.sync_last_writers;

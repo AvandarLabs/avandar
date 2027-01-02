@@ -432,13 +432,14 @@ begin
           v_done := private.sync_replaced_versions__discard(v_table,v_key,v_operation);
         end if;
         -- Everyone whose value the caller did not see keeps the record. When
-        -- only child records changed, it is kept without an author.
+        -- only child records changed, it is kept without an author. A value
+        -- without a known writer also keeps it without an author.
         v_authors := '{}';
         for v_field in select k from jsonb_object_keys(v_from) k
           where jsonb_strip_nulls(v_current->k) is distinct from jsonb_strip_nulls(v_from->k)
           order by k collate "C"
         loop
-          v_previous := private.sync_last_writers__get(v_table,v_key,v_field);
+          v_previous := private.sync_last_writers__get(v_table,v_key,v_field,v_current->v_field);
           if array_position(v_authors,v_previous) is null then
             v_authors := array_append(v_authors,v_previous);
           end if;
@@ -543,7 +544,8 @@ begin
         execute v_read_sql into v_read using v_key,v_workspace;
         for v_field in select k from jsonb_object_keys(v_data) k order by k collate "C" loop
           if v_kind='insert' or jsonb_strip_nulls(v_read->v_field) is distinct from jsonb_strip_nulls(v_current->v_field) then
-            v_previous := private.sync_last_writers__record(v_table,v_key,v_field,v_operation);
+            v_previous := private.sync_last_writers__record(v_table,v_key,v_field,v_operation,
+              v_current->v_field,v_read->v_field);
             if v_kind='update' and v_from ? v_field
               and jsonb_strip_nulls(v_current->v_field) is distinct from jsonb_strip_nulls(v_from->v_field) then
               v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,v_field,v_current->v_field,v_previous,v_operation);

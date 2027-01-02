@@ -75,10 +75,12 @@ from
  * Stores the child records that one delete takes with it, only for the active
  * apply caller and only as that caller read them.
  *
- * Everyone who last wrote a value in a record gets that record. A part ends
- * after about 1 MiB, so it fits into a download, and never mixes records that
- * different people may read. Records that the host gives no read scope are not
- * kept, because nobody could read them after the delete.
+ * Everyone who last wrote a value that is still in a record gets that record,
+ * also when others wrote the rest of it. The ID counts as a value of the person
+ * who added it. A part ends after about 1 MiB, so it fits into a download, and
+ * never mixes records that different people may read. Records that the host
+ * gives no read scope are not kept, because nobody could read them after the
+ * delete.
  *
  * @param p_rows Child records of one table as a JSON array.
  */
@@ -114,6 +116,7 @@ begin
       from child c left join lateral (
         select distinct l.user_id from private.sync_last_writers l
         where l.table_id=$4 and l.row_id=c.id and l.user_id is not null
+          and l.value_digest=private.sync_last_writers__digest(c.body->l.field_name)
       ) w on true
       where c.scope is not null
     ), numbered as (
