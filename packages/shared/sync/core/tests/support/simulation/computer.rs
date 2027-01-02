@@ -18,7 +18,7 @@ use tempfile::TempDir;
 use uuid::Uuid;
 
 use super::faults;
-use super::line::{Edit, Line, Moved};
+use super::line::{Edit, Line};
 use super::records::{Rows, WORKSPACE, catalog, number};
 use super::{Check, Rule, Step, Violation};
 
@@ -263,6 +263,9 @@ impl Computer {
                 let edits = &mut self.line.edits;
                 edits.retain(|edit| !pull.accepted.contains(&edit.id));
                 self.line.pulled = rows;
+                let released = self.line.take_released();
+                let ids = self.add_all(released);
+                self.take_places(&ids, Check::OrderHolds)?;
                 Ok(true)
             }
             Err(SyncError::UnknownOperationInFlight { .. }) if self.line.has_unknown_delivery() => {
@@ -362,11 +365,7 @@ impl Computer {
             faults::move_edit(&self.path, fix, refused_seq);
         }
         let before = self.line.edits.clone();
-        let Moved {
-            dependents,
-            released,
-        } = self.line.take_out(id);
-        let mut ids = self.add_all(released);
+        let dependents = self.line.take_out(id);
         if is_impossible == self.line.can_save(&changes) {
             return Err(self.wrong_answer("correcting", id, &result));
         }
@@ -375,7 +374,7 @@ impl Computer {
             return Ok(false);
         }
         self.taken_back.insert(id);
-        ids.extend(self.add_all(vec![new_edit(fix, changes, false)]));
+        let mut ids = self.add_all(vec![new_edit(fix, changes, false)]);
         ids.extend(self.add_all(dependents));
         self.take_places(&ids, Check::CorrectionCountsFromNow)?;
         self.check_repaired_order(&expected)?;
@@ -385,17 +384,11 @@ impl Computer {
     /// Takes an edit with its dependents out of the line, as the store has done.
     /// These other unsent ones remain.
     fn take_out(&mut self, id: Uuid, others: &[Uuid]) -> Step {
-        // First, because it knows nothing of the edits that `Line::take_out` moves.
-        self.check_repaired_order(others)?;
-        let Moved {
-            dependents,
-            released,
-        } = self.line.take_out(id);
+        let dependents = self.line.take_out(id);
         self.taken_back.insert(id);
         self.taken_back
             .extend(dependents.iter().map(|edit| edit.id));
-        let ids = self.add_all(released);
-        self.take_places(&ids, Check::OrderHolds)
+        self.check_repaired_order(others)
     }
 
     /// Compares the order of unsent edits after a repair with the one that follows

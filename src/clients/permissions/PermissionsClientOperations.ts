@@ -1,9 +1,16 @@
 import { Permissions } from "$/models/Permissions/Permissions";
 import { createRoleGroupWithMatrixFromRow } from "./createRoleGroupWithMatrixFromRow";
+import { MemberAccessConflictError } from "./MemberAccessConflictError";
+import { MemberAccessPermissionError } from "./MemberAccessPermissionError";
 import {
+  getMemberAccessAfterSave,
   getRoleGroupIdFromMatrix,
+  getStoredMemberAccess,
+  getStoredMemberRole,
+  hasDatabaseErrorCode,
   saveUserGroupMemberships,
 } from "./PermissionMembershipHelpers";
+import { WorkspaceMembershipNotFoundError } from "./WorkspaceMembershipNotFoundError";
 import type {
   RoleLevel,
   UserAppRolesMatrix,
@@ -12,8 +19,15 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
+import type {
+  StoredMemberAccess,
+  StoredMemberRole,
+} from "./PermissionMembershipHelpers";
 import type { ResourceType, UserGroupRow } from "./PermissionsClient.types";
 import type { ILogger } from "@avandar/logger";
+
+/** What Postgres answers when row-level security refuses a new value. */
+const PERMISSION_DENIED_CODE = "42501";
 
 /** Shared dependencies passed to PermissionsClient operations. */
 export type PermissionsOpDeps = {
@@ -59,29 +73,11 @@ export async function getMemberAppRoles(
   if (userId === undefined) {
     throw new Error("getMemberAppRoles requires a user id.");
   }
-  const { data: membership } = await dbClient
-    .from("workspace_memberships")
-    .select(
-      `
-      role_group_id,
-      role_groups (
-        role_group_app_roles ( app, role )
-      )
-    `,
-    )
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", userId)
-    .maybeSingle()
-    .throwOnError();
-  if (!membership) {
-    throw new Error("Workspace membership not found.");
+  const role = await getStoredMemberRole({ dbClient, workspaceId, userId });
+  if (!role) {
+    throw new WorkspaceMembershipNotFoundError();
   }
-  const appRolesList = membership?.role_groups?.role_group_app_roles ?? [];
-  return Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
-    appRolesList.map((row) => {
-      return { app: row.app, role: row.role };
-    }),
-  );
+  return role.roleMatrix;
 }
 
 /** Resolves the signed-in user's effective role on a resource. */
@@ -106,41 +102,143 @@ export async function getResourceEffectiveRole(
 
 type SaveMemberWorkspaceRolesParams = {
   workspaceId: Workspace.Id;
-  membershipId: string;
   userId: User.Id;
+  /** The signed-in person. */
+  savedByUserId: User.Id | undefined;
   targetMatrix: UserAppRolesMatrix;
   userGroupIds: readonly string[];
-  knownRoleGroups: readonly RoleGroupWithMatrix[];
 };
 
-/** Persists a member's role group and tag memberships. */
-export async function saveMemberWorkspaceRoles(
-  { dbClient, baseLogger }: PermissionsOpDeps,
-  params: SaveMemberWorkspaceRolesParams,
-): Promise<void> {
-  const logger = baseLogger.appendName("saveMemberWorkspaceRoles");
-  logger.log("save member roles", {
-    membershipId: params.membershipId,
-    userId: params.userId,
-  });
-  const resolvedGroupId = await getRoleGroupIdFromMatrix({
+/** Whether a member has a role group, and it gives exactly these rights. */
+function _isRoleAsChosen({
+  role,
+  targetMatrix,
+}: Readonly<{
+  role: StoredMemberRole | undefined;
+  targetMatrix: UserAppRolesMatrix;
+}>): boolean {
+  return (
+    role !== undefined &&
+    role.roleGroupId !== undefined &&
+    Permissions.RolesMatrix.areRoleMatricesEqual(role.roleMatrix, targetMatrix)
+  );
+}
+
+/** Whether the stored access is exactly the access that was chosen. */
+function _isAccessAsChosen({
+  stored,
+  chosen: { targetMatrix, userGroupIds },
+}: Readonly<{
+  stored: StoredMemberAccess;
+  chosen: SaveMemberWorkspaceRolesParams;
+}>): boolean {
+  return (
+    _isRoleAsChosen({ role: stored.role, targetMatrix }) &&
+    stored.userGroupIds.length === userGroupIds.length &&
+    userGroupIds.every((id) => {
+      return stored.userGroupIds.includes(id);
+    })
+  );
+}
+
+/** Writes the groups and role of a member that differ from the stored ones. */
+async function _writeMemberAccess({
+  deps,
+  params,
+}: Readonly<{
+  deps: PermissionsOpDeps;
+  params: SaveMemberWorkspaceRolesParams & { storedRole: StoredMemberRole };
+}>): Promise<void> {
+  const { dbClient } = deps;
+  const { workspaceId, userId, targetMatrix, userGroupIds } = params;
+  // The role comes last, because people who lower their own role can no longer
+  // change groups afterwards.
+  await saveUserGroupMemberships({
     dbClient,
-    workspaceId: params.workspaceId,
-    targetMatrix: params.targetMatrix,
-    knownRoleGroups: params.knownRoleGroups,
+    workspaceId,
+    userId,
+    userGroupIds,
+  });
+  // Several role groups can hold equal rights. A member stays in their own.
+  if (_isRoleAsChosen({ role: params.storedRole, targetMatrix })) {
+    return;
+  }
+  const roleGroupId = await getRoleGroupIdFromMatrix({
+    dbClient,
+    workspaceId,
+    targetMatrix,
+    roleGroups: await getRoleGroupsWithMatrices(deps, { workspaceId }),
   });
   await dbClient
     .from("workspace_memberships")
-    .update({ role_group_id: resolvedGroupId })
-    .eq("id", params.membershipId)
-    .eq("workspace_id", params.workspaceId)
+    .update({ role_group_id: roleGroupId })
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
     .throwOnError();
-  await saveUserGroupMemberships({
-    dbClient,
-    workspaceId: params.workspaceId,
-    userId: params.userId,
-    userGroupIds: params.userGroupIds,
-  });
+}
+
+/**
+ * Saves a member's role and user groups, writing only what changed. An entry
+ * that stays the same keeps its stored time, which says since when the member
+ * has had that access.
+ *
+ * Writes nothing and throws a `MemberAccessPermissionError` when the person
+ * saving is not a settings admin, or a `WorkspaceMembershipNotFoundError` when
+ * the other person is not a member. After any other error, part of the chosen
+ * access may be stored.
+ */
+export async function saveMemberWorkspaceRoles(
+  deps: PermissionsOpDeps,
+  params: SaveMemberWorkspaceRolesParams,
+): Promise<void> {
+  const { dbClient, baseLogger } = deps;
+  const { workspaceId, userId, savedByUserId } = params;
+  const logger = baseLogger.appendName("saveMemberWorkspaceRoles");
+  logger.log("save member roles", { workspaceId, userId });
+  if (savedByUserId === undefined) {
+    throw new Error("saveMemberWorkspaceRoles requires a signed-in user.");
+  }
+  const member = { dbClient, workspaceId, userId };
+  const [stored, savedByRole] = await Promise.all([
+    getStoredMemberAccess(member),
+    getStoredMemberRole({ dbClient, workspaceId, userId: savedByUserId }),
+  ]);
+  // Comes before the permission check for admins who lowered their own role
+  // and, because the answer got lost, save again.
+  if (_isAccessAsChosen({ stored, chosen: params })) {
+    return;
+  }
+  // Comes before the membership check, because a person who left the workspace
+  // sees no members in it.
+  if (savedByRole?.roleMatrix.settings !== "admin") {
+    throw new MemberAccessPermissionError();
+  }
+  if (!stored.role) {
+    throw new WorkspaceMembershipNotFoundError();
+  }
+  try {
+    await _writeMemberAccess({
+      deps,
+      params: { ...params, storedRole: stored.role },
+    });
+  } catch (error) {
+    // Some groups may be stored already. The caller needs the error of the
+    // write, so an error of this step only goes to the log.
+    await getMemberAccessAfterSave(member).catch((cleanupError: unknown) => {
+      logger.error(cleanupError, { workspaceId, userId });
+    });
+    // The person saving was an admin above, so a refusal means that their own
+    // role, a chosen group, or the role group has changed since.
+    throw hasDatabaseErrorCode(error, PERMISSION_DENIED_CODE)
+      ? new MemberAccessConflictError({ cause: error })
+      : error;
+  }
+  // Row-level security skips a row that the person saving may no longer change
+  // without an error, so only a new read shows what was saved.
+  const saved = await getMemberAccessAfterSave(member);
+  if (!_isAccessAsChosen({ stored: saved, chosen: params })) {
+    throw new MemberAccessConflictError();
+  }
 }
 
 async function _insertRoleGroupAppRoles({

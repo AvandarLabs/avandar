@@ -104,7 +104,7 @@ async function _reconcileColumns(params: {
     }
     try {
       await DatasetColumnClient.update({
-        id: existing.id,
+        from: existing,
         data: { detectedDataType: detected.column_type },
       });
       changedCount += 1;

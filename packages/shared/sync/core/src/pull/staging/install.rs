@@ -6,13 +6,24 @@ use rusqlite::Transaction;
 
 use super::{HeldRows, clear};
 use crate::catalog::{Catalog, TableSpec};
+use crate::conflicts::load_accepted_records;
 use crate::store::{
-    BaseRow, ChangeEvent, Row, SyncError, bump_state_change_seq, delete_row,
-    in_flight_operation_id, insert_full_row, is_downloaded, load_base_row, load_row_by_pk,
-    parse_uuid, replay_operations, store_base_row,
+    BaseRow, ChangeEvent, RecordKey, Row, SyncError, bump_state_change_seq, delete_row,
+    drop_unused_base_rows, in_flight_operation_id, insert_full_row, is_downloaded, load_base_row,
+    load_row_by_pk, mark_base_row_missing, parse_uuid, release_blocked, replay_operations,
+    store_base_row,
 };
 
-/// Makes the staged comparison visible and returns the change to announce.
+/// What the caller must tell others after the commit.
+pub(in crate::pull) struct Installed {
+    /// The change to announce.
+    pub(in crate::pull) event: Option<ChangeEvent>,
+    /// New place of each operation that moved in the line, by its old one.
+    pub(in crate::pull) new_seqs: BTreeMap<i64, i64>,
+}
+
+/// Makes the staged comparison visible, and lets the edits wait again that were
+/// blocked for a record which it brings.
 ///
 /// Work is proportional to the rows that changed. Rows without a server
 /// change or a settled edit are neither read nor written.
@@ -21,7 +32,7 @@ pub(in crate::pull) fn install(
     catalog: &Catalog,
     held: &HeldRows,
     accepted_seqs: &[i64],
-) -> Result<Option<ChangeEvent>, SyncError> {
+) -> Result<Installed, SyncError> {
     if let Some(operation_id) = in_flight_operation_id(tx)? {
         return Err(SyncError::UnknownOperationInFlight { operation_id });
     }
@@ -36,23 +47,14 @@ pub(in crate::pull) fn install(
         )?;
     }
 
-    let mut settled = retire_operations(tx, accepted_seqs)?;
+    let accepted = load_accepted_records(tx, catalog, accepted_seqs)?;
+    let settled = retire_operations(tx, accepted_seqs)?;
     let edited = edited_keys(tx)?;
-    let mut changed: BTreeSet<String> = BTreeSet::new();
-    for table in &catalog.tables {
-        let settled = settled.remove(&table.name).unwrap_or_default();
-        let install = TableInstall {
-            tx,
-            catalog,
-            table,
-            edited: edited.get(&table.name),
-        };
-        if install.run(settled)? {
-            changed.insert(table.name.clone());
-        }
-    }
+    let mut changed = install_tables(tx, catalog, &edited, settled, &accepted)?;
     record_installed_versions(tx)?;
     clear(tx)?;
+    let released = release_blocked(tx, catalog)?;
+    changed.extend(released.tables);
 
     let is_first = finish_state(tx, held)?;
     if is_first {
@@ -60,6 +62,44 @@ pub(in crate::pull) fn install(
         // workspace holds no rows.
         changed.extend(catalog.tables.iter().map(|table| table.name.clone()));
     }
+    let event = number_change(tx, changed)?;
+    Ok(Installed {
+        event,
+        new_seqs: released.new_seqs,
+    })
+}
+
+/// Applies the staged comparison to every table and returns those whose visible
+/// rows changed.
+fn install_tables(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    edited: &KeysByTable,
+    mut settled: KeysByTable,
+    accepted: &BTreeMap<RecordKey, Row>,
+) -> Result<BTreeSet<String>, SyncError> {
+    let mut changed = BTreeSet::new();
+    for table in &catalog.tables {
+        let settled = settled.remove(&table.name).unwrap_or_default();
+        let install = TableInstall {
+            tx,
+            catalog,
+            table,
+            edited: edited.get(&table.name),
+            accepted,
+        };
+        if install.run(settled)? {
+            changed.insert(table.name.clone());
+        }
+    }
+    Ok(changed)
+}
+
+/// Numbers the change of these tables, if any, so that it can be announced.
+fn number_change(
+    tx: &Transaction<'_>,
+    changed: BTreeSet<String>,
+) -> Result<Option<ChangeEvent>, SyncError> {
     if changed.is_empty() {
         return Ok(None);
     }
@@ -82,15 +122,7 @@ fn record_installed_versions(tx: &Transaction<'_>) -> Result<(), SyncError> {
          SELECT table_name, bucket, row_key, version FROM pull_rows",
         [],
     )?;
-    // A base row is needed only while a local edit covers it.
-    tx.execute(
-        "DELETE FROM base_rows WHERE NOT EXISTS
-           (SELECT 1 FROM operation_keys k JOIN operations o ON o.seq = k.operation_seq
-            WHERE k.table_name = base_rows.table_name AND k.row_key = base_rows.row_key
-              AND o.state IN ('accepted', 'waiting'))",
-        [],
-    )?;
-    Ok(())
+    drop_unused_base_rows(tx)
 }
 
 type KeysByTable = BTreeMap<String, BTreeSet<String>>;
@@ -115,14 +147,14 @@ fn retire_operations(tx: &Transaction<'_>, seqs: &[i64]) -> Result<KeysByTable, 
     Ok(settled)
 }
 
-/// Keys that a remaining local edit still covers.
+/// Keys that a remaining local edit still covers, also one that reads do not show.
 fn edited_keys(tx: &Transaction<'_>) -> Result<KeysByTable, SyncError> {
     let mut edited = KeysByTable::new();
     collect_keys(
         tx,
         "SELECT DISTINCT k.table_name, k.row_key FROM operation_keys k
          JOIN operations o ON o.seq = k.operation_seq
-         WHERE o.state IN ('accepted', 'waiting')",
+         WHERE o.state <> 'refused'",
         [],
         &mut edited,
     )?;
@@ -160,6 +192,8 @@ struct TableInstall<'a> {
     catalog: &'a Catalog,
     table: &'a TableSpec,
     edited: Option<&'a BTreeSet<String>>,
+    /// Edited records as the edits that this pull retires left them.
+    accepted: &'a BTreeMap<RecordKey, Row>,
 }
 
 impl TableInstall<'_> {
@@ -213,7 +247,16 @@ impl TableInstall<'_> {
         if !is_edited {
             return Ok(true);
         }
-        store_base_row(self.tx, self.table, key, row)?;
+        match row {
+            Some(_) => store_base_row(self.tx, self.table, key, row)?,
+            None => {
+                let record = RecordKey {
+                    table: self.table.name.clone(),
+                    key: key_text.to_owned(),
+                };
+                mark_base_row_missing(self.tx, self.table, key, self.accepted.get(&record))?;
+            }
+        }
         replay_operations(self.tx, self.catalog, self.table, key)?;
         Ok(load_row_by_pk(self.tx, self.table, key)? != before)
     }

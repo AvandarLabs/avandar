@@ -11,6 +11,7 @@ import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { invalidateCrosswalkQueries } from "@/views/DataManagerApp/CrosswalkView/invalidateCrosswalkQueries";
 import { useCrosswalkErrorMessage } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage";
+import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CrosswalkAction } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
@@ -27,15 +28,17 @@ type WriteOptions = Readonly<{
 
 /**
  * Creates the crosswalk row unless an earlier attempt already did. Resolves
- * true when it created it.
+ * the crosswalk when it created it.
  */
-async function _insertUnlessPresent(options: WriteOptions): Promise<boolean> {
+async function _insertUnlessPresent(
+  options: WriteOptions,
+): Promise<Crosswalk.T | undefined> {
   const { draft } = options;
   const existing = await CrosswalkClient.getById({ id: draft.crosswalkId });
   if (existing) {
-    return false;
+    return undefined;
   }
-  await CrosswalkClient.insert({
+  return await CrosswalkClient.insert({
     data: Model.make("Crosswalk", {
       id: draft.crosswalkId,
       workspaceId: options.workspaceId,
@@ -47,7 +50,6 @@ async function _insertUnlessPresent(options: WriteOptions): Promise<boolean> {
       addsSourceColumn: draft.addsSourceColumn,
     }),
   });
-  return true;
 }
 
 /**
@@ -57,16 +59,16 @@ async function _insertUnlessPresent(options: WriteOptions): Promise<boolean> {
  */
 async function _writeDraft(options: WriteOptions) {
   const { draft } = options;
-  const isInserted = draft.isSaved
-    ? false
+  const insertedCrosswalk = draft.isSaved
+    ? undefined
     : await _insertUnlessPresent(options);
   try {
     return await CrosswalkClient.saveContents(
       CrosswalkDraft.toSavePayload(draft),
     );
   } catch (error) {
-    if (isInserted) {
-      await CrosswalkClient.delete({ id: draft.crosswalkId }).catch(
+    if (insertedCrosswalk) {
+      await CrosswalkClient.delete({ from: insertedCrosswalk }).catch(
         (deleteError: unknown) => {
           Logger.error(deleteError, {
             devMsg: "Removing an unsaved crosswalk failed",

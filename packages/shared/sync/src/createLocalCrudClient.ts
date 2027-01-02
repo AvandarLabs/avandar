@@ -1,4 +1,4 @@
-import { createModelCrudClient } from "@avandar/clients";
+import { createLocalModelCrudClient } from "@avandar/clients";
 import {
   applyFiltersToRows,
   isNullish,
@@ -17,7 +17,7 @@ import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 import type {
   ClientReturningOnlyPromises,
   CrudModelSpec,
-  ModelCrudClient,
+  LocalModelCrudClient,
   ModelCrudParserRegistry,
 } from "@avandar/clients";
 import type { FiltersByColumn } from "@avandar/utils";
@@ -28,7 +28,7 @@ import type { EmptyObject } from "type-fest";
 type LocalColumn<M extends CrudModelSpec> = Extract<keyof M["DBRead"], string>;
 
 type LocalClientLogger = Parameters<
-  ModelCrudClient<CrudModelSpec>["crudFunctions"]["getById"]
+  LocalModelCrudClient<CrudModelSpec>["crudFunctions"]["getById"]
 >[0]["logger"];
 
 /**
@@ -94,7 +94,7 @@ export type LocalCrud<
   M extends CrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
   ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
-> = ModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>;
+> = LocalModelCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient>;
 
 function _createLocalRecords<M extends CrudModelSpec>(
   context: Readonly<LocalContext>,
@@ -134,7 +134,7 @@ function _createLocalRecords<M extends CrudModelSpec>(
 }
 
 type LocalCrudFunctions<M extends CrudModelSpec> =
-  ModelCrudClient<M>["crudFunctions"];
+  LocalModelCrudClient<M>["crudFunctions"];
 
 type LocalOrder = ReadonlyArray<{
   column: string;
@@ -242,8 +242,9 @@ function _createWriteFunctions<M extends CrudModelSpec>(
 
 /**
  * Creates a CRUD client for a model whose records stay on this computer, for
- * example a privacy log. It has the methods of every other model client, and
- * it has no sync host, so nothing it writes can enter the sync queue.
+ * example a privacy log. It has the methods of every other model client, but
+ * an ID names the record to change, because nobody else can change it. It has
+ * no sync host, so nothing it writes can enter the sync queue.
  *
  * The store decides whose records are visible. Changes to one record run in
  * the order in which they were requested, and each is one step for every
@@ -268,7 +269,7 @@ export function createLocalCrudClient<
     queue: createLocalQueue(),
   };
   const records = _createLocalRecords<M>(context);
-  return createModelCrudClient<
+  return createLocalModelCrudClient<
     M,
     ExtendedQueriesClient,
     ExtendedMutationsClient

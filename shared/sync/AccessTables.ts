@@ -53,7 +53,7 @@ const COMMANDS: Record<string, Record<string, string>> = {
     deleteCustomRoleGroup: "permissions.delete-role-group",
   },
   "src/clients/permissions/PermissionsClientOperations.ts": {
-    saveMemberWorkspaceRoles: "permissions.assign-member-roles",
+    _writeMemberAccess: "permissions.assign-member-roles",
     _insertRoleGroupAppRoles: "permissions.save-role-group",
     createCustomRoleGroup: "permissions.save-role-group",
     updateCustomRoleGroup: "permissions.save-role-group",

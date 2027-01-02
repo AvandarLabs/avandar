@@ -10,6 +10,7 @@ import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+import type { SyncBindError } from "@avandar/sync";
 
 type PostCaseCommentOptions = {
   workspaceId: Workspace.Id;
@@ -24,35 +25,52 @@ type PostCaseCommentOptions = {
 };
 
 /**
- * What became of an attempt. It is `needs_new_attempt` when an earlier send
- * stored the comment, and since then the member deleted it or the server
- * refused it. Repeating the same attempt can then never post the text.
+ * What became of an attempt. It is `needs_new_attempt` when the server refused
+ * it, or when an earlier send stored the comment and the member deleted it
+ * since. Repeating the same attempt can then never post the text.
  */
 type PostOutcome = "posted" | "needs_new_attempt" | "failed";
+
+type PostCommentOptions = {
+  attempt: CaseActivityAttempt;
+  /**
+   * Whether the attempt replaces one that can never post the text. If this one
+   * cannot either, a third one would end the same way, so it has `failed`.
+   */
+  isReplacement: boolean;
+};
 
 type PostCaseComment = {
   /**
    * Sends exactly what the attempt holds. The outcome is `posted` also when
    * another send of the same attempt succeeded. On a failure it tells the
-   * member that the update was not posted.
+   * member that the update was not posted, or that nobody knows if it was.
    */
-  postComment: (attempt: CaseActivityAttempt) => Promise<PostOutcome>;
+  postComment: (options: PostCommentOptions) => Promise<PostOutcome>;
   isPosting: boolean;
 };
 
+/** Whether the server refused the comment, which is true of every send. */
+function _isRefused(error: unknown): error is SyncBindError {
+  return isSyncBindError(error) && error.code === "operation_refused";
+}
+
 /**
- * Inserts the comment of an attempt. Returns whether that comment is there,
- * and not deleted or refused since an earlier send of the attempt.
+ * Inserts the comment of an attempt. Returns nothing if that comment is there.
+ * Otherwise returns why it is not: the member deleted it after an earlier send,
+ * or the server refused it, which can be the answer to the first send.
  */
 async function _insertComment(
   params: Parameters<typeof CommentClient.insert>[0],
-): Promise<boolean> {
+): Promise<Error | undefined> {
   try {
     const { deletedAt } = await CommentClient.insert(params);
-    return deletedAt === undefined;
+    return deletedAt === undefined
+      ? undefined
+      : new Error("The comment was deleted after an earlier send");
   } catch (error) {
-    if (isSyncBindError(error) && error.code === "operation_refused") {
-      return false;
+    if (_isRefused(error)) {
+      return error;
     }
     throw error;
   }
@@ -61,15 +79,14 @@ async function _insertComment(
 /** Sends one attempt as its author, to the case that it was written for. */
 async function _postAttempt({
   attempt,
+  isReplacement,
   workspaceId,
   individualId,
   authorUserId,
   onPosted,
-}: PostCaseCommentOptions & {
-  attempt: CaseActivityAttempt;
-}): Promise<PostOutcome> {
+}: PostCaseCommentOptions & PostCommentOptions): Promise<PostOutcome> {
   const { intention, body, bodyText, bodySchemaVersion } = attempt;
-  const isCommentThere = await _insertComment({
+  const missingCommentError = await _insertComment({
     data: {
       body,
       bodyText,
@@ -83,7 +100,10 @@ async function _postAttempt({
   // If another box of this page already posted the update, the post is over:
   // the member deleted it on purpose, the server refused it afterwards, or
   // that box posted it again as a new comment.
-  if (!isCommentThere && !PostedCaseActivity.has(attempt)) {
+  if (missingCommentError && !PostedCaseActivity.has(attempt)) {
+    if (isReplacement) {
+      throw missingCommentError;
+    }
     return "needs_new_attempt";
   }
   onPosted(attempt);
@@ -109,16 +129,18 @@ export function usePostCaseComment(
   });
 
   return {
-    postComment: async (attempt) => {
+    postComment: async ({ attempt, isReplacement }) => {
       try {
-        return await mutateAsync({ ...options, attempt });
+        return await mutateAsync({ ...options, attempt, isReplacement });
       } catch (error) {
         Logger.error(error, { devMsg: "Posting a case comment failed" });
         if (PostedCaseActivity.has(attempt)) {
           return "posted";
         }
         notifyError(
-          t`Your update was not posted. It is still in the box, so you can try again.`,
+          _isRefused(error)
+            ? t`Your update was not posted. It is still in the box, so you can try again.`
+            : t`We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.`,
         );
         return "failed";
       }

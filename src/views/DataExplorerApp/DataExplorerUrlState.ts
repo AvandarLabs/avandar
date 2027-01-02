@@ -53,7 +53,7 @@ export const DataExplorerSearchSchema = z.object({
   sql: z.string().optional(),
   vc: z.string().optional(),
 
-  /** Compact JSON of `{ did, name, vid }` identifying the open dataset. */
+  /** Compact JSON of `{ did, name, st, vid, vt }` for the open dataset. */
   od: z.string().optional(),
 });
 
@@ -117,14 +117,16 @@ function _parseAggregationsParam(
   return aggEntries.length > 0 ? makeObjectFromEntries(aggEntries) : undefined;
 }
 
-function _parseOpenDatasetParam(odParam: string): OpenDatasetInfo | undefined {
+/** The open dataset as the `od` param holds it. */
+type OpenDatasetParam = Record<"did" | "name", string> &
+  Partial<Record<"st" | "vid" | "vt", string>>;
+
+function _parseOpenDatasetParam({
+  od = "",
+  sql = "",
+}: DataExplorerUrlSearch): OpenDatasetInfo | undefined {
   try {
-    const raw = JSON.parse(odParam) as {
-      did: string;
-      name: string;
-      st?: string;
-      vid?: string;
-    };
+    const raw = JSON.parse(od) as OpenDatasetParam;
     if (!raw.did || !raw.name) {
       return undefined;
     }
@@ -138,6 +140,7 @@ function _parseOpenDatasetParam(odParam: string): OpenDatasetInfo | undefined {
       virtualDatasetId: raw.vid
         ? (raw.vid as NonNullable<OpenDatasetInfo["virtualDatasetId"]>)
         : undefined,
+      restoredFromUrl: { seenUpdatedAt: raw.vt, rawSql: sql },
     };
   } catch {
     // Ignore malformed JSON.
@@ -180,7 +183,7 @@ export function parseUrlSearch(search: DataExplorerUrlSearch): ParsedUrlState {
     }
   }
   if (search.od) {
-    const openDataset = _parseOpenDatasetParam(search.od);
+    const openDataset = _parseOpenDatasetParam(search);
     if (openDataset) {
       result.openDataset = openDataset;
     }
@@ -191,11 +194,14 @@ export function parseUrlSearch(search: DataExplorerUrlSearch): ParsedUrlState {
 
 function _serializeOpenDatasetParam(openDataset: OpenDatasetInfo): string {
   const { datasetId, name, sourceType, virtualDatasetId } = openDataset;
+  const { seenVirtualDataset, restoredFromUrl } = openDataset;
   return JSON.stringify({
     did: datasetId,
     name,
     st: sourceType,
     ...(virtualDatasetId ? { vid: virtualDatasetId } : {}),
+    // When the seen query was stored, for a save after a reload.
+    vt: seenVirtualDataset?.updatedAt ?? restoredFromUrl?.seenUpdatedAt,
   });
 }
 

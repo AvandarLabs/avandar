@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { ObjectDescriptionList } from "./ObjectDescriptionList";
 
 type Column = {
@@ -69,6 +69,35 @@ describe("ObjectDescriptionList", () => {
 
     expect(screen.getByText("Age at onset")).toBeInTheDocument();
     expect(screen.queryByText("Age in years")).not.toBeInTheDocument();
+  });
+
+  it("submits an edited table row with the row as the edit began", () => {
+    const column = { id: "2", name: "AGE", description: "Age in years" };
+    const onSubmitChange = vi.fn();
+    const list = (description: string) => {
+      return (
+        <ObjectDescriptionList
+          data={[{ ...column, description }]}
+          renderAsTable
+          editable
+          itemRenderOptions={{ includeKeys: ["name", "description"] }}
+          onSubmitChange={onSubmitChange}
+        />
+      );
+    };
+    const { rerender } = renderList(list("Age in years"));
+    fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+    fireEvent.change(screen.getByDisplayValue("Age in years"), {
+      target: { value: "Age at onset" },
+    });
+
+    rerender(<MantineProvider>{list("Changed meanwhile")}</MantineProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    expect(onSubmitChange).toHaveBeenCalledExactlyOnceWith(
+      { ...column, description: "Age at onset" },
+      column,
+    );
   });
 
   it("hands a key's renderValue the object it belongs to", () => {

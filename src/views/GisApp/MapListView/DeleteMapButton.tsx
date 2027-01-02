@@ -50,7 +50,7 @@ export function DeleteMapButton({ avaMap }: Props): ReactNode {
             labels: { confirm: t`Delete`, cancel: t`Cancel` },
             confirmProps: { color: "danger" },
             onConfirm: () => {
-              deleteMap({ id: avaMap.id });
+              deleteMap({ from: avaMap });
             },
           });
         }}

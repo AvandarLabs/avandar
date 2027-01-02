@@ -1,8 +1,10 @@
-import { propEq } from "@avandar/utils";
+import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
 import { beforeAll, describe, expect, it } from "vitest";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { AvaPageDataMigrationV2 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV2/AvaPageDataMigrationV2";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   V1_AvaPageData,
   V2_AvaPageData,
@@ -156,6 +158,15 @@ describe("AvaPageConfigMigration - v2", () => {
           ],
         },
       },
+    });
+  });
+
+  it("is stored under the app's own names in snake case", () => {
+    [v1Data, v2Data].forEach((page) => {
+      const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+        config: page as Dashboard.T["config"],
+      });
+      expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });
   });
 });

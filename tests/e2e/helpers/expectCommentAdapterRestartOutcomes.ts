@@ -9,6 +9,7 @@ import { SyncTestHostCase } from "./SyncTestHostCase";
 import { SyncTestHostCaseOracles } from "./SyncTestHostCaseOracles";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { SyncPendingOutcome } from "../../../packages/shared/sync/src/bindCrud/bindCrud";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
@@ -104,12 +105,39 @@ async function _readAdapterComment({
   );
 }
 
+/** Builds a whole comment that no data store holds. */
+function _makeMissingComment(
+  setup: Pick<
+    SeedSyncCaseContextResult,
+    "workspaceId" | "individualId" | "ownerId"
+  >,
+): Comment.T {
+  const text = "never saved";
+  const now = new Date().toISOString();
+  return {
+    id: randomUUID() as Comment.Id,
+    workspaceId: setup.workspaceId as Workspace.Id,
+    individualId: setup.individualId as Individual.Id,
+    authorUserId: setup.ownerId as User.Id,
+    body: {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    },
+    bodyText: text,
+    bodySchemaVersion: 1,
+    createdAt: now,
+    updatedAt: now,
+    editedAt: undefined,
+    deletedAt: undefined,
+  };
+}
+
 async function _updateMissingAdapterComment(options: {
   page: Page;
-  id: Comment.Id;
+  comment: Comment.T;
 }): Promise<FailedAdapterCommit | undefined> {
   return options.page.evaluate(
-    async ({ commentUrl, bindCrudUrl, commentId }) => {
+    async ({ commentUrl, bindCrudUrl, comment }) => {
       const { CommentClient } = (await import(
         commentUrl
       )) as typeof import("@/clients/comments/CommentClient");
@@ -118,7 +146,7 @@ async function _updateMissingAdapterComment(options: {
       )) as typeof import("../../../packages/shared/sync/src/bindCrud/bindCrud");
       try {
         await CommentClient.update({
-          id: commentId,
+          from: comment,
           data: { bodyText: "missing" },
         });
         return undefined;
@@ -133,7 +161,7 @@ async function _updateMissingAdapterComment(options: {
     {
       commentUrl: SYNC_CASE_ADAPTER_MODULE_URLS.commentUrl,
       bindCrudUrl: "/packages/shared/sync/src/bindCrud/bindCrud.ts",
-      commentId: options.id,
+      comment: options.comment,
     },
   );
 }
@@ -141,15 +169,14 @@ async function _updateMissingAdapterComment(options: {
 async function _expectFailedAdapterCommit({
   page,
   host,
+  setup,
 }: {
   page: Page;
   host: TestHost;
+  setup: SeedSyncCaseContextResult;
 }): Promise<void> {
-  const missingId = randomUUID() as Comment.Id;
-  const failure = await _updateMissingAdapterComment({
-    page,
-    id: missingId,
-  });
+  const comment = _makeMissingComment(setup);
+  const failure = await _updateMissingAdapterComment({ page, comment });
   expect(failure).toEqual({
     code: "local_commit_failed",
     operationId: expect.stringMatching(
@@ -160,7 +187,7 @@ async function _expectFailedAdapterCommit({
   await host.kill();
   await host.restart();
   await page.reload({ waitUntil: "domcontentloaded" });
-  expect(await _readAdapterComment({ page, id: missingId })).toEqual({
+  expect(await _readAdapterComment({ page, id: comment.id })).toEqual({
     comment: undefined,
     outcomes: [],
   });
@@ -288,7 +315,7 @@ export async function expectCommentAdapterRestartOutcomes(
           host,
         });
       context = offlineContext;
-      await _expectFailedAdapterCommit({ page, host });
+      await _expectFailedAdapterCommit({ page, host, setup });
       const commentId = await _expectUnconfirmedSend({ page, host, setup });
       const { individualId } = setup;
       await _expectOneCreatedComment({ admin, individualId, commentId });

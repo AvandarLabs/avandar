@@ -8,8 +8,8 @@ import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectRenderOptions,
+  OnSubmitChange,
   PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
 import type { StringKeyOf } from "@avandar/utils";
@@ -48,7 +48,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
     PrimitiveValueRenderOptions<unknown, RootData>
   >;
   listOptions: ListRenderOptions<T, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 function _buildListLayout<

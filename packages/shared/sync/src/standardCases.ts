@@ -1,4 +1,5 @@
-import { prop, propNotEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
+import { WritePolicy } from "@sync/src/register/WritePolicy.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -34,19 +35,12 @@ export type ClientCase = {
 );
 
 const PENDING: Partial<Record<ClientCaseName, string>> = {
-  delete: "Local delete operations are not available.",
-  conflict: "Retaining both changed versions is not available.",
   lostAccess: "Verified access-loss purging is not available.",
 };
 
 function _applicableCases(table: Readonly<CatalogTable>): ClientCaseName[] {
-  const insert =
-    table.writable && table.columns.some(propNotEq("writePolicy", "read_only"));
-  const update =
-    table.writable &&
-    table.columns.some(({ writePolicy }) => {
-      return writePolicy.endsWith("_updatable");
-    });
+  const insert = table.writable && table.columns.some(WritePolicy.isInsertable);
+  const update = table.writable && table.columns.some(WritePolicy.isUpdatable);
   const applicable: Record<ClientCaseName, boolean> = {
     create: insert,
     edit: update,

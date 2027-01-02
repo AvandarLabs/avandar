@@ -24,13 +24,23 @@ export type Read = {
   offset?: number;
 };
 
-/** Single row change within a sync `Operation`. */
-export type SyncChange = {
-  table: string;
-  key: string;
-  kind: "insert" | "update";
-  data: SyncRow;
+/** The values that the person saw in a row before they changed it. */
+type SyncSeenValues = {
+  /**
+   * The seen value of each column that an update changes, or of every column
+   * for a delete and for `onlyIfUnchanged`.
+   */
+  from: SyncRow;
+  /** Whether to refuse the change if a value in `from` is different now. */
+  onlyIfUnchanged?: true;
 };
+
+/** Single row change within a sync `Operation`. */
+export type SyncChange = { table: string; key: string } & (
+  | { kind: "insert"; data: SyncRow; from?: undefined }
+  | ({ kind: "update"; data: SyncRow } & SyncSeenValues)
+  | ({ kind: "delete"; data?: undefined } & SyncSeenValues)
+);
 
 /** Atomic local write operation submitted through a `SyncHost`. */
 export type Operation = {
@@ -184,16 +194,21 @@ export type SyncCrudFunctions<M extends SyncCrudSpecTypes> = {
     logger?: unknown;
   }) => Promise<Array<M["DBRead"]>>;
   update: (params: {
-    id: M["modelPrimaryKeyType"];
+    /** The whole row as the person saw it. */
+    from: M["DBRead"];
     data: M["DBUpdate"];
+    onlyIfUnchanged?: boolean;
     logger?: unknown;
   }) => Promise<M["DBRead"]>;
   delete: (params: {
-    id: M["modelPrimaryKeyType"];
+    /** The whole row as the person saw it. */
+    from: M["DBRead"];
+    onlyIfUnchanged?: boolean;
     logger?: unknown;
   }) => Promise<void>;
   bulkDelete: (params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+    /** The whole rows as the person saw them. */
+    from: ReadonlyArray<M["DBRead"]>;
     logger?: unknown;
   }) => Promise<void>;
 };

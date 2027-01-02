@@ -51,6 +51,7 @@ pub fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncE
 
         validate_scope(table)?;
         validate_columns(table)?;
+        validate_change_time(table)?;
 
         let pk = table
             .column(&table.primary_key)
@@ -77,34 +78,41 @@ pub fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncE
             });
         }
 
-        if let Some(ws_col_name) = &table.workspace_column {
-            let ws_col = table
-                .column(ws_col_name)
-                .ok_or_else(|| SyncError::InvalidCatalog {
-                    detail: format!(
-                        "table {} missing workspace column {ws_col_name}",
-                        table.name
-                    ),
-                })?;
-            if ws_col.column_type != ColumnType::Uuid || ws_col.nullable {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} must be a non-null UUID",
-                        table.name
-                    ),
-                });
-            }
-            if ws_col.write_policy.is_writable_on_update() {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} cannot be writable on update",
-                        table.name
-                    ),
-                });
-            }
-        }
+        validate_workspace_column(table)?;
     }
 
+    Ok(())
+}
+
+/// Checks the column that names the workspace of a row, if the table has one.
+fn validate_workspace_column(table: &TableSpec) -> Result<(), SyncError> {
+    if let Some(ws_col_name) = &table.workspace_column {
+        let ws_col = table
+            .column(ws_col_name)
+            .ok_or_else(|| SyncError::InvalidCatalog {
+                detail: format!(
+                    "table {} missing workspace column {ws_col_name}",
+                    table.name
+                ),
+            })?;
+        // The server may keep rows that belong to no workspace. A pull refuses them.
+        if ws_col.column_type != ColumnType::Uuid {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "workspace column {}.{ws_col_name} must be a UUID",
+                    table.name
+                ),
+            });
+        }
+        if ws_col.write_policy.is_writable_on_update() {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "workspace column {}.{ws_col_name} cannot be writable on update",
+                    table.name
+                ),
+            });
+        }
+    }
     Ok(())
 }
 
@@ -125,6 +133,21 @@ pub fn validate_store_scope(catalog: &Catalog) -> Result<(), SyncError> {
         });
     }
     Ok(())
+}
+
+fn validate_change_time(table: &TableSpec) -> Result<(), SyncError> {
+    let Some(name) = &table.change_time_column else {
+        return Ok(());
+    };
+    if table
+        .column(name)
+        .is_some_and(|col| col.column_type == ColumnType::Timestamp)
+    {
+        return Ok(());
+    }
+    Err(SyncError::InvalidCatalog {
+        detail: format!("change time {}.{name} must be a timestamp", table.name),
+    })
 }
 
 fn validate_columns(table: &mut TableSpec) -> Result<(), SyncError> {

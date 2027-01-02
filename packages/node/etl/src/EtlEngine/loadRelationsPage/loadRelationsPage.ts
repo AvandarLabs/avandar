@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, splitIntoChunks } from "@avandar/utils";
 import { buildListingRowFromRelation } from "@etl/EtlEngine/buildListingRowFromRelation/buildListingRowFromRelation";
 import { isListingRowUnchanged } from "@etl/EtlEngine/isListingRowUnchanged/isListingRowUnchanged";
 import {
@@ -8,7 +8,6 @@ import {
 } from "@etl/EtlEngine/loadRelationsPage/writeChangedRelations";
 import { prepareParquetRelation } from "@etl/EtlEngine/prepareParquetRelation/prepareParquetRelation";
 import { buildListingKeyFromRow } from "@etl/stores/buildListingKeyFromRow/buildListingKeyFromRow";
-import { splitIntoChunks } from "@etl/utils/splitIntoChunks/splitIntoChunks";
 import type { EtlWorkspaceLoadabilityRules } from "@etl/EtlConfig/EtlConfig.types";
 import type { CrawlMetricsRecorder } from "@etl/EtlEngine/crawlMetrics/crawlMetrics";
 import type {

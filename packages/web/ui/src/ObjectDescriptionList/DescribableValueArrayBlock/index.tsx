@@ -14,7 +14,7 @@ import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
   GenericRootData,
-  GetChildObjects,
+  OnSubmitChange,
   PrimitiveValue,
 } from "../ObjectDescriptionList.types";
 import type { PartitionedDescribableValues } from "./DescribableValueArrayContent/DescribableValueArraySections";
@@ -25,7 +25,7 @@ type Props<T, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & DescribableValueArrayRenderOptions<T, RootData>;
 export type { Props as DescribableValueArrayBlockProps };
 

@@ -160,7 +160,7 @@ export function useAddMapToDashboard(
         mapId: options.mapId,
       });
       updateDashboard({
-        id: dashboard.id,
+        from: dashboard,
         data: { config: _pageDataToDashboardConfig(pageData) },
       });
     },

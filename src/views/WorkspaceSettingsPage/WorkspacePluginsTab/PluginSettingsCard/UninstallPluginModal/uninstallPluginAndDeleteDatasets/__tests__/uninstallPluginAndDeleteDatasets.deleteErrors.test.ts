@@ -39,7 +39,10 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.loggerError } };
 });
 
+type DeleteParams = { from: { id: string } };
+
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
+const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
 const DISTRICTS_DATASET_ID = "dataset-districts" as Dataset.Id;
 
@@ -61,22 +64,28 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
     mocks.deleteInstallation.mockImplementation(async () => {
       mocks.calls.push("uninstall");
     });
-    mocks.getInstallationById.mockResolvedValue(undefined);
+    mocks.getInstallationById.mockImplementation(async () => {
+      return mocks.calls.includes("uninstall") ? undefined : INSTALLATION;
+    });
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
+      return { wasDeleted: true };
     });
   });
 
   describe("when one delete throws", () => {
     beforeEach(() => {
-      mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+      mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+        const { id } = from;
         if (id === PROVINCES_DATASET_ID) {
           throw new Error("storage down");
         }
         mocks.calls.push(`delete ${id}`);
+        return { wasDeleted: true };
       });
     });
 
@@ -109,11 +118,13 @@ describe("uninstallPluginAndDeleteDatasets delete error handling", () => {
 
   describe("a dataset the user may not delete", () => {
     beforeEach(() => {
-      mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+      mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+        const { id } = from;
         if (id === PROVINCES_DATASET_ID) {
           throw _notAllowed(PROVINCES_DATASET_ID);
         }
         mocks.calls.push(`delete ${id}`);
+        return { wasDeleted: true };
       });
     });
 

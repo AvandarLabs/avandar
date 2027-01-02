@@ -86,6 +86,7 @@ fn records_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: None,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -107,6 +108,7 @@ fn notes_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: None,
         writable: true,
         columns: vec![
             writable_col(
@@ -189,6 +191,7 @@ fn events_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: None,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),

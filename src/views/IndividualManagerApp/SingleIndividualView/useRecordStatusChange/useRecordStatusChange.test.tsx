@@ -125,7 +125,7 @@ describe("useRecordStatusChange", () => {
 
     expect(result.current.displayedStatusId).toBe(CONFIRMED_ID);
     expect(updateMock).toHaveBeenCalledWith({
-      id: RECORD.id,
+      from: RECORD,
       data: { statusId: CONFIRMED_ID },
     });
   });

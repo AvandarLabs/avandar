@@ -1,5 +1,7 @@
 import { propEq, propNotEq } from "@avandar/utils";
 import { getColumnDefaultFromSql } from "@sync/src/getColumnDefaultFromSql.ts";
+import { getTableScope } from "@sync/src/register/getTableScope.ts";
+import type { TableContext } from "@sync/src/register/getTableScope.ts";
 import type {
   Catalog,
   CatalogColumn,
@@ -9,7 +11,6 @@ import type {
   ColumnWritePolicy,
   SchemaColumn,
   SchemaFacts,
-  SchemaForeignKey,
   SchemaRelation,
 } from "@sync/src/register/register.types.ts";
 
@@ -29,12 +30,6 @@ const SQL_TYPES: Partial<Record<string, CatalogColumn["columnType"]>> = {
   jsonb: "json",
   json: "json",
 };
-type TableContext = {
-  spec: ClientSpec;
-  relation: SchemaRelation;
-  facts: Readonly<SchemaFacts>;
-  view: boolean;
-};
 type ColumnContext = {
   column: SchemaColumn;
   relation: SchemaRelation;
@@ -52,71 +47,6 @@ function _requireReason({
     throw new Error(`serverOnly ${name} requires a nonempty reason.`);
   }
 }
-function _hasWorkspace(relation: SchemaRelation): boolean {
-  return relation.columns.some((column) => {
-    return (
-      column.name === "workspace_id" &&
-      column.type === "uuid" &&
-      !column.nullable
-    );
-  });
-}
-function _scopeParents({
-  relation,
-  facts,
-  view,
-}: TableContext): SchemaForeignKey[] {
-  return view
-    ? []
-    : relation.foreignKeys.filter((fk) => {
-        return (
-          fk.schema === "public" &&
-          fk.onDelete === "cascade" &&
-          fk.columns.every((name) => {
-            return relation.columns.some((column) => {
-              return column.name === name && !column.nullable;
-            });
-          }) &&
-          facts.tables.some((parent) => {
-            return parent.name === fk.table && _hasWorkspace(parent);
-          })
-        );
-      });
-}
-
-function _scope(context: TableContext): CatalogScope {
-  const { spec, relation } = context;
-  const direct = _hasWorkspace(relation);
-  if (relation.columns.some(propEq("name", "workspace_id")) && !direct) {
-    throw new Error(
-      `Invalid scope for ${relation.name}. workspace_id must be a required UUID.`,
-    );
-  }
-  if (direct) {
-    if (spec.syncScope) {
-      throw new Error(
-        `Ambiguous scope for ${relation.name}. Remove account scope from a workspace table.`,
-      );
-    }
-    return { column: "workspace_id" };
-  }
-  const parents = _scopeParents(context);
-  if (parents.length > 1 || (parents.length && spec.syncScope)) {
-    throw new Error(
-      `Ambiguous scope for ${relation.name}. Provide one required cascading parent path.`,
-    );
-  }
-  if (parents.length === 1) {
-    return { through: [...parents[0]!.columns], column: "workspace_id" };
-  }
-  if (spec.syncScope === "account") {
-    return { account: true };
-  }
-  throw new Error(
-    `Unplaceable scope for ${relation.name}. Add a required workspace path or declare syncScope: account.`,
-  );
-}
-
 function _writePolicy({
   column,
   relation,
@@ -133,9 +63,7 @@ function _writePolicy({
       (scope.through ?? [scope.column]).includes(column.name)
     );
   if (update && !insert) {
-    throw new Error(
-      `Column ${relation.name}.${column.name} is updatable but not insertable. ColumnWritePolicy cannot represent that grant.`,
-    );
+    return "update_only";
   }
   if (!insert) {
     return "read_only";
@@ -248,7 +176,7 @@ function _makeTable(context: TableContext): CatalogTable {
   const { spec, relation, facts } = context;
   _checkKeys(context);
   _checkExclusions(context);
-  const scope = _scope(context);
+  const scope = getTableScope(context);
   if (
     "column" in scope &&
     !(scope.through ?? [scope.column]).every((name) => {
@@ -260,6 +188,7 @@ function _makeTable(context: TableContext): CatalogTable {
     );
   }
   const columns = _tableColumns({ spec, relation, scope, facts });
+  const { changeTimeColumn } = relation;
   return {
     name: relation.name,
     modelName: spec.modelName,
@@ -278,6 +207,11 @@ function _makeTable(context: TableContext): CatalogTable {
     scope,
     writable: columns.some(propNotEq("writePolicy", "read_only")),
     deletable: relation.grants.delete,
+    changeTimeColumn:
+      changeTimeColumn !== null &&
+      spec.parsers.dbKeys.includes(changeTimeColumn)
+        ? changeTimeColumn
+        : null,
     standard: spec.queries === undefined && spec.mutations === undefined,
   };
 }

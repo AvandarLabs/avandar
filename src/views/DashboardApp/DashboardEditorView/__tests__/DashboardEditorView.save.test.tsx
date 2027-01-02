@@ -157,7 +157,7 @@ beforeEach(() => {
 });
 
 type UpdateVariables = {
-  id: Dashboard.Id;
+  from: Dashboard.T;
   data: { name: string; config: Dashboard.T["config"] };
 };
 
@@ -181,7 +181,7 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
             return target.onSuccess?.(
               {
                 ...DashboardEditorTestFixtures._makeDashboard(),
-                id: variables.id,
+                id: variables.from.id,
                 ...variables.data,
               },
               variables,

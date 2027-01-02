@@ -6,6 +6,38 @@ import { assembleKit } from "../../../sql/assemble.mjs";
 import { REPEATABLE_READ, db, examples, settings } from "./fixture.mjs";
 
 /**
+ * A stale delete keeps the note and its lines. Without a proof hook nobody
+ * reads them once the note is gone.
+ */
+async function _assertStaleDeleteAccepted({ sql, apply, remove }) {
+  const [stale, line] = [randomUUID(), randomUUID()];
+  await sql`insert into public.notes values (${stale},'Newer')`;
+  await sql`insert into public.note_lines values (${line},${stale})`;
+  const conflicting = {
+    ...remove,
+    operationId: randomUUID(),
+    changes: [
+      { table: "notes", kind: "delete", key: stale, from: { title: "Seen" } },
+    ],
+  };
+  assert.equal((await apply(conflicting)).status, "accepted");
+  assert.equal(
+    (await sql`select id from public.sync_replaced_versions`).length,
+    0,
+  );
+}
+
+/** The stale delete kept the note and its lines as versions. */
+async function _assertKeptNoteAndLines(clean) {
+  const kept = await clean`select field_name from public.sync_replaced_versions
+    order by field_name collate "C"`;
+  assert.deepEqual(
+    kept.map(({ field_name }) => field_name),
+    ["$row", "children:note_lines:0"],
+  );
+}
+
+/**
  * A clean local database exposes only the host's Supabase identity contract.
  */
 test("assembled kit installs without app tables or deletion hooks and replays as caller", async () => {
@@ -24,6 +56,9 @@ test("assembled kit installs without app tables or deletion hooks and replays as
       grant usage on schema public, auth to authenticated;
       create table public.notes(id uuid primary key, title text not null);
       grant select,insert,update,delete on public.notes to authenticated;
+      create table public.note_lines(id uuid primary key,
+        note_id uuid not null references public.notes(id) on delete cascade);
+      grant select,insert on public.note_lines to authenticated;
     `);
     // Supabase projects can grant table DML to every API role by default.
     await clean.unsafe(`alter default privileges in schema public
@@ -85,6 +120,7 @@ test("assembled kit installs without app tables or deletion hooks and replays as
         ],
       };
       assert.equal((await apply(remove)).status, "accepted");
+      await _assertStaleDeleteAccepted({ sql, apply, remove });
       // Without a deletion hook, the first answer and its repeat both say only
       // that the record is not available.
       const missing = { ...remove, operationId: randomUUID() };
@@ -110,6 +146,7 @@ test("assembled kit installs without app tables or deletion hooks and replays as
       await clean`select count(*)::int as settled from private.sync_receipts
       where user_id=${caller} and operation_id=${operationId} and status='accepted'`;
     assert.equal(receipt.settled, 1);
+    await _assertKeptNoteAndLines(clean);
   } finally {
     await clean.end();
     await db`drop database ${db(name)}`;

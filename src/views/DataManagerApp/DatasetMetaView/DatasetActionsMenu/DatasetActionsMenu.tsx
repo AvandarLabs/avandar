@@ -9,6 +9,7 @@ import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { POPOVER_Z_INDEX } from "@/config/Theme";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DatasetCloudSyncMenuItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem";
@@ -24,15 +25,37 @@ type Props = {
   dataset: Dataset.T;
   /** Cloud-sync control for uploaded datasets that support offline-only. */
   cloudSync?: DatasetCloudSyncControl;
+  /** Whether an edit of the dataset is being saved. */
+  isSaving?: boolean;
 };
+
+/** Leaves the page of a dataset after its delete and says what happened. */
+function useFinishDatasetDelete(
+  dataset: Dataset.T,
+): (result: Readonly<{ wasDeleted: boolean }>) => void {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  const workspace = useCurrentWorkspace();
+  const notifyUnavailable = useNotifyDatasetUnavailable();
+  return ({ wasDeleted }) => {
+    navigate(AppLinks.dataManagerHome(workspace.slug));
+    if (!wasDeleted) {
+      notifyUnavailable();
+      return;
+    }
+    notifySuccess({
+      title: t`Dataset deleted`,
+      message: t`${dataset.name} deleted successfully`,
+    });
+  };
+}
 
 function useDeleteDatasetAction(dataset: Dataset.T): {
   isLoadingLinkedDatasets: boolean;
   onDelete: () => void;
 } {
   const { t } = useLingui();
-  const navigate = useNavigate();
-  const workspace = useCurrentWorkspace();
+  const finishDelete = useFinishDatasetDelete(dataset);
   const { linkedDatasets, isLoading: isLoadingLinkedDatasets } =
     useLinkedDatasets(dataset.id);
   const notifyDeleteError = useNotifyDatasetDeleteError();
@@ -54,15 +77,9 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
       confirmProps: { color: "danger", loading: isDeletePending },
       onConfirm: () => {
         deleteDataset(
-          { id: dataset.id },
+          { from: dataset },
           {
-            onSuccess: () => {
-              navigate(AppLinks.dataManagerHome(workspace.slug));
-              notifySuccess({
-                title: t`Dataset deleted`,
-                message: t`${dataset.name} deleted successfully`,
-              });
-            },
+            onSuccess: finishDelete,
           },
         );
       },
@@ -83,6 +100,7 @@ function useDeleteDatasetAction(dataset: Dataset.T): {
 export function DatasetActionsMenu({
   dataset,
   cloudSync,
+  isSaving = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
@@ -112,7 +130,8 @@ export function DatasetActionsMenu({
           color="danger"
           leftSection={<IconTrash size={16} aria-hidden />}
           // The confirmation names the linked datasets, so it waits for them.
-          disabled={isLoadingLinkedDatasets}
+          // The delete names the record that a running save will return.
+          disabled={isLoadingLinkedDatasets || isSaving}
           onClick={onDelete}
         >
           <Trans>Delete Dataset</Trans>

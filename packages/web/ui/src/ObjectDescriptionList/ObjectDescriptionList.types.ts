@@ -363,6 +363,16 @@ export type GetChildObjects<T extends GenericRootData> =
         ? _GetChildObjectsHelper<U>
         : never;
 
+/**
+ * Receives a value that a person edited and submitted, for example a row of a
+ * table, together with that value as it was when the edit began. The second one
+ * lets a caller find what changed, and tell a store which version was edited.
+ */
+export type OnSubmitChange<RootData extends GenericRootData> = (
+  newValue: GetChildObjects<RootData>,
+  previousValue: GetChildObjects<RootData>,
+) => void;
+
 export type {
   BaseDescribableValueArrayRenderOptions,
   DescribableValueArrayRenderOptions,

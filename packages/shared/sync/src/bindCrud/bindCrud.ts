@@ -1,4 +1,10 @@
-import { pickProps, prop } from "@avandar/utils";
+import {
+  pickProps,
+  promiseMapSequential,
+  prop,
+  propNotEq,
+  splitIntoChunks,
+} from "@avandar/utils";
 import {
   BindCrudHelpers,
   failSyncBind,
@@ -7,6 +13,7 @@ import {
   isSyncBindError,
   SYNC_OPERATION_OUTCOME_BY_STATE,
 } from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { SeenRowChange } from "@sync/src/bindCrud/SeenRowChange.ts";
 import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type { Intention } from "@avandar/utils";
 import type {
@@ -59,6 +66,12 @@ export type {
 
 const DEFAULT_WORKSPACE_COLUMN = "workspace_id";
 
+/**
+ * The most changes that the server accepts in one operation. Cut a larger
+ * save into parts of this size before sending it.
+ */
+export const MAX_CHANGES_PER_OPERATION = 1000;
+
 type RunGetPageOptions<M extends SyncCrudSpecTypes> = {
   ctx: Readonly<SyncBindingContext>;
   where?: SyncWhereFilters<M["DBRead"]>;
@@ -66,6 +79,38 @@ type RunGetPageOptions<M extends SyncCrudSpecTypes> = {
   pageSize: number;
   pageNum: number;
 };
+
+/**
+ * Saves changes in order, in operations that the server accepts. Each part is
+ * saved on this computer before the next one, and none waits for the server.
+ */
+async function _submitInParts<DBRead extends SyncRow>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    changes: readonly SyncChange[];
+    workspaceId?: string;
+    /** Only for one change, because every part needs its own ID. */
+    operationId?: string;
+  }>,
+): Promise<DBRead[]> {
+  const { ctx, changes, workspaceId, operationId } = options;
+  const parts = await promiseMapSequential(
+    splitIntoChunks(changes, MAX_CHANGES_PER_OPERATION),
+    (part) => {
+      return BindCrudHelpers.submitSyncOperation<DBRead>({
+        ctx,
+        // A deleted row has no row to return.
+        expectedCount: part.filter(propNotEq("kind", "delete")).length,
+        operation: {
+          operationId: operationId ?? crypto.randomUUID(),
+          ...(workspaceId !== undefined ? { workspaceId } : {}),
+          changes: part,
+        },
+      });
+    },
+  );
+  return parts.flat();
+}
 
 async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
   ctx: Readonly<SyncBindingContext>;
@@ -96,14 +141,11 @@ async function _runBulkInsert<M extends SyncCrudSpecTypes>(options: {
     ctx,
     workspaceIds: built.map(prop("workspaceId")),
   });
-  return BindCrudHelpers.submitSyncOperation<M["DBRead"]>({
+  return _submitInParts<M["DBRead"]>({
     ctx,
-    expectedCount: data.length,
-    operation: {
-      operationId: intention?.operationId ?? crypto.randomUUID(),
-      ...(workspaceId !== undefined ? { workspaceId } : {}),
-      changes: built.map(prop("change")),
-    },
+    changes: built.map(prop("change")),
+    workspaceId,
+    operationId: intention?.operationId,
   });
 }
 
@@ -193,17 +235,15 @@ async function _runGetCount<M extends SyncCrudSpecTypes>(options: {
   }).length;
 }
 
-async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
-  ctx: Readonly<SyncBindingContext>;
-  id: M["modelPrimaryKeyType"];
-  data: M["DBUpdate"];
-}): Promise<M["DBRead"]> {
-  const { ctx, id, data } = options;
-  const key = BindCrudHelpers.assertSyncUuid({
-    value: id,
-    label: ctx.primaryKey,
-    table: ctx.tableName,
-  });
+async function _runUpdate<M extends SyncCrudSpecTypes>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    from: M["DBRead"];
+    data: M["DBUpdate"];
+    onlyIfUnchanged?: boolean;
+  }>,
+): Promise<M["DBRead"]> {
+  const { ctx, from, data, onlyIfUnchanged } = options;
   const patch = BindCrudHelpers.makeCleanSyncRowFromInput({
     row: data,
     table: ctx.tableName,
@@ -220,22 +260,37 @@ async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
     expectedCount: 1,
     operation: {
       operationId: crypto.randomUUID(),
-      changes: [{ table: ctx.tableName, key, kind: "update", data: patch }],
+      changes: [
+        SeenRowChange.makeUpdate({
+          ctx,
+          from,
+          data: patch,
+          onlyIfUnchanged,
+        }),
+      ],
     },
   });
   return row!;
 }
 
-function _makeHardDeleteRejection(table: string): () => Promise<never> {
-  return () => {
-    return Promise.reject(
-      new SyncBindError({
-        code: "unsupported_operation",
-        message: "Hard delete is not supported by the sync binding.",
-        table,
-      }),
-    );
-  };
+async function _runBulkDelete<M extends SyncCrudSpecTypes>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    from: ReadonlyArray<M["DBRead"]>;
+    onlyIfUnchanged?: boolean;
+  }>,
+): Promise<void> {
+  const { ctx, from, onlyIfUnchanged } = options;
+  await _submitInParts({
+    ctx,
+    changes: from.map((row) => {
+      return SeenRowChange.makeDelete({
+        ctx,
+        from: row,
+        onlyIfUnchanged,
+      });
+    }),
+  });
 }
 
 /**
@@ -243,9 +298,16 @@ function _makeHardDeleteRejection(table: string): () => Promise<never> {
  * `ModelCrudFunctions` surface without naming application tables, reading the
  * environment, or importing React.
  *
- * Use it in a client factory to route reads, inserts, and updates through the
- * local sync core. Upserts and hard deletes reject with
+ * Use it in a client factory to route reads and writes through the local sync
+ * core. An update and a delete take the whole row that the person saw, so that
+ * the server can notice what somebody else changed. Upserts reject with
  * `unsupported_operation`.
+ *
+ * `bulkInsert` and `bulkDelete` save more than `MAX_CHANGES_PER_OPERATION`
+ * rows as several operations, in order, and one invalid row saves nothing. If
+ * the server refuses an operation later, only its rows are undone. If one
+ * cannot be saved on this computer, the call fails and the earlier ones stay
+ * saved.
  */
 export function bindCrud<M extends SyncCrudSpecTypes>(
   spec: Readonly<SyncCrudSpec<M>>,
@@ -257,7 +319,6 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     workspaceColumn: spec.workspaceColumn ?? DEFAULT_WORKSPACE_COLUMN,
     host,
   };
-  const rejectHardDelete = _makeHardDeleteRejection(ctx.tableName);
   return {
     getById: async ({ id }) => {
       return _runGetById<M>({ ctx, id: id ?? undefined });
@@ -280,10 +341,14 @@ export function bindCrud<M extends SyncCrudSpecTypes>(
     bulkInsert: ({ data, upsert }) => {
       return _runBulkInsert<M>({ ctx, data, upsert });
     },
-    update: async ({ id, data }) => {
-      return _runUpdate<M>({ ctx, id, data });
+    update: async ({ from, data, onlyIfUnchanged }) => {
+      return _runUpdate<M>({ ctx, from, data, onlyIfUnchanged });
     },
-    delete: rejectHardDelete,
-    bulkDelete: rejectHardDelete,
+    delete: async ({ from, onlyIfUnchanged }) => {
+      return _runBulkDelete<M>({ ctx, from: [from], onlyIfUnchanged });
+    },
+    bulkDelete: async ({ from }) => {
+      return _runBulkDelete<M>({ ctx, from });
+    },
   };
 }

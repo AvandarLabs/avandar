@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
+import { getSavedChangesFromRequest } from "./helpers/getSavedChangesFromRequest/getSavedChangesFromRequest";
 import { openFreshDashboardWithChat } from "./helpers/openFreshDashboardWithChat";
 import { deleteDashboardsByIds } from "./helpers/seedDashboard";
 import { seedDatasetForMap } from "./helpers/seedDatasetForMap";
@@ -134,11 +135,12 @@ test.describe("dashboard chat → Maps hand-off", () => {
         });
       });
 
-      await context.route("**/rest/v1/maps**", async (route) => {
-        if (route.request().method() === "POST") {
-          mapInsertCount += 1;
-        }
-        await route.continue();
+      context.on("request", (request) => {
+        mapInsertCount += getSavedChangesFromRequest(request).filter(
+          ({ table, kind }) => {
+            return table === "maps" && kind === "insert";
+          },
+        ).length;
       });
 
       await signInWithEmailPassword(page, {

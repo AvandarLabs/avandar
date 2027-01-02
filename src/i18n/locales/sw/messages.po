@@ -234,6 +234,10 @@ msgstr "Thamani hizi zinahusu nini na zimetoka wapi"
 msgid "Change to the values"
 msgstr "Badilisha kuwa thamani"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "To keep your query, save it as a new dataset."
+msgstr "Ili kuhifadhi hoja yako, ihifadhi kama seti mpya ya data."
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorHeader.tsx
 msgid "Name this case type and say where its fields come from. Map columns from "
 "existing datasets, or add fields to fill in by hand."
@@ -685,6 +689,10 @@ msgstr "Kutoka PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "We could not confirm that your change was saved"
+msgstr "Hatukuweza kuthibitisha kwamba mabadiliko yako yalihifadhiwa"
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
 msgstr "Mipangilio hii ya chati haiwezi kusomwa."
@@ -713,7 +721,7 @@ msgid "Applying this entry to a dataset adds this description to the column."
 msgstr "Kutumia ingizo hili kwenye seti ya data huongeza maelezo haya kwenye "
 "safu wima."
 
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Could not load the dataset's SQL query."
 msgstr "Haiwezekani kupakia swali la SQL la dataset."
 
@@ -886,6 +894,10 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 msgstr "Eneo limeondolewa kwenye mkusanyiko wake wa data, kwa hivyo linatoweka "
 "kwenye kila ramani na chati inayolitumia."
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Your change was not saved"
+msgstr "Mabadiliko yako hayakuhifadhiwa"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
@@ -1118,6 +1130,14 @@ msgstr "Export PDF iliyo na maelezo"
 msgid "+ Group"
 msgstr "+ Kikundi"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this item is no longer available. It "
+"may have been deleted, or your access may have changed. Reload the page "
+"to see what is there now."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu kipengee hiki hakipatikani "
+"tena. Huenda kimefutwa, au ufikiaji wako umebadilika. Pakia upya "
+"ukurasa ili uone kilichopo sasa."
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
 msgstr "Safu inayotaja kila kesi kwenye kiolesura"
@@ -1211,7 +1231,7 @@ msgstr "Bado hakuna kitu kilichoundwa au kushirikiwa nawe. Unda dashibodi ili "
 "kufuatilia vipimo muhimu na maarifa."
 
 #. placeholder {0}: openDataset.name
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Save: {0}"
 msgstr "Hifadhi: {0}"
 
@@ -2109,7 +2129,7 @@ msgstr "Baadhi ya viungo katika sasisho hili haviruhusiwi. Tumia viungo vya "
 msgid "Oops!"
 msgstr "Samahani!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Dataset saved."
 msgstr "Seti ya data imehifadhiwa."
 
@@ -2178,6 +2198,12 @@ msgstr "Endesha swali kwanza."
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useOpenSeatLimitModal.tsx
 msgid "Seat limit reached"
 msgstr "Kikomo cha viti kimefikiwa"
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because it is too large. Make it smaller, "
+"then try again."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu ni makubwa mno. Yapunguze, "
+"kisha ujaribu tena."
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Could not unpublish dashboard"
@@ -2390,6 +2416,18 @@ msgstr "Imetafsiriwa kwa orodha ya misimbo iliyofutwa"
 msgid "Copy link to comment"
 msgstr "Nakili kiungo cha maoni"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "We could not confirm that your change was saved. Reload the page and "
+"check it before you try again."
+msgstr "Hatukuweza kuthibitisha kwamba mabadiliko yako yalihifadhiwa. Pakia "
+"upya ukurasa na uyakague kabla ya kujaribu tena."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Someone else changed it after you opened it. Reload the page, then "
+"delete it again. Its data files may already be gone."
+msgstr "Mtu mwingine aliibadilisha baada ya wewe kuifungua. Pakia upya ukurasa, "
+"kisha uifute tena. Huenda faili zake za data tayari zimeondolewa."
+
 #: src/views/GisApp/shell/MapToolCluster/MeasureMapTool.tsx
 msgid "Measure distance and area"
 msgstr "Pima umbali na eneo"
@@ -2406,7 +2444,7 @@ msgstr "Kunja Postgres"
 msgid "Add to workspace"
 msgstr "Ongeza kwenye eneo la kazi"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace Name"
 msgstr "Jina la Eneo la Kazi"
 
@@ -2890,6 +2928,14 @@ msgstr "Inarudiwa kwa \"Y dhidi ya X\""
 msgid "Funnel Chart"
 msgstr "Chati ya Funnel"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Someone may have changed access for {displayName} or deleted a group at "
+"the same time. Close this panel, then open it again to see what was "
+"saved."
+msgstr "Huenda mtu amebadilisha ufikiaji wa {displayName} au amefuta kikundi "
+"wakati huo huo. Funga paneli hii, kisha uifungue tena ili uone "
+"kilichohifadhiwa."
+
 #: src/views/IndividualManagerApp/IndividualNavbar/StatusFilter/StatusFilter.tsx
 msgid "Show every status"
 msgstr "Onyesha kila hali"
@@ -2972,6 +3018,11 @@ msgstr "{0}, na {remainingCount} zaidi zinazotaja ukurasa na hati"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell.tsx
 msgid "Not in the list"
 msgstr "Haipo kwenye orodha"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "This dataset is no longer available"
+msgstr "Seti hii ya data haipatikani tena"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 msgid "Connect to a database"
@@ -3938,7 +3989,7 @@ msgstr "Ongeza tabaka"
 msgid "Edit access for {0}"
 msgstr "Hariri ufikiaji kwa {0}"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name is required"
 msgstr "Jina la eneo la kazi linahitajika"
 
@@ -4102,6 +4153,10 @@ msgstr "Haikuweza kuhifadhiwa: ramani hii imebadilishwa mahali pengine. Pakia "
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.tsx
 msgid "Aggregate only"
 msgstr "Jumlisha pekee"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Permissions not saved"
+msgstr "Ruhusa hazikuhifadhiwa"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 #: src/components/permissions/ShareResourceModal/useShareResourceModalState/makeDisplaySharesFromSharingState.ts
@@ -4729,11 +4784,6 @@ msgstr "Futa"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Nothing was added."
 msgstr "Hakuna kilichoongezwa."
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-msgid "Failed to save dataset: {0}"
-msgstr "Imeshindikana kuhifadhi dataset: {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -5545,8 +5595,8 @@ msgstr "Unakaribia kubadilisha mpango wako wa usajili kuwa:"
 msgid "First {rowCountText} rows"
 msgstr "Safu {rowCountText} za kwanza"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState.ts
 msgid "Dataset deleted."
 msgstr "Dataset imefutwa."
 
@@ -6287,6 +6337,13 @@ msgid "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 msgstr "Nijulishe kuongeza chati kwenye dashibodi hii. Nitachagua aina ya viz, "
 "kuandika SQL, na kuweka block kwenye ukurasa."
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this page may be out of date. Copy "
+"any text that you want to keep, reload the page, then try again."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu huenda ukurasa huu umepitwa "
+"na wakati. Nakili maandishi unayotaka kuyahifadhi, pakia upya ukurasa, "
+"kisha ujaribu tena."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesEmptyNote.tsx
 msgid "No entries match “{filter}”. Entries match on their own name and on "
 "every column name they also match."
@@ -6565,6 +6622,12 @@ msgstr "Safu ya ukubwa"
 msgid "Values"
 msgstr "Thamani"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "You do not have permission to delete it. Ask a workspace admin for "
+"access. Its data files may already be gone."
+msgstr "Huna ruhusa ya kuifuta. Mwombe msimamizi wa nafasi ya kazi akupe "
+"ufikiaji. Huenda faili zake za data tayari zimeondolewa."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Eneo la makadirio la mkoa"
@@ -6614,6 +6677,12 @@ msgstr "Inatafuta safu zenye maana sawa"
 msgid "The exposure must end after it starts."
 msgstr "Muda wa kukabiliwa lazima uishe baada ya kuanza."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Nothing was deleted. Check your internet connection, then select Delete "
+"again."
+msgstr "Hakuna kilichofutwa. Angalia muunganisho wako wa intaneti, kisha "
+"uchague Futa tena."
+
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6627,6 +6696,10 @@ msgstr "Inapendekezwa pamoja na seti hii ya data"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Full"
 msgstr "Kamili"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your query is still open. Save it again in a moment."
+msgstr "Hoja yako bado imefunguliwa. Ihifadhi tena baada ya muda mfupi."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader.tsx
 msgid "Saved to Dictionaries, so any dataset can use it."
@@ -6848,7 +6921,6 @@ msgid "This entry has no values, so only its description is attached."
 msgstr "Ingizo hili halina thamani, kwa hiyo limeambatishwa maelezo pekee."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Save failed"
 msgstr "Kuokoa kumeshindwa"
 
@@ -6970,7 +7042,7 @@ msgstr "Hakuna maeneo"
 msgid "Places dataset"
 msgstr "Mkusanyiko wa data wa maeneo"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Failed to update workspace name"
 msgstr "Imeshindwa kuboresha jina la eneo la kazi"
 
@@ -7274,6 +7346,10 @@ msgstr "Mipangilio mahiri ya jiometri"
 msgid "There are no datasets you can add."
 msgstr "Hakuna seti za data unazoweza kuongeza."
 
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
+msgid "The name was not saved"
+msgstr "Jina halikuhifadhiwa"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Upload CSV"
 msgstr "Pakia CSV"
@@ -7303,6 +7379,10 @@ msgstr "Kutoka kwenye seti za data"
 msgid "No organizations"
 msgstr "Hakuna mashirika"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Could not open the delete confirmation"
+msgstr "Imeshindwa kufungua uthibitisho wa kufuta"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Hide X axis"
 msgstr "Ficha mhimili wa X"
@@ -7310,6 +7390,13 @@ msgstr "Ficha mhimili wa X"
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "All data"
 msgstr "Data yote"
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because an item with the same details already "
+"exists. Reload the page to see it, or change your details and try again."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu tayari kuna kipengee chenye "
+"maelezo sawa. Pakia upya ukurasa ili ukione, au badilisha maelezo yako "
+"kisha ujaribu tena."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and only workspace "
@@ -7456,6 +7543,12 @@ msgid "The formula that fills {columnName} for {layoutName} isn't a valid "
 "expression. Fix it in Map each dataset."
 msgstr "Fomula inayojaza {columnName} kwa {layoutName} si usemi halali. "
 "Irekebishe katika Ramani ya kila seti ya data."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Its data may already be gone. Check it in Data Sources, and delete it "
+"again if it is still there."
+msgstr "Huenda data yake tayari imeondolewa. Iangalie katika Vyanzo vya Data, "
+"na uifute tena ikiwa bado ipo."
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextOptionBody.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -8010,10 +8103,6 @@ msgstr "{0, plural, one {Seti ya data # imerukwa.} other {Seti za data # "
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone in {app}"
 msgstr "Mtu yeyote katika {app}"
-
-#: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-msgid "Failed to delete dataset"
-msgstr "Imeshindwa kufuta seti ya data"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
@@ -8888,6 +8977,7 @@ msgstr "Unda Mahali pa Kazi"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/EarlierActivityControl.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "Try again"
 msgstr "Jaribu tena"
 
@@ -9106,6 +9196,12 @@ msgid "This version asks for permissions listed on its card. It stays hidden "
 "until you approve them."
 msgstr "Toleo hili linaomba ruhusa zilizoorodheshwa kwenye kadi yake. Litasalia "
 "kufichwa hadi uziidhinishe."
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because something that it uses was deleted or "
+"is no longer available. Reload the page, then try again."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu kitu yanachotumia kimefutwa "
+"au hakipatikani tena. Pakia upya ukurasa, kisha ujaribu tena."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock.tsx
@@ -9589,10 +9685,6 @@ msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 msgstr "Hakuna mwelekeo bado. Kumbukumbu inajaza kadri mazungumzo yanavyouliza "
 "maswali ya ufafanuzi."
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "An unexpected error occurred"
-msgstr "Hitilafu isiyotarajiwa imetokea"
-
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
 msgid "Assigned to"
@@ -9627,6 +9719,16 @@ msgstr "Bado haitumiki"
 #: src/components/WorkspaceAppAccessDenied/WorkspaceAppAccessDenied.tsx
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Muulize msimamizi wa mipangilio ya ofisi yako kuboresha majukumu yako."
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "To give them access, invite them again."
+msgstr "Ili kumpa ufikiaji, mwalike tena."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "It may already have been deleted, or your access may have changed. "
+"Reload the page to check. Its data files may already be gone."
+msgstr "Huenda tayari imefutwa, au ufikiaji wako umebadilika. Pakia upya "
+"ukurasa ili uangalie. Huenda faili zake za data tayari zimeondolewa."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10173,6 +10275,10 @@ msgstr "Kinachofuata"
 msgid "Turn"
 msgstr "Geuza"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "We could not confirm that the dataset was deleted"
+msgstr "Hatukuweza kuthibitisha kwamba seti ya data ilifutwa"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "Lebo ya mhimili wa X"
@@ -10511,6 +10617,12 @@ msgstr "Hariri uainishaji"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "all members of "
 msgstr "wanachama wote wa "
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "You do not have permission to make this change. Ask a workspace admin "
+"for access."
+msgstr "Huna ruhusa ya kufanya mabadiliko haya. Mwombe msimamizi wa nafasi ya "
+"kazi akupe ufikiaji."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
@@ -10919,7 +11031,7 @@ msgstr "haijumuishi"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Kichujio kimoja kinatumika kwenye safu hii. Huenda kinazuia kila kitu."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name updated"
 msgstr "Jina la eneo la kazi limeboreshwa"
 
@@ -11176,6 +11288,12 @@ msgstr "Ukali ({0})"
 msgid "Search an address"
 msgstr "Tafuta anwani"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Reload the page to see what was saved, then make the change again if it "
+"is missing."
+msgstr "Pakia upya ukurasa ili uone kilichohifadhiwa, kisha ufanye mabadiliko "
+"tena ikiwa hayapo."
+
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsButton.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal.tsx
 msgid "Add datasets"
@@ -11292,6 +11410,11 @@ msgstr "Washa"
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "The first value must not be greater than the second."
 msgstr "Thamani ya kwanza haipaswi kuwa kubwa kuliko ya pili."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Reload the page, then try again. Its data files may already be gone."
+msgstr "Pakia upya ukurasa, kisha ujaribu tena. Huenda faili zake za data "
+"tayari zimeondolewa."
 
 #: src/components/Nux/NuxWelcomeModal/NuxWelcomeModal.tsx
 msgid "Not now"
@@ -11529,6 +11652,7 @@ msgstr "Chanzo → Lengwa"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "Try again in a moment, or reach out to support if it keeps happening."
 msgstr "Jaribu tena baada ya muda mfupi, au wasiliana na usaidizi ikiwa tatizo "
 "litaendelea."
@@ -11587,6 +11711,10 @@ msgstr "Hufuta kabisa workspace hii na data yake yote. Hatua hii haiwezi "
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionOverlay/PdfRegionOverlay.tsx
 msgid "Click a point on the axis"
 msgstr "Bofya nukta kwenye mhimili"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "We could not confirm that your dataset was saved"
+msgstr "Hatukuweza kuthibitisha kwamba seti yako ya data ilihifadhiwa"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
@@ -11999,6 +12127,13 @@ msgstr "Ondoa safu"
 msgid "Edit {entryName}"
 msgstr "Hariri {entryName}"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Someone else changed this after you opened it, so your change was not "
+"saved. Reload the page, then make your change again."
+msgstr "Mtu mwingine alibadilisha hiki baada ya wewe kukifungua, kwa hivyo "
+"mabadiliko yako hayakuhifadhiwa. Pakia upya ukurasa, kisha ufanye "
+"mabadiliko yako tena."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 msgid "Suggest all"
 msgstr "Pendekeza zote"
@@ -12031,11 +12166,6 @@ msgstr "Pima kwa"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Gray"
 msgstr "Kijivu"
-
-#. placeholder {0}: err.message
-#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-msgid "There was an error on update: {0}"
-msgstr "Kulikuwa na hitilafu kwenye sasisho: {0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -12231,6 +12361,12 @@ msgstr "Wakati umewezeshwa, wanachama wa kundi hili wanapata ufikiaji tu ikiwa "
 "tayari wana ufikiaji wa {app} katika eneo la kazi. Wakati umezimwa, "
 "kila mwanachama wa kundi anapata ufikiaji hapa, hata kama kawaida "
 "hawawezi kufungua {app}."
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "{displayName} is no longer a member of this workspace. To give them "
+"access, invite them again."
+msgstr "{displayName} si mwanachama wa nafasi hii ya kazi tena. Ili kumpa "
+"ufikiaji, mwalike tena."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDividerBlockConfig.tsx
@@ -13399,6 +13535,12 @@ msgstr "Inaacha kila safu jinsi ilivyo kabisa. Kamusi zako zimeambatishwa kando 
 msgid "Name for {columnLabel}"
 msgstr "Jina la {columnLabel}"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "An earlier try may already have saved this. Reload the page and check "
+"before you try again."
+msgstr "Huenda jaribio la awali tayari lilihifadhi hiki. Pakia upya ukurasa na "
+"uangalie kabla ya kujaribu tena."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · kutoka {dictionaryName}"
@@ -13614,6 +13756,12 @@ msgstr "Zilizowekwa katika makundi"
 msgid "Also matches {names}."
 msgstr "Pia inalingana na {names}."
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "You do not have permission to change access for {displayName}. Ask a "
+"workspace settings administrator to make this change."
+msgstr "Huna ruhusa ya kubadilisha ufikiaji wa {displayName}. Mwombe msimamizi "
+"wa mipangilio ya nafasi ya kazi afanye mabadiliko haya."
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
 msgstr "Kila safu ya seti ya data iliyounganishwa inahitaji jina."
@@ -13752,7 +13900,7 @@ msgstr "URL ya kawaida (hiari)"
 msgid "Translate source values"
 msgstr "Tafsiri thamani za chanzo"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "The workspace name was saved successfully."
 msgstr "Jina la eneo la kazi limehifadhiwa kwa mafanikio."
 
@@ -13843,6 +13991,11 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgstr "{totalCount, plural, one {# feature} other {# features}} katika "
 "{layerName}"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved. Reload the page, then try again."
+msgstr "Mabadiliko yako hayakuhifadhiwa. Pakia upya ukurasa, kisha ujaribu "
+"tena."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -13907,6 +14060,10 @@ msgstr "(safi)"
 #: src/components/permissions/ShareResourceModal/SharingSettingsLoading.tsx
 msgid "Loading sharing settings…"
 msgstr "Inapakua mipangilio ya kushiriki…"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your dataset was not saved"
+msgstr "Seti yako ya data haikuhifadhiwa"
 
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
 msgid "Your workspace is on the Free plan, which supports up to 5 datasets. "
@@ -13987,6 +14144,10 @@ msgstr "Tarehe"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 2"
 msgstr "Safu wima ya 2"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "We could not confirm that the permissions were saved"
+msgstr "Hatukuweza kuthibitisha kwamba ruhusa zilihifadhiwa"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
@@ -14500,6 +14661,14 @@ msgid "Are you sure you want to permanently delete <0>{0}</0>? This cannot be "
 msgstr "Je, una uhakika unataka kufuta <0>{0}</0> milele? Hii haiwezi "
 "kubadilishwa."
 
+#: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/usePostCaseComment.ts
+msgid "We could not confirm that your update was posted. It is still in the "
+"box. Check your internet connection, then post it again. If you do not "
+"change it, it is posted only once."
+msgstr "Hatukuweza kuthibitisha kwamba taarifa yako ilichapishwa. Bado iko "
+"kwenye kisanduku. Angalia muunganisho wako wa intaneti, kisha "
+"uichapishe tena. Usipoibadilisha, itachapishwa mara moja tu."
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 msgid "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
@@ -14677,6 +14846,12 @@ msgstr "Avandar haiwezi kuunganisha kwenye loopback, link-local, au anwani ya "
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{entryCount, plural, one {# entry} other {# entries}}"
 msgstr "{entryCount, plural, one {# ingizo} other {# maingizo}}"
+
+#: src/hooks/datasets/useNotifyDatasetUnavailable.ts
+msgid "It may have been deleted, or you may no longer have access to it. If you "
+"still need it, ask a workspace admin."
+msgstr "Huenda imefutwa, au huna tena ufikiaji wake. Ikiwa bado unaihitaji, "
+"muulize msimamizi wa nafasi ya kazi."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "No entries yet. The log fills in as the chat panel asks for consent."
@@ -15570,10 +15745,6 @@ msgid "Source values become target values in the linked dataset"
 msgstr "Thamani za chanzo huwa thamani lengwa katika seti ya data "
 "iliyounganishwa"
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-msgid "Please contact support for assistance."
-msgstr "Tafadhali wasiliana na timu ya usaidizi ili upate msaada."
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "No columns have been added yet."
@@ -15604,6 +15775,10 @@ msgstr "Zilizosasishwa hivi karibuni"
 msgid "Target values become source values in the linked dataset"
 msgstr "Thamani lengwa huwa thamani za chanzo katika seti ya data "
 "iliyounganishwa"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "We could not load access for {displayName}"
+msgstr "Hatukuweza kupakia ufikiaji wa {displayName}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Only some people can open this case type. Teammates on this case without "
@@ -16036,6 +16211,10 @@ msgstr "Midia"
 msgid "Support"
 msgstr "Usaidizi"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "You're offline. Reconnect, then try again."
+msgstr "Huna mtandao. Unganisha tena, kisha ujaribu tena."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ Sharti"
@@ -16127,6 +16306,10 @@ msgstr "Futa {name}"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
 msgid "Loading tables and views..."
 msgstr "Inapakia jedwali na mionekano..."
+
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "{displayName} is no longer a member of this workspace"
+msgstr "{displayName} si mwanachama wa nafasi hii ya kazi tena"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."
@@ -16594,6 +16777,12 @@ msgstr "ni kubwa kuliko"
 msgid "Close"
 msgstr "Funga"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
+msgid "Some changes may be missing. Check your internet connection, then select "
+"Save changes again."
+msgstr "Huenda baadhi ya mabadiliko yanakosekana. Angalia muunganisho wako wa "
+"intaneti, kisha uchague Hifadhi mabadiliko tena."
+
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"
 msgstr "Kiungo"
@@ -16697,6 +16886,12 @@ msgstr "Imejifunza kutoka"
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Whole dataset"
 msgstr "Dataset nzima"
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this cannot be edited here. Reload "
+"the page, then try again or contact support."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu hiki hakiwezi kuhaririwa "
+"hapa. Pakia upya ukurasa, kisha ujaribu tena au wasiliana na usaidizi."
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records match these filters"
@@ -16905,6 +17100,12 @@ msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY inarejelea safu wima \"{columnName}\" ambayo haipo kwenye "
 "orodha ya SELECT."
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this item was deleted. Reload the "
+"page to see what is there now."
+msgstr "Mabadiliko yako hayakuhifadhiwa, kwa sababu kipengee hiki kimefutwa. "
+"Pakia upya ukurasa ili uone kilichopo sasa."
+
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
@@ -17099,12 +17300,6 @@ msgstr "Inaonyesha safu {shownText} kati ya {countText} na safu wima "
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Pick a case type"
 msgstr "Chagua aina ya kesi"
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-msgid "Failed to delete dataset: {0}"
-msgstr "Imeshindwa kufuta dataset: {0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

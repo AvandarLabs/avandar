@@ -9,6 +9,7 @@ import { applyQueryChange } from "@/views/DataExplorerApp/DataExplorerStateManag
 import { DataExplorerSourceActions } from "./DataExplorerSourceActions";
 import { DataExplorerVizActions } from "./DataExplorerVizActions";
 import type { UserQueryAnalyticsTrigger } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { QueryAggregationType } from "$/models/queries/QueryAggregationType/QueryAggregationType";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
@@ -23,6 +24,17 @@ import type {
 // pulling in the full state manager.
 const initialDataExplorerState: DataExplorerAppState =
   INITIAL_DATA_EXPLORER_STATE;
+
+/** Clears the SQL. The form is then trivially in sync: both are empty. */
+function _clearRawSql(state: DataExplorerAppState): DataExplorerAppState {
+  return {
+    ...state,
+    rawSql: undefined,
+    pendingChatQuery: undefined,
+    isStructuredQueryInSync: true,
+    sqlSyncWarnings: [],
+  };
+}
 
 /**
  * This store is used to manage the state of the Data Explorer app.
@@ -157,15 +169,8 @@ export const DataExplorerStateManager = createAppStateManager({
     ...DataExplorerVizActions,
 
     setRawSql: (state: DataExplorerAppState, rawSql: string | undefined) => {
-      // When SQL is cleared we are trivially back in sync (both empty).
       if (rawSql === undefined || rawSql === "") {
-        return {
-          ...state,
-          rawSql: undefined,
-          pendingChatQuery: undefined,
-          isStructuredQueryInSync: true,
-          sqlSyncWarnings: [],
-        };
+        return _clearRawSql(state);
       }
       // Setting raw SQL via this action does not run the parser; the parser
       // is wired up in the SQL view because it needs dataset metadata. Mark
@@ -178,6 +183,24 @@ export const DataExplorerStateManager = createAppStateManager({
         isStructuredQueryInSync: false,
         sqlSyncWarnings: state.sqlSyncWarnings,
       };
+    },
+
+    /**
+     * Closes a dataset that was deleted, and clears its query. Does nothing if
+     * it is no longer the open one, so that the person keeps the query they
+     * moved on to while the delete was being confirmed or was running.
+     */
+    closeDeletedDataset: (
+      state: DataExplorerAppState,
+      datasetId: OpenDatasetInfo["datasetId"],
+    ): DataExplorerAppState => {
+      return state.openDataset?.datasetId === datasetId
+        ? {
+            ..._clearRawSql(state),
+            queryTrigger: "structured_change",
+            openDataset: undefined,
+          }
+        : state;
     },
 
     /**
@@ -265,6 +288,21 @@ export const DataExplorerStateManager = createAppStateManager({
       openDataset: OpenDatasetInfo | undefined,
     ): DataExplorerAppState => {
       return { ...state, openDataset };
+    },
+
+    /**
+     * Record the stored query of the open dataset as a save returned it. The
+     * next save is then compared with it. Does nothing if another dataset was
+     * opened while the save was running.
+     */
+    setSeenVirtualDataset: (
+      state: DataExplorerAppState,
+      seenVirtualDataset: VirtualDataset.T,
+    ): DataExplorerAppState => {
+      const { openDataset } = state;
+      return openDataset?.virtualDatasetId === seenVirtualDataset.id
+        ? { ...state, openDataset: { ...openDataset, seenVirtualDataset } }
+        : state;
     },
 
     /**

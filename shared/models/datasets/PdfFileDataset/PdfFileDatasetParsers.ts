@@ -2,9 +2,10 @@ import { makeParserRegistry } from "@avandar/clients";
 import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
+  camelCaseKeysIfReversible,
   nullsToUndefinedDeep,
-  pipe,
   snakeCaseKeysDeep,
+  snakeCaseKeysIfReversible,
 } from "@avandar/utils";
 import { z } from "zod";
 import { supabaseJSONSchema } from "$/lib/zodHelpers.ts";
@@ -72,10 +73,10 @@ const pdfRegionSchema = z.object({
   detectionMode: z.enum(["tagged", "lattice", "stream", "manual"]),
   fragments: z.array(pdfRegionFragmentSchema).readonly(),
   // Deliberately unvalidated beyond "is an object": each shape's extractor
-  // owns the meaning of its own options, and validating them here would put
-  // every shape's settings in one place again, which is what this
-  // restructure removed.
-  options: z.record(z.string(), z.unknown()).default({}),
+  // owns the meaning of its own options, so do not validate them here.
+  // Optional, and not defaulted: an invented `{}` would differ from the stored
+  // region when a change names what the person saw.
+  options: z.record(z.string(), z.unknown()).optional(),
 });
 const pdfRegionsSchema = z.array(pdfRegionSchema).readonly();
 
@@ -85,27 +86,54 @@ const pdfTableFingerprintSchema = z.object({
   hash: z.string(),
 });
 
+/** Reads a JSON column that can hold names from the person's own file. */
+function _readJson(value: unknown): unknown {
+  return nullsToUndefinedDeep(camelCaseKeysIfReversible(value));
+}
+
+/**
+ * Converts a JSON column for the database. An empty item of a list becomes
+ * null, as in any JSON text, so that the items behind it keep their places.
+ */
+function _writeJson(value: unknown): unknown {
+  return value === undefined
+    ? undefined
+    : JSON.parse(JSON.stringify(snakeCaseKeysIfReversible(value)));
+}
+
+/** Converts the columns, and the contents of the JSON columns apart. */
+function _toDbWrite(
+  model: Readonly<
+    PdfFileDatasetModel["Insert"] | PdfFileDatasetModel["Update"]
+  >,
+): Record<string, unknown> {
+  const { regions, fingerprint, ...columns } = model;
+  return {
+    ...snakeCaseKeysDeep(columns),
+    regions: _writeJson(regions),
+    fingerprint: _writeJson(fingerprint),
+  };
+}
+
 /** Validates PDF file dataset data at the model boundary. */
 export const PdfFileDatasetParsers =
   makeParserRegistry<PdfFileDatasetModel>().build({
     modelName: "PdfFileDataset",
     DBReadSchema,
-    fromDBReadToModelRead: pipe(
-      camelCaseKeysDeep,
-      nullsToUndefinedDeep,
-      (obj) => {
-        return Model.make("PdfFileDataset", {
-          ...obj,
-          datasetId: obj.datasetId as DatasetId,
-          id: obj.id as PdfFileDatasetId,
-          workspaceId: obj.workspaceId as Workspace.Id,
-          regions: pdfRegionsSchema.parse(obj.regions),
-          fingerprint: pdfTableFingerprintSchema.parse(obj.fingerprint),
-          pageRangeStart: obj.pageRangeStart,
-          pageRangeEnd: obj.pageRangeEnd,
-        });
-      },
-    ),
+    fromDBReadToModelRead: (row) => {
+      const { regions, fingerprint, ...columns } = row;
+      const modelColumns = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
+      return Model.make("PdfFileDataset", {
+        ...modelColumns,
+        datasetId: modelColumns.datasetId as DatasetId,
+        id: modelColumns.id as PdfFileDatasetId,
+        workspaceId: modelColumns.workspaceId as Workspace.Id,
+        regions: pdfRegionsSchema.parse(_readJson(regions)),
+        fingerprint: pdfTableFingerprintSchema.parse(_readJson(fingerprint)),
+        pageRangeStart: modelColumns.pageRangeStart,
+        pageRangeEnd: modelColumns.pageRangeEnd,
+      });
+    },
     // The domain types (`PdfRegion[]`, `PdfTableFingerprint`, etc.) are
     // deliberately stronger than the DB's `Json` columns, so they don't
     // structurally satisfy `Json` and need a cast here. This was considered,
@@ -114,16 +142,10 @@ export const PdfFileDatasetParsers =
     // detector/import pipeline), so there's no boundary-validation gap the
     // way there is on the read side.
     fromModelInsertToDBInsert: (data) => {
-      /* oxlint-disable-next-line avandar/no-double-assertion --
-         The domain PdfRegion[] and PdfTableFingerprint fields are stronger
-         than the DB Json columns, so TypeScript cannot prove the insert shape
-         relates to DBInsert */
-      return snakeCaseKeysDeep(
-        data,
-      ) as unknown as PdfFileDatasetModel["DBInsert"];
+      return _toDbWrite(data) as PdfFileDatasetModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (data) => {
-      return snakeCaseKeysDeep(data) as PdfFileDatasetModel["DBUpdate"];
+      return _toDbWrite(data) as PdfFileDatasetModel["DBUpdate"];
     },
   });
 

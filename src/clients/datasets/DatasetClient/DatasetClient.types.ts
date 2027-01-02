@@ -110,7 +110,7 @@ export type PostgresTableDatasetInsertParams = BaseDatasetInsertParams & {
  * the client they are wired into.
  */
 export type DatasetClientCrud = {
-  delete: (params: Readonly<{ id: Dataset.Id }>) => Promise<unknown>;
+  delete: (params: Readonly<{ from: Dataset.T }>) => Promise<unknown>;
   getAll: (
     params?: Readonly<{ where?: FiltersByColumn<Dataset.T<"DBRead">> }>,
   ) => Promise<Dataset.T[]>;
@@ -144,7 +144,18 @@ export type DatasetMutationRecord = {
   insertPostgresTableDataset: (
     params: Readonly<PostgresTableDatasetInsertParams>,
   ) => Promise<Dataset.T>;
-  fullDelete: (params: Readonly<{ id: Dataset.Id }>) => Promise<void>;
+  /**
+   * Deletes a dataset with its files and its local copy. `from` is the dataset
+   * as the person saw it, so that a change that somebody else made since is
+   * noticed. Read the dataset first where only its ID is known.
+   *
+   * `wasDeleted` is false when the dataset cannot be read. Then only the copy
+   * on this computer is removed. It is no proof that somebody deleted the
+   * dataset: the user may have lost access to it.
+   */
+  fullDelete: (
+    params: Readonly<{ from: Dataset.T }>,
+  ) => Promise<{ wasDeleted: boolean }>;
 };
 
 /** The wiring the extra dataset mutations are built from. */

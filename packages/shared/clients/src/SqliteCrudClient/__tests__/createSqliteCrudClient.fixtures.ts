@@ -80,6 +80,11 @@ export function makeFakeTransport(): FakeSqliteTransport {
   };
 }
 
+/** Returns the stored widget with this ID, as a person read it. */
+export function makeWidget(id: string): WidgetModelSpec["Read"] {
+  return { id, name: "before", color: "red" };
+}
+
 /** Creates a Widget SQLite CRUD client bound to `sqliteTransport`. */
 export function makeWidgetSqliteClient(
   sqliteTransport: FakeSqliteTransport,

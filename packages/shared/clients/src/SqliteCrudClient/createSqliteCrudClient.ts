@@ -1,6 +1,7 @@
 import { assertIsDefined, objectKeys } from "@avandar/utils";
 import { withSupabaseClient } from "@clients/mixins/withSupabaseClient.ts";
 import { createModelCrudClient } from "@clients/ModelCrudClient/createModelCrudClient.ts";
+import { getKeyFromSeenRow } from "@clients/ModelCrudClient/getKeyFromSeenRow.ts";
 import {
   buildInsertSqlFromRows,
   buildOrderByClauseFromColumns,
@@ -10,10 +11,8 @@ import {
 } from "@clients/SqliteCrudClient/SqliteSqlHelpers.ts";
 import type { ILogger } from "@avandar/logger";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
-import type {
-  ClientReturningOnlyPromises,
-  ModelCrudFunctions,
-} from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { ClientReturningOnlyPromises } from "@clients/ModelCrudClient/ModelCrudClient.types.ts";
+import type { ModelCrudFunctions } from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 import type { RegisteredSupabaseDatabase } from "@clients/Register.types.ts";
 import type { SqliteTransport } from "@clients/SqliteCrudClient/SqliteTransport.types.ts";
 import type {
@@ -76,8 +75,8 @@ async function _sqliteInsert<M extends AnySupabaseCrudModelSpec>({
     table: ctx.table,
     cols,
     pk: ctx.pk,
-    upsert: params.upsert ?? false,
-    onConflict: params.onConflict,
+    upsert: false,
+    onConflict: undefined,
   });
   const { rows } = await ctx.sqliteTransport.query({
     sql,
@@ -140,16 +139,18 @@ async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>({
   ctx: Readonly<SqliteTableContext>;
   params: Parameters<ModelCrudFunctions<M>["update"]>[0];
 }): Promise<M["DBRead"]> {
+  const { from, onlyIfUnchanged } = params;
+  const key = getKeyFromSeenRow({ from, primaryKey: ctx.pk, onlyIfUnchanged });
   const row = serializeRowValues(params.data as Record<string, unknown>);
   const cols = objectKeys(row);
   if (cols.length === 0) {
     // No-op update; just read the current row back.
     const { rows } = await ctx.sqliteTransport.query({
       sql: `select * from ${ctx.table} where ${buildQuotedSqlIdentifier(ctx.pk)} = ? limit 1`,
-      params: [params.id as unknown],
+      params: [key],
     });
     const back = rows[0];
-    assertIsDefined(back, `update found no row with ${ctx.pk}=${params.id}`);
+    assertIsDefined(back, `update found no row with ${ctx.pk}=${key}`);
     return back as M["DBRead"];
   }
   const setClause = cols
@@ -164,11 +165,11 @@ async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>({
       ...cols.map((col) => {
         return row[col];
       }),
-      params.id as unknown,
+      key,
     ],
   });
   const updated = rows[0];
-  assertIsDefined(updated, `update found no row with ${ctx.pk}=${params.id}`);
+  assertIsDefined(updated, `update found no row with ${ctx.pk}=${key}`);
   return updated as M["DBRead"];
 }
 
@@ -189,22 +190,25 @@ async function _sqliteGetCount<M extends AnySupabaseCrudModelSpec>({
 
 async function _sqliteBulkDelete<M extends AnySupabaseCrudModelSpec>({
   ctx,
-  ids,
+  from,
 }: {
   ctx: Readonly<SqliteTableContext>;
-  ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+  from: ReadonlyArray<M["DBRead"]>;
 }): Promise<void> {
-  if (ids.length === 0) {
+  if (from.length === 0) {
     return;
   }
-  const placeholders = ids
+  const keys = from.map((row) => {
+    return getKeyFromSeenRow({ from: row, primaryKey: ctx.pk });
+  });
+  const placeholders = keys
     .map(() => {
       return "?";
     })
     .join(", ");
   await ctx.sqliteTransport.run({
     sql: `delete from ${ctx.table} where ${buildQuotedSqlIdentifier(ctx.pk)} in (${placeholders})`,
-    params: [...ids],
+    params: keys,
   });
 }
 
@@ -230,14 +234,19 @@ function _buildSqliteCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     update: (params) => {
       return _sqliteUpdate<M>({ ctx, params });
     },
-    delete: async (params) => {
+    delete: async ({ from, onlyIfUnchanged }) => {
+      const key = getKeyFromSeenRow({
+        from,
+        primaryKey: ctx.pk,
+        onlyIfUnchanged,
+      });
       await ctx.sqliteTransport.run({
         sql: `delete from ${ctx.table} where ${buildQuotedSqlIdentifier(ctx.pk)} = ?`,
-        params: [params.id as unknown],
+        params: [key],
       });
     },
     bulkDelete: (params) => {
-      return _sqliteBulkDelete<M>({ ctx, ids: params.ids });
+      return _sqliteBulkDelete<M>({ ctx, from: params.from });
     },
   };
 }

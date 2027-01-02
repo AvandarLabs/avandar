@@ -37,12 +37,12 @@ describe("bindCrud wire values", () => {
     const insertOp = harness.requests[0];
     expect(
       insertOp && BindCrudTestHarness.isSyncOperation(insertOp)
-        ? insertOp.changes[0]?.data.deleted_at
+        ? insertOp.changes[0]?.data?.deleted_at
         : "wrong",
     ).toBeNull();
 
     const textOnly = await client.update({
-      id: created.id,
+      from: created,
       data: {
         bodyText: fixture.nullVsMissing.updateOmittingNullable.body_text,
       },
@@ -53,7 +53,7 @@ describe("bindCrud wire values", () => {
     expect(textOnly.body).toEqual(fixture.structuredDocument);
 
     const softDeleted = await crudFns.update({
-      id: created.id,
+      from: (await crudFns.getById({ id: created.id }))!,
       data: fixture.nullVsMissing.updateSettingExplicitNull,
     });
     expect(softDeleted.body).toBeNull();

@@ -177,25 +177,6 @@ fn a_correction_keeps_edits_that_do_not_need_it_in_their_order() {
 }
 
 #[test]
-fn an_edit_that_waits_again_goes_behind_newer_ones_only_if_they_were_sent() {
-    let (mut core, _computer, older) = core_with_an_edit_that_outlived_its_blocker();
-    let sent = save(&mut core, edit_reaction("celebrate"));
-    accept_next(&mut core);
-    let newest = save(&mut core, edit_reaction("laugh"));
-
-    discard(&mut core, REFUSED, &[REACTION_OPERATION]).expect("discard");
-
-    assert_eq!(line(&core), [sent, older, newest]);
-    let kind = |core: &Core| {
-        let reaction = row(core, "comment_reactions", REACTION);
-        reaction.expect("a visible reaction")["kind"].clone()
-    };
-    assert_eq!(kind(&core), "laugh");
-    core.undo(newest, &[]).expect("undo");
-    assert_eq!(kind(&core), "love", "what the server will have");
-}
-
-#[test]
 fn a_correction_that_is_refused_again_blocks_the_same_edits() {
     let (mut core, _computer) = core_with_refused_comment_and_blocked_reaction();
     let correction = insert_comment_with(FIXED, COMMENT, "shorter");

@@ -14,8 +14,12 @@ import {
 } from "@avandar/sync";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
+import { createWebCrudFunctions } from "$/RdbCrudClient/createWebCrudFunctions.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
-import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
+import type {
+  RdbCrudFunctions,
+  RdbCrudModelSpec,
+} from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {} from "$/types/env.d.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -24,12 +28,6 @@ import type {
 } from "@avandar/clients";
 import type { Intention } from "@avandar/utils";
 import type { EmptyObject } from "type-fest";
-
-type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> = SupabaseCrudClient<
-  M,
-  EmptyObject,
-  EmptyObject
->["crudFunctions"];
 
 /** Global property key used by test harnesses to inject a local `SyncHost`. */
 export const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
@@ -77,14 +75,12 @@ export async function getSyncPendingOutcomesForTable(
 }
 
 /**
- * Builds a function that waits for the page's platform and returns the CRUD
- * functions of its backend: a test-only sync host when injected in a test
- * build, SQLite in the desktop shell, or REST on web.
+ * Returns the backend of a test-only sync host, if a test build injected one
+ * for this table.
  */
-function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
+function _getTestBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
-): () => Promise<RdbCrudFunctions<M>> {
-  const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+): (() => Promise<RdbCrudFunctions<M>>) | undefined {
   // Inline env checks let Vite prune the test binding from ordinary bundles.
   if (
     typeof import.meta !== "undefined" &&
@@ -94,7 +90,7 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
       import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
     const injectedSyncHost = getSyncTestHostRegistry()?.getHostForTable(
-      String(tableName),
+      String(modelSpec.tableName),
     );
     if (injectedSyncHost !== undefined) {
       const syncCrudFunctions: RdbCrudFunctions<M> = bindCrud<M>(
@@ -106,6 +102,26 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
       };
     }
   }
+  return undefined;
+}
+
+/**
+ * Builds a function that waits for the page's platform and returns the CRUD
+ * functions of its backend: a test-only sync host when injected in a test
+ * build, SQLite in the desktop shell, or Supabase on web.
+ *
+ * Each call picks its backend when it runs, because the page learns that it
+ * is a desktop page only after it loads. A desktop call waits for the page to
+ * be ready, rejects if it never is, and never falls back to Supabase.
+ */
+function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
+  modelSpec: Readonly<RdbCrudModelSpec<M>>,
+): () => Promise<RdbCrudFunctions<M>> {
+  const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+  const testGetter = _getTestBackendGetter(modelSpec);
+  if (testGetter !== undefined) {
+    return testGetter;
+  }
   const options = {
     modelName,
     tableName,
@@ -113,7 +129,12 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
     dbTablePrimaryKey,
     dbClient: AvaSupabase.db(),
   };
-  const supabaseClient = createSupabaseCrudClient<M>(options);
+  const webCrudFunctions = createWebCrudFunctions<M>({
+    tableName,
+    dbTablePrimaryKey,
+    dbClient: options.dbClient,
+    restFunctions: createSupabaseCrudClient<M>(options).crudFunctions,
+  });
   const sqliteClient = createSqliteCrudClient<M>({
     ...options,
     sqliteTransport: ipcSqliteTransport,
@@ -121,21 +142,16 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   return async () => {
     return (await waitForPlatform()) === "desktop"
       ? sqliteClient.crudFunctions
-      : supabaseClient.crudFunctions;
+      : webCrudFunctions;
   };
 }
 
 /**
- * Whether an insert failed because of a record that exists. Postgres gives
- * this code for every unique rule, so the record can be another one.
+ * Whether an insert failed because of a record that exists. The record can be
+ * another one, because the server says this for every unique rule.
  */
 function _isRecordConflict(error: unknown): boolean {
-  return isSyncBindError(error)
-    ? error.code === "row_already_exists"
-    : typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "23505";
+  return isSyncBindError(error) && error.code === "row_already_exists";
 }
 
 /**
@@ -199,6 +215,14 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     getPage: async (params) => {
       return (await getBackend()).getPage(params);
     },
+    // An insert with an intention can be repeated with the same data after a
+    // lost answer. It then returns the record that the earlier attempt
+    // created, as it is now. Callers begin a new intention when the data
+    // changes. With the old one the web throws (`id_reused`), but a sync host
+    // does not compare the data of an operation that left its queue, and can
+    // return the earlier record as a success. A repeat of an attempt that the
+    // server refused throws the same refusal, with the code
+    // `operation_refused`, and the same data then needs a new intention.
     insert: async (params) => {
       const backend = await getBackend();
       const recordId = params.intention?.recordId;
@@ -209,6 +233,12 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     bulkInsert: async (params) => {
       return (await getBackend()).bulkInsert(params);
     },
+    // The web and a sync host let the server compare `from` with the record
+    // that it holds. SQLite uses only its key, and throws if the call has
+    // `onlyIfUnchanged`. When the server refuses a save, the web throws a
+    // `SyncApplyError` whose `reason` and `hint` say why. Its message is a
+    // translated sentence, or the database's own text when a database rule
+    // refused the save. Deleting a record that is already deleted succeeds.
     update: async (params) => {
       return (await getBackend()).update(params);
     },
@@ -244,25 +274,10 @@ function _createCollectionClient<
 }
 
 /**
- * Creates a CRUD client for a table that is served by Supabase REST on web
- * and by the local SQLite mirror in the desktop shell. Use it, for example,
- * for a client that is built once at module load and shared by the whole app.
- *
- * Each CRUD call picks its backend when it runs, because the page learns that
- * it is a desktop page only after it loads. A call made before the desktop
- * page is ready waits, and rejects if the page never becomes ready. It never
- * falls back to REST.
- *
- * An `insert` with an `intention` can be repeated with the same data after a
- * lost answer. It then returns the record that the earlier attempt created, as
- * it is now. The data is not compared, so begin a new intention when it
- * changes: with the old one, the earlier record can come back as a success.
- * Through a sync host, a repeat of an attempt that the server refused throws a
- * `SyncBindError` with the code `operation_refused`, and the same data then
- * needs a new intention.
- *
- * Custom `queries` and `mutations` receive the shared Supabase client, so the
- * ones that use it directly reach Supabase REST on both platforms.
+ * Creates a CRUD client for a table that Supabase serves on web and the local
+ * SQLite mirror serves in the desktop shell. An `update` or a delete takes the
+ * record that the person saw as `from`, not its ID. Keep it from the moment
+ * the edit begins, because a cached copy can be refreshed while they type.
  */
 export function createRdbCrudClient<
   M extends AnySupabaseCrudModelSpec,
@@ -279,6 +294,8 @@ export function createRdbCrudClient<
     return _createCollectionClient(modelSpec);
   }
   const { modelName, parsers, queries, mutations } = modelSpec;
+  // Custom queries and mutations get the shared Supabase client, so the ones
+  // that use it directly reach Supabase REST on both platforms.
   const dbClient = AvaSupabase.db();
   const modelClient = createModelCrudClient({
     modelName,

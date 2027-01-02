@@ -121,12 +121,7 @@ export type NoteRead = {
 type NoteDbInsert = Omit<NoteDbRead, "id" | "created_at" | "updated_at"> &
   Partial<Pick<NoteDbRead, "id" | "created_at" | "updated_at">>;
 
-type NoteDbUpdate = Partial<
-  Pick<
-    NoteDbRead,
-    "body" | "body_text" | "body_schema_version" | "deleted_at" | "is_pinned"
-  >
->;
+type NoteDbUpdate = Partial<NoteDbRead>;
 
 type NoteOptionalInsertKey =
   | "id"
@@ -142,7 +137,7 @@ type NoteInsert = Omit<NoteRead, NoteOptionalInsertKey> &
   Partial<Pick<NoteRead, NoteOptionalInsertKey>>;
 
 type NoteUpdate = Partial<
-  Pick<NoteRead, "bodySchemaVersion" | "isPinned"> & {
+  Omit<NoteRead, "body" | "bodyText" | "deletedAt"> & {
     body: WireStructuredDocument | null;
     bodyText: string | null;
     deletedAt: string | null;
@@ -213,13 +208,17 @@ export const noteParsers = makeParserRegistry<NoteCrudTypes>().build({
   },
   fromModelUpdateToDBUpdate: (model): NoteDbUpdate => {
     return {
-      ...(model.body === undefined ? {} : { body: model.body }),
-      ...(model.bodyText === undefined ? {} : { body_text: model.bodyText }),
-      ...(model.bodySchemaVersion === undefined
-        ? {}
-        : { body_schema_version: model.bodySchemaVersion }),
-      ...(model.deletedAt === undefined ? {} : { deleted_at: model.deletedAt }),
-      ...(model.isPinned === undefined ? {} : { is_pinned: model.isPinned }),
+      id: model.id,
+      workspace_id: model.workspaceId,
+      parent_id: model.parentId,
+      author_id: model.authorId,
+      body: model.body,
+      body_text: model.bodyText,
+      body_schema_version: model.bodySchemaVersion,
+      created_at: model.createdAt,
+      updated_at: model.updatedAt,
+      deleted_at: model.deletedAt,
+      is_pinned: model.isPinned,
     };
   },
 });
@@ -230,6 +229,24 @@ function _loadWireValuesFixture(): WireValuesFixture {
     "../../../fixtures/wire.json",
   );
   return JSON.parse(readFileSync(fixturePath, "utf8")) as WireValuesFixture;
+}
+
+function _makeNoteRow(
+  overrides: Readonly<Partial<NoteDbRead>> = {},
+): NoteDbRead {
+  return {
+    id: TEST_COMMENT_ID,
+    workspace_id: TEST_WORKSPACE_ID,
+    parent_id: TEST_INDIVIDUAL_ID,
+    author_id: TEST_AUTHOR_ID,
+    body: null,
+    body_text: "ok",
+    body_schema_version: 1,
+    created_at: TEST_BASE_TIMESTAMP,
+    updated_at: TEST_BASE_TIMESTAMP,
+    deleted_at: null,
+    ...overrides,
+  };
 }
 
 function _bindNoteCrud(host: SyncHost): SyncCrudFunctions<NoteCrudTypes> {
@@ -258,6 +275,9 @@ function _createNoteClient(
 export const BindCrudWireFixture = {
   /** Loads the shared `packages/shared/sync/fixtures/wire.json` corpus. */
   loadWireValuesFixture: _loadWireValuesFixture,
+
+  /** Returns a stored note with the given columns replacing the usual ones. */
+  makeNoteRow: _makeNoteRow,
 
   /** Binds the structural `Note` model to a `SyncHost`. */
   bindNoteCrud: _bindNoteCrud,

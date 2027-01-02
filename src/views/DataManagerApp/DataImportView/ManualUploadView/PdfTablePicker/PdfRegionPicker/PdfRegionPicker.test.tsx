@@ -317,7 +317,7 @@ describe("PdfRegionPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: /apply calibration/i }));
 
     const nextRegions = vi.mocked(props.onRegionsChange).mock.calls.at(-1)?.[0];
-    const hints = nextRegions?.[0]?.options.yAxisHints as
+    const hints = nextRegions?.[0]?.options?.yAxisHints as
       | ReadonlyArray<{ position: number; value: number }>
       | undefined;
     expect(hints).toHaveLength(2);

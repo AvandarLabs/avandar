@@ -1,6 +1,7 @@
 //! Reads the operations of the queue as they are stored.
 
 use rusqlite::{Connection, OptionalExtension, Params};
+use serde::Serialize;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use uuid::Uuid;
 
@@ -8,10 +9,10 @@ use super::queue::SELECT_OPERATIONS;
 use super::{OperationRecord, OperationState, SyncError, WireApplyRequest};
 
 /// Decodes the stored request of an operation, which was valid when it was saved.
-pub(super) fn decode_request<Data: DeserializeOwned>(
+pub(crate) fn decode_request<Data: DeserializeOwned>(
     seq: i64,
     request_bytes: &[u8],
-) -> Result<WireApplyRequest<Data>, SyncError> {
+) -> Result<WireApplyRequest<'static, Data>, SyncError> {
     // The serde message can repeat saved values, so only its place is kept.
     serde_json::from_slice(request_bytes).map_err(|error| SyncError::CorruptState {
         detail: format!(
@@ -21,6 +22,14 @@ pub(super) fn decode_request<Data: DeserializeOwned>(
             error.column()
         ),
     })
+}
+
+/// Encodes a request with its names in a fixed order, so that the same request has
+/// the same bytes.
+pub(crate) fn encode_request(
+    request: &WireApplyRequest<impl Serialize>,
+) -> Result<Vec<u8>, SyncError> {
+    Ok(serde_json::to_vec(&serde_json::to_value(request)?)?)
 }
 
 /// Loads the operation that a condition on [`SELECT_OPERATIONS`] selects.
@@ -55,6 +64,7 @@ pub(super) fn decode_operation_record(
     let stored_workspace_id: Option<String> = row.get(2)?;
     let stored_state: String = row.get(3)?;
     let blocked_by: Option<String> = row.get(9)?;
+    let missing: String = row.get(12)?;
 
     Ok(OperationRecord {
         seq: row.get(0)?,
@@ -69,6 +79,9 @@ pub(super) fn decode_operation_record(
         last_error: row.get(6)?,
         refusal_reason: row.get(7)?,
         refused_change: row.get(8)?,
+        refusal_message: row.get(10)?,
+        refusal_hint: row.get(11)?,
+        missing: serde_json::from_str(&missing)?,
         blocked_by: blocked_by.as_deref().map(parse_stored_id).transpose()?,
         has_repeated_failures: false,
     })

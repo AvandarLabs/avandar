@@ -29,16 +29,17 @@ export const SourceDatasetClient = withQueryHooks(
       members: {
         update: async <TSourceType extends DatasetSource.SourceType>({
           sourceType,
-          id,
+          from,
           data,
         }: {
           sourceType: TSourceType;
-          id: DatasetSource.T<TSourceType>["id"];
+          /** The source record as the person saw it. */
+          from: DatasetSource.T<TSourceType>;
           data: DatasetSource.T<TSourceType, "Update">;
         }): Promise<DatasetSource.T<TSourceType>> => {
           const SourceClient = SourceDatasetClientRegistry[sourceType];
           const updatedDataset = await SourceClient.update({
-            id,
+            from,
             data,
             /* oxlint-disable-next-line typescript/no-explicit-any --
                A union of clients takes only the intersection of their params */

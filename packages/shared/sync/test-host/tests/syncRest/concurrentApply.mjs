@@ -21,7 +21,8 @@ async function _waitForBlockedApply(observer, writer) {
  * Hold an ordinary write open until PostgreSQL confirms that the apply waits
  * for it, then commit the write. By default the apply makes one attempt on its
  * own connection, so the first answer is visible before any transport repeats
- * the transaction. Pass `send` to deliver the operation another way.
+ * the transaction. Pass `send` to deliver the operation another way, and
+ * `meanwhile` to let something else finish while the apply waits.
  */
 async function applyDuringWrite({
   writeAs,
@@ -29,6 +30,7 @@ async function applyDuringWrite({
   applyAs,
   operation,
   send = (connection) => applyDirectly(applyAs, operation, { connection }),
+  meanwhile = () => {},
 }) {
   const observer = postgres(settings.DB_URL, { max: 1 });
   const caller = postgres(settings.DB_URL, { max: 1 });
@@ -39,6 +41,7 @@ async function applyDuringWrite({
       assert.equal(rows.length, 1, "ordinary write reaches the target");
       pending = send(caller);
       await _waitForBlockedApply(observer, rows[0].writer);
+      await meanwhile();
     });
     return await pending;
   } finally {

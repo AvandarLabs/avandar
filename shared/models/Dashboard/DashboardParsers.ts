@@ -2,10 +2,11 @@ import { makeParserRegistry } from "@avandar/clients";
 import { Model } from "@avandar/models";
 import {
   camelCaseKeysDeep,
-  excludeNullsExceptInProps,
+  camelCaseKeysIfReversible,
+  excludeNullsExceptIn,
   nullsToUndefinedDeep,
-  pipe,
   snakeCaseKeysDeep,
+  snakeCaseKeysIfReversible,
   undefinedsToNullsDeep,
 } from "@avandar/utils";
 import { z } from "zod";
@@ -21,6 +22,7 @@ import type {
 import type { UserId } from "$/models/User/User.types.ts";
 import type { UserProfileId } from "$/models/User/UserProfile.types.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { Json } from "$/types/database.types.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -52,53 +54,62 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** The columns that can be empty. Any other empty column is left out. */
+const NULLABLE_COLUMNS = [
+  "description",
+  "slug",
+  "snapshot_revision",
+  "snapshot_transition_kind",
+  "snapshot_transition_prior_revision",
+  "snapshot_transition_prior_visibility",
+  "snapshot_transition_revision",
+  "snapshot_transition_target_visibility",
+] as const;
+
+/**
+ * Converts the page of a dashboard for the database, apart from its columns:
+ * the page holds names that people choose, such as the columns of their data.
+ */
+function _serializeConfig(config: DashboardModel["Read"]["config"]): Json {
+  return undefinedsToNullsDeep(snakeCaseKeysIfReversible(config));
+}
+
 /** Validates dashboard data at the model boundary. */
 export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   modelName: "Dashboard",
   DBReadSchema,
-  fromDBReadToModelRead: pipe(
-    camelCaseKeysDeep,
-    nullsToUndefinedDeep,
-    (obj): DashboardModel["Read"] => {
-      return Model.make("Dashboard", {
-        ...obj,
-        id: obj.id as DashboardId,
-        workspaceId: obj.workspaceId as Workspace.Id,
-        ownerId: obj.ownerId as UserId,
-        ownerProfileId: obj.ownerProfileId as UserProfileId,
-      });
-    },
-  ),
-  fromModelInsertToDBInsert: pipe(
-    snakeCaseKeysDeep,
-    undefinedsToNullsDeep,
-    excludeNullsExceptInProps([
-      "config",
-      "description",
-      "slug",
-      "snapshot_revision",
-      "snapshot_transition_kind",
-      "snapshot_transition_prior_revision",
-      "snapshot_transition_prior_visibility",
-      "snapshot_transition_revision",
-      "snapshot_transition_target_visibility",
-    ]),
-  ),
-  fromModelUpdateToDBUpdate: pipe(
-    snakeCaseKeysDeep,
-    undefinedsToNullsDeep,
-    excludeNullsExceptInProps([
-      "config",
-      "description",
-      "slug",
-      "snapshot_revision",
-      "snapshot_transition_kind",
-      "snapshot_transition_prior_revision",
-      "snapshot_transition_prior_visibility",
-      "snapshot_transition_revision",
-      "snapshot_transition_target_visibility",
-    ]),
-  ),
+  fromDBReadToModelRead: (row): DashboardModel["Read"] => {
+    const { config, ...columns } = row;
+    const modelColumns = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
+    return Model.make("Dashboard", {
+      ...modelColumns,
+      config: nullsToUndefinedDeep(camelCaseKeysIfReversible(config)),
+      id: modelColumns.id as DashboardId,
+      workspaceId: modelColumns.workspaceId as Workspace.Id,
+      ownerId: modelColumns.ownerId as UserId,
+      ownerProfileId: modelColumns.ownerProfileId as UserProfileId,
+    });
+  },
+  fromModelInsertToDBInsert: (model) => {
+    const { config, ...columns } = model;
+    return {
+      ...excludeNullsExceptIn(
+        undefinedsToNullsDeep(snakeCaseKeysDeep(columns)),
+        NULLABLE_COLUMNS,
+      ),
+      config: _serializeConfig(config),
+    };
+  },
+  fromModelUpdateToDBUpdate: (model) => {
+    const { config, ...columns } = model;
+    return {
+      ...excludeNullsExceptIn(
+        undefinedsToNullsDeep(snakeCaseKeysDeep(columns)),
+        NULLABLE_COLUMNS,
+      ),
+      ...("config" in model ? { config: _serializeConfig(config) } : {}),
+    };
+  },
 });
 
 /** Do not remove these tests! */

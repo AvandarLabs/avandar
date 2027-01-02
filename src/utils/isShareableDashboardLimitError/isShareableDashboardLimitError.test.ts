@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SyncApplyError } from "$/RdbCrudClient/SyncApplyError";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
 
 /**
@@ -33,6 +34,22 @@ describe("isShareableDashboardLimitError", () => {
             "This workspace's plan allows 1 shared or public dashboard(s)",
           details: null,
           hint: "shareable_dashboard_limit",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("recognises the rejection of a save that went through the sync function", () => {
+    expect(
+      isShareableDashboardLimitError(
+        new SyncApplyError({
+          code: "operation_refused",
+          reason: "forbidden",
+          message:
+            "This workspace's plan allows 1 shared or public dashboard(s)",
+          hint: "shareable_dashboard_limit",
+          operationId: "11111111-1111-4111-8111-111111111111",
+          table: "dashboards",
         }),
       ),
     ).toBe(true);

@@ -65,7 +65,7 @@ async function _removeDatasetFromCloudStorage(
 
   return SourceDatasetClient.update({
     sourceType,
-    id: source.id,
+    from: source,
     data: { isInCloudStorage: false },
   });
 }

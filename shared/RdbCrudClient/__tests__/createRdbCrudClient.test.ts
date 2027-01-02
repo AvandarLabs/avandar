@@ -19,7 +19,8 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
     AvaSupabase: {
       db: () => {
-        return { from: restFrom };
+        // Web saves are calls of a server function.
+        return { from: restFrom, rpc: restFrom };
       },
     },
   };
@@ -62,19 +63,19 @@ const CRUD_CALLS: ReadonlyArray<
   [
     "update",
     (client) => {
-      return client.update({ id: "w1", data: { name: "renamed" } });
+      return client.update({ from: SQLITE_WIDGET, data: { name: "renamed" } });
     },
   ],
   [
     "delete",
     (client) => {
-      return client.delete({ id: "w1" });
+      return client.delete({ from: SQLITE_WIDGET });
     },
   ],
   [
     "bulkDelete",
     (client) => {
-      return client.bulkDelete({ ids: ["w1"] });
+      return client.bulkDelete({ from: [SQLITE_WIDGET] });
     },
   ],
 ];

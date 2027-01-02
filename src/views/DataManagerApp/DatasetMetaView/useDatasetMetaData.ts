@@ -2,6 +2,7 @@ import { prop, where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
+import { webSaveErrorMessage } from "$/copy/webSaveErrorMessage";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -10,6 +11,8 @@ import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { useDatasetColumnCodes } from "@/hooks/dataDictionaries/useDatasetColumnCodes/useDatasetColumnCodes";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { isRefusedWebSaveError } from "@/utils/isRefusedWebSaveError/isRefusedWebSaveError";
+import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { useColumnsSectionMeta } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/useColumnsSectionMeta";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
@@ -116,42 +119,87 @@ function useDatasetMetaQueries(dataset: Dataset.T) {
   };
 }
 
-function useUpdateDatasetMutation() {
+function useUpdateDatasetMutation(
+  onDatasetSaved: (savedDataset: Dataset.T) => void,
+) {
   const { t } = useLingui();
   return DatasetClient.useUpdate({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: () => {
+    onSuccess: (savedDataset) => {
+      onDatasetSaved(savedDataset);
       notifySuccess(t`Dataset updated successfully!`);
     },
-    onError: (err) => {
-      notifyError(t`There was an error on update: ${err.message}`);
+    onError: (error) => {
+      Logger.error(error, { devMsg: "Updating a dataset failed" });
+      notifyError(
+        isRefusedWebSaveError(error)
+          ? {
+              title: t`Your change was not saved`,
+              message: webSaveErrorMessage(error.reason),
+            }
+          : {
+              title: t`We could not confirm that your change was saved`,
+              message: t`Reload the page to see what was saved, then make the change again if it is missing.`,
+            },
+      );
     },
   });
+}
+
+type OrderedDatasetColumns = Pick<
+  DatasetMetaData,
+  "datasetColumns" | "columnCodes" | "dateColumnNames"
+>;
+
+/** Puts the columns of a dataset in table order and numbers them. */
+function useOrderedDatasetColumns({
+  datasetId,
+  unorderedColumns,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  unorderedColumns: ReturnType<
+    typeof useDatasetMetaQueries
+  >["unorderedDatasetColumns"];
+}>): OrderedDatasetColumns {
+  const datasetColumns = useMemo(() => {
+    return toColumnsInTableOrder(unorderedColumns);
+  }, [unorderedColumns]);
+  const columnCodes = useDatasetColumnCodes({
+    datasetId,
+    columns: datasetColumns,
+  });
+  const dateColumnNames = useMemo(() => {
+    return _buildDateColumnNames(datasetColumns);
+  }, [datasetColumns]);
+  return { datasetColumns, columnCodes, dateColumnNames };
 }
 
 /**
  * Loads the dataset's source record, columns, preview rows, summary metadata,
  * dictionary bindings, linked datasets, and update mutation for
- * `DatasetMetaView`.
+ * `DatasetMetaView`. `onDatasetSaved` receives the record that each save
+ * returns, which the next edit has to name.
  */
-export function useDatasetMetaData(dataset: Dataset.T): DatasetMetaData {
+export function useDatasetMetaData({
+  dataset,
+  onDatasetSaved,
+}: Readonly<{
+  dataset: Dataset.T;
+  onDatasetSaved: (savedDataset: Dataset.T) => void;
+}>): DatasetMetaData {
   const queries = useDatasetMetaQueries(dataset);
-  const datasetColumns = useMemo(() => {
-    return toColumnsInTableOrder(queries.unorderedDatasetColumns);
-  }, [queries.unorderedDatasetColumns]);
-  const columnCodes = useDatasetColumnCodes({
-    datasetId: dataset.id,
-    columns: datasetColumns,
-  });
+  const { datasetColumns, columnCodes, dateColumnNames } =
+    useOrderedDatasetColumns({
+      datasetId: dataset.id,
+      unorderedColumns: queries.unorderedDatasetColumns,
+    });
   const { linkedDatasets } = useLinkedDatasets(dataset.id);
-  const [updateDataset, isUpdatePending] = useUpdateDatasetMutation();
+  const [updateDataset, isUpdatePending] =
+    useUpdateDatasetMutation(onDatasetSaved);
   const datasetWithColumnsAndSource = useMemo(() => {
     return { ...dataset, source: queries.source, columns: datasetColumns };
   }, [dataset, datasetColumns, queries.source]);
   const cloudSync = useDatasetCloudSync(queries.cloudSyncSource);
-  const dateColumnNames = useMemo(() => {
-    return _buildDateColumnNames(datasetColumns);
-  }, [datasetColumns]);
   const numColumns =
     datasetColumns?.length ?? queries.datasetMeta?.columns.length;
   const columnsSectionMeta = useColumnsSectionMeta({

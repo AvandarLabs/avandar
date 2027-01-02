@@ -36,7 +36,7 @@ async function _postUpdate({
   plainText: string;
 }>): Promise<boolean> {
   const attempt = await draft.beginAttempt({ document, plainText });
-  const outcome = await postComment(attempt);
+  const outcome = await postComment({ attempt, isReplacement: false });
   if (outcome !== "needs_new_attempt") {
     return outcome === "posted";
   }
@@ -48,7 +48,11 @@ async function _postUpdate({
     replaced: attempt,
     plainText,
   });
-  return (await postComment(newAttempt)) === "posted";
+  const newOutcome = await postComment({
+    attempt: newAttempt,
+    isReplacement: true,
+  });
+  return newOutcome === "posted";
 }
 
 /**

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { DatasetMetaHeader } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader";
 import { DatasetMetaRail } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaRail";
 import { DatasetMetaTabs } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs";
 import { ActiveColumnContext } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ActiveColumnContext";
+import { useDatasetFieldDraft } from "@/views/DataManagerApp/DatasetMetaView/useDatasetFieldDraft";
 import { useDatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { EditableDescriptionState } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel";
@@ -13,8 +14,35 @@ import type { DatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/use
 import type { ReactNode } from "react";
 
 type Props = {
+  /** The dataset as the page loaded it. */
   dataset: Dataset.T;
 };
+
+/**
+ * Holds the dataset as the person sees it: the loaded one, and after a save the
+ * record that the save returned. Every edit and delete of the page names this
+ * record. Naming the loaded one again would make the person's own first save
+ * look like a change by somebody else.
+ */
+function useSeenDataset(loadedDataset: Dataset.T): {
+  seenDataset: Dataset.T;
+  onDatasetSaved: (savedDataset: Dataset.T) => void;
+} {
+  const [lastSave, setLastSave] = useState<{
+    loadedDataset: Dataset.T;
+    savedDataset: Dataset.T;
+  }>();
+  return {
+    // A dataset that is loaded after the save is newer than what it returned.
+    seenDataset:
+      lastSave?.loadedDataset === loadedDataset
+        ? lastSave.savedDataset
+        : loadedDataset,
+    onDatasetSaved: (savedDataset) => {
+      setLastSave({ loadedDataset, savedDataset });
+    },
+  };
+}
 
 function useEditableDescription({
   dataset,
@@ -23,31 +51,39 @@ function useEditableDescription({
   dataset: Dataset.T;
   updateDataset: DatasetMetaData["updateDataset"];
 }): EditableDescriptionState {
-  const [description, setDescription] = useState(dataset.description ?? "");
-  useEffect(() => {
-    setDescription(dataset.description ?? "");
-  }, [dataset.description, dataset.id]);
+  const { text, seenDataset, onChange, clearDraft } = useDatasetFieldDraft({
+    dataset,
+    field: "description",
+  });
 
   return {
-    description,
-    onChange: setDescription,
-    onSave: (newDescription, previousDescription) => {
+    description: text,
+    onChange,
+    onCancel: clearDraft,
+    onSave: (newDescription) => {
       updateDataset(
         {
-          id: dataset.id,
+          from: seenDataset,
           data: {
             description:
               newDescription.trim() === "" ? undefined : newDescription,
           },
         },
-        {
-          onError: () => {
-            setDescription(previousDescription);
-          },
-        },
+        { onSettled: clearDraft },
       );
     },
   };
+}
+
+/** Loads the page's data for the record that the person last saw. */
+function useSeenDatasetMetaData(loadedDataset: Dataset.T): {
+  dataset: Dataset.T;
+  data: DatasetMetaData;
+} {
+  const { seenDataset: dataset, onDatasetSaved } =
+    useSeenDataset(loadedDataset);
+  const data = useDatasetMetaData({ dataset, onDatasetSaved });
+  return { dataset, data };
 }
 
 /**
@@ -60,10 +96,12 @@ function useEditableDescription({
  * how the file was parsed while reading metadata, the column outline while
  * reading the summary.
  */
-export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
+export function DatasetMetaView({
+  dataset: loadedDataset,
+}: Readonly<Props>): ReactNode {
   const [activeTab, setActiveTab] = useState<DatasetTabId>("dataset-metadata");
   const [activeColumnName, setActiveColumnName] = useState<string>();
-  const data = useDatasetMetaData(dataset);
+  const { dataset, data } = useSeenDatasetMetaData(loadedDataset);
   const descriptionField = useEditableDescription({
     dataset,
     updateDataset: data.updateDataset,

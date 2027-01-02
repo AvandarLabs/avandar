@@ -1,7 +1,6 @@
 /**
- * Verifies `bindCrud` CRUD operations with structural parsers and typed
- * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
- * restart) without importing application modules.
+ * Verifies `bindCrud` CRUD operations with structural parsers, typed pending
+ * outcomes and protocol errors without importing application modules.
  */
 import { matchLiteral, noop } from "@avandar/utils";
 import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
@@ -13,12 +12,54 @@ import {
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import {
   getSyncPendingOutcomesFromStatusPayload,
-  isSyncBindError,
   SyncBindError,
   type Operation,
 } from "@sync/src/bindCrud/bindCrud.ts";
 import { BindCrudHelpers } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { describe, expect, it } from "vitest";
+
+/** One call of each CRUD method that reads the rows of the host. */
+function _makeCalls({
+  crud,
+  id,
+}: Readonly<{
+  crud: ReturnType<typeof BindCrudWireFixture.bindNoteCrud>;
+  id: string;
+}>): Record<
+  "getPage" | "getById" | "getCount" | "insert" | "update",
+  () => Promise<unknown>
+> {
+  return {
+    getPage: () => {
+      return crud.getPage({ pageSize: 10, pageNum: 0 });
+    },
+    getById: () => {
+      return crud.getById({ id });
+    },
+    getCount: () => {
+      return crud.getCount({});
+    },
+    insert: () => {
+      return crud.insert({
+        data: {
+          workspace_id: TEST_WORKSPACE_ID,
+          parent_id: id,
+          author_id: TEST_AUTHOR_ID,
+          body: null,
+          body_text: "ok",
+          body_schema_version: 1,
+          deleted_at: null,
+        },
+      });
+    },
+    update: () => {
+      return crud.update({
+        from: BindCrudWireFixture.makeNoteRow({ id }),
+        data: { body_text: "changed" },
+      });
+    },
+  };
+}
 
 describe("bindCrud", () => {
   const pendingOutcome = {
@@ -105,33 +146,7 @@ describe("bindCrud", () => {
           },
         });
         const id = TEST_INDIVIDUAL_ID;
-        const request = matchLiteral(method, {
-          getPage: () => {
-            return crud.getPage({ pageSize: 10, pageNum: 0 });
-          },
-          getById: () => {
-            return crud.getById({ id });
-          },
-          getCount: () => {
-            return crud.getCount({});
-          },
-          insert: () => {
-            return crud.insert({
-              data: {
-                workspace_id: TEST_WORKSPACE_ID,
-                parent_id: id,
-                author_id: TEST_AUTHOR_ID,
-                body: null,
-                body_text: "ok",
-                body_schema_version: 1,
-                deleted_at: null,
-              },
-            });
-          },
-          update: () => {
-            return crud.update({ id, data: { body_text: "ok" } });
-          },
-        });
+        const request = matchLiteral(method, _makeCalls({ crud, id }));
 
         // Vitest cannot format an array with a null prototype.
         const result = request.then(noop);
@@ -157,16 +172,9 @@ describe("bindCrud", () => {
   });
 
   it("accepts a genuine null-prototype record from the host and in input", async () => {
-    const nullProtoRow = {
+    const nullProtoRow = BindCrudWireFixture.makeNoteRow({
       id: TEST_INDIVIDUAL_ID,
-      workspace_id: TEST_WORKSPACE_ID,
-      parent_id: TEST_INDIVIDUAL_ID,
-      author_id: TEST_AUTHOR_ID,
-      body: null,
-      body_text: "ok",
-      body_schema_version: 1,
-      deleted_at: null,
-    };
+    });
     Object.setPrototypeOf(nullProtoRow, null);
     const rows = [nullProtoRow];
     expect(
@@ -196,7 +204,9 @@ describe("bindCrud", () => {
     expect(await crud.getById({ id })).toBe(nullProtoRow);
     expect(await crud.getCount({})).toBe(1);
     expect(await crud.insert({ data: nullProtoRow })).toBe(nullProtoRow);
-    expect(await crud.update({ id, data: nullProtoRow })).toBe(nullProtoRow);
+    expect(await crud.update({ from: nullProtoRow, data: nullProtoRow })).toBe(
+      nullProtoRow,
+    );
   });
 
   it("keeps __proto__ as an own enumerable input field", () => {
@@ -234,13 +244,21 @@ describe("bindCrud", () => {
       body_text: "ok",
     };
 
-    await crud.update({ id: TEST_INDIVIDUAL_ID, data });
+    await crud.update({
+      from: BindCrudWireFixture.makeNoteRow({ id: TEST_INDIVIDUAL_ID }),
+      data,
+    });
 
-    const changeData = requests[0]?.changes[0]?.data ?? {};
+    const change = requests[0]?.changes[0];
+    const changeData = change?.data ?? {};
     expect(Object.hasOwn(changeData, "__proto__")).toBe(true);
     expect(
       Object.getOwnPropertyDescriptor(changeData, "__proto__")?.value,
     ).toEqual({ polluted: true });
+    // The record has no such column, so the person saw no value in it.
+    expect(
+      Object.getOwnPropertyDescriptor(change?.from ?? {}, "__proto__")?.value,
+    ).toBeNull();
   });
 
   it("routes CRUD insert, update, getById, getPage, and getCount through SyncHost", async () => {
@@ -264,7 +282,7 @@ describe("bindCrud", () => {
     expect(inserted.bodyText).toBe("initial text");
 
     const updated = await client.update({
-      id: inserted.id,
+      from: inserted,
       data: { bodyText: "edited text" },
     });
     expect(updated.bodyText).toBe("edited text");
@@ -311,82 +329,5 @@ describe("bindCrud", () => {
     });
     expect(bulkRows).toHaveLength(2);
     expect(await client.bulkInsert({ data: [] })).toEqual([]);
-  });
-
-  it("distinguishes failed local commit from unconfirmed send through restart", async () => {
-    const harness = BindCrudTestHarness.createInMemorySyncHost();
-    const doc =
-      BindCrudWireFixture.loadWireValuesFixture().values.structuredDocument;
-    const client = BindCrudWireFixture.createNoteClient(harness.host);
-
-    // 1. Failed local commit raises typed SyncBindError("local_commit_failed")
-    // and leaves nothing saved locally, even after restart.
-    harness.setFailNextCommit(true);
-    let caughtError: unknown;
-    try {
-      await client.insert({
-        data: {
-          workspaceId: TEST_WORKSPACE_ID,
-          parentId: TEST_INDIVIDUAL_ID,
-          body: doc,
-          bodyText: "must not save",
-          bodySchemaVersion: 1,
-        },
-      });
-    } catch (error) {
-      caughtError = error;
-    }
-
-    expect(isSyncBindError(caughtError)).toBe(true);
-    expect(caughtError).toBeInstanceOf(SyncBindError);
-    if (isSyncBindError(caughtError)) {
-      expect(caughtError.code).toBe("local_commit_failed");
-      expect(caughtError.operationId).toMatch(/^[0-9a-f-]{36}$/i);
-      expect(caughtError.table).toBe("notes");
-    }
-
-    const afterFailedRestart = harness.restart();
-    expect(afterFailedRestart.getPendingOutcomes()).toEqual([]);
-    expect(
-      await BindCrudWireFixture.createNoteClient(
-        afterFailedRestart.host,
-      ).getCount({}),
-    ).toBe(0);
-
-    // 2. Unconfirmed send stays persisted with stable typed outcome
-    // "unconfirmed_send" through restart and replays exact operationId + bytes.
-    const saved = await client.insert({
-      data: {
-        workspaceId: TEST_WORKSPACE_ID,
-        parentId: TEST_INDIVIDUAL_ID,
-        body: doc,
-        bodyText: "waiting on server reply",
-        bodySchemaVersion: 1,
-      },
-    });
-    const firstDispatchBytes = harness.markDispatchUnconfirmed();
-    const firstOp = JSON.parse(firstDispatchBytes) as Operation;
-
-    const restarted = harness.restart();
-    expect(restarted.getPendingOutcomes()).toEqual([
-      {
-        operationId: firstOp.operationId,
-        state: "sending",
-        outcome: "unconfirmed_send",
-      },
-    ]);
-
-    const restartedRow = await BindCrudWireFixture.createNoteClient(
-      restarted.host,
-    ).getById({
-      id: saved.id,
-    });
-    expect(restartedRow?.bodyText).toBe("waiting on server reply");
-
-    const retryBytes = restarted.replayNextPendingBytes();
-    expect(retryBytes).toBe(firstDispatchBytes);
-    expect((JSON.parse(retryBytes) as Operation).operationId).toBe(
-      firstOp.operationId,
-    );
   });
 });

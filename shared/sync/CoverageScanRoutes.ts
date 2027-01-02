@@ -1,6 +1,10 @@
 import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
-import type { CoverageContext } from "$/sync/CoverageSource/CoverageSource.ts";
+import { CoverageWebSave } from "$/sync/CoverageWebSave.ts";
+import type {
+  CallSite,
+  CoverageContext,
+} from "$/sync/CoverageSource/CoverageSource.ts";
 
 const HTTP_METHODS = new Set([
   "GET",
@@ -17,6 +21,17 @@ const {
   name: _name,
   access: _access,
 } = CoverageSource;
+
+function _getProcedureKind(
+  options: Readonly<{ node: ts.CallExpression; procedure: string }>,
+): CallSite["kind"] {
+  if (options.procedure === "rpc_crosswalks__count_hidden_layouts") {
+    return "live";
+  }
+  return CoverageWebSave.isDeclaredSave(options.node)
+    ? "registered"
+    : "procedure";
+}
 
 function _rpc(options: {
   context: Readonly<CoverageContext>;
@@ -37,10 +52,7 @@ function _rpc(options: {
           method: "rpc",
           target,
           transport: "supabase",
-          kind:
-            target === "rpc_crosswalks__count_hidden_layouts"
-              ? "live"
-              : "procedure",
+          kind: _getProcedureKind({ node, procedure: target }),
           ...([
             "rpc_crosswalks__has_unreadable_datasets",
             "rpc_crosswalks__count_hidden_layouts",
@@ -120,6 +132,9 @@ function _routes(options: {
 export const CoverageScanRoutes = {
   /** Records typed server routes from a source file. */
   routes: _routes,
-  /** Records one RPC call as a procedure or live inventory site. */
+  /**
+   * Records one RPC call as a procedure, a live site, or a registered save
+   * of a declared sender.
+   */
   rpc: _rpc,
 };

@@ -124,7 +124,7 @@ describe("useSaveCrosswalk", () => {
       hiddenLayoutCount: 0,
       hiddenLayoutIds: [],
     });
-    mocks.insert.mockResolvedValue({ id: CROSSWALK_ID });
+    mocks.insert.mockResolvedValue({ id: CROSSWALK_ID, name: "As stored" });
     mocks.remove.mockResolvedValue(undefined);
     mocks.getById.mockResolvedValue(undefined);
     mocks.countHiddenLayouts.mockResolvedValue(0);
@@ -256,7 +256,9 @@ describe("useSaveCrosswalk", () => {
 
     expect(isSaved).toBe(false);
     expect(dispatch).not.toHaveBeenCalled();
-    expect(mocks.remove).toHaveBeenCalledWith({ id: CROSSWALK_ID });
+    expect(mocks.remove).toHaveBeenCalledWith({
+      from: { id: CROSSWALK_ID, name: "As stored" },
+    });
     expect(mocks.notifyError).toHaveBeenCalledWith(
       "Choose a reference layout before saving.",
     );

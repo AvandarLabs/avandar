@@ -7,15 +7,15 @@ import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.t
 import type { SyncHost } from "@avandar/sync";
 import type { Intention } from "@avandar/utils";
 
-const { restFrom } = vi.hoisted(() => {
-  return { restFrom: vi.fn() };
+const { restFrom, rpc } = vi.hoisted(() => {
+  return { restFrom: vi.fn(), rpc: vi.fn() };
 });
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
     AvaSupabase: {
       db: () => {
-        return { from: restFrom };
+        return { from: restFrom, rpc };
       },
     },
   };
@@ -28,38 +28,45 @@ const INTENTION: Intention = {
 
 const STORED_WIDGET: Widget = { id: INTENTION.recordId, name: "stored" };
 
+/** A save as the page sends it. */
+type SentInsert = {
+  operationId: string;
+  changes: Array<{ key: string; data: Widget }>;
+};
+
+const CONFLICT = { status: "refused", reason: "conflict" };
+
+function _makeAcceptedAnswer(widget: Widget) {
+  return { status: "accepted", rows: { widgets: [widget] } };
+}
+
 /**
- * Makes REST answer inserts with `insert` and a read by ID with `read`.
- * Returns what was inserted and the IDs that were read.
+ * Makes the server answer inserts with `insert` and a read by ID with `read`.
+ * Returns what was sent and the IDs that were read.
  */
-function _stubRestInsert(options: {
-  insert: (row: Widget) => Promise<Widget>;
+function _stubServer(options: {
+  insert: (row: Widget) => Promise<unknown>;
   read?: () => Promise<Widget | undefined>;
-}): { insertedRows: Widget[]; readIds: string[] } {
-  const insertedRows: Widget[] = [];
+}): { sentInserts: SentInsert[]; readIds: string[] } {
+  const sentInserts: SentInsert[] = [];
   const readIds: string[] = [];
-  restFrom.mockImplementation(() => {
+  rpc.mockImplementation((_name: string, args: { p_request: SentInsert }) => {
+    sentInserts.push(args.p_request);
     return {
-      insert: (row: Widget) => {
-        insertedRows.push(row);
-        const throwOnError = async () => {
-          return { data: await options.insert(row) };
-        };
-        const single = () => {
-          return { throwOnError };
-        };
-        const select = () => {
-          return { single };
-        };
-        return { select };
+      throwOnError: async () => {
+        return { data: await options.insert(args.p_request.changes[0]!.data) };
       },
+    };
+  });
+  restFrom.mockImplementation(() => {
+    const throwOnError = async () => {
+      return { data: (await options.read?.()) ?? null };
+    };
+    const maybeSingle = () => {
+      return { throwOnError };
+    };
+    return {
       select: () => {
-        const throwOnError = async () => {
-          return { data: (await options.read?.()) ?? null };
-        };
-        const maybeSingle = () => {
-          return { throwOnError };
-        };
         return {
           eq: (_column: string, id: string) => {
             readIds.push(id);
@@ -69,14 +76,7 @@ function _stubRestInsert(options: {
       },
     };
   });
-  return { insertedRows, readIds };
-}
-
-function _makeUniqueViolation(constraint: string): Error {
-  return Object.assign(
-    new Error(`duplicate key value violates unique constraint "${constraint}"`),
-    { code: "23505" },
-  );
+  return { sentInserts, readIds };
 }
 
 describe("createRdbCrudClient insert with an intention", () => {
@@ -86,26 +86,46 @@ describe("createRdbCrudClient insert with an intention", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     restFrom.mockReset();
+    rpc.mockReset();
   });
 
-  it("gives the record the ID of the intention", async () => {
-    const { insertedRows, readIds } = _stubRestInsert({
+  it("sends the record under both IDs of the intention", async () => {
+    const { sentInserts, readIds } = _stubServer({
       insert: async (row) => {
-        return row;
+        return _makeAcceptedAnswer(row);
+      },
+    });
+    const savedWidget = { ...data, id: INTENTION.recordId };
+
+    await expect(
+      createWidgetRdbClient().insert({ data, intention: INTENTION }),
+    ).resolves.toEqual(savedWidget);
+    expect(sentInserts).toMatchObject([
+      {
+        operationId: INTENTION.operationId,
+        changes: [{ key: INTENTION.recordId, data: savedWidget }],
+      },
+    ]);
+    expect(readIds).toEqual([]);
+  });
+
+  it("returns the record as it is now when the server repeats its answer", async () => {
+    const { readIds } = _stubServer({
+      insert: async () => {
+        return _makeAcceptedAnswer(STORED_WIDGET);
       },
     });
 
     await expect(
       createWidgetRdbClient().insert({ data, intention: INTENTION }),
-    ).resolves.toEqual({ ...data, id: INTENTION.recordId });
-    expect(insertedRows).toEqual([{ ...data, id: INTENTION.recordId }]);
+    ).resolves.toEqual(STORED_WIDGET);
     expect(readIds).toEqual([]);
   });
 
   it("returns the record that an earlier attempt stored", async () => {
-    const { readIds } = _stubRestInsert({
-      insert: () => {
-        return Promise.reject(_makeUniqueViolation("widgets_pkey"));
+    const { readIds } = _stubServer({
+      insert: async () => {
+        return CONFLICT;
       },
       read: async () => {
         return STORED_WIDGET;
@@ -132,20 +152,22 @@ describe("createRdbCrudClient insert with an intention", () => {
       },
     ],
   ])(
-    "throws the error of another unique rule when the read %s",
+    "throws the conflict with another record when the read %s",
     async (_outcome, read) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const error = _makeUniqueViolation("widgets_name_key");
-      _stubRestInsert({
-        insert: () => {
-          return Promise.reject(error);
+      _stubServer({
+        insert: async () => {
+          return CONFLICT;
         },
         read,
       });
 
       await expect(
         createWidgetRdbClient().insert({ data, intention: INTENTION }),
-      ).rejects.toBe(error);
+      ).rejects.toMatchObject({
+        reason: "conflict",
+        code: "row_already_exists",
+      });
     },
   );
 
@@ -153,9 +175,9 @@ describe("createRdbCrudClient insert with an intention", () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     const logMessage = vi.spyOn(console, "log").mockImplementation(() => {});
     const readError = new Error("connection lost");
-    _stubRestInsert({
-      insert: () => {
-        return Promise.reject(_makeUniqueViolation("widgets_pkey"));
+    _stubServer({
+      insert: async () => {
+        return CONFLICT;
       },
       read: () => {
         return Promise.reject(readError);
@@ -164,14 +186,37 @@ describe("createRdbCrudClient insert with an intention", () => {
 
     await expect(
       createWidgetRdbClient().insert({ data, intention: INTENTION }),
-    ).rejects.toThrow("widgets_pkey");
+    ).rejects.toMatchObject({ reason: "conflict" });
     expect(logError.mock.calls).toEqual([[readError, expect.anything()]]);
     expect(logMessage).not.toHaveBeenCalled();
   });
 
-  it("throws any other error without reading the record", async () => {
-    const error = Object.assign(new Error("not allowed"), { code: "42501" });
-    const { readIds } = _stubRestInsert({
+  it.each([
+    ["forbidden", "operation_refused"],
+    // The earlier attempt with these IDs had other data.
+    ["id_reused", "invalid_input"],
+  ])(
+    "throws the refusal %s without reading the record",
+    async (reason, code) => {
+      const { readIds } = _stubServer({
+        insert: async () => {
+          return { status: "refused", reason };
+        },
+        read: async () => {
+          return STORED_WIDGET;
+        },
+      });
+
+      await expect(
+        createWidgetRdbClient().insert({ data, intention: INTENTION }),
+      ).rejects.toMatchObject({ reason, code });
+      expect(readIds).toEqual([]);
+    },
+  );
+
+  it("throws a failed request without reading the record", async () => {
+    const error = Object.assign(new Error("not signed in"), { code: "42501" });
+    const { readIds } = _stubServer({
       insert: () => {
         return Promise.reject(error);
       },
@@ -186,19 +231,19 @@ describe("createRdbCrudClient insert with an intention", () => {
     expect(readIds).toEqual([]);
   });
 
-  it("throws a unique error of an insert without an intention", async () => {
-    const error = _makeUniqueViolation("widgets_pkey");
-    const { insertedRows, readIds } = _stubRestInsert({
-      insert: () => {
-        return Promise.reject(error);
+  it("throws the conflict of an insert without an intention", async () => {
+    const { readIds } = _stubServer({
+      insert: async () => {
+        return CONFLICT;
       },
       read: async () => {
         return STORED_WIDGET;
       },
     });
 
-    await expect(createWidgetRdbClient().insert({ data })).rejects.toBe(error);
-    expect(insertedRows).toEqual([data]);
+    await expect(
+      createWidgetRdbClient().insert({ data }),
+    ).rejects.toMatchObject({ reason: "conflict" });
     expect(readIds).toEqual([]);
   });
 

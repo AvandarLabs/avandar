@@ -11,6 +11,7 @@ use std::time::Instant;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::conflicts::MissingRecord;
 use crate::ports::{DeliveryError, Route, Transport};
 use crate::store::{ClaimedOperation, Core, Row, SyncError};
 
@@ -43,6 +44,19 @@ pub struct ApplyResponse {
     /// names one.
     #[serde(default)]
     pub change: Option<u32>,
+    /// Every record of the operation that the server did not find for this
+    /// person, when it refused the operation for one of them. The reason alone
+    /// says nothing about a record: `unavailable` without this list means that
+    /// the person still sees the record, but may not change it.
+    #[serde(default)]
+    pub missing: Vec<MissingRecord>,
+    /// Message of the database rule that refused the operation. Only the first
+    /// answer has it.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// Hint of that rule.
+    #[serde(default)]
+    pub hint: Option<String>,
     /// Current readable rows keyed by table name when accepted.
     #[serde(default)]
     pub rows: Option<BTreeMap<String, Vec<Row>>>,
@@ -78,14 +92,33 @@ impl SendAttempt {
 #[derive(Debug)]
 pub(crate) enum Outcome {
     Accepted,
-    Refused {
-        reason: String,
-        change: Option<u32>,
-    },
+    Refused(Refusal),
     /// This attempt stored nothing on the server.
     NothingStored(SyncError),
     /// The server may have stored the edit.
     Unknown(SyncError),
+}
+
+/// What the server says about an operation that it refused.
+#[derive(Debug)]
+pub(crate) struct Refusal {
+    pub(crate) reason: String,
+    pub(crate) change: Option<u32>,
+    pub(crate) missing: Vec<MissingRecord>,
+    pub(crate) message: Option<String>,
+    pub(crate) hint: Option<String>,
+}
+
+impl Refusal {
+    fn from_reply(reply: ApplyResponse) -> Self {
+        Self {
+            reason: reply.reason.unwrap_or_else(|| "refused".to_owned()),
+            change: reply.change,
+            missing: reply.missing,
+            message: reply.message,
+            hint: reply.hint,
+        }
+    }
 }
 
 impl Outcome {
@@ -120,10 +153,7 @@ impl Outcome {
         }
         Ok(match reply.status {
             ApplyStatus::Accepted => Self::Accepted,
-            ApplyStatus::Refused => Self::Refused {
-                reason: reply.reason.unwrap_or_else(|| "refused".to_owned()),
-                change: reply.change,
-            },
+            ApplyStatus::Refused => Self::Refused(Refusal::from_reply(reply)),
             ApplyStatus::UpdateRequired => Self::NothingStored(SyncError::UpdateRequired),
         })
     }
@@ -190,7 +220,7 @@ pub fn settle(
         return Err(error);
     }
     let failure = match outcome {
-        Outcome::Accepted | Outcome::Refused { .. } => {
+        Outcome::Accepted | Outcome::Refused(_) => {
             // Even if the store could not record the reply.
             core.send_line.note_accepted_version();
             None

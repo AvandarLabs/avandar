@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -28,15 +29,13 @@ const {
     useInsertConfigSpy: vi.fn(),
     useUpdateConfigSpy: vi.fn(),
     runMockUpdate: (
-      args: { id: DashboardId; data: Partial<Dashboard.T> },
+      args: { from: Dashboard.T; data: Partial<Dashboard.T> },
       onSuccess?: (dashboard: Dashboard.T) => void,
     ) => {
       update(args);
       const dashboards: Dashboard.T[] =
         getAll.mock.results[0]?.value?.[0] ?? [];
-      const matched = dashboards.find((dashboard) => {
-        return dashboard.id === args.id;
-      });
+      const matched = dashboards.find(propEq("id", args.from.id));
       if (matched && onSuccess) {
         onSuccess({ ...matched, ...args.data });
       }
@@ -101,7 +100,7 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
       useUpdate: (config: {
         onSuccess?: (dashboard: Dashboard.T) => void;
       }): [
-        (args: { id: DashboardId; data: Partial<Dashboard.T> }) => void,
+        (args: { from: Dashboard.T; data: Partial<Dashboard.T> }) => void,
         boolean,
       ] => {
         useUpdateConfigSpy(config);
@@ -325,7 +324,7 @@ describe("SaveToDashboardModal", () => {
         return expect(updateMock).toHaveBeenCalledTimes(1);
       });
       const updateArgs = updateMock.mock.calls[0]![0];
-      expect(updateArgs.id).toBe(dashboardB.id);
+      expect(updateArgs.from).toEqual(dashboardB);
 
       const updatedConfig = updateArgs.data.config as {
         content: Array<{ type: string }>;

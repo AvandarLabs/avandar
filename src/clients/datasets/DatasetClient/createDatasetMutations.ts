@@ -4,8 +4,7 @@ import {
 } from "$/models/datasets/DatasetSource/DatasetSource";
 import { createServerApiClient } from "$/ServerApiClient";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { deleteLocalDatasetCopy } from "@/clients/datasets/deleteLocalDatasetCopy";
 import { DatasetOriginalFileStorageClient } from "@/clients/storage/DatasetOriginalFileStorageClient/DatasetOriginalFileStorageClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { UserClient } from "@/clients/UserClient";
@@ -250,10 +249,9 @@ async function _assertCanDeleteDataset(datasetId: Dataset.Id): Promise<void> {
 }
 
 /**
- * Throws if the dataset row can still be read. The CRUD client's delete does
- * not report how many rows it removed, so a delete that row level security
- * refuses looks like a success until the row is read back. On desktop the
- * CRUD client reads and deletes the local SQLite mirror, which has no row
+ * Throws if the dataset row can still be read, so that its local copy is kept.
+ * On the web a delete that the server refuses throws before this. On desktop
+ * the CRUD client reads and deletes the local SQLite mirror, which has no row
  * level security, so there this read-back confirms only the local delete.
  */
 async function _assertDatasetRowGone(
@@ -305,37 +303,28 @@ async function _deleteDatasetFiles(
 function _makeFullDelete(
   options: Readonly<DatasetMutationConfig>,
 ): DatasetMutationRecord["fullDelete"] {
-  return async (params) => {
+  return async ({ from }) => {
     const logger = options.logger.appendName("fullDelete");
-    logger.log("Deleting dataset", params);
-    // A row the user cannot read comes back undefined and skips Storage, so
-    // a user who may delete but not read it leaves the parquet behind. That
-    // is the long-standing behavior and loses no data.
-    const dataset = await options.client.getById(params);
+    const { id } = from;
+    logger.log("Deleting dataset", { id });
+    // A row the user cannot read comes back undefined. The data store would
+    // not delete that row for them either, so only local copies are removed.
+    const dataset = await options.client.getById({ id });
     if (dataset) {
       // Check access before touching Storage: the files go first, so a row
       // that row level security would refuse to delete must be caught here.
-      await _assertCanDeleteDataset(params.id);
+      await _assertCanDeleteDataset(id);
       await _deleteDatasetFiles({ dataset, logger });
-    }
-    await options.client.delete(params);
-    if (dataset) {
+      // Names what the person saw, not the row that was just read: that one
+      // would hide a change that somebody else made in between.
+      await options.client.delete({ from });
       // If this read-back throws (for example a network blip after the row
       // was deleted), the local cleanup below is skipped and the stale local
       // copy is left for a later cleanup.
-      await _assertDatasetRowGone({
-        client: options.client,
-        datasetId: params.id,
-      });
+      await _assertDatasetRowGone({ client: options.client, datasetId: id });
     }
-    const localDataset = await LocalDatasetClient.getById(params);
-    if (!localDataset) {
-      return;
-    }
-    await LocalDatasetClient.delete({ id: localDataset.datasetId });
-    await DuckDbClient.dropTableViewAndFile({
-      tableOrViewName: localDataset.datasetId,
-    });
+    await deleteLocalDatasetCopy(id);
+    return { wasDeleted: dataset !== undefined };
   };
 }
 

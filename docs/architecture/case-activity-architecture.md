@@ -123,16 +123,21 @@ that were sent. It is stored before the request leaves.
   IDs. It does not when this page already posted that comment from another box,
   because the deletion then came after the post, or when another box already
   posted the text again.
-- The server can refuse an update that this computer has saved. If the page never
-  learned of the save and the person posts the text again, `bindCrud` reports
-  `operation_refused`. The composer then posts the text once more with new IDs,
-  as it does for a deleted comment. The refused edit stays in the queue.
+- The server can refuse an update: on the web at once, and for an update that
+  this computer has saved when it is sent later. It repeats that answer for the
+  same operation ID, so both report `operation_refused`. The composer then posts
+  the text once more with new IDs, as it does for a deleted comment. If that one
+  is refused too, the person is told and the text stays in the box. On the
+  desktop the refused edit stays in the queue.
+- An answer can get lost, or not hold the comment. Nobody then knows if the
+  update was posted, so the message does not say that it was not.
 - An update that still waits for the server, or for another edit that the server
   refused, counts as posted.
-- An intention belongs to one text. The computer refuses its operation ID with
-  other content only while it keeps that operation. After that, and on the web,
-  nothing compares the content, and the comment with that ID counts as posted.
-  So other text always needs a new intention, as the composer gives it.
+- An intention belongs to one text. The server refuses its operation ID with
+  other content (`id_reused`), and so does the computer while it keeps that
+  operation. After that the computer compares nothing, and the comment with that
+  ID counts as posted. So other text always needs a new intention, as the
+  composer gives it.
 - A successful post ends the attempt. Emptying the box keeps it beside an empty
   document only while that box is open, so that undo can bring the text back.
   A box that opens on an empty document forgets both, so the same words written

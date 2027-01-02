@@ -59,6 +59,44 @@ function _importedName(node: ts.Identifier): string {
   );
 }
 
+function _isSyncExport(options: {
+  identifier: ts.Identifier;
+  exportedName: string;
+}): boolean {
+  const { identifier, exportedName } = options;
+  return identifier.getSourceFile().statements.some((statement) => {
+    const bindings =
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      statement.moduleSpecifier.text === "@avandar/sync"
+        ? statement.importClause?.namedBindings
+        : undefined;
+    return (
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.some((binding) => {
+        return (
+          binding.name.text === identifier.text &&
+          (binding.propertyName ?? binding.name).text === exportedName
+        );
+      })
+    );
+  });
+}
+
+function _isSyncType(options: {
+  type: ts.TypeNode | undefined;
+  exportedName: string;
+}): boolean {
+  const { type, exportedName } = options;
+  return (
+    type !== undefined &&
+    ts.isTypeReferenceNode(type) &&
+    ts.isIdentifier(type.typeName) &&
+    _isSyncExport({ identifier: type.typeName, exportedName })
+  );
+}
+
 /** Reads syntax without consulting type information or following bindings. */
 export const CoverageSyntax = {
   /** Reads a literal property name. */
@@ -69,6 +107,13 @@ export const CoverageSyntax = {
   unwrap: _unwrap,
   /** Finds the exported name of a named import. */
   importedName: _importedName,
+  /** Tells whether a name in a file is one of the sync package's exports. */
+  isSyncExport: _isSyncExport,
+  /**
+   * Tells whether a declared type is one of the sync package's exports. A type
+   * of the same name from another module does not count.
+   */
+  isSyncType: _isSyncType,
   /** Matches both dotted and indexed member expressions in a call chain. */
   isMember: (node: ts.Node): node is ts.AccessExpression => {
     return (

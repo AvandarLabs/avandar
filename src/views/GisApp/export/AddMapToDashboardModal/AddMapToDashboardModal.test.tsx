@@ -127,9 +127,9 @@ describe("AddMapToDashboardModal", () => {
     await waitFor(() => {
       expect(updateMock).toHaveBeenCalledOnce();
     });
-    const { id, data } = updateMock.mock.calls[0]![0];
+    const { from, data } = updateMock.mock.calls[0]![0];
     const content = (data.config as { content: SavedPageItem[] }).content;
-    expect(id).toBe(DASHBOARD.id);
+    expect(from).toEqual(DASHBOARD);
     expect(
       content.map(({ type }) => {
         return type;

@@ -148,6 +148,12 @@ impl StandardHost {
                 let operations = with_core(&self.stores()?.workspace, |core| core.operations())?;
                 serde_json::to_value(operations).map_err(|error| error.to_string())
             }
+            Command::Drafts => {
+                let id = serde_json::from_value(input["operationId"].clone())
+                    .map_err(|error| error.to_string())?;
+                let drafts = with_core(&self.stores()?.workspace, |core| core.refused_drafts(id))?;
+                serde_json::to_value(drafts).map_err(|error| error.to_string())
+            }
             Command::Deliver(delivery) => self.deliver(&delivery, input),
         }
     }
@@ -206,6 +212,8 @@ enum Command {
     Request,
     Restart,
     Operations,
+    /// What a person can still do with the records of a refused edit.
+    Drafts,
     Deliver(Delivery),
 }
 
@@ -215,6 +223,7 @@ impl Command {
             Some("request") => Ok(Self::Request),
             Some("restart") => Ok(Self::Restart),
             Some("operations") => Ok(Self::Operations),
+            Some("drafts") => Ok(Self::Drafts),
             Some("send") => Ok(Self::Deliver(Delivery::Send)),
             Some("pull") => Ok(Self::Deliver(Delivery::Pull)),
             _ => Err("unknown standard host command".to_owned()),

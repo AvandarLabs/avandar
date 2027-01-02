@@ -15,6 +15,7 @@ mod case_catalog;
 mod change_feed;
 mod crash_barrier;
 mod local_transport;
+mod records;
 mod schedule;
 mod signals_stdio;
 mod standard_cases;
@@ -46,6 +47,7 @@ use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
     LocalPostgresTransport, TransportError, validate_loopback_bind_addr, validate_loopback_origin,
 };
+use crate::records::{OperationRecordPayload, outcome_for_state, safe_sync_error_detail};
 use crate::schedule::{ACTIVE_POLL_INTERVAL_MS, DueSync, Schedule};
 use crate::signals_stdio::run_signals_stdio;
 use crate::stores::{Store, Stores, table_names};
@@ -115,23 +117,6 @@ struct PendingOutcomeSummary {
     workspace_id: Option<String>,
     state: OperationState,
     outcome: &'static str,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct OperationRecordPayload {
-    seq: i64,
-    operation_id: String,
-    workspace_id: Option<String>,
-    state: OperationState,
-    outcome: &'static str,
-    request_bytes: Vec<u8>,
-    attempts: i64,
-    last_error: Option<String>,
-    refusal_reason: Option<String>,
-    refused_change: Option<u32>,
-    blocked_by: Option<String>,
-    has_repeated_failures: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -405,16 +390,6 @@ fn add_status(status: &mut HostStatus, account: &HostStatus) {
     status.blocked_count += account.blocked_count;
     status.last_pull_complete &= account.last_pull_complete;
     status.pause = status.pause.or(account.pause);
-}
-
-const fn outcome_for_state(state: OperationState) -> &'static str {
-    match state {
-        OperationState::Waiting => "queued_local",
-        OperationState::Sending => "unconfirmed_send",
-        OperationState::Accepted => "confirmed_pending_pull",
-        OperationState::Refused => "refused",
-        OperationState::Blocked => "blocked",
-    }
 }
 
 fn main() -> ExitCode {
@@ -814,7 +789,7 @@ fn handle_control_route(
             match result {
                 Ok(ops) => {
                     let payload: Vec<OperationRecordPayload> =
-                        ops.into_iter().map(to_operation_payload).collect();
+                        ops.into_iter().map(OperationRecordPayload::from).collect();
                     let _ = respond_json(request, 200, &payload, cors_origin);
                 }
                 Err(err) => {
@@ -944,51 +919,6 @@ fn sanitized_json_parse_error(err: &serde_json::Error) -> String {
         err.line(),
         err.column()
     )
-}
-
-const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
-    match err {
-        SyncError::InvalidCatalog { .. } => "invalid catalog",
-        SyncError::IdentityMismatch { .. } => "database identity mismatch",
-        SyncError::CorruptState { .. } => "corrupt local state",
-        SyncError::InvalidUuid { .. } => "invalid UUID value",
-        SyncError::WorkspaceMismatch { .. } => "operation workspace mismatch",
-        SyncError::EmptyChanges => "operation must include at least one change",
-        SyncError::EmptyUpdate => "update must include at least one writable column",
-        SyncError::UnknownTable { .. } => "unknown catalog table",
-        SyncError::TableNotWritable { .. } => "table is not writable",
-        SyncError::UnknownColumn { .. } => "unknown catalog column",
-        SyncError::ColumnNotWritable { .. } => "column is not writable",
-        SyncError::MissingRequiredColumn { .. } => "missing required column",
-        SyncError::InvalidValue { .. } => "invalid column value",
-        SyncError::KeyMismatch { .. } => "change key mismatch",
-        SyncError::RowAlreadyExists { .. } => "target row already exists",
-        SyncError::RowNotFound { .. } => "target row not found",
-        SyncError::OperationIdReused { .. } => "operation ID reused with different request payload",
-        SyncError::DependentsChanged => "the edits that depend on this one have changed",
-        SyncError::NotUndoable => "edit is not waiting to be sent",
-        SyncError::NotRefused => "edit was not refused",
-        SyncError::CorrectionMismatch => "correction changes other records than the refused edit",
-        SyncError::UnknownOperationInFlight { .. } => {
-            "cannot pull while an operation has an unconfirmed delivery outcome"
-        }
-        SyncError::NotDownloaded => "workspace data is not downloaded yet",
-        SyncError::StoreRemoved => "workspace was removed from this computer",
-        SyncError::UnsentEdits { .. } => "edits have not reached the server",
-        SyncError::UpdateRequired => "server requires a newer version of the app",
-        SyncError::TableBusy { .. } => "a table changed too often to finish the pull",
-        SyncError::RequestTooLarge => "pull request exceeds the size limit",
-        SyncError::SendSuperseded => "send attempt is no longer open",
-        SyncError::PullSuperseded => "pull was replaced by a newer one",
-        SyncError::IncompletePull { .. } => "incomplete pull response",
-        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream stored nothing",
-        SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
-        SyncError::InvalidResponse { .. } => "invalid server response",
-        SyncError::StorageFull(_) => "no space left to store data",
-        SyncError::StorageDamaged(_) => "stored data is damaged",
-        SyncError::Storage(_) => "local storage error",
-        SyncError::Json(_) => "JSON encoding error",
-    }
 }
 
 /// HTTP status and code of an error that means the same on every route.
@@ -1221,23 +1151,6 @@ fn respond_sync_result(
             );
         }
         Err(err) => respond_sync_error(request, &err, (500, "sync_failed"), cors_origin),
-    }
-}
-
-fn to_operation_payload(record: OperationRecord) -> OperationRecordPayload {
-    OperationRecordPayload {
-        seq: record.seq,
-        operation_id: record.operation_id.to_string(),
-        workspace_id: record.workspace_id.map(|id| id.to_string()),
-        state: record.state,
-        outcome: outcome_for_state(record.state),
-        request_bytes: record.request_bytes,
-        attempts: record.attempts,
-        last_error: record.last_error,
-        refusal_reason: record.refusal_reason,
-        refused_change: record.refused_change,
-        blocked_by: record.blocked_by.map(|id| id.to_string()),
-        has_repeated_failures: record.has_repeated_failures,
     }
 }
 

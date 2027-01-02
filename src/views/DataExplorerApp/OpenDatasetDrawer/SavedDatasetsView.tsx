@@ -4,7 +4,7 @@ import { modals } from "@mantine/modals";
 import { IconSearch } from "@tabler/icons-react";
 import css from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal.module.css";
 import { SavedDatasetsList } from "@/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsList";
-import { useSavedDatasetsState } from "@/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState";
+import { useSavedDatasetsState } from "@/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState/useSavedDatasetsState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";

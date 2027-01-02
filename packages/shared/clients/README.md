@@ -96,7 +96,8 @@ The client exposes a high-level surface in frontend model types.
 
 ### `createModelCrudClient(options)`
 
-Builds a `ModelCrudClient<M>`.
+Builds a `ModelCrudClient<M>`, for a model whose records other people can change
+too. An update and a delete take the record that the person saw, not its ID.
 
 | Option                  | Description                                                                       |
 | ----------------------- | --------------------------------------------------------------------------------- |
@@ -116,13 +117,30 @@ The returned client exposes the following methods (all return promises):
 | `getPage({ where?, orderBy?, pageSize, pageNum })` | One page of rows plus pagination metadata         |
 | `getAll({ where?, batchSize? })`         | All rows, internally paginated                    |
 | `getOne({ where? })`     | First row matching the filter                                     |
-| `insert({ data, upsert?, onConflict?, intention? })` | Insert (or upsert) a single row. Repeating it with the same `intention` (from `beginIntention` in `@avandar/utils`) creates no second row, if the client's `crudFunctions` support it. Those of the Supabase, SQLite and local clients ignore it |
-| `bulkInsert({ data[], ... })`            | Insert (or upsert) many rows                      |
-| `update({ id, data })`   | Update a single row                                               |
-| `delete({ id })`         | Delete a single row                                               |
-| `bulkDelete({ ids[] })`  | Delete many rows                                                  |
+| `insert({ data, intention? })` | Insert a single row. Repeating it with the same `intention` (from `beginIntention` in `@avandar/utils`) creates no second row, if the client's `crudFunctions` support it. Those of the Supabase and SQLite clients ignore it |
+| `bulkInsert({ data[], upsert?, onConflict? })` | Insert (or upsert) many rows. A data store that accepts only so many at once gets them in parts. If one part fails, the earlier ones stay saved |
+| `update({ from, data, onlyIfUnchanged? })` | Update a single row. `from` is the record as it was when the person began the edit, also if a newer copy has arrived since. Its key names the row |
+| `delete({ from, onlyIfUnchanged? })`     | Delete a single row, named by the record that the person saw |
+| `bulkDelete({ from[] })` | Delete many rows, named by the records that the person saw. It is sent in parts like `bulkInsert` |
 | `parsers`                | The parser registry                                               |
 | `crudFunctions`          | The raw CRUD functions, in case direct DB-type access is needed   |
+
+`onlyIfUnchanged` refuses the write if any field of the record is different now.
+The Supabase and SQLite clients cannot check that, so they throw.
+
+### `createLocalModelCrudClient(options)`
+
+Builds a `LocalModelCrudClient<M>`, for a model whose records exist only on this
+computer. It takes the same options. Its methods are the same too, except the
+ones below. Nobody else can change a record, so an ID is enough to change it,
+and an insert may replace it.
+
+| Method                   | Description          |
+| ------------------------ | -------------------- |
+| `insert({ data, upsert?, onConflict? })` | Insert (or upsert) a single row |
+| `update({ id, data })`   | Update a single row  |
+| `delete({ id })`         | Delete a single row  |
+| `bulkDelete({ ids[] })`  | Delete many rows     |
 
 ### Types
 
@@ -130,8 +148,9 @@ The returned client exposes the following methods (all return promises):
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `CrudModelSpec`               | Generic spec: `modelName`, `modelPrimaryKeyType`, plus `DBRead`/`DBInsert`/`DBUpdate` and `Read`/`Insert`/`Update` shapes |
 | `ModelCrudClient<M>`          | The full client surface for a given `CrudModelSpec`                        |
+| `LocalModelCrudClient<M>`     | The same for a model whose records exist only on this computer             |
 | `ClientReturningOnlyPromises` | Record shape required for `additionalQueries` and `additionalMutations`    |
-| `UpsertOptions`               | `{ upsert?, onConflict? }` shared by `insert` / `bulkInsert`               |
+| `UpsertOptions`               | `{ upsert?, onConflict? }` of `bulkInsert`, and of `insert` on a local client |
 
 ---
 

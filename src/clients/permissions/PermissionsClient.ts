@@ -5,6 +5,7 @@ import { withQueryHooks } from "@avandar/query-hooks";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import {
   deleteCustomRoleGroup,
+  getMemberUserGroupIds,
   getUserGroupsFromWorkspace,
 } from "./PermissionMembershipHelpers";
 import {
@@ -34,6 +35,12 @@ function _buildPermissionsQueries(deps: PermissionsOpDeps) {
       userId: UserId | undefined;
     }) => {
       return getMemberAppRoles(deps, params);
+    },
+    getMemberUserGroupIds: (params: {
+      workspaceId: WorkspaceId;
+      userId: UserId;
+    }) => {
+      return getMemberUserGroupIds({ dbClient: deps.dbClient, ...params });
     },
     getResourceEffectiveRole: (params: {
       resourceType: ResourceType;
@@ -99,6 +106,7 @@ function _createPermissionsClient(supabaseClient: AvaSupabaseDBClient) {
       queryFns: [
         "getRoleGroupsWithMatrices",
         "getMemberAppRoles",
+        "getMemberUserGroupIds",
         "getResourceEffectiveRole",
         "getUserGroups",
       ],

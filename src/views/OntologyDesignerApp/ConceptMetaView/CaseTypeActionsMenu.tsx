@@ -44,7 +44,7 @@ function useDeleteCaseType(concept: Concept.T): () => void {
       labels: { confirm: t`Delete`, cancel: t`Cancel` },
       confirmProps: { color: "danger" },
       onConfirm: () => {
-        deleteCaseType({ id: concept.id });
+        deleteCaseType({ from: concept });
       },
     });
   };

@@ -1,3 +1,4 @@
+import { SyncBindError } from "@avandar/sync";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uninstallPluginAndDeleteDatasets } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/uninstallPluginAndDeleteDatasets/uninstallPluginAndDeleteDatasets";
 import { UninstallPluginError } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/uninstallPluginAndDeleteDatasets/UninstallPluginError";
@@ -39,7 +40,10 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.loggerError } };
 });
 
+type DeleteParams = { from: { id: string } };
+
 const INSTALLATION_ID = "installation-1" as PluginInstallation.Id;
+const INSTALLATION = { id: INSTALLATION_ID, pluginId: "avandar.maps" };
 const PROVINCES_DATASET_ID = "dataset-provinces" as Dataset.Id;
 const DISTRICTS_DATASET_ID = "dataset-districts" as Dataset.Id;
 
@@ -66,12 +70,16 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     mocks.deleteInstallation.mockImplementation(async () => {
       mocks.calls.push("uninstall");
     });
-    mocks.getInstallationById.mockResolvedValue(undefined);
+    mocks.getInstallationById.mockImplementation(async () => {
+      return mocks.calls.includes("uninstall") ? undefined : INSTALLATION;
+    });
     mocks.getDatasetById.mockImplementation(async ({ id }: { id: string }) => {
       return { id };
     });
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
+      return { wasDeleted: true };
     });
   });
 
@@ -91,6 +99,53 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     });
   });
 
+  it("deletes the install as it was read", async () => {
+    await _run([]);
+
+    expect(mocks.deleteInstallation).toHaveBeenCalledWith({
+      from: INSTALLATION,
+    });
+  });
+
+  it("deletes a dataset as it was read", async () => {
+    const dataset = { id: PROVINCES_DATASET_ID, name: "Provinces" };
+    mocks.getDatasetById.mockResolvedValueOnce(dataset);
+
+    await _run([PROVINCES_DATASET_ID]);
+
+    expect(mocks.fullDelete).toHaveBeenCalledWith({ from: dataset });
+  });
+
+  it("does not count a dataset that could no longer be read at its delete", async () => {
+    mocks.fullDelete.mockResolvedValue({ wasDeleted: false });
+
+    const outcome = await _run([PROVINCES_DATASET_ID]);
+
+    expect(outcome).toEqual({
+      deletedDatasetIds: [],
+      refusedDatasetIds: [],
+      incompleteDatasetIds: [],
+      unreadDatasetIds: [],
+    });
+  });
+
+  it("goes on to the datasets when the install is already gone", async () => {
+    mocks.getInstallationById.mockResolvedValue(undefined);
+
+    const outcome = await _run([PROVINCES_DATASET_ID]);
+
+    expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+    expect(outcome.deletedDatasetIds).toEqual([PROVINCES_DATASET_ID]);
+  });
+
+  it("touches nothing when the install cannot be read first", async () => {
+    mocks.getInstallationById.mockRejectedValue(new Error("network down"));
+
+    await expect(_run([PROVINCES_DATASET_ID])).rejects.toThrow("network down");
+    expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+    expect(mocks.fullDelete).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when the uninstall throws", async () => {
     mocks.deleteInstallation.mockRejectedValue(new Error("network down"));
 
@@ -98,8 +153,22 @@ describe("uninstallPluginAndDeleteDatasets", () => {
     expect(mocks.fullDelete).not.toHaveBeenCalled();
   });
 
+  it("says that the plugin is still installed when the server refuses the uninstall", async () => {
+    const refusal = new SyncBindError({
+      code: "operation_refused",
+      message: "No longer available",
+    });
+    mocks.deleteInstallation.mockRejectedValue(refusal);
+
+    const error = await _runAndCatch([PROVINCES_DATASET_ID]);
+
+    expect(error).toBeInstanceOf(UninstallPluginError);
+    expect(error).toMatchObject({ reason: "still_installed", cause: refusal });
+    expect(mocks.fullDelete).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when the install is still there after a delete that did not throw", async () => {
-    mocks.getInstallationById.mockResolvedValue({ id: INSTALLATION_ID });
+    mocks.getInstallationById.mockResolvedValue(INSTALLATION);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 
@@ -113,7 +182,9 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("throws a not_confirmed error and deletes nothing when reading the install back fails", async () => {
     const readError = new Error("network down");
-    mocks.getInstallationById.mockRejectedValue(readError);
+    mocks.getInstallationById
+      .mockResolvedValueOnce(INSTALLATION)
+      .mockRejectedValue(readError);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 
@@ -127,7 +198,9 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("keeps the read error as the cause of a not_confirmed error", async () => {
     const readError = new Error("network down");
-    mocks.getInstallationById.mockRejectedValue(readError);
+    mocks.getInstallationById
+      .mockResolvedValueOnce(INSTALLATION)
+      .mockRejectedValue(readError);
 
     const error = await _runAndCatch([PROVINCES_DATASET_ID]);
 
@@ -136,13 +209,15 @@ describe("uninstallPluginAndDeleteDatasets", () => {
 
   it("does not start the next delete until the one before it settles", async () => {
     let finishFirstDelete: () => void = () => {};
-    mocks.fullDelete.mockImplementation(async ({ id }: { id: string }) => {
+    mocks.fullDelete.mockImplementation(async ({ from }: DeleteParams) => {
+      const { id } = from;
       mocks.calls.push(`delete ${id}`);
       if (id === PROVINCES_DATASET_ID) {
         await new Promise<void>((resolve) => {
           finishFirstDelete = resolve;
         });
       }
+      return { wasDeleted: true };
     });
 
     const running = _run([PROVINCES_DATASET_ID, DISTRICTS_DATASET_ID]);

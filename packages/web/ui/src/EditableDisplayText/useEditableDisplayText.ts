@@ -28,8 +28,8 @@ type EditableControlProps = {
 
 /**
  * Handles save and cancel callbacks for `EditableDisplayTextControl`.
- * An unchanged commit does nothing, and a commit while `isSaveDisabled` is
- * set restores the value from when editing started.
+ * An unchanged commit counts as a cancel, and so does a commit while
+ * `isSaveDisabled` is set, which restores the value from when editing started.
  */
 export function useEditableDisplayText({
   value,
@@ -52,6 +52,7 @@ export function useEditableDisplayText({
   const onValueCommit = (committedValue: string): void => {
     const valueAtEditStart = valueAtEditStartRef.current;
     if (committedValue === valueAtEditStart) {
+      onCancel?.();
       return;
     }
     if (isSaveDisabled) {

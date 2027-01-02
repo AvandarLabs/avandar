@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { seedApplyCase, storedBy } from "./applyFixture.mjs";
 import {
@@ -10,6 +11,40 @@ import {
   roles,
   workspaceId,
 } from "./fixture.mjs";
+
+test("apply: the database test checks the digest examples of the contract", () => {
+  const contract = JSON.parse(
+    readFileSync(
+      new URL("../../../sql/contract.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const databaseTest = readFileSync(
+    "supabase/tests/database/sync/conflicts.test.sql",
+    "utf8",
+  );
+  const [, checked] = databaseTest.split("$examples$");
+  assert.deepEqual(JSON.parse(checked), contract.children.examples);
+});
+
+/**
+ * The answers to a save whose second record is gone, without and with the
+ * proof of its deletion.
+ */
+function _makeExpectedRefusals(operationId) {
+  const refused = {
+    ...examples.applyRefusedResponse,
+    operationId,
+    change: 1,
+    missing: [{ change: 1, reason: "unavailable" }],
+  };
+  const deleted = {
+    ...refused,
+    reason: "deleted",
+    missing: [{ change: 1, reason: "deleted" }],
+  };
+  return { refused, deleted };
+}
 
 test("apply: a repeated save returns unavailable after deletion proof is erased", async () => {
   const removed = await seedApplyCase();
@@ -26,11 +61,7 @@ test("apply: a repeated save returns unavailable after deletion proof is erased"
     operationId: randomUUID(),
     changes: edits,
   };
-  const refused = {
-    ...examples.applyRefusedResponse,
-    operationId: operation.operationId,
-    change: 1,
-  };
+  const { refused, deleted } = _makeExpectedRefusals(operation.operationId);
   const deletion = await RestClient.apply("owner", {
     ...operation,
     operationId: randomUUID(),
@@ -40,7 +71,7 @@ test("apply: a repeated save returns unavailable after deletion proof is erased"
   for (const attempt of ["first answer", "repeat"]) {
     const reply = await RestClient.apply("owner", operation);
     assert.equal(reply.status, 200);
-    assert.deepEqual(reply.body, { ...refused, reason: "deleted" }, attempt);
+    assert.deepEqual(reply.body, deleted, attempt);
   }
   await db`delete from private.sync_deletion_evidence where row_id=${removed.id}`;
   const reply = await RestClient.apply("owner", operation);

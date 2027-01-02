@@ -1,7 +1,7 @@
 import { Tabs } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { PrivacyLogTab } from "./PrivacyLogTab/PrivacyLogTab";
-import { WorkspaceGeneralTab } from "./WorkspaceGeneralTab";
+import { WorkspaceGeneralTab } from "./WorkspaceGeneralTab/WorkspaceGeneralTab";
 import { WorkspaceLanguageTab } from "./WorkspaceLanguageTab/WorkspaceLanguageTab";
 import { WorkspaceOwnerSettingsTabs } from "./WorkspaceOwnerSettingsTabs";
 import { WorkspacePluginsTab } from "./WorkspacePluginsTab/WorkspacePluginsTab";

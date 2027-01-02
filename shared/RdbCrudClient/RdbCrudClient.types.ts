@@ -23,8 +23,12 @@ export type RdbCrudModelSpec<
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
   ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
 > = {
-  /** Explicit account scope for a relation without a workspace path. */
-  syncScope?: "account";
+  /**
+   * Explicit `account` scope for a relation without a workspace path, or
+   * `workspace` for one whose `workspace_id` is optional. Its rows without a
+   * workspace are not copied to the computer.
+   */
+  syncScope?: "account" | "workspace";
   /** Data excluded from local catalogs, with a reason for every exclusion. */
   serverOnly?:
     | { table: string }
@@ -44,6 +48,10 @@ export type RdbCrudModelSpec<
     parsers: ModelCrudParserRegistry<M>;
   }) => ExtendedMutationsClient;
 };
+
+/** The raw CRUD functions behind a client of `createRdbCrudClient`. */
+export type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> =
+  SupabaseCrudClient<M, EmptyObject, EmptyObject>["crudFunctions"];
 
 /**
  * Concrete client returned by `createRdbCrudClient`.

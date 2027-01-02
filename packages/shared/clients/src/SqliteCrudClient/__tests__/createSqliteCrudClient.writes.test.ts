@@ -2,6 +2,7 @@ import { makeParserRegistry } from "@clients/makeParserRegistry/makeParserRegist
 import {
   fakeSupabase,
   makeFakeTransport,
+  makeWidget,
   makeWidgetSqliteClient,
 } from "@clients/SqliteCrudClient/__tests__/createSqliteCrudClient.fixtures.ts";
 import { createSqliteCrudClient } from "@clients/SqliteCrudClient/createSqliteCrudClient.ts";
@@ -39,30 +40,30 @@ describe("createSqliteCrudClient (writes)", () => {
     expect(received?.sql).toMatch(/returning \*/);
   });
 
-  it("insert with upsert emits ON CONFLICT DO UPDATE", async () => {
+  it("bulkInsert with upsert emits ON CONFLICT DO UPDATE", async () => {
     let received: Record<string, unknown> | undefined;
     sqliteTransport.query.mockImplementation((payload) => {
       received = payload as Record<string, unknown>;
       return { rows: [{ id: "x1", name: "fresh", color: null }] };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.insert({
-      data: { name: "fresh" },
+    await client.bulkInsert({
+      data: [{ name: "fresh" }],
       upsert: true,
       onConflict: { columnNames: ["id"], ignoreDuplicates: false },
     });
     expect(received?.sql).toMatch(/on conflict \("id"\) do update set/);
   });
 
-  it("insert with upsert + ignoreDuplicates emits ON CONFLICT DO NOTHING", async () => {
+  it("bulkInsert with upsert + ignoreDuplicates emits ON CONFLICT DO NOTHING", async () => {
     let received: Record<string, unknown> | undefined;
     sqliteTransport.query.mockImplementation((payload) => {
       received = payload as Record<string, unknown>;
       return { rows: [{ id: "x1", name: "fresh", color: null }] };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.insert({
-      data: { name: "fresh" },
+    await client.bulkInsert({
+      data: [{ name: "fresh" }],
       upsert: true,
       onConflict: { columnNames: ["id"], ignoreDuplicates: true },
     });
@@ -161,7 +162,7 @@ describe("createSqliteCrudClient (writes)", () => {
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
     const result = await client.update({
-      id: "x1",
+      from: makeWidget("x1"),
       data: { name: "renamed" },
     });
     expect(result).toEqual({ id: "x1", name: "renamed", color: "red" });
@@ -178,7 +179,7 @@ describe("createSqliteCrudClient (writes)", () => {
       return { changes: 1, lastInsertRowid: 0 };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.delete({ id: "x1" });
+    await client.delete({ from: makeWidget("x1") });
     expect(received?.sql).toBe('delete from "widgets" where "id" = ?');
     expect(received?.params).toEqual(["x1"]);
   });
@@ -190,15 +191,56 @@ describe("createSqliteCrudClient (writes)", () => {
       return { changes: 3, lastInsertRowid: 0 };
     });
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.bulkDelete({ ids: ["x1", "x2", "x3"] });
+    await client.bulkDelete({ from: ["x1", "x2", "x3"].map(makeWidget) });
     expect(received?.sql).toBe('delete from "widgets" where "id" in (?, ?, ?)');
     expect(received?.params).toEqual(["x1", "x2", "x3"]);
   });
 
   it("bulkDelete with empty input does not call IPC", async () => {
     const client = makeWidgetSqliteClient(sqliteTransport);
-    await client.bulkDelete({ ids: [] });
+    await client.bulkDelete({ from: [] });
     expect(sqliteTransport.query).not.toHaveBeenCalled();
     expect(sqliteTransport.run).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      name: "an update",
+      write: (client: LooseSqliteClient): Promise<unknown> => {
+        return client.update({
+          from: makeWidget("x1"),
+          data: { name: "renamed" },
+          onlyIfUnchanged: true,
+        });
+      },
+    },
+    {
+      name: "a delete",
+      write: (client: LooseSqliteClient): Promise<unknown> => {
+        return client.delete({ from: makeWidget("x1"), onlyIfUnchanged: true });
+      },
+    },
+  ])("refuses $name that needs an unchanged record", async ({ write }) => {
+    const client = makeWidgetSqliteClient(sqliteTransport);
+
+    await expect(write(client)).rejects.toThrow(
+      "This data store cannot check whether a record is unchanged.",
+    );
+    expect(sqliteTransport.query).not.toHaveBeenCalled();
+    expect(sqliteTransport.run).not.toHaveBeenCalled();
+  });
+
+  it.each(["update", "delete"] as const)(
+    "refuses an %s of a record without its key",
+    async (method) => {
+      const client = makeWidgetSqliteClient(sqliteTransport);
+      const { id: _id, ...unnamed } = makeWidget("x1");
+
+      await expect(
+        client[method]({ from: unnamed, data: { name: "renamed" } }),
+      ).rejects.toThrow("The record has no value in its key column id.");
+      expect(sqliteTransport.query).not.toHaveBeenCalled();
+      expect(sqliteTransport.run).not.toHaveBeenCalled();
+    },
+  );
 });

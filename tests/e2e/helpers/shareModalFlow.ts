@@ -20,7 +20,8 @@ export async function openShareModal(page: Page): Promise<void> {
   const moreActionsButton = page.getByRole("button", {
     name: "More dataset actions",
   });
-  const shareButton = page.getByRole("button", { name: "Share" });
+  // Exact, because the name of a dataset is a button too and can contain it.
+  const shareButton = page.getByRole("button", { name: "Share", exact: true });
   await expect(moreActionsButton.or(shareButton)).toBeVisible({
     timeout: LONG_WAIT,
   });

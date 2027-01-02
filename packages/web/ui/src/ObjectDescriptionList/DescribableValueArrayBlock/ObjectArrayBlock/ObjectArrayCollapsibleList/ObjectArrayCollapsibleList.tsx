@@ -5,9 +5,9 @@ import { ObjectArrayCollapsibleItem } from "./ObjectArrayCollapsibleItem";
 import type {
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectArrayRenderOptions,
   ObjectRenderOptions,
+  OnSubmitChange,
 } from "../../../ObjectDescriptionList.types";
 
 type ListModeRenderOptions<
@@ -20,7 +20,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   totalCount: number;
   rootData: RootData;
   itemRenderOptions?: ListModeRenderOptions<T, RootData>["itemRenderOptions"];
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
   listRenderOptions: ListModeRenderOptions<T, RootData>;
 };
 

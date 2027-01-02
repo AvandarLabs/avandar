@@ -3,6 +3,8 @@
 
 #[path = "visible_rows/compare.rs"]
 mod compare;
+#[path = "visible_rows/kept_versions.rs"]
+mod kept_versions;
 #[path = "visible_rows/removal.rs"]
 mod removal;
 #[path = "visible_rows/roles.rs"]

@@ -417,6 +417,31 @@ of each role group, once per deletion, and `p_past` carries what the person was
 then. Their own role group counts only if they got it before the deletion.
 `public.sync_apply` asks again when the same request is repeated.
 
+The same proof decides who reads the kept versions of a deleted record: the
+person who deleted it, and each earlier writer who could still read it just
+before. Kept child records also follow their own read rule, so a kept crosswalk
+mapping stays hidden from someone who lost the datasets of its layout.
+`private.sync_read_scope` names everything a read rule takes from a record.
+Extend it when a rule starts to depend on something new. It is null for a table
+without a read rule, and a delete keeps no child records of such a table.
+
+A record is its table, its id and its workspace together. Proof and kept
+versions belong to one workspace (or to none, for a person's own account
+records) and are always looked up with it. The same id in another workspace
+names another record.
+
+An id that is used again after a deletion names another record too. Each
+deletion has its own proof, and `sync_replaced_versions.deletion_id` ties a kept
+version to the deletion of its record. Reading and erasing follow that tie, not
+the record that has the id now. A deleted record that followed a dataset or a
+layout is judged by the one it had. An edit does not say which of two records
+with one id it meant, so then only the person who deleted the first one is told
+that it was deleted.
+
+A delete that leaves no proof removes what was kept of the record in every table
+whose records decide who reads them. Give a new table of this kind the
+`sync_replaced_versions__remove_unproven` trigger.
+
 The SELECT policies on `datasets` and on the tables under it that follow
 dataset access have two forms, which must accept the same rows. Normally they
 ask the access rule about each row. While `sync.reads_in_bulk` is `on`, which

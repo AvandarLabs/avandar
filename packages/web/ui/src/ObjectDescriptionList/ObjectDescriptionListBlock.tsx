@@ -5,8 +5,8 @@ import { ValueItemContainer } from "./ValueItemContainer";
 import type {
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectRenderOptions,
+  OnSubmitChange,
   PrimitiveValueRenderOptions,
 } from "./ObjectDescriptionList.types";
 
@@ -16,7 +16,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   rootData: RootData;
 
   /** Called when a value is edited and the changes are submitted */
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 } & ObjectRenderOptions<NonNullable<T>, RootData>;
 
 export type { Props as ObjectDescriptionListBlockProps };

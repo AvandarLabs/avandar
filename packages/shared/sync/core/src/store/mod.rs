@@ -1,6 +1,7 @@
 //! Catalog-driven local `SQLite` store and atomic operation persistence.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::borrow::Cow;
+use std::collections::VecDeque;
 use std::path::Path;
 use std::str::FromStr;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -18,28 +19,46 @@ pub use crate::catalog::{
     Catalog, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, TableScope, TableSpec,
 };
 use crate::catalog::{validate_and_normalize_catalog, validate_store_scope};
+use crate::conflicts::ChildDigest;
+pub use crate::conflicts::{MissingReason, MissingRecord, RefusedDraft};
 use crate::ports::{DeliveryError, Host, HostStatus};
-use crate::pull::staging;
 use crate::send::scheduler::SendLine;
 
 /// JSON object representing a single typed table row.
 pub type Row = Map<String, Value>;
 
+mod base_rows;
+mod change;
 mod dependencies;
 mod overlay;
 mod queue;
 mod repair;
+mod save;
+mod schema;
 mod stored;
 mod timestamps;
+mod validated;
 
+use base_rows::snapshot_base_row_if_absent;
+pub(crate) use base_rows::{
+    BaseRow, drop_unused_base_rows, load_base_row, load_last_server_row, mark_base_row_missing,
+    store_base_row,
+};
+pub use change::{Change, ChangeKind, Operation};
 use dependencies::find_changed_records;
+use overlay::load_rows_of_blocked;
 pub(crate) use overlay::replay_operations;
-use overlay::{load_rows_of_blocked, show_hidden_edits, show_remaining_edits};
-pub(crate) use queue::{ClaimedOperation, in_flight_operation_id};
-use queue::{enqueue, record_change};
+use queue::record_change;
+pub(crate) use queue::{ClaimedOperation, RecordKey, in_flight_operation_id};
 pub use repair::Resolution;
+pub(crate) use repair::release_blocked;
+use save::{SavedOperation, save_operation};
+use schema::initialize_schema;
 use stored::load_operation_by_id;
+pub(crate) use stored::{decode_request, encode_request};
+pub(crate) use timestamps::format_like_postgres;
 use timestamps::{compare_rfc3339_utc, format_rfc3339_utc_micros, parse_rfc3339_utc_nanos};
+use validated::{ValidatedChange, ValidatedOperation, validate_operation};
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 
@@ -47,91 +66,6 @@ const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 const MAX_PULL_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 
 const RFC3339_UTC_COLLATION: &str = "RFC3339_UTC";
-
-/// Row mutation kind inside a sync operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ChangeKind {
-    /// Creates a new row with a client-assigned UUID key.
-    Insert,
-    /// Patches writable columns on an existing row.
-    Update,
-}
-
-impl ChangeKind {
-    const fn as_str(self) -> &'static str {
-        match self {
-            Self::Insert => "insert",
-            Self::Update => "update",
-        }
-    }
-}
-
-/// Single row change within an [`Operation`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Change {
-    /// Catalog table name.
-    pub table: String,
-    /// Pre-assigned UUID primary key string.
-    #[serde(default)]
-    pub key: String,
-    /// Mutation kind.
-    pub kind: ChangeKind,
-    /// Column values supplied by the caller.
-    pub data: Row,
-}
-
-impl Change {
-    /// Builds an insert change with a pre-assigned UUID key.
-    #[must_use]
-    pub fn insert(table: impl Into<String>, key: Uuid, data: Row) -> Self {
-        Self {
-            table: table.into(),
-            key: key.to_string(),
-            kind: ChangeKind::Insert,
-            data,
-        }
-    }
-
-    /// Builds an update change for an existing row UUID key.
-    #[must_use]
-    pub fn update(table: impl Into<String>, key: Uuid, data: Row) -> Self {
-        Self {
-            table: table.into(),
-            key: key.to_string(),
-            kind: ChangeKind::Update,
-            data,
-        }
-    }
-}
-
-/// Atomic local mutation unit submitted by a host or client binding.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Operation {
-    /// Pre-assigned UUID identifying this intention across retries.
-    #[serde(default)]
-    pub operation_id: String,
-    /// Target workspace UUID string, or `None` for an edit of account data.
-    #[serde(default)]
-    pub workspace_id: Option<String>,
-    /// Ordered row changes applied together.
-    pub changes: Vec<Change>,
-}
-
-impl Operation {
-    /// Builds an operation with pre-assigned UUIDs. An edit of account data has
-    /// no workspace.
-    #[must_use]
-    pub fn new(operation_id: Uuid, workspace_id: Option<Uuid>, changes: Vec<Change>) -> Self {
-        Self {
-            operation_id: operation_id.to_string(),
-            workspace_id: workspace_id.map(|id| id.to_string()),
-            changes,
-        }
-    }
-}
 
 /// Lifecycle state of a persisted operation in the local queue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,7 +95,7 @@ impl OperationState {
         }
     }
 
-    fn parse(raw: &str) -> Result<Self, SyncError> {
+    pub(crate) fn parse(raw: &str) -> Result<Self, SyncError> {
         match raw {
             "waiting" => Ok(Self::Waiting),
             "sending" => Ok(Self::Sending),
@@ -198,6 +132,14 @@ pub struct OperationRecord {
     /// Position of the refused change in the operation, from 0, if the server
     /// named one.
     pub refused_change: Option<u32>,
+    /// Message of the database rule that refused it, if the server sent one. The
+    /// database wrote it, in English.
+    pub refusal_message: Option<String>,
+    /// Hint of that rule.
+    pub refusal_hint: Option<String>,
+    /// The records that the server did not find for this person, if it refused the
+    /// operation for one of them.
+    pub missing: Vec<MissingRecord>,
     /// The refused operation that blocked this one, if blocked.
     pub blocked_by: Option<Uuid>,
     /// Whether sending keeps failing. A request that got no answer does not
@@ -420,6 +362,12 @@ pub enum SyncError {
         /// Read-only table name.
         table: String,
     },
+    /// Rows of the target table cannot be deleted.
+    #[error("table does not allow deletes: {table}")]
+    TableNotDeletable {
+        /// Table name.
+        table: String,
+    },
     /// Referenced column is not declared on the table.
     #[error("unknown column {table}.{column}")]
     UnknownColumn {
@@ -474,7 +422,7 @@ pub enum SyncError {
         /// Existing key.
         key: Uuid,
     },
-    /// Update targeted a missing row.
+    /// Update or delete targeted a missing row.
     #[error("row not found: {table}({key})")]
     RowNotFound {
         /// Table name.
@@ -610,42 +558,28 @@ fn sqlite_error_label(err: &rusqlite::Error) -> String {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct WireApplyRequest<Data = Row> {
+pub(crate) struct WireApplyRequest<'a, Data = Row> {
     pub(crate) contract: u32,
     /// `null` for account data.
     pub(crate) workspace_id: Option<String>,
     pub(crate) operation_id: String,
-    pub(crate) changes: Vec<WireChange<Data>>,
+    pub(crate) changes: Vec<WireChange<'a, Data>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct WireChange<Data> {
+pub(crate) struct WireChange<'a, Data> {
     pub(crate) table: String,
     pub(crate) key: String,
     pub(crate) kind: ChangeKind,
     pub(crate) data: Data,
-}
-
-struct ValidatedChange {
-    table: String,
-    key: Uuid,
-    kind: ChangeKind,
-    data: Row,
-}
-
-/// An operation for the store that checked it.
-struct ValidatedOperation {
-    operation_id: Uuid,
-    changes: Vec<ValidatedChange>,
-    request_bytes: Vec<u8>,
-}
-
-/// What a new save left at the end of the line.
-struct SavedOperation {
-    seq: i64,
-    state: OperationState,
-    rows: Vec<Row>,
+    #[serde(default, skip_serializing_if = "Row::is_empty")]
+    pub(crate) from: Cow<'a, Row>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) only_if_unchanged: bool,
+    /// Child records that a delete removes too.
+    #[serde(default, skip_serializing_if = "<[_]>::is_empty")]
+    pub(crate) children: Cow<'a, [ChildDigest]>,
 }
 
 /// Local `SQLite`-backed sync engine owning visible rows and the ordered operation queue.
@@ -745,12 +679,12 @@ impl Core {
     }
 
     fn save(&mut self, op: Operation, waits_for_file: bool) -> Result<Receipt, SyncError> {
-        let validated = validate_operation(&self.catalog, op)?;
+        let mut validated = validate_operation(&self.catalog, op)?;
 
         let (tx, catalog) = self.write_transaction()?;
 
         if let Some(existing) = load_operation_by_id(&tx, validated.operation_id)? {
-            if existing.request_bytes != validated.request_bytes {
+            if !validated.is_repeat_of(&existing)? {
                 return Err(SyncError::OperationIdReused {
                     operation_id: validated.operation_id,
                 });
@@ -771,7 +705,7 @@ impl Core {
             });
         }
 
-        let saved = save_operation(&tx, catalog, &validated, waits_for_file)?;
+        let saved = save_operation(&tx, catalog, &mut validated, waits_for_file)?;
         let event = record_change(&tx, &find_changed_records(&validated.changes))?;
         tx.commit()?;
         self.send_line.note_free_space();
@@ -928,6 +862,11 @@ impl Core {
         ensure_not_removed(&self.conn)
     }
 
+    /// Returns what a read needs. Call [`Core::ensure_in_use`] first.
+    pub(crate) const fn reader(&self) -> (&Connection, &Catalog) {
+        (&self.conn, &self.catalog)
+    }
+
     /// Starts a write that commits as a unit or leaves the store unchanged.
     pub(crate) fn write_transaction(&mut self) -> Result<(Transaction<'_>, &Catalog), SyncError> {
         let tx = self
@@ -1012,107 +951,6 @@ fn empty_write_ahead_log(conn: &Connection) -> Result<(), SyncError> {
     Ok(())
 }
 
-fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), SyncError> {
-    tx.execute_batch(
-        "CREATE TABLE IF NOT EXISTS state (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            contract INTEGER NOT NULL,
-            workspace_id TEXT,
-            person_id TEXT NOT NULL,
-            change_seq INTEGER NOT NULL DEFAULT 0,
-            last_pull_complete INTEGER NOT NULL DEFAULT 0,
-            server_id TEXT,
-            removed INTEGER NOT NULL DEFAULT 0,
-            last_submitted_at TEXT
-        ) STRICT;
-
-        CREATE TABLE IF NOT EXISTS operations (
-            seq INTEGER PRIMARY KEY AUTOINCREMENT,
-            operation_id TEXT NOT NULL UNIQUE,
-            workspace_id TEXT,
-            state TEXT NOT NULL CHECK (state IN ('waiting', 'sending', 'accepted', 'refused', 'blocked')),
-            request_bytes BLOB NOT NULL,
-            submitted_at TEXT NOT NULL,
-            attempts INTEGER NOT NULL DEFAULT 0,
-            last_error TEXT,
-            refusal_reason TEXT,
-            refused_change INTEGER,
-            blocked_by_seq INTEGER REFERENCES operations(seq),
-            waits_for_file INTEGER NOT NULL DEFAULT 0 CHECK (waits_for_file IN (0, 1))
-        ) STRICT;
-
-        CREATE INDEX IF NOT EXISTS idx_operations__state_seq
-            ON operations (state, seq);
-
-        CREATE INDEX IF NOT EXISTS idx_operations__blocked_by_seq
-            ON operations (blocked_by_seq);
-
-        CREATE TABLE IF NOT EXISTS operation_keys (
-            operation_seq INTEGER NOT NULL REFERENCES operations(seq) ON DELETE CASCADE,
-            change_index INTEGER NOT NULL,
-            table_name TEXT NOT NULL,
-            row_key TEXT NOT NULL,
-            change_kind TEXT NOT NULL CHECK (change_kind IN ('insert', 'update')),
-            PRIMARY KEY (operation_seq, change_index)
-        ) STRICT;
-
-        CREATE INDEX IF NOT EXISTS idx_operation_keys__table_key
-            ON operation_keys (table_name, row_key);
-
-        CREATE TABLE IF NOT EXISTS operation_references (
-            operation_seq INTEGER NOT NULL REFERENCES operations(seq) ON DELETE CASCADE,
-            table_name TEXT NOT NULL,
-            row_key TEXT NOT NULL,
-            PRIMARY KEY (operation_seq, table_name, row_key)
-        ) STRICT;
-
-        CREATE TABLE IF NOT EXISTS base_rows (
-            table_name TEXT NOT NULL,
-            row_key TEXT NOT NULL,
-            existed INTEGER NOT NULL CHECK (existed IN (0, 1)),
-            row_json TEXT,
-            PRIMARY KEY (table_name, row_key)
-        ) STRICT;",
-    )?;
-    tx.execute_batch(staging::SCHEMA)?;
-
-    for table in &catalog.tables {
-        let mut col_defs = Vec::with_capacity(table.columns.len());
-        for col in &table.columns {
-            let sql_type = match col.column_type {
-                ColumnType::Uuid
-                | ColumnType::Text
-                | ColumnType::Timestamp
-                | ColumnType::Json
-                | ColumnType::JsonObject => "TEXT",
-                ColumnType::Integer | ColumnType::Boolean => "INTEGER",
-                ColumnType::Real => "REAL",
-            };
-            if col.name == table.primary_key {
-                col_defs.push(format!("\"{}\" {sql_type} PRIMARY KEY NOT NULL", col.name));
-            } else {
-                col_defs.push(format!("\"{}\" {sql_type}", col.name));
-            }
-        }
-        let ddl = format!(
-            "CREATE TABLE IF NOT EXISTS \"{}\" ({}) STRICT;",
-            table.name,
-            col_defs.join(", ")
-        );
-        tx.execute_batch(&ddl)?;
-
-        if let Some(ws_col) = &table.workspace_column {
-            let idx_ddl = format!(
-                "CREATE INDEX IF NOT EXISTS \"idx_{}__{ws_col}\" ON \"{}\" (\"{ws_col}\");",
-                table.name, table.name
-            );
-            tx.execute_batch(&idx_ddl)?;
-        }
-    }
-
-    Ok(())
-}
-
 fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result<u64, SyncError> {
     let existing: Option<(i64, Option<String>, String, i64)> = tx
         .query_row(
@@ -1160,68 +998,6 @@ pub(crate) fn parse_uuid(field: &str, raw: &str) -> Result<Uuid, SyncError> {
     })
 }
 
-fn validate_operation(catalog: &Catalog, op: Operation) -> Result<ValidatedOperation, SyncError> {
-    let operation_id = parse_uuid("operation_id", &op.operation_id)?;
-    ensure_same_workspace(catalog, op.workspace_id.as_deref())?;
-    if op.changes.is_empty() {
-        return Err(SyncError::EmptyChanges);
-    }
-
-    let mut validated_changes = Vec::with_capacity(op.changes.len());
-
-    for change in op.changes {
-        let table_spec = catalog
-            .table(&change.table)
-            .ok_or(SyncError::UnknownTable {
-                table: change.table,
-            })?;
-        if !table_spec.writable {
-            return Err(SyncError::TableNotWritable {
-                table: table_spec.name.clone(),
-            });
-        }
-
-        let key = parse_uuid("key", &change.key)?;
-        let normalized_data = validate_change_data(
-            table_spec,
-            catalog.workspace_id,
-            key,
-            change.kind,
-            &change.data,
-        )?;
-
-        validated_changes.push(ValidatedChange {
-            table: table_spec.name.clone(),
-            key,
-            kind: change.kind,
-            data: normalized_data,
-        });
-    }
-
-    let wire_request = WireApplyRequest {
-        contract: catalog.contract,
-        workspace_id: catalog.workspace_id.map(|id| id.to_string()),
-        operation_id: operation_id.to_string(),
-        changes: validated_changes
-            .iter()
-            .map(|change| WireChange {
-                table: change.table.clone(),
-                key: change.key.to_string(),
-                kind: change.kind,
-                data: &change.data,
-            })
-            .collect(),
-    };
-    let canonical_value = serde_json::to_value(&wire_request)?;
-    let request_bytes = serde_json::to_vec(&canonical_value)?;
-
-    Ok(ValidatedOperation {
-        operation_id,
-        changes: validated_changes,
-        request_bytes,
-    })
-}
-
 /// Refuses an operation for another workspace than the one of the store. An
 /// operation in the account store names none.
 fn ensure_same_workspace(catalog: &Catalog, workspace_id: Option<&str>) -> Result<(), SyncError> {
@@ -1257,28 +1033,7 @@ fn validate_change_data(
                 column: col_name.clone(),
             })?;
 
-        if kind == ChangeKind::Update
-            && (col_name == &table_spec.primary_key
-                || table_spec.workspace_column.as_deref() == Some(col_name.as_str()))
-        {
-            return Err(SyncError::ColumnNotWritable {
-                table: table_spec.name.clone(),
-                column: col_name.clone(),
-                kind: kind.as_str(),
-            });
-        }
-
-        let writable = match kind {
-            ChangeKind::Insert => col_spec.write_policy.is_writable_on_insert(),
-            ChangeKind::Update => col_spec.write_policy.is_writable_on_update(),
-        };
-        if !writable {
-            return Err(SyncError::ColumnNotWritable {
-                table: table_spec.name.clone(),
-                column: col_name.clone(),
-                kind: kind.as_str(),
-            });
-        }
+        ensure_writable(table_spec, col_spec, kind)?;
 
         let clean =
             validate_and_normalize_value(&table_spec.name, col_spec, value, ValueOrigin::Local)?;
@@ -1330,6 +1085,39 @@ fn validate_change_data(
     }
 
     Ok(normalized)
+}
+
+/// Refuses a column that a change of this kind cannot write.
+fn ensure_writable(
+    table_spec: &TableSpec,
+    col_spec: &ColumnSpec,
+    kind: ChangeKind,
+) -> Result<(), SyncError> {
+    let col_name = &col_spec.name;
+    if kind == ChangeKind::Update
+        && (col_name == &table_spec.primary_key
+            || table_spec.workspace_column.as_deref() == Some(col_name.as_str()))
+    {
+        return Err(SyncError::ColumnNotWritable {
+            table: table_spec.name.clone(),
+            column: col_name.clone(),
+            kind: kind.as_str(),
+        });
+    }
+
+    let writable = match kind {
+        ChangeKind::Insert => col_spec.write_policy.is_writable_on_insert(),
+        ChangeKind::Update => col_spec.write_policy.is_writable_on_update(),
+        ChangeKind::Delete => false,
+    };
+    if !writable {
+        return Err(SyncError::ColumnNotWritable {
+            table: table_spec.name.clone(),
+            column: col_name.clone(),
+            kind: kind.as_str(),
+        });
+    }
+    Ok(())
 }
 
 pub(crate) fn validate_pulled_row(
@@ -1415,14 +1203,7 @@ pub(crate) fn validate_and_normalize_value(
     origin: ValueOrigin,
 ) -> Result<Value, SyncError> {
     if value.is_null() {
-        if col.nullable {
-            return Ok(Value::Null);
-        }
-        return Err(SyncError::InvalidValue {
-            table: table_name.to_owned(),
-            column: col.name.clone(),
-            detail: "null is not allowed for non-nullable column".to_owned(),
-        });
+        return validate_null(table_name, col, origin);
     }
 
     match col.column_type {
@@ -1504,6 +1285,25 @@ pub(crate) fn validate_and_normalize_value(
             Ok(value.clone())
         }
     }
+}
+
+/// Accepts an empty value only where the column or the server allows it.
+fn validate_null(
+    table_name: &str,
+    col: &ColumnSpec,
+    origin: ValueOrigin,
+) -> Result<Value, SyncError> {
+    // An empty JSON value is a value, which Postgres also stores in a column
+    // that cannot be empty.
+    let is_json_value = col.column_type == ColumnType::Json && origin == ValueOrigin::Server;
+    if col.nullable || is_json_value {
+        return Ok(Value::Null);
+    }
+    Err(SyncError::InvalidValue {
+        table: table_name.to_owned(),
+        column: col.name.clone(),
+        detail: "null is not allowed for non-nullable column".to_owned(),
+    })
 }
 
 /// Reads a number that the server sent as text to keep every digit.
@@ -1843,130 +1643,6 @@ pub(crate) fn load_row_by_pk(
     }
 }
 
-fn snapshot_base_row_if_absent(
-    tx: &Transaction<'_>,
-    table_spec: &TableSpec,
-    key: Uuid,
-) -> Result<(), SyncError> {
-    let key_str = key.to_string();
-    let already_exists: bool = tx
-        .query_row(
-            "SELECT 1 FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-            (table_spec.name.as_str(), key_str.as_str()),
-            |_| Ok(()),
-        )
-        .optional()?
-        .is_some();
-
-    if already_exists {
-        return Ok(());
-    }
-
-    let row = load_row_by_pk(tx, table_spec, key)?;
-    store_base_row(tx, table_spec, key, row.as_ref())
-}
-
-/// Records the server's version of a row that local edits cover. `None` means
-/// that the server has no readable row.
-pub(crate) fn store_base_row(
-    tx: &Transaction<'_>,
-    table_spec: &TableSpec,
-    key: Uuid,
-    row: Option<&Row>,
-) -> Result<(), SyncError> {
-    let row_json = row.map(serde_json::to_string).transpose()?;
-    tx.execute(
-        "INSERT OR REPLACE INTO base_rows (table_name, row_key, existed, row_json)
-         VALUES (?1, ?2, ?3, ?4)",
-        (
-            table_spec.name.as_str(),
-            key.to_string(),
-            row.is_some(),
-            row_json,
-        ),
-    )?;
-    Ok(())
-}
-
-/// Adds a new operation at the end of the line and makes its changes visible,
-/// unless a refused operation blocks it.
-fn save_operation(
-    tx: &Transaction<'_>,
-    catalog: &Catalog,
-    operation: &ValidatedOperation,
-    waits_for_file: bool,
-) -> Result<SavedOperation, SyncError> {
-    ensure_records_are_new(tx, catalog, &operation.changes)?;
-    let submitted_at = next_submitted_at(tx)?;
-    let (seq, state) = enqueue(tx, catalog, operation, &submitted_at, waits_for_file)?;
-    let is_blocked = state == OperationState::Blocked;
-    let records = find_changed_records(&operation.changes);
-    if is_blocked {
-        // It can edit records that reads do not show.
-        show_hidden_edits(tx, catalog, &records, seq - 1)?;
-    }
-    for change in &operation.changes {
-        let table_spec = catalog.require_table(&change.table)?;
-        snapshot_base_row_if_absent(tx, table_spec, change.key)?;
-        apply_new_change(tx, table_spec, catalog, change, &submitted_at)?;
-    }
-    let rows = load_rows_for_changes(tx, catalog, &operation.changes)?;
-    if is_blocked {
-        show_remaining_edits(tx, catalog, &records)?;
-    }
-    Ok(SavedOperation { seq, state, rows })
-}
-
-/// Refuses an operation that creates a record which reads show, or creates one
-/// twice.
-fn ensure_records_are_new(
-    tx: &Transaction<'_>,
-    catalog: &Catalog,
-    changes: &[ValidatedChange],
-) -> Result<(), SyncError> {
-    let mut created = BTreeSet::new();
-    for change in changes {
-        if change.kind != ChangeKind::Insert {
-            continue;
-        }
-        let table_spec = catalog.require_table(&change.table)?;
-        let is_repeated = !created.insert((&change.table, change.key));
-        if is_repeated || load_row_by_pk(tx, table_spec, change.key)?.is_some() {
-            return Err(SyncError::RowAlreadyExists {
-                table: change.table.clone(),
-                key: change.key,
-            });
-        }
-    }
-    Ok(())
-}
-
-/// Applies a change of an operation that is being saved. The records it creates
-/// were checked by [`ensure_records_are_new`].
-fn apply_new_change(
-    tx: &Transaction<'_>,
-    table_spec: &TableSpec,
-    catalog: &Catalog,
-    change: &ValidatedChange,
-    submitted_at: &str,
-) -> Result<(), SyncError> {
-    if change.kind == ChangeKind::Update && load_row_by_pk(tx, table_spec, change.key)?.is_none() {
-        return Err(SyncError::RowNotFound {
-            table: table_spec.name.clone(),
-            key: change.key,
-        });
-    }
-    apply_overlay_change(
-        tx,
-        table_spec,
-        catalog,
-        change.key,
-        change.kind,
-        &change.data,
-        submitted_at,
-    )
-}
-
 fn apply_overlay_change(
     tx: &Transaction<'_>,
     table_spec: &TableSpec,
@@ -1992,10 +1668,12 @@ fn apply_overlay_change(
             }
             update_partial_row(tx, table_spec, key, data)
         }
+        // Its child rows stay until the next pull, which brings their removal.
+        ChangeKind::Delete => delete_row(tx, table_spec, key),
     }
 }
 
-fn build_local_insert_row(
+pub(crate) fn build_local_insert_row(
     table_spec: &TableSpec,
     catalog: &Catalog,
     key: Uuid,
@@ -2105,37 +1783,6 @@ fn restore_visible_row_from_base(
     }
 }
 
-/// Server version kept beneath local edits of a row.
-pub(crate) enum BaseRow {
-    /// No edit covers the row, so none is kept.
-    Unedited,
-    /// The server has no row that the person can read.
-    Missing,
-    Present(Row),
-}
-
-pub(crate) fn load_base_row(
-    conn: &Connection,
-    table_spec: &TableSpec,
-    key: Uuid,
-) -> Result<BaseRow, SyncError> {
-    let base: Option<(bool, Option<String>)> = conn
-        .query_row(
-            "SELECT existed, row_json FROM base_rows WHERE table_name = ?1 AND row_key = ?2",
-            (table_spec.name.as_str(), key.to_string()),
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .optional()?;
-    match base {
-        None => Ok(BaseRow::Unedited),
-        Some((false, _)) => Ok(BaseRow::Missing),
-        Some((true, Some(row_json))) => Ok(BaseRow::Present(serde_json::from_str(&row_json)?)),
-        Some((true, None)) => Err(SyncError::CorruptState {
-            detail: format!("invalid base_rows entry for {}({key})", table_spec.name),
-        }),
-    }
-}
-
 fn load_rows_for_changes(
     tx: &Transaction<'_>,
     catalog: &Catalog,
@@ -2219,6 +1866,7 @@ mod tests {
                     column: "workspace_id".to_owned(),
                 },
                 deletable: false,
+                change_time_column: None,
                 writable: true,
                 foreign_keys: Vec::new(),
                 columns: vec![

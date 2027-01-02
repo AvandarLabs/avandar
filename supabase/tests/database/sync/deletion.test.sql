@@ -247,9 +247,14 @@ begin
 end;
 $$;
 
-/** The reason a person gets when they save an edit to a missing record. */
+/**
+ * Why a record is missing, as the public function answers it to a person. It
+ * asks with a delete, which every table accepts: that counts as done for a
+ * record with proof of its deletion, and is refused for any other.
+ */
 create function pg_temp.reason_for (p_name text, p_table text, p_key uuid) returns text language sql as $$
-  select pg_temp.apply_as(p_name, jsonb_build_object('table', p_table, 'key', p_key, 'kind', 'delete')) ->> 'reason';
+  select case when reply ->> 'status' = 'accepted' then 'deleted' else reply ->> 'reason' end
+  from pg_temp.apply_as(p_name, jsonb_build_object('table', p_table, 'key', p_key, 'kind', 'delete')) reply;
 $$;
 
 /** Deletes a record through the public function and requires success. */
@@ -316,6 +321,30 @@ select is_empty(
     where c.contype = 'f' and c.confdeltype = 'c' and parent.relnamespace = 'public'::regnamespace
       and private.sync_access__rule(child.relname) is not null and private.sync_access__rule(parent.relname) is null$q$,
   'no synced table is deleted through a table the proof does not follow');
+-- A delete keeps no child records of a table without a read rule. Workspaces
+-- are left out, because everything of a workspace goes with it.
+select set_eq(
+  $q$select format('%s > %s', parent.relname, child.relname) from pg_constraint c
+    join pg_class child on child.oid = c.conrelid join pg_class parent on parent.oid = c.confrelid
+    where c.contype = 'f' and c.confdeltype = 'c' and parent.relnamespace = 'public'::regnamespace
+      and child.relnamespace = 'public'::regnamespace and parent.relname <> 'workspaces'
+      and has_any_column_privilege('authenticated', child.oid, 'SELECT')
+      and private.sync_access__rule(parent.relname) is not null and private.sync_access__rule(child.relname) is null$q$,
+  $q$values ('dashboards > data_pages__publish_settings'), ('maps > map_jitter_salts')$q$,
+  'only these child records go with their parent and are not kept');
+-- With the rules named here the workspace or the person alone decides who reads
+-- a record. In any other table the record itself does.
+select is_empty(
+  $q$select c.relname from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname <> 'sync_replaced_versions'
+      and has_any_column_privilege('authenticated', c.oid, 'UPDATE')
+      and coalesce(private.sync_access__rule(c.relname), 'none') not in (
+        'anyone', 'member', 'member_or_owner', 'own', 'own_or_member', 'data_editor', 'data_viewer')
+      and not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+        -- `tgtype` 8 is after delete, for each statement.
+        where t.tgrelid = c.oid and t.tgoldtable = 'removed' and t.tgtype = 8
+          and p.proname = 'sync_replaced_versions__remove_unproven')$q$,
+  'every table whose records decide who reads them removes the kept versions that go without proof');
 
 /** Rows of one table, as an ordinary read or as the person-aware rule. */
 create function pg_temp.readable (p_name text, p_table text, p_ordinary boolean) returns text[] language plpgsql as $$
@@ -357,7 +386,7 @@ declare
   v_person record;
   v_before jsonb;
   v_difference text;
-  v_workspace uuid;
+  v_proof private.sync_deletion_evidence;
 begin
   for v_id in execute format('select %I from public.%I', v_key, p_table) loop
     select jsonb_object_agg(name, v_id::text = any (pg_temp.readable(name, p_table, true))) into v_before from people;
@@ -366,11 +395,11 @@ begin
       set local session_replication_role = replica;
       execute format('delete from public.%I where %I = $1', p_table, v_key) using v_id;
       set local session_replication_role = origin;
-      select workspace_id into strict v_workspace from private.sync_deletion_evidence where table_id = p_table and row_id = v_id;
+      select * into strict v_proof from private.sync_deletion_evidence where table_id = p_table and row_id = v_id;
       for v_person in select * from people loop
-        if private.sync_deletion_evidence__allows(v_person.id, p_table, v_id) is distinct from (
+        if private.sync_deletion_evidence__allows(v_person.id, v_proof) is distinct from (
           (v_before ->> v_person.name)::boolean
-          and (v_workspace is null or public.util__is_workspace_member(v_workspace, v_person.id))
+          and (v_proof.workspace_id is null or public.util__is_workspace_member(v_proof.workspace_id, v_person.id))
         ) then
           v_difference := format('%s %s: %s could%s read it', p_table, v_id, v_person.name,
             case when (v_before ->> v_person.name)::boolean then '' else ' not' end);
@@ -419,16 +448,16 @@ rollback to savepoint scenario;
 
 savepoint scenario;
 select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), true,
-  'a mapping of an open layout is proved to a viewer') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), false,
-  'a visible crosswalk does not prove a mapping of a closed layout') from seeded where name = 'mapping d7500003';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), true,
+  'a mapping of an open layout is proved to a viewer') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), false,
+  'a visible crosswalk does not prove a mapping of a closed layout') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500003';
 -- The dataset closes to the viewer. Neither the layout nor its proof changes.
 update public.datasets set is_restricted = true where id = 'd7500001-0000-4000-8000-000000000001';
-select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', 'crosswalks__mappings', id), false,
-  'losing the dataset later withdraws proof of the mapping') from seeded where name = 'mapping d7500001';
-select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', 'crosswalks__mappings', id), true,
-  'a person who can still open the dataset keeps proof of the mapping') from seeded where name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000004-0000-4000-8000-000000000004', e), false,
+  'losing the dataset later withdraws proof of the mapping') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
+select is(private.sync_deletion_evidence__allows('d7000001-0000-4000-8000-000000000001', e), true,
+  'a person who can still open the dataset keeps proof of the mapping') from seeded s join private.sync_deletion_evidence e on e.row_id = s.id where s.name = 'mapping d7500001';
 rollback to savepoint scenario;
 
 -- A live record never counts as deleted, even when the person cannot see it.
@@ -519,7 +548,8 @@ $$;
 
 /** Asks the proof itself, also for a table that no client may write. */
 create function pg_temp.has_proof (p_name text, p_table text, p_key uuid) returns boolean language sql as $$
-  select private.sync_deletion_evidence__allows((select id from people where name = p_name), p_table, p_key);
+  select coalesce(bool_or(private.sync_deletion_evidence__allows((select id from people where name = p_name), e)), false)
+  from private.sync_deletion_evidence e where e.table_id = p_table and e.row_id = p_key;
 $$;
 
 /** Moves a person to a role group, or out of every one. */
@@ -539,6 +569,20 @@ create function pg_temp.set_data_role (p_role_group text, p_role public.role_lev
   select id, 'data_sources', p_role from public.role_groups
   where name = p_role_group and workspace_id = 'd7100001-0000-4000-8000-000000000001' and p_role is not null;
 $$;
+
+-- The time a person got their role does not depend on the time zone of the
+-- session that stored it.
+savepoint scenario;
+set local timezone = 'Asia/Tokyo';
+select pg_temp.move_to('viewer', 'Global Editor');
+set local timezone = 'America/New_York';
+select pg_temp.move_to('editor', 'Global Viewer');
+set local timezone = 'UTC';
+select is(m.updated_at, now(), format('a role stored %s UTC has the time it was stored', v.session))
+from (values ('viewer', 'ahead of'), ('editor', 'behind')) v (name, session)
+join people p on p.name = v.name
+join public.workspace_memberships m on m.user_id = p.id;
+rollback to savepoint scenario;
 
 savepoint scenario;
 set local session_replication_role = replica;
@@ -655,6 +699,8 @@ select is(
     from public.role_groups rg join public.role_group_app_roles a on a.role_group_id = rg.id
     where rg.workspace_id = 'd7100001-0000-4000-8000-000000000001' group by rg.id) g),
   'each role group is stored by id with its app roles, and no person');
+select is((select array_agg(distinct facts ->> 'deleted_by') from private.sync_deletion_evidence), array['d7000001-0000-4000-8000-000000000001'],
+  'the proof of each record names the person who deleted it by id');
 rollback to savepoint scenario;
 
 /** One stored request, so a repeat can send the same bytes again. */
@@ -687,21 +733,21 @@ savepoint scenario;
 select pg_temp.remember('dataset', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
 select pg_temp.remember('other id', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
 select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0, "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   'a proved deletion names the refused change');
 create temporary table receipts as select pg_temp.receipt_of('dataset') as before;
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0, "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   format('repeat %s with nothing changed gets the same answer', n)) from generate_series(1, 3) n;
 
 savepoint repeat;
 delete from public.workspace_memberships where user_id = 'd7000005-0000-4000-8000-000000000005';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the person lost access is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'the repeat leaves the receipt as it was');
 rollback to savepoint repeat;
 
 delete from private.sync_deletion_evidence;
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the proof was erased is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'erased proof does not change the receipt either');
 rollback to savepoint repeat;
@@ -711,7 +757,7 @@ delete from public.subscriptions where workspace_id = 'd7100001-0000-4000-8000-0
 set local session_replication_role = origin;
 delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-8000-000000000001';
 delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a repeat after the workspace was removed is unavailable');
 select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'removing the workspace does not change the receipt');
 rollback to savepoint repeat;
@@ -725,7 +771,7 @@ rollback to savepoint repeat;
 
 -- A receipt without a position cannot say which record it means.
 update private.sync_receipts set refused_change = null where user_id = 'd7000005-0000-4000-8000-000000000005';
-select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable"}'::jsonb,
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "missing": [{"change": 0, "reason": "deleted"}]}'::jsonb,
   'a receipt without a position answers unavailable');
 rollback to savepoint repeat;
 
@@ -734,13 +780,13 @@ select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reaso
   'different bytes under the same id are refused before any proof is checked');
 rollback to savepoint repeat;
 
-select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a person without access gets unavailable');
 insert into public.user_group_memberships (user_group_id, user_id, created_at)
 values ('d7400001-0000-4000-8000-000000000001', 'd7000007-0000-4000-8000-000000000007', now() - interval '1 day');
 select is(pg_temp.reason_for('no-role', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted',
   'the same person now has proof for a new request');
-select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0, "missing": [{"change": 0, "reason": "unavailable"}]}'::jsonb,
   'a stored unavailable never becomes deleted');
 rollback to savepoint scenario;
 
@@ -760,14 +806,16 @@ select pg_temp.remember('three', jsonb_build_array(
   pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002'),
   pg_temp.edit('maps', 'd7600001-0000-4000-8000-000000000001')));
 select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
-select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "deleted", "change": 1}'::jsonb,
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "deleted", "change": 1,
+  "missing": [{"change": 1, "reason": "deleted"}, {"change": 2, "reason": "unavailable"}]}'::jsonb,
   'the answer names the second of three changes');
 select is((select name from public.maps where id = 'd7600002-0000-4000-8000-000000000002'), 'Shared', 'nothing before the refused change is written');
 -- The first record is deleted later and stays provable. The second does not.
 select pg_temp.delete_as('owner', 'maps', 'd7600002-0000-4000-8000-000000000002');
 delete from private.sync_deletion_evidence where table_id = 'datasets';
 select is(pg_temp.reason_for('single-share', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'the first record has proof of its own');
-select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "unavailable", "change": 1}'::jsonb,
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "unavailable", "change": 1,
+  "missing": [{"change": 0, "reason": "deleted"}, {"change": 1, "reason": "unavailable"}, {"change": 2, "reason": "unavailable"}]}'::jsonb,
   'proof of another record in the save does not answer for the refused one');
 rollback to savepoint scenario;
 
@@ -786,6 +834,73 @@ savepoint scenario;
 select is(pg_temp.apply_as('viewer', '{"table": "datasets", "key": "d7500001-0000-4000-8000-000000000001", "kind": "delete"}') ->> 'reason',
   'unavailable', 'a viewer cannot delete a dataset');
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'a refused deletion stores no proof');
+rollback to savepoint scenario;
+
+-- Location settings own three columns. Deleting one removes the settings, and
+-- the settings take the other two with them.
+savepoint scenario;
+create temporary table location_columns as
+select c.name, c.id
+from public.datasets__geocoding_bindings b
+cross join lateral (values
+  ('latitude', b.latitude_column_id), ('longitude', b.longitude_column_id), ('match', b.match_column_id)
+) c (name, id)
+where b.dataset_id = 'd7500001-0000-4000-8000-000000000001';
+create temporary table location_settings as
+select id from public.datasets__geocoding_bindings where dataset_id = 'd7500001-0000-4000-8000-000000000001';
+grant select on location_columns to authenticated;
+
+/**
+ * Deletes one location column as the owner and returns the answers a person
+ * gets for waiting edits of the other two. Everything is undone.
+ */
+create function pg_temp.answers_beside (p_deleted text, p_person text) returns text[] language plpgsql as $$
+declare v_answers text[];
+begin
+  begin
+    perform pg_temp.delete_as('owner', 'dataset_columns', id) from location_columns where name = p_deleted;
+    select array_agg(pg_temp.apply_as(p_person, pg_temp.edit('dataset_columns', id)) ->> 'reason') into v_answers
+    from location_columns where name <> p_deleted;
+    raise exception using errcode = 'AV002';
+  exception when sqlstate 'AV002' then return v_answers;
+  end;
+end;
+$$;
+select is(pg_temp.answers_beside(name, 'editor'), array['deleted', 'deleted'],
+  format('an editor is told that the columns beside a deleted %s column are deleted', name)) from location_columns;
+select is(pg_temp.answers_beside(name, 'no-role'), array['unavailable', 'unavailable'],
+  format('a person without access learns nothing about the columns beside a deleted %s column', name)) from location_columns;
+
+savepoint location;
+select pg_temp.delete_as('owner', 'dataset_columns', id) from location_columns where name = 'latitude';
+select set_eq(
+  'select table_id, row_id from private.sync_deletion_evidence',
+  $q$select 'dataset_columns', id from location_columns union all select 'datasets__geocoding_bindings', id from location_settings$q$,
+  'a deleted location column leaves proof for the settings and all three columns, and for nothing else');
+rollback to savepoint location;
+
+select pg_temp.delete_as('owner', 'dataset_columns', id) from public.dataset_columns
+where dataset_id = 'd7500001-0000-4000-8000-000000000001' and id not in (select id from location_columns);
+select is((select count(*) from private.sync_deletion_evidence where table_id = 'dataset_columns'), 1::bigint,
+  'an ordinary column leaves proof for itself alone');
+select is((select count(*) from public.dataset_columns where id in (select id from location_columns)), 3::bigint,
+  'an ordinary column leaves the location columns in place');
+rollback to savepoint location;
+
+select is(pg_temp.apply_as('editor', jsonb_build_object('table', 'dataset_columns', 'key', id, 'kind', 'delete')) ->> 'status',
+  'refused', 'an editor cannot delete a location column') from location_columns where name = 'latitude';
+select is((select count(*) from private.sync_deletion_evidence), 0::bigint,
+  'a refused deletion of a location column stores no proof');
+rollback to savepoint location;
+
+select pg_temp.sign_in('owner');
+set local role authenticated;
+delete from public.dataset_columns where id = (select id from location_columns where name = 'latitude');
+reset role;
+select is((select count(*) from public.dataset_columns where id in (select id from location_columns)), 0::bigint,
+  'an ordinary delete of a location column removes all three');
+select is((select count(*) from private.sync_deletion_evidence), 0::bigint,
+  'an ordinary delete of a location column stores no proof');
 rollback to savepoint scenario;
 
 -- Previous writers, judged just before the record disappears.
@@ -829,9 +944,10 @@ from synced where key is not null and table_id <> 'workspaces' order by table_id
 savepoint scenario;
 select pg_temp.delete_as('viewer', 'comment_reactions', id) from seeded where name = 'reaction';
 select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000001');
+select pg_temp.delete_as('owner', 'crosswalks', id) from seeded where name = 'crosswalk';
 select is_empty(
   $q$select jsonb_path_query(facts, '$.** ? (@.type() == "object").keyvalue().key') #>> '{}' as key from private.sync_deletion_evidence
-    except select unnest(array['resource', 'datasets', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
+    except select unnest(array['resource', 'datasets', 'layout_id', 'deleted_by', 'id', 'facts', 'workspace_id', 'owner_id', 'is_restricted',
       'is_public', 'is_draft', 'shares', 'principal_type', 'principal_id', 'role', 'requires_app_access'])$q$,
   'proof names only ids, flags and roles');
 update private.sync_deletion_evidence set deleted_at = deleted_at - interval '10 years';
@@ -893,6 +1009,8 @@ insert into public.role_groups (id, workspace_id, name) values
   ('d7800002-0000-4000-8000-000000000002', 'd7100002-0000-4000-8000-000000000002', 'Elsewhere');
 insert into public.role_group_app_roles (id, role_group_id, app, role)
 values ('d7810001-0000-4000-8000-000000000001', 'd7800001-0000-4000-8000-000000000001', 'data_sources', 'viewer');
+insert into public.data_pages__publish_settings (data_page_id, settings)
+values ('d7700001-0000-4000-8000-000000000001', '{"version": 1, "slices": {"now": {}}}');
 create temporary table scopes (position int, name text, workspace text);
 insert into scopes values
   (1, 'its own workspace', 'd7100001-0000-4000-8000-000000000001'), (2, 'no scope', null),
@@ -902,7 +1020,9 @@ insert into conflicts values
   (1, 'a role right', 'admin', '{"table": "role_group_app_roles", "key": "d7810001-0000-4000-8000-000000000001", "kind": "update",
     "from": {"role": "admin"}, "data": {"role": "editor"}}'),
   (3, 'a workspace name', 'owner', '{"table": "workspaces", "key": "d7100001-0000-4000-8000-000000000001", "kind": "update",
-    "from": {"name": "Older"}, "data": {"name": "Mine"}}');
+    "from": {"name": "Older"}, "data": {"name": "Mine"}}'),
+  (5, 'publish settings', 'owner', '{"table": "data_pages__publish_settings", "key": "d7700001-0000-4000-8000-000000000001", "kind": "update",
+    "from": {"settings": {"version": 1, "slices": {"before": {}}}}, "data": {"settings": {"version": 1, "slices": {"after": {}}}}}');
 insert into conflicts
 select 2, 'a group membership', 'admin', jsonb_build_object('table', 'user_group_memberships', 'key', id, 'kind', 'delete',
   'from', '{"created_at": "2020-01-01T00:00:00Z"}'::jsonb) from public.user_group_memberships;
@@ -966,7 +1086,7 @@ from scopes where position > 1 order by position;
 select is(
   pg_temp.kept_version('owner', 'd7100001-0000-4000-8000-000000000001', jsonb_build_object('table', 'individuals', 'key', id,
     'kind', 'delete', 'from', '{"name": "Older"}'::jsonb)) - 'versions',
-  '{"answer": "accepted", "workspaces": ["First"], "without first": 0, "without second": 1}'::jsonb,
+  '{"answer": "accepted", "workspaces": ["First"], "without first": 0, "without second": 3}'::jsonb,
   'every part of a deleted case is kept with its workspace')
 from seeded where name = 'case';
 rollback to savepoint scenario;
@@ -977,23 +1097,23 @@ select is_empty(
   $q$select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and (p.proname like 'sync\_access\_\_%' or p.proname like 'sync\_deletion\_%' or p.proname like 'util\_\_person\_%'
-        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__set_workspace'))
+        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__set_workspace', 'sync_replaced_versions__remove_unproven'))
       and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE')
         or has_function_privilege('service_role', p.oid, 'EXECUTE'))$q$,
   'no client role can ask what another person may read');
 set local role authenticated;
 select throws_ok($q$select private.sync_before_delete('datasets', gen_random_uuid())$q$, '42501', null,
   'a signed-in person cannot call the deletion hook');
-select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uuid())$q$, '42501', null,
+select throws_ok($q$select private.sync_missing_reason(null, 'datasets', gen_random_uuid())$q$, '42501', null,
   'a signed-in person cannot ask why a record is missing');
-select throws_ok($q$do $f$ declare v text; begin v := private.sync_missing_reason('datasets', gen_random_uuid()); end $f$ $q$, '42501', null,
+select throws_ok($q$do $f$ declare v text; begin v := private.sync_missing_reason(null, 'datasets', gen_random_uuid()); end $f$ $q$, '42501', null,
   'an assignment outside the apply function is refused too');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'a signed-in person cannot read the proof');
 select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'a signed-in person cannot read stored roles');
 reset role;
 set local role anon;
 select throws_ok($q$select private.sync_before_delete('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot call the deletion hook');
-select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot ask why a record is missing');
+select throws_ok($q$select private.sync_missing_reason(null, 'datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot ask why a record is missing');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'an anonymous caller cannot read the proof');
 select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'an anonymous caller cannot read stored roles');
 reset role;

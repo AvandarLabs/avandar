@@ -6,8 +6,8 @@ import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
-  GetChildObjects,
   ObjectRowRenderOptions,
+  OnSubmitChange,
 } from "../../ObjectDescriptionList.types";
 import type { StringKeyOf } from "@avandar/utils";
 
@@ -23,7 +23,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   rootData: RootData;
   parentRenderOptions: AnyDescribableValueRenderOptions;
   itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
-  onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
+  onSubmitChange?: OnSubmitChange<RootData>;
 };
 
 /** Renders object table row. */

@@ -45,15 +45,6 @@ fn used_records(changes: &[Change]) -> BTreeSet<RecordKey> {
     &changed_records(changes) | &referenced_records(changes)
 }
 
-/// Edits that leave their place with an edit that is taken out, each group in its
-/// old order.
-pub struct Moved {
-    /// Edits that depend on it.
-    pub dependents: Vec<Edit>,
-    /// Edits that go to the end of the line, but before a correction.
-    pub released: Vec<Edit>,
-}
-
 #[derive(Default)]
 pub struct Line {
     /// Edits in the order in which the person decided them.
@@ -206,7 +197,7 @@ impl Line {
             let is_shown = rows.contains_key(&record);
             match change.kind {
                 ChangeKind::Insert => !is_shown,
-                ChangeKind::Update => is_shown || hidden.contains(&record),
+                ChangeKind::Update | ChangeKind::Delete => is_shown || hidden.contains(&record),
             }
         })
     }
@@ -234,13 +225,31 @@ impl Line {
         }
     }
 
-    /// The first edit that this one blocked and that does not depend on it any more,
-    /// because a pull has brought the record that it was blocked for.
-    pub fn first_released(&self, id: Uuid) -> Option<Uuid> {
-        let dependents = self.dependents(id);
-        let blocked = self.edits.iter().filter(|edit| edit.blocked_by == Some(id));
-        let mut ids = blocked.map(|edit| edit.id);
-        ids.find(|blocked| !dependents.contains(blocked))
+    /// The first edit that does not depend any more on the refused one that blocked
+    /// it, because a pull has brought the record that it was blocked for.
+    pub fn first_released(&self) -> Option<Uuid> {
+        let is_released = |edit: &&Edit| {
+            let blocker = edit.blocked_by;
+            blocker.is_some_and(|blocker| !self.dependents(blocker).contains(&edit.id))
+        };
+        self.edits.iter().find(is_released).map(|edit| edit.id)
+    }
+
+    /// Takes the released edits out of the line, with all unsent ones after the
+    /// first. These belong at its end, in their order.
+    pub fn take_released(&mut self) -> Vec<Edit> {
+        let first = self.first_released();
+        let mut is_after_first = false;
+        let mut released = Vec::new();
+        for edit in std::mem::take(&mut self.edits) {
+            is_after_first |= Some(edit.id) == first;
+            if is_after_first && edit.is_unsent() {
+                released.push(edit);
+            } else {
+                self.edits.push(edit);
+            }
+        }
+        released
     }
 
     /// Records that a correction of this edit can refer to, and that will exist
@@ -275,30 +284,14 @@ impl Line {
             .collect()
     }
 
-    /// Takes an edit out of the line for good, and returns those that leave their
-    /// place with it.
-    ///
-    /// Only a correction and its dependents may go behind an edit that was saved
-    /// later and not sent yet. So when the first edit is released that this one
-    /// blocked, all unsent ones after it move with it.
-    pub fn take_out(&mut self, id: Uuid) -> Moved {
+    /// Takes an edit out of the line for good, and returns those that depend on it.
+    /// Nothing else leaves its place.
+    pub fn take_out(&mut self, id: Uuid) -> Vec<Edit> {
         let dependents = self.dependents(id);
-        let first_released = self.first_released(id);
-        let mut moved = Moved {
-            dependents: Vec::new(),
-            released: Vec::new(),
-        };
-        let mut is_after_released = false;
-        for edit in std::mem::take(&mut self.edits) {
-            is_after_released |= Some(edit.id) == first_released;
-            if dependents.contains(&edit.id) {
-                moved.dependents.push(edit);
-            } else if is_after_released && edit.is_unsent() {
-                moved.released.push(edit);
-            } else if edit.id != id {
-                self.edits.push(edit);
-            }
-        }
-        moved
+        self.edits.retain(|edit| edit.id != id);
+        let edits = std::mem::take(&mut self.edits).into_iter();
+        let (taken, rest) = edits.partition(|edit| dependents.contains(&edit.id));
+        self.edits = rest;
+        taken
     }
 }

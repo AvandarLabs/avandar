@@ -58,7 +58,7 @@ export function RemoveDataSlotBindingButton(props: Props): JSX.Element {
           labels: { confirm: t`Remove`, cancel: t`Cancel` },
           confirmProps: { color: "danger" },
           onConfirm: () => {
-            deleteBinding({ id: binding.id });
+            deleteBinding({ from: binding });
           },
         });
       }}

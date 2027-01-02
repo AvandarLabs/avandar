@@ -14,7 +14,7 @@ import {
 } from "./seedCaseRecord/seedCaseRecord";
 import { getWorkspaceIdBySlug } from "./supabaseAdminClient";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
-import { installOfflineSupabaseGate } from "./syncTestHost/installOfflineSupabaseGate";
+import { installOfflineSupabaseGate } from "./syncTestHost/installOfflineSupabaseGate/installOfflineSupabaseGate";
 import { startSyncHost } from "./syncTestHost/startSyncHost";
 import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";

@@ -1,4 +1,3 @@
-import type { ILogger } from "@avandar/logger";
 import type {
   AnyFunctionWithSignature,
   EmptyObject,
@@ -7,6 +6,11 @@ import type {
   UnknownObject,
 } from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
+import type {
+  SharedModelCrudFunctions,
+  ModelCrudFunctions,
+  LocalModelCrudFunctions,
+} from "@clients/ModelCrudClient/ModelCrudFunctions.types.ts";
 import type { ServiceClient } from "@clients/ServiceClient/ServiceClient.types.ts";
 
 /**
@@ -107,73 +111,11 @@ export type CrudModelSpec = {
   Update: UnknownObject;
 };
 
-/** What `ModelCrudFunctions.insert` takes. */
-type ModelCrudInsertParams<M extends CrudModelSpec> = {
-  data: M["DBInsert"];
-  upsert?: boolean;
-  onConflict?: {
-    columnNames: string[];
-    ignoreDuplicates: boolean;
-  };
-  /** See `BaseModelCrudClient.insert`. */
-  intention?: Intention;
-  logger: ILogger;
-};
-
-/** Public type for model crud functions. */
-export type ModelCrudFunctions<M extends CrudModelSpec> = {
-  // `Get` queries
-  getById: (params: {
-    id: M["modelPrimaryKeyType"] | null | undefined;
-    logger: ILogger;
-  }) => Promise<M["DBRead"] | undefined>;
-  getCount: (params: {
-    where?: FiltersByColumn<M["DBRead"]>;
-    logger: ILogger;
-  }) => Promise<number | null>;
-  getPage: (params: {
-    where?: FiltersByColumn<M["DBRead"]>;
-    orderBy?: ReadonlyArray<{
-      column: keyof M["DBRead"] & string;
-      direction: "asc" | "desc";
-    }>;
-    pageSize: number;
-    pageNum: number;
-    logger: ILogger;
-  }) => Promise<Array<M["DBRead"]>>;
-
-  // Mutations
-  insert: (params: ModelCrudInsertParams<M>) => Promise<M["DBRead"]>;
-  bulkInsert: (
-    params: UpsertOptions & {
-      data: ReadonlyArray<M["DBInsert"]>;
-      logger: ILogger;
-    },
-  ) => Promise<Array<M["DBRead"]>>;
-  update: (params: {
-    id: M["modelPrimaryKeyType"];
-    data: M["DBUpdate"];
-    logger: ILogger;
-  }) => Promise<M["DBRead"]>;
-  delete: (params: {
-    id: M["modelPrimaryKeyType"];
-    logger: ILogger;
-  }) => Promise<void>;
-  bulkDelete: (params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
-    logger: ILogger;
-  }) => Promise<void>;
-};
-
-/**
- * A base generic client for a model with CRUD operations.
- * This interface does not make any assumptions of what the backing data store
- * of the model is.
- *
- * All of these functions will have auto-generated `useQuery` and `useMutation`
- * hooks.
- */
-export type BaseModelCrudClient<M extends CrudModelSpec> = {
+/** The members that a model's client has for every kind of data store. */
+type SharedModelCrudClient<
+  M extends CrudModelSpec,
+  CrudFunctions extends SharedModelCrudFunctions<M>,
+> = {
   /** The parsers for the model */
   parsers: ModelCrudParserRegistry<M>;
 
@@ -181,7 +123,7 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
    * The CRUD functions for the model, in case we need to work directly
    * with the CRUD-level functions and types.
    */
-  crudFunctions: ModelCrudFunctions<M>;
+  crudFunctions: CrudFunctions;
 
   /**
    * Retrieves a single model instance by its ID.
@@ -266,36 +208,6 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
   }): Promise<M["Read"] | undefined>;
 
   /**
-   * Creates a new model instance in the data store.
-   * @param params - The parameters for the operation
-   * @param params.data - The data to insert for the new model instance
-   * @param params.upsert - Whether to upsert the model if it already exists
-   * @param params.onConflict - The options to use for conflict resolution
-   * in an upsert. This is only used if `upsert` is true.
-   * @param params.onConflict.columnNames - The column names to check that
-   * determine if a row is a duplicate. In Supabase and Postgres, these
-   * columns are required to have UNIQUE constraints.
-   * @param params.onConflict.ignoreDuplicates - What to do if a conflict is
-   * found on `conflictNames`. If true, the duplicate row is ignored. If
-   * false, duplicate rows are merged with existing rows (an Update operation).
-   * @param params.intention - The IDs of this save and of the new record, from
-   * `beginIntention`. Pass the same ones to repeat an insert whose answer was
-   * lost, and no second record is created. This depends on the client's
-   * `crudFunctions`: ones that do not support it ignore it.
-   *
-   * @returns A promise resolving to the created model instance
-   */
-  insert(params: {
-    data: M["Insert"];
-    upsert?: boolean;
-    onConflict?: {
-      columnNames: string[];
-      ignoreDuplicates: boolean;
-    };
-    intention?: Intention;
-  }): Promise<M["Read"]>;
-
-  /**
    * Inserts multiple new model instances in the data store.
    * @param params - The parameters for the operation
    * @param params.data - An array of data objects to insert.
@@ -308,6 +220,11 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
    * @param params.onConflict.ignoreDuplicates - What to do if a conflict is
    * found on `conflictNames`. If true, the duplicate row is ignored. If
    * false, duplicate rows are merged with existing rows (an Update operation).
+   *
+   * A data store that accepts only so many rows at once gets them in parts, in
+   * order. If one part fails, the call fails, the parts before it stay saved,
+   * and the ones after it are not sent.
+   *
    * @returns A promise resolving to an array of the created model instances
    */
   bulkInsert(
@@ -315,35 +232,133 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
       data: ReadonlyArray<M["Insert"]>;
     },
   ): Promise<Array<M["Read"]>>;
-
-  /**
-   * Updates an existing model instance with the provided data.
-   * @param id - The unique identifier of the model to update
-   * @param data - The data to update on the model instance
-   * @returns A promise resolving to the updated model instance
-   */
-  update(params: {
-    id: M["modelPrimaryKeyType"];
-    data: M["Update"];
-  }): Promise<M["Read"]>;
-
-  /**
-   * Deletes a model instance from the data store.
-   * @param id - The unique identifier of the model to delete
-   * @returns A promise that resolves when deletion is complete
-   */
-  delete(params: { id: M["modelPrimaryKeyType"] }): Promise<void>;
-
-  /**
-   * Deletes multiple model instances from the data store.
-   * @param params
-   * @param params.ids - An array of IDs of the models to delete
-   * @returns A void promise.
-   */
-  bulkDelete(params: {
-    ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
-  }): Promise<void>;
 } & ServiceClient<`${M["modelName"]}Client`>;
+
+/**
+ * A base generic client for a model with CRUD operations.
+ * This interface does not make any assumptions of what the backing data store
+ * of the model is.
+ *
+ * All of these functions will have auto-generated `useQuery` and `useMutation`
+ * hooks.
+ */
+export type BaseModelCrudClient<M extends CrudModelSpec> =
+  SharedModelCrudClient<M, ModelCrudFunctions<M>> & {
+    /**
+     * Creates a new model instance in the data store.
+     * @param params - The parameters for the operation
+     * @param params.data - The data to insert for the new model instance
+     * @param params.intention - The IDs of this save and of the new record,
+     * from `beginIntention`. Pass the same ones to repeat an insert whose
+     * answer was lost, and no second record is created. This depends on the
+     * client's `crudFunctions`: ones that do not support it ignore it.
+     *
+     * @returns A promise resolving to the created model instance
+     */
+    insert(params: {
+      data: M["Insert"];
+      intention?: Intention;
+    }): Promise<M["Read"]>;
+
+    /**
+     * Updates an existing model instance with the provided data.
+     *
+     * Pass the record as it was when the person began the edit, also if a
+     * newer copy has arrived since. A data store that keeps replaced values
+     * uses it to notice what somebody else changed in the meantime.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The record that the person saw. Its key names the
+     * record to update.
+     * @param params.data - The data to update on the model instance
+     * @param params.onlyIfUnchanged - Whether to refuse the update if any
+     * field of the record is different now. Throws in a client whose data
+     * store cannot check that.
+     * @returns A promise resolving to the updated model instance
+     */
+    update(params: {
+      from: M["Read"];
+      data: M["Update"];
+      onlyIfUnchanged?: boolean;
+    }): Promise<M["Read"]>;
+
+    /**
+     * Deletes a model instance from the data store.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The record that the person saw when they chose to
+     * delete it. Its key names the record to delete.
+     * @param params.onlyIfUnchanged - Whether to refuse the delete if any
+     * field of the record is different now. Throws in a client whose data
+     * store cannot check that.
+     * @returns A promise that resolves when deletion is complete
+     */
+    delete(params: {
+      from: M["Read"];
+      onlyIfUnchanged?: boolean;
+    }): Promise<void>;
+
+    /**
+     * Deletes multiple model instances from the data store.
+     *
+     * @param params - The parameters for the operation
+     * @param params.from - The records that the person saw when they chose to
+     * delete them. A data store that accepts only so many at once gets them in
+     * parts, in order. If one part fails, the call fails, the records of the
+     * parts before it stay deleted, and the ones after it are not sent.
+     * @returns A void promise.
+     */
+    bulkDelete(params: { from: ReadonlyArray<M["Read"]> }): Promise<void>;
+  };
+
+/**
+ * A base generic client for a model whose records exist only on this computer.
+ * Nobody else can change them, so an ID is enough to update or delete one.
+ */
+export type BaseLocalModelCrudClient<M extends CrudModelSpec> =
+  SharedModelCrudClient<M, LocalModelCrudFunctions<M>> & {
+    /**
+     * Creates a new model instance in the data store.
+     * @param params - The parameters for the operation
+     * @param params.data - The data to insert for the new model instance
+     * @param params.upsert - Whether to upsert the model if it already exists
+     * @param params.onConflict - The options to use for conflict resolution
+     * in an upsert. This is only used if `upsert` is true.
+     *
+     * @returns A promise resolving to the created model instance
+     */
+    insert(params: UpsertOptions & { data: M["Insert"] }): Promise<M["Read"]>;
+
+    /**
+     * Updates an existing model instance with the provided data.
+     * @param params - The parameters for the operation
+     * @param params.id - The unique identifier of the model to update
+     * @param params.data - The data to update on the model instance
+     * @returns A promise resolving to the updated model instance
+     */
+    update(params: {
+      id: M["modelPrimaryKeyType"];
+      data: M["Update"];
+    }): Promise<M["Read"]>;
+
+    /**
+     * Deletes a model instance from the data store.
+     * @param params - The parameters for the operation
+     * @param params.id - The unique identifier of the model to delete
+     * @returns A promise that resolves when deletion is complete
+     */
+    delete(params: { id: M["modelPrimaryKeyType"] }): Promise<void>;
+
+    /**
+     * Deletes multiple model instances from the data store.
+     * @param params - The parameters for the operation
+     * @param params.ids - An array of IDs of the models to delete
+     * @returns A void promise.
+     */
+    bulkDelete(params: {
+      ids: ReadonlyArray<M["modelPrimaryKeyType"]>;
+    }): Promise<void>;
+  };
 
 /** Public type for model crud client. */
 export type ModelCrudClient<
@@ -351,3 +366,12 @@ export type ModelCrudClient<
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
   ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
 > = BaseModelCrudClient<M> & ExtendedQueriesClient & ExtendedMutationsClient;
+
+/** The client of a model whose records exist only on this computer. */
+export type LocalModelCrudClient<
+  M extends CrudModelSpec,
+  ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,
+  ExtendedMutationsClient extends ClientReturningOnlyPromises = EmptyObject,
+> = BaseLocalModelCrudClient<M> &
+  ExtendedQueriesClient &
+  ExtendedMutationsClient;

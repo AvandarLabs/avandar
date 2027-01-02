@@ -38,12 +38,11 @@ function _isCommentInsert({
     return false;
   }
   const { origin, pathname } = new URL(request.url());
-  return host
-    ? origin === new URL(host.url).origin &&
-        pathname === "/request" &&
-        (request.postData() ?? "").includes(COMMENT_TEXT)
+  const isSave = host
+    ? origin === new URL(host.url).origin && pathname === "/request"
     : origin === new URL(getSupabaseUrlFromEnv()).origin &&
-        pathname === "/rest/v1/comments";
+      pathname === "/rest/v1/rpc/sync_apply";
+  return isSave && (request.postData() ?? "").includes(COMMENT_TEXT);
 }
 
 /**

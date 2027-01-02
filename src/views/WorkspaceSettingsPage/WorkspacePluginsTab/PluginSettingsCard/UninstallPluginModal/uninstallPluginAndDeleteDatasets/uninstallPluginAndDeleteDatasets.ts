@@ -1,3 +1,4 @@
+import { isSyncBindError } from "@avandar/sync";
 import { promiseMapSequential } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
@@ -45,28 +46,46 @@ type DatasetResult =
   | "unread";
 
 /**
- * Deletes the install and proves it is gone, or throws an
- * `UninstallPluginError`. The CRUD client's delete does not report how many
- * rows it removed, so a delete that RLS refuses would otherwise look like a
- * success, and the install is read back. A read that throws is `not_confirmed`
- * since the install may be gone. An install still there is `still_installed`.
+ * Deletes the install and proves it is gone. Resolves when it is already
+ * gone. Throws an `UninstallPluginError` (`still_installed` or
+ * `not_confirmed`), or the error of the first read, and then nothing was
+ * touched.
  *
  * On the web the read-back runs against Supabase under the user's own access,
  * so it shows whether the server removed the row. On desktop it does not
  * prove that. `plugin_installations` is not mirrored to the desktop SQLite
  * database (see `EXCLUDED_TABLES`), so the CRUD client targets a local table
- * that does not exist and its delete throws before any dataset is touched.
+ * that does not exist and its read throws before any dataset is touched.
  * Were the table ever mirrored, the read-back would see only the local copy
  * and not whether the server accepted the delete.
  */
 async function _deleteInstallationOrThrow(
   installationId: PluginInstallation.Id,
 ): Promise<void> {
-  await PluginInstallationClient.delete({ id: installationId });
+  // An error of this read is thrown as it is: nothing was touched yet.
+  const installation = await PluginInstallationClient.getById({
+    id: installationId,
+  });
+  if (installation === undefined) {
+    return;
+  }
+  try {
+    await PluginInstallationClient.delete({ from: installation });
+  } catch (cause) {
+    throw isSyncBindError(cause) && cause.code === "operation_refused"
+      ? new UninstallPluginError({
+          installationId,
+          reason: "still_installed",
+          cause,
+        })
+      : cause;
+  }
+  // A delete that did not throw is proven by reading the install back.
   let remaining: PluginInstallation.T | undefined;
   try {
     remaining = await PluginInstallationClient.getById({ id: installationId });
   } catch (cause) {
+    // The install may be gone, so neither outcome can be claimed.
     throw new UninstallPluginError({
       installationId,
       reason: "not_confirmed",
@@ -125,11 +144,9 @@ async function _settleAfterFailedDelete(
  * touched.
  */
 async function _deleteDataset(datasetId: Dataset.Id): Promise<DatasetResult> {
+  let dataset: Dataset.T | undefined;
   try {
-    const existing = await DatasetClient.getById({ id: datasetId });
-    if (existing === undefined) {
-      return "already_gone";
-    }
+    dataset = await DatasetClient.getById({ id: datasetId });
   } catch (error) {
     Logger.error("Could not read a dataset while uninstalling a plugin", {
       datasetId,
@@ -137,9 +154,12 @@ async function _deleteDataset(datasetId: Dataset.Id): Promise<DatasetResult> {
     });
     return "unread";
   }
+  if (dataset === undefined) {
+    return "already_gone";
+  }
   try {
-    await DatasetClient.fullDelete({ id: datasetId });
-    return "deleted";
+    const { wasDeleted } = await DatasetClient.fullDelete({ from: dataset });
+    return wasDeleted ? "deleted" : "already_gone";
   } catch (error) {
     return await _settleAfterFailedDelete({ datasetId, error });
   }

@@ -196,7 +196,7 @@ describe("bindCrud errors, filters, and validation", () => {
     ]);
   });
 
-  it("rejects invalid UUIDs, empty updates, negative page sizes, upsert, and hard deletes with typed codes", async () => {
+  it("rejects invalid UUIDs, negative page sizes and upsert with typed codes", async () => {
     const fixture = BindCrudWireFixture.loadWireValuesFixture().values;
     const harness = BindCrudTestHarness.createInMemorySyncHost();
     const crudFns = _bindMinimalNoteCrud(harness.host);
@@ -219,10 +219,6 @@ describe("bindCrud errors, filters, and validation", () => {
     );
 
     await expect(
-      crudFns.update({ id: TEST_COMMENT_ID, data: {} }),
-    ).rejects.toMatchObject({ code: "invalid_input" });
-
-    await expect(
       crudFns.getPage({ pageSize: -1, pageNum: 0 }),
     ).rejects.toMatchObject({ code: "invalid_input" });
 
@@ -238,12 +234,32 @@ describe("bindCrud errors, filters, and validation", () => {
         upsert: true,
       }),
     ).rejects.toMatchObject({ code: "unsupported_operation" });
+  });
 
-    await expect(crudFns.delete({ id: TEST_COMMENT_ID })).rejects.toMatchObject(
-      { code: "unsupported_operation" },
-    );
+  it("rejects a write of a seen row with an invalid key or no data", async () => {
+    const harness = BindCrudTestHarness.createInMemorySyncHost();
+    const crudFns = _bindMinimalNoteCrud(harness.host);
+    const seen: MinimalNoteRow = {
+      id: TEST_COMMENT_ID,
+      workspace_id: TEST_WORKSPACE_ID,
+      parent_id: TEST_INDIVIDUAL_ID,
+      body: null,
+      body_text: "x",
+      body_schema_version: 1,
+      deleted_at: null,
+    };
+    const unnamed = { ...seen, id: "not-a-uuid" };
     await expect(
-      crudFns.bulkDelete({ ids: [TEST_COMMENT_ID] }),
-    ).rejects.toMatchObject({ code: "unsupported_operation" });
+      crudFns.update({ from: seen, data: {} }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(
+      crudFns.update({ from: unnamed, data: { body_text: "y" } }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(crudFns.delete({ from: unnamed })).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+    await expect(
+      crudFns.bulkDelete({ from: [seen, unnamed] }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
   });
 });

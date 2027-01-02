@@ -1,7 +1,9 @@
+import { isSyncBindError } from "@avandar/sync";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CommentReactionClient } from "@/clients/comments/CommentReactionClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { getNextReactionKind } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
@@ -106,40 +108,62 @@ function _setCachedReaction({
 }
 
 /**
- * Writes the member's next reaction and returns the saved row. Clearing
- * deletes by comment and member, never by the cached id: a reaction shown
- * before its insert returned carries an id the server never saw.
+ * Reads the member's reaction on the comment from the server. The cached one
+ * can carry an ID that the server never saw, because it is shown before its
+ * insert returns.
  */
+function _getSavedReactions({
+  comment,
+  userId,
+}: Pick<ReactionChange, "comment" | "userId">): Promise<CommentReaction.T[]> {
+  return CommentReactionClient.getAll({
+    where: { comment_id: { eq: comment.id }, user_id: { eq: userId } },
+  });
+}
+
+/** Changes the member's saved reaction, or adds one if there is none. */
+async function _setReaction({
+  comment,
+  userId,
+  kind,
+}: Pick<ReactionChange, "comment" | "userId"> & {
+  kind: CommentReaction.Kind;
+}): Promise<CommentReaction.T> {
+  const [savedReaction] = await _getSavedReactions({ comment, userId });
+  return savedReaction
+    ? CommentReactionClient.update({ from: savedReaction, data: { kind } })
+    : CommentReactionClient.insert({
+        data: {
+          commentId: comment.id,
+          kind,
+          userId,
+          workspaceId: comment.workspaceId,
+        },
+      });
+}
+
+/** Writes the member's next reaction and returns the saved row. */
 async function _saveReaction(
   change: ReactionChange,
 ): Promise<CommentReaction.T | undefined> {
   const { comment, userId, nextKind } = change;
   if (nextKind === undefined) {
-    const savedReactions = await CommentReactionClient.getAll({
-      where: { comment_id: { eq: comment.id }, user_id: { eq: userId } },
-    });
+    const savedReactions = await _getSavedReactions(change);
     if (savedReactions.length > 0) {
-      await CommentReactionClient.bulkDelete({
-        ids: savedReactions.map((reaction) => {
-          return reaction.id;
-        }),
-      });
+      await CommentReactionClient.bulkDelete({ from: savedReactions });
     }
     return undefined;
   }
-  return CommentReactionClient.insert({
-    data: {
-      commentId: comment.id,
-      kind: nextKind,
-      userId,
-      workspaceId: comment.workspaceId,
-    },
-    upsert: true,
-    onConflict: {
-      columnNames: ["comment_id", "user_id"],
-      ignoreDuplicates: false,
-    },
-  });
+  const reaction = { comment, userId, kind: nextKind };
+  try {
+    return await _setReaction(reaction);
+  } catch (error) {
+    if (isSyncBindError(error) && error.code === "row_already_exists") {
+      // Another page saved a reaction after the read, so this finds it.
+      return _setReaction(reaction);
+    }
+    throw error;
+  }
 }
 
 async function _commitReactionToggle(options: {
@@ -163,7 +187,8 @@ async function _commitReactionToggle(options: {
       change,
       reaction: await _saveReaction(change),
     });
-  } catch {
+  } catch (error) {
+    Logger.error(error, { devMsg: "Saving a reaction failed" });
     _setCachedReaction({
       queryClient,
       queryKey,

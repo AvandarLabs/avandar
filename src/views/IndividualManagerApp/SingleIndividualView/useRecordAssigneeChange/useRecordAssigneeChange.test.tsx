@@ -139,7 +139,7 @@ describe("useRecordAssigneeChange", () => {
 
     expect(updateMock).toHaveBeenCalledTimes(1);
     expect(updateMock).toHaveBeenCalledWith({
-      id: RECORD.id,
+      from: RECORD,
       data: { assignedTo: MEMBER_ID },
     });
     expect(result.current.displayedAssigneeId).toBe(MEMBER_ID);
@@ -147,14 +147,15 @@ describe("useRecordAssigneeChange", () => {
   });
 
   it("clears the assignee when the pick is empty", () => {
-    const result = _renderAssigneeChange({ ...RECORD, assignedTo: MEMBER_ID });
+    const assigned = { ...RECORD, assignedTo: MEMBER_ID };
+    const result = _renderAssigneeChange(assigned);
 
     act(() => {
       result.current.changeAssignee(undefined);
     });
 
     expect(updateMock).toHaveBeenCalledWith({
-      id: RECORD.id,
+      from: assigned,
       data: { assignedTo: undefined },
     });
     expect(result.current.displayedAssigneeId).toBeUndefined();

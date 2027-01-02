@@ -3,6 +3,7 @@
 //! Catalog-driven local-first sync core.
 
 pub mod catalog;
+mod conflicts;
 pub mod local_records;
 pub mod ports;
 pub mod pull;
@@ -20,6 +21,7 @@ pub use pull::{PullRequest, PullResponse, pull};
 pub use send::{ApplyResponse, ApplyStatus, send_next};
 pub use store::{
     Catalog, Change, ChangeEvent, ChangeKind, ColumnDefault, ColumnSpec, ColumnType,
-    ColumnWritePolicy, Core, Filter, FilterOp, Operation, OperationRecord, OperationState, OrderBy,
-    Read, Receipt, Row, SortDirection, SyncError, TableScope, TableSpec,
+    ColumnWritePolicy, Core, Filter, FilterOp, MissingReason, MissingRecord, Operation,
+    OperationRecord, OperationState, OrderBy, Read, Receipt, RefusedDraft, Row, SortDirection,
+    SyncError, TableScope, TableSpec,
 };

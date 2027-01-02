@@ -1,6 +1,6 @@
 import { Model } from "@avandar/models";
 import { FloatingLoader, ObjectDescriptionList } from "@avandar/ui";
-import { assertIsDefined, where } from "@avandar/utils";
+import { excludeUndefinedShallow, where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
@@ -52,12 +52,9 @@ type Props = {
 };
 
 type ColumnUpdatePayload = {
-  id: DatasetColumn.Id;
-  data: {
-    description: string | undefined;
-    dataType: AvaDataType.T | undefined;
-    name: string | undefined;
-  };
+  /** The column as it was when its edit began. */
+  from: DatasetColumn.T;
+  data: Partial<Pick<DatasetColumn.T, "description" | "dataType" | "name">>;
 };
 
 type ColumnKeyRenderOptions = NonNullable<
@@ -69,63 +66,48 @@ type ColumnKeyRenderOptions = NonNullable<
 /** Sends a submitted cell value as a column update when it is a valid edit. */
 function _submitColumnValue({
   value,
-  columns,
+  previousValue,
   updateDatasetColumn,
 }: {
   value: unknown;
-  columns: readonly DatasetColumn.T[] | undefined;
+  previousValue: unknown;
   updateDatasetColumn: ReturnType<typeof useUpdateDatasetColumn>[0];
 }): void {
-  const payload = _buildColumnUpdatePayload({ value, columns });
+  const payload = _buildColumnUpdatePayload({ value, previousValue });
   if (payload) {
     updateDatasetColumn(payload);
   }
 }
 
+function _isDatasetColumn(value: unknown): value is DatasetColumn.T {
+  return Model.isOfModelType(value, "DatasetColumn");
+}
+
+/**
+ * Builds the update of an edited column. It holds only what the person
+ * changed, so that it does not replace a change that somebody else made to the
+ * other fields.
+ */
 function _buildColumnUpdatePayload({
   value,
-  columns,
+  previousValue,
 }: {
   value: unknown;
-  columns: readonly DatasetColumn.T[] | undefined;
+  previousValue: unknown;
 }): ColumnUpdatePayload | undefined {
-  if (!Model.isOfModelType(value, "DatasetColumn")) {
+  if (!_isDatasetColumn(value) || !_isDatasetColumn(previousValue)) {
     return undefined;
   }
-  const datasetColumn = value as DatasetColumn.T;
-  const prevDatasetColumn = columns?.find((column) => {
-    return column.id === datasetColumn.id;
+  const { name, dataType, description } = value;
+  const data = excludeUndefinedShallow({
+    name: name !== previousValue.name ? name : undefined,
+    dataType: dataType !== previousValue.dataType ? dataType : undefined,
+    description:
+      description !== previousValue.description ? description : undefined,
   });
-  assertIsDefined(prevDatasetColumn);
-
-  const newColumnName =
-    datasetColumn.name !== prevDatasetColumn.name
-      ? datasetColumn.name
-      : undefined;
-  const newDataType =
-    (datasetColumn.dataType as string) !== datasetColumn.detectedDataType
-      ? datasetColumn.dataType
-      : undefined;
-  const newDescription =
-    datasetColumn.description !== prevDatasetColumn.description
-      ? datasetColumn.description
-      : undefined;
-
-  if (
-    newDescription === undefined &&
-    newDataType === undefined &&
-    newColumnName === undefined
-  ) {
-    return undefined;
-  }
-  return {
-    id: datasetColumn.id,
-    data: {
-      description: newDescription,
-      dataType: newDataType,
-      name: newColumnName,
-    },
-  };
+  return Object.keys(data).length > 0
+    ? { from: previousValue, data }
+    : undefined;
 }
 
 function _buildDataTypeRenderOptions(
@@ -255,10 +237,10 @@ export function DatasetMetadataList({
             columnCodesByName,
           }),
         }}
-        onSubmitChange={async (value) => {
+        onSubmitChange={async (value, previousValue) => {
           _submitColumnValue({
             value,
-            columns: dataset.columns,
+            previousValue,
             updateDatasetColumn,
           });
         }}

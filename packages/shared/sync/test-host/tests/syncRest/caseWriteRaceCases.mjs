@@ -187,7 +187,7 @@ async function _seedCommentedCase() {
     (sql) => sql`select
     (select to_jsonb(i) from public.individuals i where id=${record.id}) as from,
     (select encode(sha256(convert_to(jsonb_agg(to_jsonb(c) order by to_jsonb(c)::text collate "C")::text,'UTF8')),'hex')
-      from public.comments c where individual_id=${record.id}) as digest`,
+      from (select id, updated_at from public.comments where individual_id=${record.id}) c) as digest`,
   );
   const remove = (onlyIfUnchanged) => ({
     contract: 1,
@@ -204,6 +204,7 @@ async function _seedCommentedCase() {
           {
             table: "comments",
             column: "individual_id",
+            columns: ["id", "updated_at"],
             digest: observed.digest,
           },
         ],
@@ -306,10 +307,9 @@ for (const event of ["edited", "added"]) {
     ]);
     const { body } = await RestClient.applyUntilSettled("admin", operation);
     assert.equal(body.status, "accepted");
-    const [kept] =
-      await db`select jsonb_path_query_array(value,'$[*].body_text') as texts
-      from public.sync_replaced_versions
-      where operation_id=${operation.operationId} and field_name='children:comments'`;
+    const [kept] = await db`select jsonb_agg(comment->>'body_text') as texts
+      from public.sync_replaced_versions, jsonb_array_elements(value) comment
+      where operation_id=${operation.operationId} and field_name like 'children:comments:%'`;
     assert.ok(
       kept.texts.includes(NEWER_TEXT),
       "the newer text is kept with the deleted case",

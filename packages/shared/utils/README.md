@@ -43,10 +43,11 @@ import { isDefined, objectKeys, pick, capitalize } from "@avandar/utils";
 
 ## Arrays
 
-| Export        | Description                                                                       |
-| ------------- | --------------------------------------------------------------------------------- |
-| `splitArray`  | Splits an array into chunks by a size or predicate                                |
-| `append`      | Higher-order function: returns a function that appends a value to an array        |
+| Export            | Description                                                                |
+| ----------------- | -------------------------------------------------------------------------- |
+| `splitArray`      | Splits an array at each item that matches a value or predicate             |
+| `splitIntoChunks` | Splits an array into consecutive chunks of at most a given size            |
+| `append`          | Higher-order function: returns a function that appends a value to an array |
 
 ## Asserts
 
@@ -202,9 +203,11 @@ Builders for `Map` instances from collections.
 | `camelCaseKeys`         | Recursively converts object keys to `camelCase` (alias for deep variant) |
 | `camelCaseKeysDeep`     | Recursively converts object keys to `camelCase`                          |
 | `camelCaseKeysShallow`  | Converts only top-level object keys to `camelCase`                       |
+| `camelCaseKeysIfReversible` | Recursively converts keys to `camelCase`, except for those that `snakeCaseKeysIfReversible` would not turn back |
 | `snakeCaseKeys`         | Recursively converts object keys to `snake_case` (alias for deep variant)|
 | `snakeCaseKeysDeep`     | Recursively converts object keys to `snake_case`                         |
 | `snakeCaseKeysShallow`  | Converts only top-level object keys to `snake_case`                      |
+| `snakeCaseKeysIfReversible` | Recursively converts keys to `snake_case`, except for those that `camelCaseKeysIfReversible` would not turn back |
 
 ### Deep transforms
 

@@ -20,8 +20,9 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardUpdateMutationResult,
   PendingSaveSnapshot,
+  SeenDashboard,
 } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
-import type { ReactElement } from "react";
+import type { ReactElement, RefObject } from "react";
 
 type Props = {
   dashboard: Dashboard.T;
@@ -107,7 +108,7 @@ function useDashboardSaveMutation({
     ],
     onSuccess: (updatedDashboard, variables) => {
       if (
-        variables.id !== activeDashboardIdRef.current ||
+        variables.from.id !== activeDashboardIdRef.current ||
         updatedDashboard.id !== activeDashboardIdRef.current
       ) {
         return;
@@ -148,6 +149,48 @@ function useNotifySaveFailure(): (error: unknown) => void {
   );
 }
 
+/**
+ * Holds the dashboard that the editor content is based on. Each dashboard that
+ * is opened gets its own holder, so a save that ends late updates the holder
+ * of the dashboard it belongs to.
+ */
+function useSeenDashboard(dashboard: Dashboard.T): RefObject<SeenDashboard> {
+  const latestDashboardRef = useRef(dashboard);
+  latestDashboardRef.current = dashboard;
+  const seenDashboardRef = useRef<SeenDashboard>({ dashboard });
+  useEffect(
+    function holdOpenedDashboard() {
+      seenDashboardRef.current = { dashboard: latestDashboardRef.current };
+    },
+    [dashboard.id],
+  );
+  return seenDashboardRef;
+}
+
+type OrderedDashboardSave = {
+  saveDashboard: ReturnType<typeof useDashboardSaveMutation>[0];
+  pendingSavesRef: RefObject<WeakMap<object, PendingSaveSnapshot>>;
+  saveOrderRef: RefObject<ReturnType<typeof createDashboardSaveOrderState>>;
+};
+
+/** The save mutation, with what keeps overlapping saves in order. */
+function useOrderedDashboardSave(
+  options: Readonly<UseSaveDashboardOptions>,
+): OrderedDashboardSave {
+  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
+  const saveOrderRef = useRef(createDashboardSaveOrderState());
+  const appliedSaveSequenceRef = useRef(0);
+  const [saveDashboard] = useDashboardSaveMutation({
+    dashboard: options.dashboard,
+    savedMessage: options.savedMessage,
+    dispatch: options.dispatch,
+    pendingSavesRef,
+    appliedSaveSequenceRef,
+    onDashboardSaved: options.onDashboardSaved,
+  });
+  return { saveDashboard, pendingSavesRef, saveOrderRef };
+}
+
 function useSaveDashboard(
   options: Readonly<UseSaveDashboardOptions>,
 ): (savedData: AvaPageData) => void {
@@ -155,17 +198,9 @@ function useSaveDashboard(
   const notifySaveFailure = useNotifySaveFailure();
   const { dashboard, dashboardTitle, editorData } = options;
   const { id: dashboardId, workspaceId } = dashboard;
-  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
-  const saveOrderRef = useRef(createDashboardSaveOrderState());
-  const appliedSaveSequenceRef = useRef(0);
-  const [saveDashboard] = useDashboardSaveMutation({
-    dashboard,
-    savedMessage: options.savedMessage,
-    dispatch: options.dispatch,
-    pendingSavesRef,
-    appliedSaveSequenceRef,
-    onDashboardSaved: options.onDashboardSaved,
-  });
+  const seenDashboardRef = useSeenDashboard(dashboard);
+  const { saveDashboard, pendingSavesRef, saveOrderRef } =
+    useOrderedDashboardSave(options);
   // Depends on the primitives, not on `options`: the caller builds that object
   // inline, so a new identity arrives on every render and the callback would
   // memoize nothing.
@@ -174,6 +209,7 @@ function useSaveDashboard(
       enqueueDashboardSave({
         savedData,
         dashboardId,
+        seenDashboard: seenDashboardRef.current,
         dashboardTitle,
         workspaceId,
         queryClient,
@@ -192,6 +228,9 @@ function useSaveDashboard(
       queryClient,
       notifySaveFailure,
       editorData,
+      seenDashboardRef,
+      pendingSavesRef,
+      saveOrderRef,
     ],
   );
 }

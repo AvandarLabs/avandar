@@ -2,16 +2,32 @@
 
 #[path = "queue/account.rs"]
 mod account;
+#[path = "queue/computed_values.rs"]
+mod computed_values;
+#[path = "queue/delete_children.rs"]
+mod delete_children;
+#[path = "queue/deletes.rs"]
+mod deletes;
+#[path = "queue/dependencies.rs"]
+mod dependencies;
 #[path = "queue/discard.rs"]
 mod discard;
 #[path = "queue/file_wait.rs"]
 mod file_wait;
+#[path = "queue/harness.rs"]
+mod harness;
 #[path = "queue/order.rs"]
 mod order;
+#[path = "queue/release.rs"]
+mod release;
 #[path = "queue/repair.rs"]
 mod repair;
+#[path = "queue/saved_rows.rs"]
+mod saved_rows;
 #[path = "queue/settle.rs"]
 mod settle;
+#[path = "queue/starting_values.rs"]
+mod starting_values;
 #[path = "queue/waits.rs"]
 mod waits;
 
@@ -20,7 +36,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use OperationState::{Blocked, Refused};
+use harness::*;
 use rusqlite::Connection;
+use saved_rows::SavedRows;
 use serde_json::{Value, json};
 use sync_core::SyncError;
 use sync_core::send::{SendAttempt, claim};
@@ -134,56 +152,23 @@ fn edit_title(key: Uuid, title: &str) -> Operation {
     update("notes", key, json!({"title": title}))
 }
 
-/// One computer's store file, reopened as often as a test needs.
-struct Computer {
-    _dir: TempDir,
-    path: PathBuf,
-    catalog: Catalog,
+/// An edit of a title that the person saw as `from`.
+fn change_title(from: &str, title: &str) -> Operation {
+    let change = Change::update("notes", NOTE, object(json!({"title": title})));
+    edit(change.with_from(object(json!({"title": from}))))
 }
 
-impl Computer {
-    fn new(catalog: Catalog) -> Self {
-        let dir = TempDir::new().expect("tempdir");
-        Self {
-            path: dir.path().join("data.sqlite"),
-            _dir: dir,
-            catalog,
-        }
-    }
-
-    fn open(&self) -> Core {
-        Core::open(&self.path, self.catalog.clone()).expect("open store")
-    }
-
-    /// Opens the store and downloads one note and one individual.
-    fn download(&self) -> Core {
-        let mut core = self.open();
-        let note = json!({"id": NOTE, "workspace_id": WORKSPACE, "title": "on the server"});
-        let other = json!({"id": OTHER, "workspace_id": WORKSPACE, "name": "on the server"});
-        let changes = json!({
-            "notes": [{"key": NOTE, "version": "1", "row": note}],
-            "individuals": [{"key": OTHER, "version": "1", "row": other}],
-        });
-        download(&mut core, &changes);
-        core
-    }
+fn edit(change: Change) -> Operation {
+    Operation::new(Uuid::new_v4(), Some(WORKSPACE), vec![change])
 }
 
-fn downloaded_core() -> (Core, Computer) {
-    let computer = Computer::new(catalog());
-    (computer.download(), computer)
-}
-
-fn download(core: &mut Core, changes: &Value) {
-    let server = Answers(|request: &Value| {
-        let is_known = request["serverId"] == json!(SERVER);
-        let changes = if is_known { changes } else { &json!({}) };
-        Ok(
-            json!({"serverId": SERVER, "changes": changes, "gone": {}, "more": {},
-            "complete": is_known}),
-        )
-    });
-    pull(core, &server).expect("download the workspace");
+/// The only change of a saved edit, as it will be sent.
+fn sent_change(core: &Core, edit: Uuid) -> Value {
+    let operations = core.operations().expect("operations");
+    let saved = operations.iter().find(|saved| saved.operation_id == edit);
+    let bytes = &saved.expect("an edit in the line").request_bytes;
+    let request: Value = serde_json::from_slice(bytes).expect("request JSON");
+    request["changes"][0].clone()
 }
 
 /// Downloads a comment with the ID that this computer gave to its own.
@@ -192,33 +177,6 @@ fn download_comment(core: &mut Core) {
         "body_text": "on the server"});
     let changes = json!({"comments": [{"key": COMMENT, "version": "1", "row": comment}]});
     download(core, &changes);
-}
-
-/// Answers every request from its content.
-struct Answers<F>(F);
-
-impl<F: Fn(&Value) -> Result<Value, DeliveryError>> Transport for Answers<F> {
-    fn request(&self, _: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
-        let request = serde_json::from_slice(bytes).expect("request JSON");
-        (self.0)(&request).map(|reply| reply.to_string().into_bytes())
-    }
-}
-
-fn accept_next(core: &mut Core) {
-    let server = Answers(|request: &Value| {
-        Ok(json!({"operationId": request["operationId"], "status": "accepted", "rows": {}}))
-    });
-    send_next(core, &server).expect("settle the edit");
-}
-
-fn refuse_next(core: &mut Core, reason: &str) {
-    let server = Answers(|request: &Value| {
-        Ok(
-            json!({"operationId": request["operationId"], "status": "refused",
-            "reason": reason, "change": 0}),
-        )
-    });
-    send_next(core, &server).expect("settle the refusal");
 }
 
 fn claimed(core: &mut Core, now: Instant) -> SendAttempt {
@@ -397,19 +355,22 @@ fn core_with_a_reaction_behind_two_refused_creates() -> (Core, Computer, Uuid) {
 }
 
 /// A reaction on a refused comment, and an edit of the reaction. Somebody else has
-/// created the same reaction since, so this edit does not need the comment any
-/// more. Returns the ID of that edit.
+/// created the same reaction since, so this edit waits again. Returns its ID.
 fn core_with_an_edit_that_outlived_its_blocker() -> (Core, Computer, Uuid) {
     let (mut core, computer) = core_with_refused_comment_and_blocked_reaction();
     let edit = save(&mut core, edit_reaction("love"));
+    download_reaction(&mut core);
+    assert_eq!(states(&core), [Refused, Blocked, OperationState::Waiting]);
+    assert_eq!(dependents(&core, REFUSED), [REACTION_OPERATION]);
+    (core, computer, edit)
+}
+
+fn download_reaction(core: &mut Core) {
     let reaction = json!({"id": REACTION, "workspace_id": WORKSPACE, "comment_id": null,
         "kind": "on the server"});
     let changes = json!({"comment_reactions": [{"key": REACTION, "version": "1",
         "row": reaction}]});
-    download(&mut core, &changes);
-    assert_eq!(states(&core), [Refused, Blocked, Blocked]);
-    assert_eq!(dependents(&core, REFUSED), [REACTION_OPERATION]);
-    (core, computer, edit)
+    download(core, &changes);
 }
 
 fn edit_reaction(kind: &str) -> Operation {

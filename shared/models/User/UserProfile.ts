@@ -3,6 +3,7 @@ import type {
   UserProfileId,
   UserProfileRead,
   UserProfileWithRole,
+  WorkspaceMemberProfile,
   MembershipId as WorkspaceMembershipId,
 } from "$/models/User/UserProfile.types.ts";
 
@@ -16,4 +17,6 @@ export namespace UserProfile {
   export type MembershipId = WorkspaceMembershipId;
   /** Public type for with role. */
   export type WithRole = UserProfileWithRole;
+  /** A member of a workspace, with their role and groups there. */
+  export type WorkspaceMember = WorkspaceMemberProfile;
 }

@@ -1,8 +1,10 @@
-import { propEq } from "@avandar/utils";
+import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
 import { beforeAll, describe, expect, it } from "vitest";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { AvaPageDataMigrationV3 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV3/AvaPageDataMigrationV3";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   V2_AvaPageData,
   V3_AvaPageData,
@@ -293,5 +295,30 @@ describe("AvaPageDataMigration - v3", () => {
       vizType: "scatter",
       series: [{ xKey: "x", key: "y" }],
     });
+  });
+
+  it("is stored under the app's own names in snake case", () => {
+    [
+      v2Dashboard({
+        vizConfig: {
+          vizType: "line",
+          xAxisKey: "month",
+          yAxisKey: "revenue",
+          withLegend: false,
+          curveType: "linear",
+          color: "#0f0",
+        },
+        vizType: "line",
+      }),
+    ]
+      .flatMap((page) => {
+        return [page, AvaPageDataMigrationV3.upgrade(page)];
+      })
+      .forEach((page) => {
+        const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+          config: page as Dashboard.T["config"],
+        });
+        expect(stored.config).toEqual(snakeCaseKeysDeep(page));
+      });
   });
 });

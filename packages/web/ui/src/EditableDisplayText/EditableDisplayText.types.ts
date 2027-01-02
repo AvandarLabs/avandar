@@ -17,9 +17,9 @@ export type EditableDisplayTextProps = BoxProps & {
   onSave: (value: string, previousValue: string) => void;
 
   /**
-   * Called when an edit is discarded: Escape, or a commit while
-   * `isSaveDisabled` is set. The value is already restored by then, so
-   * callers do not need to reset it.
+   * Called when an edit ends without a save: Escape, a commit of the value
+   * that the edit started with, or a commit while `isSaveDisabled` is set. The
+   * value is already restored by then, so callers do not need to reset it.
    */
   onCancel?: () => void;
 

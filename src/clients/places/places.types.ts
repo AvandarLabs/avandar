@@ -1,4 +1,5 @@
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -26,12 +27,16 @@ export type PlaceInput = {
 /** One stored place: its input plus the id that Edit, Move, and Delete use. */
 export type PlaceRow = PlaceInput & { placeId: string };
 
-/** Who is reading or writing a places dataset, and which one. */
-type PlacesStoreTarget = Readonly<{
-  workspaceId: Workspace.Id;
-  userId: User.Id;
-  datasetId: Dataset.Id;
-}>;
+/**
+ * A places dataset's rows together with the stored record they were read from.
+ * `PlacesStore.readPlaces` returns it. Whoever edits the rows passes the record
+ * on to `PlacesStore.writePlaces`, so that the save is compared with what the
+ * edit was based on.
+ */
+export type StoredPlaces = {
+  rows: PlaceRow[];
+  virtualDataset: VirtualDataset.T;
+};
 
 /** A workspace's places datasets, and whether that list is final. */
 export type PlacesDatasetLookup = Readonly<{
@@ -57,9 +62,22 @@ export type PlacesStore = {
       datasetName: string;
     }>,
   ) => Promise<Dataset.T>;
-  readPlaces: (options: PlacesStoreTarget) => Promise<PlaceRow[]>;
+  readPlaces: (
+    options: Readonly<{
+      workspaceId: Workspace.Id;
+      userId: User.Id;
+      datasetId: Dataset.Id;
+    }>,
+  ) => Promise<StoredPlaces>;
+
+  /**
+   * Replaces all rows of a places dataset. `from` is the record that
+   * `readPlaces` returned with the rows that were edited. Do not read it again
+   * before the write: a place that somebody saved in between is missing from
+   * `rows`, and a newer record would hide that it gets overwritten.
+   */
   writePlaces: (
-    options: PlacesStoreTarget & Readonly<{ rows: readonly PlaceRow[] }>,
+    options: Readonly<{ from: VirtualDataset.T; rows: readonly PlaceRow[] }>,
   ) => Promise<void>;
 
   /**

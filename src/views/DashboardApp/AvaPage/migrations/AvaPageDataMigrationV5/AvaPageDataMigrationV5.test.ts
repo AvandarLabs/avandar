@@ -1,5 +1,8 @@
+import { camelCaseKeysIfReversible, snakeCaseKeysDeep } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { V5_AvaPageData } from "./AvaPageDataMigrationV5.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
@@ -81,6 +84,33 @@ describe("AvaPage v5 bindings", () => {
     expect(JSON.stringify(document)).toBe(original);
     expect(upgradeAvaPageData(upgraded)).toEqual(upgraded);
   });
+});
+
+it("keeps the names that a page takes from its blocks and filters", () => {
+  const filterId = "3f2a1b4c-1d2e-4f3a-8b9c-0a1b2c3d4e5f";
+  const config = {
+    root: { props: { schemaVersion: 5, title: "Saved" } },
+    content: [
+      {
+        type: "DataViz",
+        props: {
+          id: "chart",
+          globalFilterTargets: {
+            [filterId]: { kind: "columnId", columnId: "region-id" },
+          },
+        },
+      },
+    ],
+    zones: { "card-1:content": [] },
+  };
+
+  const stored = DashboardParsers.fromModelUpdateToDBUpdate({ config }).config;
+
+  expect(stored).toMatchObject({
+    content: [{ props: { global_filter_targets: { [filterId]: {} } } }],
+    zones: { "card-1:content": [] },
+  });
+  expect(camelCaseKeysIfReversible(stored)).toEqual(config);
 });
 
 it("unwraps version-zero charts exactly and rejects missing persisted bound targets", async () => {
@@ -200,6 +230,13 @@ it("downgrades bound chart and local targets using only persisted names", async 
       },
     ],
   });
+  // The app's own names are stored in snake case.
+  const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+    // A page of this version is stored the same way as the latest one.
+    config: bound as Dashboard.T["config"],
+  });
+  expect(stored.config).toEqual(snakeCaseKeysDeep(bound));
+
   const downgraded = AvaPageDataMigrationV5.downgrade(_asV5Data(bound));
   expect(downgraded.content[0]?.props).toMatchObject({
     vizConfig: {

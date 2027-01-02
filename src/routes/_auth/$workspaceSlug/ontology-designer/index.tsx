@@ -25,7 +25,7 @@ function useConfirmDeleteCaseType(
   // Deleting a case type discards its attributes and mappings, so it is
   // confirmed rather than done on a single click of a hover control. The card
   // model carries a plain string id, so the concept it names is looked up here
-  // to recover the typed id the delete needs.
+  // to get the whole record the delete needs.
   return (caseType: CaseTypeHomeItem): void => {
     const concept = concepts?.find((candidate) => {
       return candidate.id === caseType.id;
@@ -47,7 +47,7 @@ function useConfirmDeleteCaseType(
       confirmProps: { color: "danger" },
       onConfirm: () => {
         sendDelete(
-          { id: concept.id },
+          { from: concept },
           {
             onSuccess: () => {
               notifications.show({

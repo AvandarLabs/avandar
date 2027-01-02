@@ -799,7 +799,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900001-0000-4000-8000-000000000001',
     'status', 'refused',
-    'reason', 'forbidden'
+    'reason', 'forbidden',
+    'message', 'new row violates row-level security policy for table "comments"'
   ),
   'outsider sending author operation ID is refused with no leaked rows'
 );
@@ -900,7 +901,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900007-0000-4000-8000-000000000007',
     'status', 'refused',
-    'reason', 'constraint_violation'
+    'reason', 'constraint_violation',
+    'message', 'new row for relation "comments" violates check constraint "comments__body_is_doc"'
   ),
   'an insert violating comments__body_is_doc refuses cleanly'
 );
@@ -975,7 +977,8 @@ select is(
     'operationId', 'f1900008-0000-4000-8000-000000000008',
     'status', 'refused',
     'reason', 'unavailable',
-    'change', 1
+    'change', 1,
+    'missing', '[{"change": 1, "reason": "unavailable"}]'::jsonb
   ),
   'a multi-change operation refuses when a later change misses its target row'
 );
@@ -1109,7 +1112,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900010-0000-4000-8000-000000000010',
     'status', 'refused',
-    'reason', 'constraint_violation'
+    'reason', 'constraint_violation',
+    'message', 'The case belongs to a different workspace'
   ),
   'attaching a comment to a case in another workspace is refused'
 );
@@ -1142,7 +1146,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900011-0000-4000-8000-000000000011',
     'status', 'refused',
-    'reason', 'constraint_violation'
+    'reason', 'constraint_violation',
+    'message', 'The case belongs to a different workspace'
   ),
   'same-workspace enforcement refuses cross-workspace case even for a dual member'
 );
@@ -1173,7 +1178,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900012-0000-4000-8000-000000000012',
     'status', 'refused',
-    'reason', 'forbidden'
+    'reason', 'forbidden',
+    'message', 'new row violates row-level security policy for table "comments"'
   ),
   'posting into a denied workspace is refused'
 );
@@ -1203,7 +1209,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900013-0000-4000-8000-000000000013',
     'status', 'refused',
-    'reason', 'forbidden'
+    'reason', 'forbidden',
+    'message', 'new row violates row-level security policy for table "comments"'
   ),
   'spoofing author_user_id is refused by comments INSERT RLS'
 );
@@ -1289,7 +1296,8 @@ select is(
     'operationId', 'f1900016-0000-4000-8000-000000000016',
     'status', 'refused',
     'reason', 'unavailable',
-    'change', 0
+    'change', 0,
+    'missing', '[{"change": 0, "reason": "unavailable"}]'::jsonb
   ),
   'updating a missing comment row is refused as unavailable'
 );

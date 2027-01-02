@@ -2,11 +2,11 @@ import { EditableDisplayText } from "@avandar/ui";
 import { formatDate } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Skeleton } from "@mantine/core";
-import { useEffect, useState } from "react";
 import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppViewHeader";
 import { useDatasetSourceLabels } from "@/hooks/datasets/useDatasetSourceLabels";
 import { DatasetMetaHeaderActions } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions";
 import { DatasetSyncStatusPill } from "@/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill";
+import { useDatasetFieldDraft } from "@/views/DataManagerApp/DatasetMetaView/useDatasetFieldDraft";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type {
@@ -64,28 +64,27 @@ function useEditableDatasetName({
   updateDataset,
 }: Readonly<Pick<Props, "dataset" | "updateDataset">>) {
   const { t } = useLingui();
-  const [datasetName, setDatasetName] = useState(dataset.name);
-  useEffect(() => {
-    setDatasetName(dataset.name);
-  }, [dataset.id, dataset.name]);
+  const {
+    text: datasetName,
+    seenDataset,
+    onChange,
+    clearDraft,
+  } = useDatasetFieldDraft({ dataset, field: "name" });
 
   const trimmedLength = datasetName.trim().length;
   return {
     datasetName,
-    setDatasetName,
+    onChange,
+    onCancel: clearDraft,
     isSaveDisabled: trimmedLength < 2,
     nameError:
       trimmedLength > 0 && trimmedLength < 2
         ? t`Dataset name must be at least 2 characters.`
         : undefined,
-    onSave: (newName: string, previousName: string): void => {
+    onSave: (newName: string): void => {
       updateDataset(
-        { id: dataset.id, data: { name: newName.trim() } },
-        {
-          onError: () => {
-            setDatasetName(previousName);
-          },
-        },
+        { from: seenDataset, data: { name: newName.trim() } },
+        { onSettled: clearDraft },
       );
     },
   };
@@ -107,8 +106,9 @@ export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
         <EditableDisplayText
           name={t`dataset name`}
           value={editableName.datasetName}
-          onChange={editableName.setDatasetName}
+          onChange={editableName.onChange}
           onSave={editableName.onSave}
+          onCancel={editableName.onCancel}
           isSaving={props.isUpdatePending}
           isSaveDisabled={editableName.isSaveDisabled}
           minRows={1}
@@ -129,6 +129,7 @@ export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
         <DatasetMetaHeaderActions
           dataset={dataset}
           cloudSync={props.cloudSync}
+          isSaving={props.isUpdatePending}
         />
       }
     />

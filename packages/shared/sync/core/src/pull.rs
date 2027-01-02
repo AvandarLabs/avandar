@@ -114,8 +114,9 @@ pub fn prepare(core: &mut Core) -> Result<PullRequestState, SyncError> {
 /// Stages one reply, and installs the snapshot when the reply completes it.
 ///
 /// Installing applies only the rows that changed, retires operations accepted
-/// before the pull started and replays the remaining local edits on top, in
-/// one transaction. Any error leaves the last complete snapshot in place.
+/// before the pull started, replays the remaining local edits on top and releases
+/// those that were blocked for a record which the snapshot brings, in one
+/// transaction. Any error leaves the last complete snapshot in place.
 ///
 /// # Errors
 ///
@@ -150,23 +151,16 @@ pub fn install(
     check_page(catalog, &page)?;
     let touched = state.held.stage(&tx, catalog, &page)?;
     if page.complete {
-        let event = staging::install(&tx, catalog, &state.held, &state.accepted_seqs)?;
+        let installed = staging::install(&tx, catalog, &state.held, &state.accepted_seqs)?;
         tx.commit()?;
         core.pull_attempt = None;
-        core.publish_change(event);
+        core.send_line.follow_moves(&installed.new_seqs);
+        core.publish_change(installed.event);
         return Ok(PullStep::Installed);
     }
 
     state.count_reply(&page)?;
-    for (table, groups) in &touched {
-        let digests = state.digests.entry(table.clone()).or_default();
-        for group in groups {
-            match state.held.group_digest(&tx, table, *group)? {
-                Some(digest) => digests.insert(*group, digest),
-                None => digests.remove(group),
-            };
-        }
-    }
+    state.record_digests(&tx, &touched)?;
     state.write_request(&tx, catalog, limit, page.more)?;
     tx.commit()?;
     Ok(PullStep::Continue(state))
@@ -191,6 +185,20 @@ fn rejected(core: &mut Core, state: &PullRequestState, rejection: PullRejection)
 }
 
 impl PullRequestState {
+    /// Updates the digests of the groups that a reply changed.
+    fn record_digests(&mut self, tx: &Transaction<'_>, touched: &Groups) -> Result<(), SyncError> {
+        for (table, groups) in touched {
+            let digests = self.digests.entry(table.clone()).or_default();
+            for group in groups {
+                match self.held.group_digest(tx, table, *group)? {
+                    Some(digest) => digests.insert(*group, digest),
+                    None => digests.remove(group),
+                };
+            }
+        }
+        Ok(())
+    }
+
     /// Follows a server whose identity differs from the held rows. Nothing
     /// held can be compared with it, so the staging area starts empty.
     fn start_over(

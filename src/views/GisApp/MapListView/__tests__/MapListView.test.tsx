@@ -306,9 +306,7 @@ describe("MapListView", () => {
     act(() => {
       confirmOptions?.onConfirm?.();
     });
-    expect(deleteMock).toHaveBeenCalledWith({
-      id: "00000000-0000-4000-8000-000000000001",
-    });
+    expect(deleteMock).toHaveBeenCalledWith({ from: avaMap });
   });
 
   it("disables New map while the preselected dataset is loading", async () => {

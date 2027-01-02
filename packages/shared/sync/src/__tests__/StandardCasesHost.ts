@@ -11,11 +11,16 @@ import {
   TEST_INDIVIDUAL_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { bindCrud } from "@sync/src/bindCrud/bindCrud.ts";
+import { createConflictActions } from "@sync/src/conflicts/createConflictActions.ts";
 import { z } from "zod";
 import type { ScriptedServer } from "@sync/src/__tests__/makeScriptedServer.ts";
 import type { HostChild } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import type { StandardModel } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
+import type {
+  ConflictActions,
+  ConflictActionsConfig,
+} from "@sync/src/conflicts/conflicts.types.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -35,6 +40,16 @@ const RecordedOperations = z.array(
     state: z.string(),
     requestBytes: WireBytes,
     refusalReason: z.string().nullable(),
+  }),
+);
+const RefusedDrafts = z.array(
+  z.object({
+    change: z.number(),
+    kind: z.enum(["insert", "update"]),
+    table: z.string(),
+    key: z.string(),
+    data: z.record(z.string(), z.unknown()),
+    deletedRecord: z.record(z.string(), z.unknown()).nullable(),
   }),
 );
 const DispatchReply = z.looseObject({
@@ -121,6 +136,65 @@ function _seedData(table: CatalogTable): SyncRow {
     ...(child ? { folder_id: TEST_INDIVIDUAL_ID } : {}),
   };
 }
+/** Restores and copies records of the standard tables. */
+function _makeConflictActions({
+  catalog,
+  getRows,
+  overrides,
+}: Readonly<{
+  catalog: Catalog;
+  getRows: ConflictActionsConfig["getRows"];
+  overrides: Partial<ConflictActionsConfig>;
+}>): ConflictActions {
+  return createConflictActions({
+    getTables: async () => {
+      return catalog.tables;
+    },
+    copyableTables: ["chart_labels"],
+    getRows,
+    getPublicationColumns: () => {
+      return ["slug"];
+    },
+    getAccessColumns: () => {
+      return ["author_id"];
+    },
+    ...overrides,
+  });
+}
+
+/** What a test can read and send of the edits that wait in the store. */
+type QueueControls = Readonly<{
+  /** What the person can still do with the records of a refused edit. */
+  refusedDrafts: (
+    operationId: string,
+  ) => Promise<z.infer<typeof RefusedDrafts>>;
+  operations: () => Promise<z.infer<typeof RecordedOperations>>;
+  send: (reply: unknown) => Promise<z.infer<typeof DispatchReply>>;
+  accept: () => ReturnType<typeof _accept>;
+}>;
+
+/** Reads and sends the edits that wait in the store. */
+function _queueControls(command: Command): QueueControls {
+  return {
+    refusedDrafts: async (operationId: string) => {
+      return RefusedDrafts.parse(
+        await command({ kind: "drafts", operationId }),
+      );
+    },
+    operations: async () => {
+      return RecordedOperations.parse(await command({ kind: "operations" }));
+    },
+    send: async (reply: unknown) => {
+      return DispatchReply.parse(
+        await command({ kind: "send", scope: "workspace", replies: [reply] }),
+      );
+    },
+    accept: () => {
+      return _accept(command);
+    },
+  };
+}
+
 function _controls(options: { catalog: Catalog; command: Command }) {
   const { catalog, command } = options;
   const server = makeScriptedServer(catalog);
@@ -138,20 +212,18 @@ function _controls(options: { catalog: Catalog; command: Command }) {
       host,
     );
   };
+  const makeConflicts = (
+    overrides: Partial<ConflictActionsConfig> = {},
+  ): ConflictActions => {
+    return _makeConflictActions({ catalog, getRows: client, overrides });
+  };
   return {
     command,
     client,
-    operations: async () => {
-      return RecordedOperations.parse(await command({ kind: "operations" }));
-    },
-    send: async (reply: unknown) => {
-      return DispatchReply.parse(
-        await command({ kind: "send", scope: "workspace", replies: [reply] }),
-      );
-    },
-    accept: () => {
-      return _accept(command);
-    },
+    /** Restores and copies through this host. */
+    conflicts: makeConflicts(),
+    makeConflicts,
+    ..._queueControls(command),
     snapshot: (rows: Record<string, SyncRow[]> = {}) => {
       return _snapshot({ server, command, rows });
     },

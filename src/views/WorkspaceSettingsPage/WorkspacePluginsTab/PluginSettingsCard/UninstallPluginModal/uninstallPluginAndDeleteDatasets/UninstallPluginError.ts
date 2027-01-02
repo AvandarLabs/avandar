@@ -2,8 +2,8 @@ import type { PluginInstallation } from "$/models/PluginInstallation/PluginInsta
 
 /**
  * Why an uninstall did not take effect.
- * - `still_installed`: the delete ran but the install is still there, as
- *   happens when row level security refuses a delete without raising an error.
+ * - `still_installed`: the server refused the delete, which is then the
+ *   `cause`, or the delete reported no error but the install is still there.
  * - `not_confirmed`: the delete ran but reading the install back failed, so it
  *   is unknown whether the plugin is still installed.
  */

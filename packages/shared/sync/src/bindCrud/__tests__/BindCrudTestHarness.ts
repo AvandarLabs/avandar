@@ -2,7 +2,7 @@
  * In-memory `SyncHost` test harness shared by `bindCrud` unit tests and
  * `createRdbCrudClient` sync integration tests.
  */
-import { propEq } from "@avandar/utils";
+import { isDefined, propEq } from "@avandar/utils";
 import {
   TEST_AUTHOR_ID,
   TEST_BASE_TIMESTAMP,
@@ -123,14 +123,13 @@ function _getOrCreateTable(options: {
 function _applyInMemoryChange(options: {
   state: PersistedHostState;
   change: SyncChange;
-}): SyncRow {
+}): SyncRow | undefined {
   const { state, change } = options;
   const table = _getOrCreateTable({
     tables: state.tables,
     name: change.table,
   });
-  const kind: "insert" | "update" = change.kind;
-  if (kind === "insert") {
+  if (change.kind === "insert") {
     const stored: SyncRow = {
       author_user_id: TEST_AUTHOR_ID,
       created_at: TEST_BASE_TIMESTAMP,
@@ -148,6 +147,10 @@ function _applyInMemoryChange(options: {
   if (!existing) {
     throw new Error(`Row not found: ${change.table}(${change.key})`);
   }
+  if (change.kind === "delete") {
+    table.delete(change.key);
+    return undefined;
+  }
   const updated: SyncRow = {
     ...existing,
     ...change.data,
@@ -162,9 +165,11 @@ function _applyInMemoryOperation(options: {
   op: Operation;
 }): SyncReceipt {
   const { state, op } = options;
-  const rows = op.changes.map((change) => {
-    return _applyInMemoryChange({ state, change });
-  });
+  const rows = op.changes
+    .map((change) => {
+      return _applyInMemoryChange({ state, change });
+    })
+    .filter(isDefined);
   state.seq += 1;
   state.queue.push({
     operationId: op.operationId,

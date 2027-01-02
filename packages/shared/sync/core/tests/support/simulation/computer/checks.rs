@@ -62,6 +62,10 @@ impl Computer {
             let detail = format!("has the line {found}, not {expected}");
             return Err(self.violation(Check::OrderHolds, &detail));
         }
+        if let Some(id) = self.line.first_released() {
+            let detail = format!("blocks edit {}, which needs no refused one", number(id));
+            return Err(self.violation(Check::EverythingArrives, &detail));
+        }
         for (edit, stored) in edits.iter().zip(&stored) {
             let is_unsent = |state| matches!(state, Waiting | Sending);
             // Which of these two it is shows in what happens to the edit.

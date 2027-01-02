@@ -44,6 +44,7 @@ fn individuals_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: Some("updated_at".to_owned()),
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -70,6 +71,7 @@ fn comments_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: Some("updated_at".to_owned()),
         writable: true,
         columns: vec![
             writable_col(
@@ -159,6 +161,7 @@ fn activity_events_table_spec() -> TableSpec {
         },
         foreign_keys: Vec::new(),
         deletable: false,
+        change_time_column: None,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { switchToWorkspaceUser } from "./auth";
 import { expectDatasetMetaPageDenied } from "./datasetSharingFlow";
+import { getSavedChangesFromRequest } from "./getSavedChangesFromRequest/getSavedChangesFromRequest";
 import {
   addShare,
   closeShareModal,
@@ -43,10 +44,13 @@ function _shareDialog(page: Page): Locator {
 
 function _isSharingWrite(request: Request): boolean {
   return (
-    request.method() !== "GET" &&
-    /\/rest\/v1\/(resource_shares|datasets|dashboards|rpc\/rpc_resources__)/.test(
-      request.url(),
-    )
+    getSavedChangesFromRequest(request).some(({ table }) => {
+      return ["resource_shares", "datasets", "dashboards"].includes(table);
+    }) ||
+    (request.method() !== "GET" &&
+      /\/rest\/v1\/(resource_shares|datasets|dashboards|rpc\/rpc_resources__)/.test(
+        request.url(),
+      ))
   );
 }
 
@@ -120,9 +124,7 @@ async function _openDataset(
     { timeout: MEDIUM_WAIT },
   );
   await expect(
-    options.page
-      .getByRole("paragraph")
-      .filter({ hasText: options.datasetName }),
+    options.page.getByRole("heading", { name: options.datasetName }),
   ).toBeVisible({ timeout: MEDIUM_WAIT });
 }
 

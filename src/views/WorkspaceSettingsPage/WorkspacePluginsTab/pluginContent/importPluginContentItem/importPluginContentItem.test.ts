@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
     startCsvImport: vi.fn(),
     dropLocalDataset: vi.fn(),
     insertCsvFileDataset: vi.fn(),
+    getDatasetById: vi.fn(),
     fullDelete: vi.fn(),
     startDatasetUpload: vi.fn(),
     insertContentImport: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       insertCsvFileDataset: mocks.insertCsvFileDataset,
+      getById: mocks.getDatasetById,
       fullDelete: mocks.fullDelete,
     },
   };
@@ -60,6 +62,7 @@ vi.mock(
 );
 
 const DATASET_ID = "00000000-0000-4000-8000-000000000042" as Dataset.Id;
+const STORED_DATASET = { id: DATASET_ID, name: "Mozambique provinces" };
 const CSV_TEXT = "province_code,province_name\nMOZ-1,Niassa\n";
 
 const ITEM: PluginContentItem = {
@@ -113,7 +116,8 @@ describe("importPluginContentItem", () => {
     mocks.insertCsvFileDataset.mockResolvedValue({ id: DATASET_ID });
     mocks.startDatasetUpload.mockResolvedValue(undefined);
     mocks.insertContentImport.mockResolvedValue({ id: "import-id" });
-    mocks.fullDelete.mockResolvedValue(undefined);
+    mocks.getDatasetById.mockResolvedValue(STORED_DATASET);
+    mocks.fullDelete.mockResolvedValue({ wasDeleted: true });
     mocks.dropLocalDataset.mockResolvedValue(undefined);
   });
 
@@ -208,7 +212,7 @@ describe("importPluginContentItem", () => {
 
     await expect(_importProvinces()).rejects.toThrow("upload failed");
 
-    expect(mocks.fullDelete).toHaveBeenCalledWith({ id: DATASET_ID });
+    expect(mocks.fullDelete).toHaveBeenCalledWith({ from: STORED_DATASET });
     expect(mocks.dropLocalDataset).toHaveBeenCalledWith({
       datasetId: DATASET_ID,
     });
@@ -220,7 +224,19 @@ describe("importPluginContentItem", () => {
 
     await expect(_importProvinces()).rejects.toThrow("duplicate key");
 
-    expect(mocks.fullDelete).toHaveBeenCalledWith({ id: DATASET_ID });
+    expect(mocks.fullDelete).toHaveBeenCalledWith({ from: STORED_DATASET });
+  });
+
+  it("drops only the local copy when the dataset was never saved", async () => {
+    mocks.insertCsvFileDataset.mockRejectedValue(new Error("insert failed"));
+    mocks.getDatasetById.mockResolvedValue(undefined);
+
+    await expect(_importProvinces()).rejects.toThrow("insert failed");
+
+    expect(mocks.fullDelete).not.toHaveBeenCalled();
+    expect(mocks.dropLocalDataset).toHaveBeenCalledWith({
+      datasetId: DATASET_ID,
+    });
   });
 
   it("rethrows the import's own error when deleting the dataset also fails", async () => {

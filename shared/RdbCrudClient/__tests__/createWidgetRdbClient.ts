@@ -13,9 +13,16 @@ export type WidgetClient = {
   getPage: (params: { pageSize: number; pageNum: number }) => Promise<unknown>;
   insert: (params: { data: Widget; intention?: Intention }) => Promise<Widget>;
   bulkInsert: (params: { data: Widget[] }) => Promise<Widget[]>;
-  update: (params: { id: string; data: { name: string } }) => Promise<Widget>;
-  delete: (params: { id: string }) => Promise<void>;
-  bulkDelete: (params: { ids: string[] }) => Promise<void>;
+  update: (params: {
+    from: Widget;
+    data: { name: string };
+    onlyIfUnchanged?: boolean;
+  }) => Promise<Widget>;
+  delete: (params: {
+    from: Widget;
+    onlyIfUnchanged?: boolean;
+  }) => Promise<void>;
+  bulkDelete: (params: { from: Widget[] }) => Promise<void>;
   getNamesFromRest: () => Promise<string[]>;
 };
 

@@ -162,7 +162,7 @@ props (`fz`, `fw`, `w`) go to the root.
 | `value`            | Current text (controlled)                                |
 | `onChange`         | Called as the user types in edit mode                    |
 | `onSave`           | Called with the new and previous text on a changed commit |
-| `onCancel`         | Called when an edit is discarded                         |
+| `onCancel`         | Called when an edit ends without a save                  |
 | `isSaving`         | Blocks editing while a save is in flight                 |
 | `disabled`         | Disables editing                                         |
 | `name`             | Labels the input; the text announces "Edit {name}"       |
@@ -178,7 +178,9 @@ props (`fz`, `fw`, `w`) go to the root.
 Structured-data renderer. Accepts a plain object or an array as `data` and
 renders a description list with type-aware formatters for dates, numbers,
 booleans, and text. Supports per-key render overrides for inline editing of
-leaf values via `ObjectKeyRenderOptionsMap`.
+leaf values via `ObjectKeyRenderOptionsMap`. `onSubmitChange` receives an edited
+table row and the same row as it was when the edit began, because the data can
+change while the row is open.
 
 ### `Select`
 

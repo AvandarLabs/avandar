@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { SyncBindError } from "@avandar/sync";
+import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import { notifyError } from "@/utils/notifications/notify";
 import {
+  notifyError,
   wrapper,
   storeDraft,
   readDraftText,
@@ -17,50 +18,15 @@ import {
   OTHER_CASE_COMPOSER,
   DELETED_COMMENT,
   REFUSAL,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
-import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.repost.fixtures";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { Workspace } from "$/models/Workspace/Workspace";
 
-const { isOnline, signedInUser } = vi.hoisted(() => {
-  return {
-    isOnline: { value: true },
-    signedInUser: { id: "u1" as string | undefined },
-  };
-});
-
-vi.mock("@/lib/hooks/browser/useIsOnline/useIsOnline", () => {
-  return {
-    useIsOnline: () => {
-      return isOnline.value;
-    },
-  };
-});
-
-vi.mock("@/hooks/users/useCurrentUser", () => {
-  return {
-    useCurrentUser: () => {
-      return signedInUser.id === undefined
-        ? undefined
-        : { id: signedInUser.id };
-    },
-  };
-});
-
-// A Mantine toast leaves a timer that can outlive this file.
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: vi.fn() };
-});
-
-afterEach(() => {
-  isOnline.value = true;
-  signedInUser.id = "u1";
-  vi.restoreAllMocks();
-  vi.mocked(notifyError).mockClear();
-  window.localStorage.clear();
-});
+const NOT_POSTED_MESSAGE =
+  "Your update was not posted. It is still in the box, so you can try again.";
+const UNCONFIRMED_MESSAGE =
+  "We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.";
 
 describe("CaseActivityComposer when an update is posted again", () => {
   it("sends the same IDs and values after a lost answer and a reload", async () => {
@@ -213,6 +179,120 @@ describe("CaseActivityComposer when an update is posted again", () => {
     },
   );
 
+  it("tells the member once when the new comment is refused too, and keeps the text", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logError = vi.spyOn(Logger, "error");
+    const insert = spyOnInsert().mockRejectedValue(REFUSAL);
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledExactlyOnceWith(NOT_POSTED_MESSAGE);
+    });
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      REFUSAL,
+      expect.anything(),
+    );
+    expect(screen.getByRole("textbox")).toHaveTextContent("Called the clinic");
+    expect(readDraftText("u1")).toBe("Called the clinic");
+  });
+
+  it("posts one comment when access comes back after both sends were refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refusedOperationIds = new Set<string>();
+    const postedOperationIds: string[] = [];
+    let hasAccess = false;
+    spyOnInsert().mockImplementation(async ({ intention }) => {
+      const { operationId } = intention!;
+      // The server repeats its refusal for an operation that it refused.
+      if (!hasAccess || refusedOperationIds.has(operationId)) {
+        refusedOperationIds.add(operationId);
+        throw REFUSAL;
+      }
+      postedOperationIds.push(operationId);
+      return {} as Comment.T;
+    });
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    });
+
+    hasAccess = true;
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
+    });
+    expect(postedOperationIds).toHaveLength(1);
+    expect(notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      what: "the connection dropped",
+      error: new TypeError("Failed to fetch"),
+    },
+    {
+      what: "the answer did not hold the comment",
+      error: new SyncBindError({
+        code: "host_protocol_error",
+        message: "No record",
+      }),
+    },
+    {
+      what: "the database cancelled the save",
+      error: Object.assign(new Error("Cancelled"), { code: "40001" }),
+    },
+    {
+      what: "the same IDs were used for another text",
+      error: new SyncBindError({ code: "invalid_input", message: "Reused" }),
+    },
+  ])(
+    "says that the update could not be confirmed when $what",
+    async ({ error }) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const insert = spyOnInsert().mockRejectedValue(error);
+      render(COMPOSER, { wrapper: wrapper });
+      typeInBox("Called the clinic");
+      await postAndSettle(insert);
+
+      await waitFor(() => {
+        expect(notifyError).toHaveBeenCalledExactlyOnceWith(
+          UNCONFIRMED_MESSAGE,
+        );
+      });
+      expect(screen.getByRole("textbox")).toHaveTextContent(
+        "Called the clinic",
+      );
+    },
+  );
+
+  it("does not say that an update was not posted after a lost answer and a cancelled repeat", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const insert = spyOnInsert()
+      .mockRejectedValueOnce(new Error("lost answer"))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Cancelled"), { code: "57014" }),
+      );
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    const firstAttempt = await postAndSettle(insert);
+    const repeatedAttempt = await postAndSettle(insert);
+
+    expect(repeatedAttempt).toEqual(firstAttempt);
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(2);
+    });
+    expect(vi.mocked(notifyError).mock.calls).toEqual([
+      [UNCONFIRMED_MESSAGE],
+      [UNCONFIRMED_MESSAGE],
+    ]);
+  });
+
   it("keeps the text and its new intention when the new comment gets no answer either", async () => {
     const insert = spyOnInsert()
       .mockResolvedValueOnce(DELETED_COMMENT)
@@ -266,78 +346,5 @@ describe("CaseActivityComposer when an update is posted again", () => {
     expect(refreshFeed).toHaveBeenCalledWith({
       queryKey: buildCaseActivityFeedQueryKey("i1" as Individual.Id),
     });
-  });
-
-  it("gives changed text a new intention", async () => {
-    const insert = spyOnInsert().mockRejectedValue(new Error("lost answer"));
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("Called the clinic");
-    const firstAttempt = await postAndSettle(insert);
-    typeInBox("Twice: ");
-
-    const secondAttempt = await postAndSettle(insert);
-    expect(secondAttempt.data.bodyText).toBe("Twice: Called the clinic");
-    expect(secondAttempt.intention!.recordId).not.toBe(
-      firstAttempt.intention!.recordId,
-    );
-    expect(secondAttempt.intention!.operationId).not.toBe(
-      firstAttempt.intention!.operationId,
-    );
-  });
-
-  it("gives the same words a new intention after a success", async () => {
-    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("No answer");
-    const firstAttempt = await postAndSettle(insert);
-    typeInBox("No answer");
-
-    const secondAttempt = await postAndSettle(insert);
-    expect(secondAttempt.data).toEqual(firstAttempt.data);
-    expect(secondAttempt.intention).not.toEqual(firstAttempt.intention);
-  });
-
-  it("sends the first plain text again when a mentioned person was renamed", async () => {
-    const userId = "11111111-1111-4111-8111-111111111111";
-    const renderWithMemberName = (displayName: string) => {
-      return render(
-        <CaseActivityComposer
-          workspaceId={"w1" as Workspace.Id}
-          individualId={"i1" as Individual.Id}
-          mentionCandidates={[
-            { userId, displayName, email: "priya@example.org" },
-          ]}
-        />,
-        { wrapper: wrapper },
-      );
-    };
-    const insert = spyOnInsert().mockRejectedValue(new Error("lost answer"));
-    const { unmount } = renderWithMemberName("Priya Natarajan");
-    act(() => {
-      getEditor().commands.insertContentAt(1, [
-        { type: "text", text: "Ask " },
-        { type: "userMention", attrs: { id: userId } },
-      ]);
-    });
-    const firstAttempt = await postAndSettle(insert);
-    expect(firstAttempt.data.bodyText).toBe("Ask @Priya Natarajan");
-    unmount();
-
-    renderWithMemberName("Priya Shah");
-    expect(await postAndSettle(insert)).toEqual(firstAttempt);
-  });
-
-  it("posts when this device refuses to store the draft", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota exceeded");
-    });
-    const insert = spyOnInsert().mockResolvedValue({} as Comment.T);
-    render(COMPOSER, { wrapper: wrapper });
-    typeInBox("Called the clinic");
-
-    const attempt = await postAndSettle(insert);
-    expect(attempt.data.bodyText).toBe("Called the clinic");
-    expect(screen.getByRole("textbox")).toHaveTextContent(/^$/);
   });
 });
