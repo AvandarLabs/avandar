@@ -10,7 +10,7 @@ type Props = { app: GisAppState; actions: GisAppLayerActions };
  * The layer list, with the open layer's controls underneath it. The list
  * stays on screen while a layer is being edited.
  */
-export function GisAppLayerPanel({ app, actions }: Props): ReactNode {
+export function GisAppLayerPanel({ app, actions }: Readonly<Props>): ReactNode {
   const selectedViewState = app.selectedLayerId
     ? app.layerViewStates.get(app.selectedLayerId)
     : undefined;

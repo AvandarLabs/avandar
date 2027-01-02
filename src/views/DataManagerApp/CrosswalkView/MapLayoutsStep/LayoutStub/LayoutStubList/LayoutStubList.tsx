@@ -4,8 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
 import css from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStub.module.css";
 import { useLayoutListKeyboard } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/useLayoutListKeyboard";
-import { LayoutStubRows } from "./LayoutStubRows";
-import type { LayoutStubRowOptions } from "./LayoutStubListRow";
+import { LayoutStubRows } from "./LayoutStubRows/LayoutStubRows";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { Virtualizer } from "@tanstack/react-virtual";
@@ -129,7 +128,7 @@ export function LayoutStubList(
     onSelectLayout: props.onSelectLayout,
     scrollToLayout: _makeScrollToLayout({ virtualizer, layoutIds }),
   });
-  const rowOptions: LayoutStubRowOptions = { props, keyboard, getOptionId };
+  const rowOptions = { props, keyboard, getOptionId };
   return (
     <div
       ref={scrollerRef}

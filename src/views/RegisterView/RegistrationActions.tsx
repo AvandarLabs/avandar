@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
-import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
+import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink/BackToLoginLink";
 import type { ReactElement } from "react";
 
 type Props = {

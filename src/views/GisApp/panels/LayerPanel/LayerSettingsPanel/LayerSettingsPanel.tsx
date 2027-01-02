@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { AnnotationSettingsBody } from "@/views/GisApp/GisAppLayerInspector/AnnotationInspectorPanel";
 import { LayerInspectorBody } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorBody";
-import { LayerSettingsBackButton } from "./LayerSettingsBackButton";
+import { LayerSettingsBackButton } from "./LayerSettingsBackButton/LayerSettingsBackButton";
 import css from "./LayerSettingsPanel.module.css";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";

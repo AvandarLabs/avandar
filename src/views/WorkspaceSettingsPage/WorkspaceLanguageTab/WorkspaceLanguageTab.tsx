@@ -3,7 +3,7 @@ import { Card, Radio, Stack, Text, Title } from "@mantine/core";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { isSupportedLocale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { useWorkspaceLanguage } from "@/i18n/useLanguagePreference";
-import { WorkspaceLanguageOption } from "./WorkspaceLanguageOption";
+import { WorkspaceLanguageOption } from "./WorkspaceLanguageOption/WorkspaceLanguageOption";
 import type { SupportedLocale } from "@/i18n/locales";
 
 /**

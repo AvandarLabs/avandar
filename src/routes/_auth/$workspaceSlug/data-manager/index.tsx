@@ -35,7 +35,7 @@ function DataManagerRoot(): ReactNode {
   // has once a dataset is picked.
   return (
     <AppView>
-      <Center flex={1} p="lg" mih={0} className={css.detail}>
+      <Center flex={1} p="lg" mih={0} className={css.dataManagerRootDetail}>
         <DataManagerEmptyState
           hasDatasets={(allDatasets?.length ?? 0) > 0}
           onImportClick={() => {

@@ -43,7 +43,7 @@ export function AuthLayout({
           </Title>
 
           {subtitle ? (
-            <Text ta="center" className={css.subtitle} c="dimmed">
+            <Text ta="center" className={css.authLayoutSubtitle} c="dimmed">
               {subtitle}
             </Text>
           ) : null}

@@ -1,4 +1,4 @@
-import { MobileHeader } from "@/components/AppShell/MobileHeader";
+import { MobileHeader } from "@/components/AppShell/MobileHeader/MobileHeader";
 import type { AppShellLayoutState } from "@/components/AppShell/useAppShellLayout";
 import type { CSSProperties, ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import { Divider, Stack } from "@mantine/core";
-import { NavbarLinkItem } from "@/components/AppShell/Navbar/NavbarLinkItem";
+import { NavbarLinkItem } from "@/components/AppShell/Navbar/NavbarLinkItem/NavbarLinkItem";
 import type { NavbarLink } from "@/config/NavbarLinks/NavbarLinks";
 import type { ReactNode } from "react";
 

@@ -52,7 +52,7 @@ export function ShareSummaryLine({ spans }: Props): JSX.Element {
             color={VARIANT_COLOR[span.variant]}
             radius="sm"
             mx={2}
-            className={css.badge}
+            className={css.shareSummaryLineBadge}
           >
             {span.label}
           </Badge>

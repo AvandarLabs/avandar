@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { match } from "ts-pattern";
 import { PaidPlanPriceRow } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow";
-import { PlanSwitch } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanVariantSwitch";
+import { PlanSwitch } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanVariantSwitch/PlanVariantSwitch";
 import {
   isValidFreePlanVariant,
   isValidPaidPlanVariant,

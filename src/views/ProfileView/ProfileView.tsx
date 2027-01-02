@@ -8,7 +8,7 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DisplayNameSection } from "./DisplayNameSection";
-import { EmailSection } from "./EmailSection";
+import { EmailSection } from "./EmailSection/EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import { TutorialSection } from "./TutorialSection/TutorialSection";
 import type { User } from "$/models/User/User";

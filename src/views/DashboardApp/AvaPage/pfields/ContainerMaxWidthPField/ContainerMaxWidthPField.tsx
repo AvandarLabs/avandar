@@ -133,7 +133,7 @@ export function ContainerMaxWidthPField({
           step={1}
           size="xs"
           disabled={readOnly === true}
-          classNames={{ input: css.input }}
+          classNames={{ input: css.containerMaxWidthInput }}
         />
         <SegmentedControl<ContainerMaxWidthUnit>
           size="xs"

@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Skeleton, Stack, Text } from "@mantine/core";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { ColumnHeadlineSentence } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence";
+import { ColumnHeadlineSentence } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence";
 import { ColumnSummaryCounts } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnSummaryCounts";
 import { ColumnTypeVisual } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnTypeVisual";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";

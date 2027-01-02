@@ -8,19 +8,23 @@ type Props = {
 };
 
 /** Shows PlaceForm's picked location with its change-location action. */
-export function PlaceLocationHeader(options: Readonly<Props>): ReactNode {
+export function PlaceLocationHeader({
+  label,
+  actionLabel,
+  onChangeLocation,
+}: Readonly<Props>): ReactNode {
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Text size="xs" c="dimmed">
-        {options.label}
+        {label}
       </Text>
       <Button
         size="compact-xs"
         variant="subtle"
         color="neutral"
-        onClick={options.onChangeLocation}
+        onClick={onChangeLocation}
       >
-        {options.actionLabel}
+        {actionLabel}
       </Button>
     </Group>
   );

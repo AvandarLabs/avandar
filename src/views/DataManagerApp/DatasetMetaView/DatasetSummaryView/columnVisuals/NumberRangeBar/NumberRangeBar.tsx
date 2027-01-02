@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box } from "@mantine/core";
 import { NumberRangeLabels } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeLabels";
-import { NumberRangeTrack } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeTrack";
+import { NumberRangeTrack } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeTrack/NumberRangeTrack";
 import type { CSSProperties, ReactNode } from "react";
 
 type Props = {

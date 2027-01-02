@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Alert, Button, Group, Stack, TextInput } from "@mantine/core";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
-import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
+import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink/BackToLoginLink";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { UseFieldReturnType } from "@mantine/form";
 import type { FormEventHandler, ReactNode } from "react";

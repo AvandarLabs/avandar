@@ -5,9 +5,3 @@
 .currentPlanBadgeTooltip {
   box-shadow: var(--mantine-shadow-lg);
 }
-
-.highlightedVariant {
-  background-color: var(--mantine-color-blue-0);
-  border: 2px solid var(--mantine-color-blue-3);
-  border-radius: var(--mantine-radius-md);
-}

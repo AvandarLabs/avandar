@@ -13,8 +13,3 @@
 :global([class*="_PuckHeader-tools"]) {
   gap: var(--mantine-spacing-xs);
 }
-
-.codeBlock {
-  margin: 0;
-  white-space: pre-wrap;
-}
