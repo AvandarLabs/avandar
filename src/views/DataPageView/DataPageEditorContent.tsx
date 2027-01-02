@@ -25,6 +25,28 @@ type Props = {
   >;
 };
 
+function usePhoneReader(options: Readonly<Pick<Props, "attempt" | "page">>) {
+  const { t } = useLingui();
+  const dataPageId = options.page?.dataPageId;
+  return (
+    document: ComponentProps<typeof LiveDataPageReader>["document"],
+    isNewer: boolean,
+  ): ReactNode => {
+    return (
+      <AppSlate title={t`Page`} containerProps={{ bg: "white" }}>
+        {isNewer ? <ReloadNotice dataPageId={dataPageId} canRead /> : null}
+        <LiveDataPageReader
+          key={options.attempt}
+          document={document}
+          notice={
+            <PageViewLine text={t`Open this page on a computer to edit it.`} />
+          }
+        />
+      </AppSlate>
+    );
+  };
+}
+
 /** Renders a loaded page or its loading, failed, or unreadable state. */
 export function DataPageEditorContent({
   loading,
@@ -34,7 +56,7 @@ export function DataPageEditorContent({
   isPhoneReader,
   editorProps,
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+  const renderPhoneReader = usePhoneReader({ attempt, page });
   const { workspaceSlug } = useParams({ strict: false });
   return loading.status === "loading" ? (
     <DataPageSkeleton />
@@ -54,18 +76,10 @@ export function DataPageEditorContent({
       <ReloadNotice dataPageId={page?.dataPageId} />
     </DataPageMessage>
   ) : isPhoneReader ? (
-    <AppSlate title={t`Page`} containerProps={{ bg: "white" }}>
-      {loading.result.status === "newer" ? (
-        <ReloadNotice dataPageId={page?.dataPageId} canRead />
-      ) : null}
-      <LiveDataPageReader
-        key={attempt}
-        document={loading.result.document}
-        notice={
-          <PageViewLine text={t`Open this page on a computer to edit it.`} />
-        }
-      />
-    </AppSlate>
+    renderPhoneReader(
+      loading.result.document,
+      loading.result.status === "newer",
+    )
   ) : (
     <DataPageEditor
       {...editorProps}
