@@ -2,6 +2,7 @@ import { where } from "@avandar/utils";
 import { expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { act, screen, waitFor } from "@/test-utils";
@@ -193,24 +194,30 @@ it.each([
     }
     const [query] = mock.runQuery.mock.calls[0]!;
     const snapshot = query.virtualDatasetSnapshot;
-    const expectedReason =
-      change === "account" || change === "workspace"
-        ? "different session"
-        : change === "missing definition"
+    const result = WorkspaceQuerySession.runQuery({
+      ...query,
+      virtualDatasetSnapshot:
+        change === "missing definition"
+          ? { ...snapshot, definitionsById: new Map() }
+          : snapshot,
+      workspaceId: change === "workspace" ? uuid<Workspace.Id>() : WORKSPACE_ID,
+      rawSql: `SELECT * FROM "${change === "unverified source" ? other.id : VIRTUAL.id}"`,
+    });
+    if (change === "account" || change === "workspace") {
+      await expect(result).rejects.toBeInstanceOf(
+        WorkspaceMembershipDeniedError,
+      );
+      await expect(result).rejects.toHaveProperty(
+        "code",
+        change === "account" ? "principal-mismatch" : "workspace-mismatch",
+      );
+    } else {
+      await expect(result).rejects.toThrow(
+        change === "missing definition"
           ? "outside the verified snapshot"
-          : "Cannot query relation";
-    await expect(
-      WorkspaceQuerySession.runQuery({
-        ...query,
-        virtualDatasetSnapshot:
-          change === "missing definition"
-            ? { ...snapshot, definitionsById: new Map() }
-            : snapshot,
-        workspaceId:
-          change === "workspace" ? uuid<Workspace.Id>() : WORKSPACE_ID,
-        rawSql: `SELECT * FROM "${change === "unverified source" ? other.id : VIRTUAL.id}"`,
-      }),
-    ).rejects.toThrow(expectedReason);
+          : "Cannot query relation",
+      );
+    }
     expect(mock.getMember).toHaveBeenCalledOnce();
     expect(mock.getDefinitions).toHaveBeenCalledOnce();
     expect(mock.runRawQuery).not.toHaveBeenCalled();
