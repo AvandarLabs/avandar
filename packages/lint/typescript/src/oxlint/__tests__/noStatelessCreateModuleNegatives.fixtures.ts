@@ -77,4 +77,3 @@ export const CONSUMER_NEGATIVES = [
   "type Contract = typeof MathOps;", "type Generated = typeof MathOps.getModuleName;",
   "\\u0065val('MathOps.getModuleName()');",
 ];
-
