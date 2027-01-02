@@ -7,11 +7,12 @@ import { FindLocationsSteps } from "@/views/DataManagerApp/FindLocationsModal/Fi
 import { SetupFailureCallout } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout";
 import { useFlowSetup } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/useFlowSetup";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   FindLocationsInitialStep,
   FindLocationsServices,
+  LocationsRunOwner,
+  OnLocationsRunStarted,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 type Props = Readonly<{
@@ -21,12 +22,15 @@ type Props = Readonly<{
   /** The person who agrees and starts the run. */
   userId: string;
 
+  /** The session and access of the window, which its runs belong to. */
+  runOwner?: LocationsRunOwner;
+
   /** Keep the same object for as long as the flow is mounted. */
   services: FindLocationsServices;
 
   /** "confirm" opens at the agreement when the saved settings allow it. */
   initialStep?: FindLocationsInitialStep;
-  onRunStarted?: (jobId: BackgroundJob.Id) => void;
+  onRunStarted?: OnLocationsRunStarted;
   onClose: () => void;
 
   /** The modal the flow is in, which stays open while a run is starting. */
@@ -42,10 +46,11 @@ export function FindLocationsFlow({
   datasetId,
   onClose,
   onRunStarted,
+  runOwner,
   services,
   userId,
   workspaceId,
-  initialStep,
+  initialStep = "setup",
   modalId,
 }: Props): JSX.Element {
   const { t } = useLingui();
@@ -66,6 +71,7 @@ export function FindLocationsFlow({
         datasetId,
         workspaceId: workspaceId,
         userId,
+        runOwner,
         services,
         columns: known.columns,
         choices,
@@ -76,10 +82,7 @@ export function FindLocationsFlow({
         onClose,
       }}
     >
-      <FindLocationsSteps
-        initialStep={initialStep ?? "setup"}
-        modalId={modalId}
-      />
+      <FindLocationsSteps initialStep={initialStep} modalId={modalId} />
     </FindLocationsContext.Provider>
   );
 }

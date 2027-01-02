@@ -17,8 +17,8 @@ type Props = {
 /**
  * Trailing action cluster rendered inside `DatasetMetaHeader`: share-only
  * badge, dataset overflow menu, and the watcher that refreshes the dataset
- * when a run started from that menu ends. The window the run was started in
- * is closed by then.
+ * when a run started from that menu or from the Locations section ends. The
+ * window the run was started in is closed by then.
  */
 export function DatasetMetaHeaderActions({
   dataset,

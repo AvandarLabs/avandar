@@ -7,21 +7,28 @@ import { isJobTicketCurrent } from "@/lib/jobs/isJobTicketCurrent";
 import { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsServices,
+  LocationsRunOwner,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /**
  * The session one window works in.
  *
  * - `connecting`: nothing was read or sent yet, because the person's session
  *   is not ready. It opens by itself once it is.
- * - `open`: `services` keep being the same object.
+ * - `open`: `services` and `owner` keep being the same objects. `owner` is the
+ *   session and the access to the dataset that the window opened with.
  * - `ended`: the person, their connection or their access to the dataset
  *   changed since. It never opens again.
  */
 export type WindowSession =
   | { status: "connecting"; isOffline: boolean }
-  | { status: "open"; services: FindLocationsServices; userId: string }
+  | {
+      status: "open";
+      services: FindLocationsServices;
+      owner: LocationsRunOwner;
+    }
   | { status: "ended" };
 
 type WindowSessionOptions = Readonly<{
@@ -32,14 +39,17 @@ type WindowSessionOptions = Readonly<{
   closeSignal: AbortSignal;
 }>;
 
-/** The session and the access to the dataset that a window opened with. */
-type Opening = Readonly<{ ticket: Readonly<JobTicket>; accessToken: string }>;
-
 /** Takes the first ready session and access, and says when either ended. */
 function useOpening(
   options: Readonly<Pick<WindowSessionOptions, "datasetId" | "workspaceId">>,
-): { opening: Opening | undefined; hasEnded: boolean; isOffline: boolean } {
-  const [opening, setOpening] = useState<Opening | undefined>(undefined);
+): {
+  opening: LocationsRunOwner | undefined;
+  hasEnded: boolean;
+  isOffline: boolean;
+} {
+  const [opening, setOpening] = useState<LocationsRunOwner | undefined>(
+    undefined,
+  );
   const [hasEnded, setHasEnded] = useState(false);
   const session = useSyncExternalStore(
     JobSession.subscribe,
@@ -60,7 +70,13 @@ function useOpening(
     scope !== undefined &&
     state === "ready"
   ) {
-    setOpening({ ticket: { scope, revision }, accessToken });
+    const { datasetId, workspaceId } = options;
+    setOpening({
+      ticket: { scope, revision },
+      workspaceId,
+      datasetId,
+      accessToken,
+    });
   }
   if (
     opening !== undefined &&
@@ -119,5 +135,5 @@ export function useWindowSession(options: WindowSessionOptions): WindowSession {
   }
   return opening === undefined || services === undefined
     ? { status: "connecting", isOffline }
-    : { status: "open", services, userId: opening.ticket.scope.userId };
+    : { status: "open", services, owner: opening };
 }

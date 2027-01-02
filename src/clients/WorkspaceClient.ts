@@ -238,7 +238,11 @@ export const WorkspaceClient = createUsableServiceClient(
         getWorkspacesOfCurrentUser: () => {
           return _getWorkspacesOfCurrentUser(deps);
         },
-        getUsersForWorkspace: (params: { workspaceId: Workspace.Id }) => {
+        getUsersForWorkspace: (params: {
+          workspaceId: Workspace.Id;
+          /** Only keeps the lists that different sessions read apart. */
+          sessionGeneration?: number;
+        }) => {
           return _getUsersForWorkspace({ ...deps, ...params });
         },
       };

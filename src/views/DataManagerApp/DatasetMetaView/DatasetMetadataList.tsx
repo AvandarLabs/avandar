@@ -199,6 +199,10 @@ function useUpdateDatasetColumn(
       DatasetColumnClient.QueryKeys.getAll(
         where("dataset_id", "eq", datasetId),
       ),
+      // The Locations section reads the dataset's columns under this one.
+      DatasetColumnClient.QueryKeys.getAll(
+        where("dataset_id", "in", [datasetId]),
+      ),
       [DatasetQueryClient.getClientName()],
     ],
     onSuccess: () => {

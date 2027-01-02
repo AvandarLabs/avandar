@@ -1,10 +1,11 @@
 import { createContext, useContext } from "react";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   FindLocationsServices,
+  LocationsRunOwner,
+  OnLocationsRunStarted,
   SavedAddressSettings,
 } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
@@ -25,6 +26,12 @@ export type FindLocationsContextValue = {
 
   /** The person who agrees and starts the run. */
   userId: string;
+
+  /**
+   * The session and access of the window, which its runs belong to. Undefined
+   * for pages shown without a window.
+   */
+  runOwner?: LocationsRunOwner;
   services: FindLocationsServices;
 
   /** Every column of the dataset, for reading stored names. */
@@ -44,7 +51,7 @@ export type FindLocationsContextValue = {
 
   /** Reads the columns and saved settings again after a failed read. */
   readSetupAgain: () => void;
-  onRunStarted: ((jobId: BackgroundJob.Id) => void) | undefined;
+  onRunStarted: OnLocationsRunStarted | undefined;
   onClose: () => void;
 };
 

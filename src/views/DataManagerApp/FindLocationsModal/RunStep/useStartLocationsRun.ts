@@ -6,6 +6,7 @@ import { hasAgreedColumns } from "@/views/DataManagerApp/FindLocationsModal/hasA
 import { refreshRunningJobs } from "@/views/DataManagerApp/FindLocationsModal/RunStep/refreshRunningJobs";
 import { runWithLimit } from "@/views/DataManagerApp/FindLocationsModal/RunStep/runWithLimit";
 import { startLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/RunStep/startLocationsRun/startLocationsRun";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   AgreedRunSummary,
@@ -72,6 +73,10 @@ type StartOptions = {
   context: FindLocationsContextValue;
 };
 
+/** A started run, and the context of the press that started it. */
+type RunReport = Readonly<{ jobId: BackgroundJob.Id }> &
+  Readonly<Pick<FindLocationsContextValue, "onRunStarted" | "runOwner">>;
+
 function _isRunUnaccountedFor(failure: RunStartFailure | undefined): boolean {
   return failure?.kind === "unknown" && !failure.didRefreshRunningJobs;
 }
@@ -123,11 +128,23 @@ function _refreshOutdatedPages(
   }
 }
 
+/** Reports a run, and whose it is when the pages are in a window. */
+function _reportRun(report: RunReport): void {
+  const { jobId, onRunStarted, runOwner } = report;
+  if (runOwner === undefined) {
+    onRunStarted?.(jobId);
+  } else {
+    onRunStarted?.(jobId, runOwner);
+  }
+}
+
 /** Starts the run and closes the window, or returns why it did not. */
 async function _startAndClose(
   options: Readonly<StartOptions>,
 ): Promise<RunStartFailure | undefined> {
-  const { onClose, onRunStarted } = options.context;
+  // Read before anything is awaited. The context of the press holds the
+  // session of the agreement, and a later one must never be named instead.
+  const { onClose, onRunStarted, runOwner } = options.context;
   const { services } = options.agreed;
   const outcome = await _checkColumnsAndStart(options);
   if (outcome.kind === "failed") {
@@ -138,7 +155,7 @@ async function _startAndClose(
   // The run counts as started even if another person signed in meanwhile.
   // The window and the run's progress are then no longer this person's.
   if (services.isOwnerCurrent()) {
-    onRunStarted?.(outcome.jobId);
+    _reportRun({ jobId: outcome.jobId, onRunStarted, runOwner });
     onClose();
   }
   return undefined;
@@ -241,7 +258,8 @@ function useStartProgress(agreed: AgreedRunSummary | undefined): {
  * Call it from the component that stays mounted while the pages change, so a
  * press that may have started a run is not forgotten by going back. Pass
  * undefined while there is no agreement. A run accepted after the window
- * closed is still reported, unless another person signed in meanwhile.
+ * closed is still reported, unless another person signed in meanwhile. The
+ * report names the session it was agreed to in, which may have ended by then.
  *
  * It uses component state instead of a mutation, because the mutation cache
  * would keep the addresses after the window closes.

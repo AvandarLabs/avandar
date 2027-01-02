@@ -4,6 +4,7 @@ import { Box, Stack } from "@mantine/core";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { DatasetPreviewSection } from "@/components/DatasetPreviewSection/DatasetPreviewSection";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { DatasetLocationsSection } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSection";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
 import type { DatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { ReactNode } from "react";
@@ -22,7 +23,8 @@ type Props = {
 
 /**
  * Metadata tab panel inside `DatasetMetaView`: editable description, columns
- * table, and data preview section.
+ * table, the Locations section for a located dataset, and data preview
+ * section.
  */
 export function DatasetMetadataTabPanel({
   data,
@@ -53,6 +55,9 @@ export function DatasetMetadataTabPanel({
           columnCodesByName={data.columnCodes.byColumnName}
         />
       </AppViewSection>
+      {dataset.sourceType === "virtual" ? null : (
+        <DatasetLocationsSection datasetId={dataset.id} />
+      )}
       <DatasetPreviewSection
         columnNames={data.datasetColumnNames}
         rows={data.previewData}

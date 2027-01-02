@@ -288,13 +288,15 @@ async function _runLeasedCollection(
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
   _assertProofStillCurrent(foundSnapshot.bindingProof);
   _assertProofStillCurrent(foundSnapshot.foundProof);
-  return buildCollectAddressChainsResult({
+  const totals = buildCollectAddressChainsResult({
     distinctAddresses,
     foundLocations: foundSnapshot.rows,
     countryName,
     onlyMissing: validatedOptions.onlyMissing,
     limit: validatedOptions.limit,
   });
+  // Releasing the lease is slow enough for a newer read to arrive.
+  return { ...totals, foundEpoch: foundSnapshot.foundProof?.foundEpoch };
 }
 
 async function _prepareAuthorizedCollection(

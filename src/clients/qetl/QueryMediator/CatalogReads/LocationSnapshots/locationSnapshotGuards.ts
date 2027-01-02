@@ -7,6 +7,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { areFoundRowsEqual } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/areFoundRowsEqual";
 import {
   applyBindingTransitionOnPublish,
   clearFoundQueriesForUnboundDataset as clearUnboundFoundQueriesWithMatcher,
@@ -303,6 +304,33 @@ export function assertLocationSnapshotRequestCurrent(
   }
 }
 
+/**
+ * Whether a bound read confirmed exactly the found rows its query still holds a
+ * valid proof of, so readers that used those rows stay current.
+ */
+function _hasUnchangedBoundRows(
+  options: StageLocationSnapshotOptions<LocationSnapshotValue>,
+): boolean {
+  const { queryClient, token, snapshotValue, bindingRevision } = options;
+  const { kind, liveQuery: query, priorValidProof: prior, ticket } = token;
+  return (
+    kind === "found" &&
+    prior !== undefined &&
+    prior === getProofForQuery(query) &&
+    bindingRevision !== null &&
+    bindingRevision === token.bindingRevision &&
+    bindingRevision === prior.bindingRevision &&
+    hasMatchingSnapshotProof({
+      queryClient,
+      query,
+      kind,
+      ticket,
+      bindingRevision,
+    }) &&
+    areFoundRowsEqual({ priorValue: prior.snapshotValue, value: snapshotValue })
+  );
+}
+
 function _computePublishedSnapshotEpochs<Value extends LocationSnapshotValue>(
   options: StageLocationSnapshotOptions<Value>,
 ): { snapshotEpoch: number; foundEpoch: number } {
@@ -332,7 +360,7 @@ function _computePublishedSnapshotEpochs<Value extends LocationSnapshotValue>(
     publishedValue === EMPTY_FOUND_LOCATIONS &&
     (token.priorValidProof === undefined ||
       token.priorValidProof.bindingRevision === null);
-  if (isUnchangedUnboundEmpty) {
+  if (isUnchangedUnboundEmpty || _hasUnchangedBoundRows(options)) {
     return { snapshotEpoch: token.snapshotEpoch, foundEpoch: token.foundEpoch };
   }
   const foundEpoch = advanceDatasetFoundEpoch(token.ticket.datasetId);

@@ -5,17 +5,29 @@
  */
 
 import { prop } from "@avandar/utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { MAX_CHAINS_PER_JOB } from "$/utils/geocoding/geocoding.constants";
 import {
   LOCATED_DATASET_ID,
+  LOCATED_USER_ID,
+  LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
   createStubDuckDbConnection,
   createStubRunQueryForTest,
+  installTimedCollectorQueryClient,
   makeCollectorDatasetForTest,
   makeFiveKeyDistinctAddresses,
   makeFiveKeyFoundLocations,
@@ -88,25 +100,30 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
 });
 
-describe("collectAddressChains totals and chain selection", () => {
-  it("computes full totals before filtering or limiting for missing-only limit 1, unrestricted, limit 0, and unfiltered limit 1", async () => {
-    const { runQuery } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const base = {
+/** Collects the located dataset's addresses from its two address columns. */
+function _collect(
+  options: Readonly<{ onlyMissing: boolean; limit?: number }>,
+): ReturnType<typeof collectAddressChains> {
+  return collectAddressChains({
+    runnerOptions: makeWorkspaceRunnerOptionsForTest(),
+    runQuery: createStubRunQueryForTest().runQuery,
+    collectOptions: {
       datasetId: LOCATED_DATASET_ID,
       addressColumnOriginalNames: ["street", "city"],
       countryName: "United Kingdom",
-    };
+      ...options,
+    },
+  });
+}
 
-    const missingLimitOne = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: { ...base, onlyMissing: true, limit: 1 },
-    });
+describe("collectAddressChains totals and chain selection", () => {
+  it("computes full totals before filtering or limiting for missing-only limit 1, unrestricted, limit 0, and unfiltered limit 1", async () => {
+    const missingLimitOne = await _collect({ onlyMissing: true, limit: 1 });
     expect(missingLimitOne).toMatchObject({
       rowCount: 11,
       distinctAddressCount: 5,
@@ -116,11 +133,7 @@ describe("collectAddressChains totals and chain selection", () => {
     expect(missingLimitOne.rowCountByAddressKey).toEqual({ d: 1 });
     expect(missingLimitOne.chains.map(prop("addressKey"))).toEqual(["d"]);
 
-    const missingAll = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: { ...base, onlyMissing: true },
-    });
+    const missingAll = await _collect({ onlyMissing: true });
     expect(missingAll).toMatchObject({
       rowCount: 11,
       distinctAddressCount: 5,
@@ -129,11 +142,7 @@ describe("collectAddressChains totals and chain selection", () => {
     });
     expect(missingAll.chains.map(prop("addressKey"))).toEqual(["d", "e"]);
 
-    const unfilteredAll = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: { ...base, onlyMissing: false },
-    });
+    const unfilteredAll = await _collect({ onlyMissing: false });
     expect(unfilteredAll).toMatchObject({
       rowCount: 11,
       distinctAddressCount: 5,
@@ -148,24 +157,17 @@ describe("collectAddressChains totals and chain selection", () => {
       "e",
     ]);
 
-    const limitZero = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: { ...base, onlyMissing: false, limit: 0 },
-    });
+    const limitZero = await _collect({ onlyMissing: false, limit: 0 });
     expect(limitZero).toEqual({
       chains: [],
       rowCountByAddressKey: {},
       rowCount: 11,
       distinctAddressCount: 5,
       missingAddressCount: 2,
+      foundEpoch: expect.any(Number),
     });
 
-    const unfilteredLimitOne = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: { ...base, onlyMissing: false, limit: 1 },
-    });
+    const unfilteredLimitOne = await _collect({ onlyMissing: false, limit: 1 });
     expect(unfilteredLimitOne).toMatchObject({
       rowCount: 11,
       distinctAddressCount: 5,
@@ -175,50 +177,67 @@ describe("collectAddressChains totals and chain selection", () => {
     expect(unfilteredLimitOne.chains.map(prop("addressKey"))).toEqual(["a"]);
   });
 
-  it("handles all-blank, empty, and all-attempted datasets accurately", async () => {
-    const { runQuery } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const base = {
+  it("keeps an earlier found proof current when a count at expiry rereads equal rows", async () => {
+    const timedClient = installTimedCollectorQueryClient();
+    onTestFinished(() => {
+      timedClient.clear();
+    });
+    const readAt = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(readAt);
+    const ticket = LocationReadScope.capture({
+      userId: LOCATED_USER_ID,
+      workspaceId: LOCATED_WORKSPACE_ID,
       datasetId: LOCATED_DATASET_ID,
-      addressColumnOriginalNames: ["street", "city"],
-      countryName: "United Kingdom",
-      onlyMissing: true,
-    };
+    });
+    const { binding } =
+      await CatalogReads.readGeocodingBindingWithProof(ticket);
+    const first = await CatalogReads.readFoundLocationsWithProof(
+      ticket,
+      binding,
+    );
 
+    clock.mockReturnValue(readAt + 6 * 60 * 1000);
+    const result = await _collect({ onlyMissing: true, limit: 0 });
+
+    expect(result).toEqual({
+      chains: [],
+      rowCountByAddressKey: {},
+      rowCount: 11,
+      distinctAddressCount: 5,
+      missingAddressCount: 2,
+      foundEpoch: first.proof!.foundEpoch,
+    });
+    expect(getFoundMock).toHaveBeenCalledTimes(2);
+    expect(LocationSnapshots.isConsumptionProofCurrent(first.proof!)).toBe(
+      true,
+    );
+  });
+
+  it("returns no missing chains and preserves totals for blank, empty, and fully attempted datasets", async () => {
     readDistinctAddressesMock.mockResolvedValueOnce({
       rowCount: 4,
       addresses: [],
     });
-    expect(
-      await collectAddressChains({
-        runnerOptions,
-        runQuery,
-        collectOptions: base,
-      }),
-    ).toEqual({
+    expect(await _collect({ onlyMissing: true })).toEqual({
       chains: [],
       rowCountByAddressKey: {},
       rowCount: 4,
       distinctAddressCount: 0,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
 
     readDistinctAddressesMock.mockResolvedValueOnce({
       rowCount: 0,
       addresses: [],
     });
-    expect(
-      await collectAddressChains({
-        runnerOptions,
-        runQuery,
-        collectOptions: base,
-      }),
-    ).toEqual({
+    expect(await _collect({ onlyMissing: true })).toEqual({
       chains: [],
       rowCountByAddressKey: {},
       rowCount: 0,
       distinctAddressCount: 0,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
 
     getFoundMock.mockResolvedValue([
@@ -235,17 +254,14 @@ describe("collectAddressChains totals and chain selection", () => {
       }),
     ]);
     await AvaQueryClient.invalidateQueries();
-    const allAttempted = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: base,
-    });
+    const allAttempted = await _collect({ onlyMissing: true });
     expect(allAttempted).toEqual({
       chains: [],
       rowCountByAddressKey: {},
       rowCount: 11,
       distinctAddressCount: 5,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
   });
 

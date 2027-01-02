@@ -1,0 +1,16 @@
+.locationMatchCountList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.locationSettingsFacts {
+  display: grid;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+  overflow-wrap: anywhere;
+}

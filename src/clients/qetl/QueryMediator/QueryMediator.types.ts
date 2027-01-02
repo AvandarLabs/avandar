@@ -348,4 +348,6 @@ export type CollectAddressChainsResult = {
   rowCount: number;
   distinctAddressCount: number;
   missingAddressCount: number;
+  /** The version of the found locations subtracted, when any were read. */
+  foundEpoch?: number;
 };

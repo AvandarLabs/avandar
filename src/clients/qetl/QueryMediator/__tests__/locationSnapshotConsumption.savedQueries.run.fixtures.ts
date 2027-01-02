@@ -27,10 +27,13 @@ import {
   OUTER_ID,
   SAVED_QUERY_IDS,
   SIBLING_ID,
+  SOURCE_ID,
   SQL_BY_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/locationSnapshotConsumption.savedQueries.fixtures";
+import { captureCatalogTestTicket } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -39,8 +42,11 @@ import type {
   RelationCacheWrite,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { DuckDbLoadParquetOptions } from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { RunQetlQueryOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
+/** How long the location query client answers from its cache. */
+const LOCATION_STALE_MS = 6 * 60 * 1000;
 const FINAL_SQL = `SELECT * FROM "${OUTER_ID}", "${SIBLING_ID}"`;
 
 /** The ways a caller asks for its relations to be checked. */
@@ -106,6 +112,39 @@ export async function changeSource(): Promise<void> {
   await savedQueryRun.queryClient.invalidateQueries({
     queryKey: ["GeocodedAddressClient"],
   });
+}
+
+/** Has the server answer each request with a new copy of one match. */
+export function serveMatch(
+  match: Parameters<typeof makeFoundLocationForTest>[0] = {},
+): void {
+  foundLocationsGetAllByDatasetIdMock.mockImplementation(async () => {
+    return [makeFoundLocationForTest(match)];
+  });
+}
+
+async function _readSourceProof(): Promise<LocationSnapshotConsumptionProof> {
+  const ticket = captureCatalogTestTicket(SOURCE_ID);
+  const { binding } = await CatalogReads.readGeocodingBindingWithProof(ticket);
+  const { proof } = await CatalogReads.readFoundLocationsWithProof(
+    ticket,
+    binding,
+  );
+  if (proof === undefined) {
+    throw new Error("The source has no location settings");
+  }
+  return proof;
+}
+
+/**
+ * Reads the source again once its rows expire, without invalidating them.
+ * Returns whether the rows read before are still current.
+ */
+export async function rereadSourceAtExpiry(): Promise<boolean> {
+  const priorProof = await _readSourceProof();
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + LOCATION_STALE_MS);
+  await _readSourceProof();
+  return LocationSnapshots.isConsumptionProofCurrent(priorProof);
 }
 
 function _mockDuckDb(): void {

@@ -16,6 +16,7 @@ import {
 import {
   createServicesWithSavedSettings,
   goToStartPage,
+  makeLiveRunOwner,
   openTestWindow,
   resetTestWindow,
   SHOWN_ADDRESS,
@@ -178,6 +179,7 @@ describe("when the session of an open window ends", () => {
       }),
     );
     const { onRunStarted } = openTestWindow();
+    const firstOwner = makeLiveRunOwner();
     await goToStartPage();
     fireEvent.click(screen.getByRole("button", { name: "Find locations" }));
     signInAgain();
@@ -191,7 +193,10 @@ describe("when the session of an open window ends", () => {
     });
 
     await waitFor(() => {
-      expect(onRunStarted).toHaveBeenCalledExactlyOnceWith(TEST_JOB_ID);
+      expect(onRunStarted).toHaveBeenCalledExactlyOnceWith(
+        TEST_JOB_ID,
+        firstOwner,
+      );
     });
     expect(
       screen.getByRole("heading", { name: "Check what will be sent" }),

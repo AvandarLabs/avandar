@@ -7,7 +7,10 @@ import {
   COLUMN_DISTINCT_VALUES_QUERY_KEY,
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { RAW_SQL_KEY_MARKER } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
-import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
+import {
+  invalidateDatasetRowQueries,
+  LOCATION_COUNTS_QUERY_KEY,
+} from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { isDatasetRowQueryKey } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/isDatasetRowQueryKey";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -95,6 +98,88 @@ describe("invalidateDatasetRowQueries", () => {
       unsubscribe();
     },
   );
+
+  // The location counts are kept in memory under these two names.
+  it.each(["missing", "review"])(
+    "aborts a first %s location count still in flight, ignoring its late answer",
+    async (countKind) => {
+      const queryClient = new QueryClient();
+      const queryKey = [
+        DatasetQueryClient.getClientName(),
+        LOCATION_COUNTS_QUERY_KEY,
+        countKind,
+        "ds-1",
+      ];
+      const beforeRefresh = Promise.withResolvers<number>();
+      const signals: AbortSignal[] = [];
+      const queryFn = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
+        signals.push(signal);
+        return signals.length === 1 ? await beforeRefresh.promise : 5;
+      });
+      const observer = new QueryObserver<number>(queryClient, {
+        queryKey,
+        queryFn,
+      });
+      const shownCounts: number[] = [];
+      const unsubscribe = observer.subscribe(({ data }) => {
+        if (data !== undefined) {
+          shownCounts.push(data);
+        }
+      });
+
+      try {
+        // The refresh waits for the reads it restarts, so a read it left
+        // running would hold it until that read answers.
+        const refresh = invalidateDatasetRowQueries(queryClient);
+        await vi.waitFor(
+          () => {
+            expect(queryFn).toHaveBeenCalledTimes(2);
+          },
+          { timeout: 500 },
+        );
+        beforeRefresh.resolve(37);
+        await refresh;
+
+        expect(signals[0]?.aborted).toBe(true);
+        expect(observer.getCurrentResult()).toMatchObject({
+          data: 5,
+          fetchStatus: "idle",
+        });
+        expect(new Set(shownCounts)).toEqual(new Set([5]));
+        expect(queryFn).toHaveBeenCalledTimes(2);
+      } finally {
+        beforeRefresh.resolve(37);
+        unsubscribe();
+        queryClient.clear();
+      }
+    },
+  );
+
+  it("lets a first preview still in flight answer", async () => {
+    const queryClient = new QueryClient();
+    const queryKey = [
+      DatasetQueryClient.getClientName(),
+      "getPreviewData",
+      "ds-1",
+    ];
+    const preview = Promise.withResolvers<string>();
+    const queryFn = vi.fn(() => {
+      return preview.promise;
+    });
+    const observer = new QueryObserver(queryClient, { queryKey, queryFn });
+    const unsubscribe = observer.subscribe(() => {});
+
+    const refresh = invalidateDatasetRowQueries(queryClient);
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    });
+    preview.resolve("preview rows");
+    await refresh;
+
+    expect(observer.getCurrentResult().data).toBe("preview rows");
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
 
   it("marks exactly the queries that isDatasetRowQueryKey names", async () => {
     const queryClient = new QueryClient();
