@@ -44,6 +44,28 @@ describe("the actions of DatasetLocationsSection", () => {
     },
   );
 
+  it.each([SETTINGS_BUTTON, FIND_BUTTON])(
+    "says how to go on when Find locations cannot be opened from $name",
+    async (button) => {
+      sectionMocks.openModal.mockImplementation(() => {
+        throw new Error("Made-up load failure");
+      });
+      await renderKnownSection();
+
+      fireEvent.click(screen.getByRole("button", button));
+      await settleModalImport();
+
+      expect(
+        await screen.findByText("Find locations could not open"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Check your internet connection, then try again. If it keeps failing, reload the page.",
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("shows no review action unless it gets one", async () => {
     renderSection();
     await screen.findByText("3 addresses");

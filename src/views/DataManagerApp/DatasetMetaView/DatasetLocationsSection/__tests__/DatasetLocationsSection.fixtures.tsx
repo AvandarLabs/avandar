@@ -5,6 +5,7 @@
  * buttons open are faked.
  */
 
+import { notifications } from "@mantine/notifications";
 import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { expect, vi } from "vitest";
 import { makeFoundLocationForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
@@ -248,9 +249,13 @@ export function setUpSectionTest(): CatalogReadsTestHarness {
   return harness;
 }
 
-/** Closes the section before anything it reads is reset. */
+/**
+ * Closes the section before anything it reads is reset, and with it any error
+ * message, which would otherwise show in the next test.
+ */
 export async function tearDownSectionTest(): Promise<void> {
   await tearDownCountTest();
+  notifications.clean();
   onlineManager.setOnline(true);
 }
 

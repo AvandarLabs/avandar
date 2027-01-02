@@ -105,9 +105,8 @@ describe("FindLocationsMenuItem", () => {
       expect(mocks.notifyError).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           title: "Find locations could not open",
-          message: expect.stringContaining(
-            "If it keeps failing, reload the page.",
-          ),
+          message:
+            "Check your internet connection, then try again. If it keeps failing, reload the page.",
         }),
       );
     });
