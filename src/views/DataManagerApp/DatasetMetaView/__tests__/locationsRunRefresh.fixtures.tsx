@@ -14,7 +14,7 @@ import {
   makeRunningRow,
   resetAllJobTestSingletons,
 } from "@/hooks/jobs/useBackgroundJob/__tests__/useBackgroundJob.fixtures";
-import { act, fireEvent, render, screen } from "@/test-utils";
+import { act, fireEvent, render, renderHook, screen } from "@/test-utils";
 import { ACTIONS_MENU_TEST_DATASET } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/__tests__/DatasetActionsMenu.fixtures";
 import { DatasetLocationsSection } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSection";
 import { DatasetMetaHeaderActions } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions";
@@ -26,6 +26,7 @@ import {
   WORKSPACE_ID,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
 import { StartedLocationsRunStore } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/StartedLocationsRunStore";
+import { useStartedLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/useStartedLocationsRun";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { User } from "$/models/User/User";
 import type { OpenFindLocationsModalOptions } from "@/views/DataManagerApp/FindLocationsModal/openFindLocationsModal";
@@ -226,6 +227,16 @@ export function reportStartedRun(jobId: BackgroundJob.Id = JOB_1_ID): void {
   act(() => {
     openWindow.onRunStarted?.(jobId);
   });
+}
+
+/** The run that the page of the located dataset follows now, if any. */
+export function getFollowedJobId(): BackgroundJob.Id | undefined {
+  const { result, unmount } = renderHook(() => {
+    return useStartedLocationsRun(LOCATED_ID);
+  });
+  const { jobId } = result.current;
+  unmount();
+  return jobId;
 }
 
 /** A view of the found locations that stays open beside the dataset page. */

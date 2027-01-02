@@ -12,8 +12,8 @@ import type { QueryKey } from "@tanstack/react-query";
 /** A dataset's columns, as far as they are known to be current. */
 export type CurrentLocationColumns = {
   /**
-   * Every column of the dataset. Undefined while they are read and when they
-   * could not be, so a column the settings name but this list lacks is gone.
+   * Every column of the dataset. Undefined until a list that can be trusted
+   * was read, so a column the settings name but this list lacks is gone.
    */
   columns: DatasetColumn.T[] | undefined;
   /**
@@ -21,7 +21,10 @@ export type CurrentLocationColumns = {
    * current columns include all of them.
    */
   locationColumns: DatasetLocationColumns | undefined;
-  /** Whether the columns are being read, or are about to be. */
+  /**
+   * Whether `columns` waits for a read that is under way, paused or about to
+   * start. False while a list that can be trusted is only read again.
+   */
   isLoading: boolean;
 };
 
@@ -91,8 +94,11 @@ export function useCurrentLocationColumns(
       void refetch({ cancelRefetch: false });
     }
   }, [isReadDue, refetch, settingsVersion]);
-  // A paused read has not answered yet either, and goes on by itself.
-  const isLoading = fetchStatus !== "idle" || isReadDue;
+  // A routine read of a list that can be trusted, such as one that only
+  // expired, leaves it in use. Its answer replaces the list if it differs.
+  // An outdated list is not trusted either, and makes a read due above.
+  const isAnswerNeeded = columns === undefined || isError || isIncomplete;
+  const isLoading = isReadDue || (fetchStatus !== "idle" && isAnswerNeeded);
   const areColumnsCurrent = !isLoading && !isError;
   return {
     columns: areColumnsCurrent ? columns : undefined,

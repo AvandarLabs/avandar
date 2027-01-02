@@ -13,6 +13,7 @@ import { useBackgroundJob } from "@/hooks/jobs/useBackgroundJob/useBackgroundJob
 import { fireEvent, render, screen } from "@/test-utils";
 import {
   FINISHED_ROW,
+  getFollowedJobId,
   openDatasetPage,
   openWindowFromSection,
   reportStartedRun,
@@ -89,8 +90,10 @@ describe("a run started from the dataset page", () => {
     await signInToPage(OWNER_ID);
     const leavePage = openDatasetPage();
     fireEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(getFollowedJobId()).toBe(JOB_1_ID);
     runTest.jobRow = FINISHED_ROW;
     await advanceTimers(5_000);
+    expect(getFollowedJobId()).toBeUndefined();
     leavePage();
     authorize.mockClear();
 
@@ -201,16 +204,16 @@ describe("a run started from the Locations section", () => {
       row: makeJobRow({ ...FINISHED_ROW, job_type: "other" as never }),
     },
     {
-      what: "a run for another dataset",
+      what: "a run for a dataset this person cannot read",
       row: makeJobRow({ ...FINISHED_ROW, dataset_id: OTHER_ID }),
     },
     {
-      what: "a run in another workspace",
+      what: "a run in a workspace this person cannot read",
       row: makeJobRow({ ...FINISHED_ROW, workspace_id: OTHER_WORKSPACE_ID }),
     },
     { what: "no run", row: undefined },
   ])(
-    "reads the dataset's locations no more when the server finds $what",
+    "reads no locations and goes on following when the server finds $what",
     async ({ row }) => {
       allowDatasetRead().mockImplementation(
         async ({ datasetId, workspaceId }) => {
@@ -224,12 +227,14 @@ describe("a run started from the Locations section", () => {
       const { queryFn } = showFoundLocations();
       openDatasetPage();
       await openWindowFromSection();
-      runTest.otherJobRow = row === undefined ? undefined : { ...row, id: JOB_2_ID };
+      runTest.otherJobRow =
+        row === undefined ? undefined : { ...row, id: JOB_2_ID };
       reportStartedRun(JOB_2_ID);
 
       await advanceTimers(10_000);
 
       expect(queryFn).toHaveBeenCalledTimes(1);
+      expect(getFollowedJobId()).toBe(JOB_2_ID);
     },
   );
 

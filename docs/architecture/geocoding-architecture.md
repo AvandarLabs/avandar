@@ -939,9 +939,12 @@ On top of `ready`:
   `invalidateLocatedDatasetQueries` refreshes both when a run ends. The
   new-address count is keyed under `DatasetQueryClient`, so
   `invalidateDatasetRowQueries` recounts it after the dataset's rows are
-  refreshed. While the settings are read again the section, including the
-  review action, is briefly withdrawn. When other settings come back, the
-  found locations are read again once for them.
+  refreshed. Reading an unchanged answer again, such as on returning to the
+  window or once the columns expire, leaves the section and the review action
+  in place. Invalidating the settings, a reconnect or a failed read withdraws
+  them until the answer is verified again. So does any new read of the columns
+  while an address column is gone. When other settings come back, the found
+  locations are read again once for them.
 - **Identical answers.** Reading the same found locations again under the same
   settings updates the fetch time without ending a publication that is already
   reading them. Changed answers and explicit invalidations still end it.

@@ -242,7 +242,7 @@ describe("useMissingLocationCount with columns from before the setup", () => {
     });
   });
 
-  it("settles on a count when the query engine finds its list too old", async () => {
+  it("counts once when the query engine reads an expired list again", async () => {
     mocks.collectAddressChains.mockImplementation(collectFromCachedColumns);
     const { result } = await renderCounted();
     act(() => {
@@ -250,10 +250,14 @@ describe("useMissingLocationCount with columns from before the setup", () => {
         updatedAt: Date.now() - 7 * 60 * 1000,
       });
     });
+    const sameColumns = createDeferred<unknown[]>();
+    mocks.getColumns.mockReturnValueOnce(sameColumns.promise);
 
-    await act(async () => {
-      await invalidateDatasetRowQueries(harness.queryClient);
+    act(() => {
+      void invalidateDatasetRowQueries(harness.queryClient);
     });
+    await settle();
+    sameColumns.resolve(structuredClone(ALL_COLUMNS));
     await settle();
     await settle();
 
@@ -262,8 +266,34 @@ describe("useMissingLocationCount with columns from before the setup", () => {
       isLoading: false,
     });
     expect(mocks.getColumns).toHaveBeenCalledTimes(2);
-    // Reading the list again interrupts the second count, so it starts over.
-    expect(mocks.collectAddressChains.mock.calls.length).toBeLessThanOrEqual(3);
+    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts nothing while columns that failed to load are read again", async () => {
+    const { result } = await renderCounted();
+    const { queryClient } = harness;
+    mocks.getColumns.mockRejectedValueOnce(new Error("unavailable"));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: COLUMNS_KEY });
+    });
+    await settle();
+    expect(result.current).toEqual({
+      missingAddressCount: 0,
+      isLoading: false,
+    });
+
+    const newColumns = createDeferred<unknown[]>();
+    mocks.getColumns.mockReturnValueOnce(newColumns.promise);
+    act(() => {
+      void queryClient.refetchQueries({ queryKey: COLUMNS_KEY });
+    });
+    await settle();
+    expect(result.current).toEqual({ missingAddressCount: 0, isLoading: true });
+
+    newColumns.resolve(ALL_COLUMNS);
+    await waitFor(() => {
+      expect(result.current.missingAddressCount).toBe(37);
+    });
   });
 
   it.each(OUTPUT_COLUMNS)(
