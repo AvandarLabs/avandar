@@ -150,7 +150,7 @@ msgstr "{0, plural, one {您的資料不會變更。# 個欄位會保留原有�
 msgid "Open link in the same tab"
 msgstr "在相同分頁中開啟連結"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Run a query to see results."
 msgstr "執行查詢以查看結果。"
 
@@ -414,7 +414,7 @@ msgstr "先前的 URL 將失效且無法存取。使用舊連結的任何人將�
 msgid "XYZ tiles"
 msgstr "XYZ 圖磚"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "most recent"
 msgstr "最近的"
 
@@ -590,7 +590,7 @@ msgid "A saved dataset or column reference is no longer available. Choose a "
 "replacement in the layer inspector."
 msgstr "已無法使用已儲存的資料集或欄位參照。請在圖層檢查器中選擇替代項目。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Enter your question or instructions in natural language to generate a "
 "SQL query"
 msgstr "以自然語言輸入您的問題或指示以生成 SQL 查詢"
@@ -648,7 +648,7 @@ msgstr "從 PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
 msgstr ""
 
@@ -713,12 +713,12 @@ msgstr "搜尋逾時。請加入城市或國家/地區，或重試。"
 msgid "Disputed values"
 msgstr "有爭議的值"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.test.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
 msgstr ""
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
 msgstr "請檢查您的電子郵件以獲取確認連結。"
 
@@ -1594,7 +1594,7 @@ msgstr "該工作表有一個標題列"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Map"
 msgstr "地圖"
@@ -2835,7 +2835,7 @@ msgstr "Y 軸刻度間隔"
 msgid "No records have these statuses"
 msgstr "沒有記錄具有這些狀態"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "顯示"
@@ -3255,7 +3255,7 @@ msgstr "包含…"
 msgid "Global Editor"
 msgstr "全球編輯器"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Manage seats in billing portal →"
 msgstr "在計費入口網站中管理座位 →"
 
@@ -3867,7 +3867,7 @@ msgstr "資料集未符合預期的架構"
 msgid "FROM clause is not a plain table reference."
 msgstr "FROM 子句不是純資料表參照。"
 
-#: src/components/AppShell/Navbar/NavbarWorkspaceMenu.tsx
+#: src/components/AppShell/Navbar/NavbarWorkspaceMenu/NavbarWorkspaceMenu.tsx
 msgid "Sign Out"
 msgstr "登出"
 
@@ -3962,8 +3962,8 @@ msgstr "沒有格式"
 msgid "Offline models removed"
 msgstr "已移除離線模型"
 
-#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of{" "} <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
 "<2>{avg}</2>{0}"
 msgstr "範圍從 <0>{numericLow}</0> 到 <1>{numericHigh}</1>，平均 <2>{avg}</2>{0}"
@@ -4180,7 +4180,7 @@ msgstr "包含來源欄位的讀值"
 msgid "Hide Y axis"
 msgstr "隱藏 Y 軸"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "or"
 msgstr "或"
 
@@ -4518,7 +4518,7 @@ msgstr "{keyboardShortcut} 以保存"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeActionsMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete"
 msgstr "刪除"
 
@@ -4981,8 +4981,8 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalFooter.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Cancel"
@@ -5645,7 +5645,7 @@ msgstr "只有工作區管理員可以新增資料集，因此未建立連結的
 msgid "Type a value"
 msgstr "輸入值"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "開啟於"
@@ -5832,7 +5832,7 @@ msgstr "{0, plural, one {# 個欄} other {# 個欄}}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 msgid "Code"
 msgstr "程式碼"
 
@@ -7093,7 +7093,7 @@ msgstr "離線不可用"
 msgid "Rows"
 msgstr "列"
 
-#: src/components/layouts/AuthLayout/BackToLoginLink.tsx
+#: src/components/layouts/AuthLayout/BackToLoginLink/BackToLoginLink.tsx
 msgid "Back to the login page"
 msgstr "返回登錄頁面"
 
@@ -7611,7 +7611,7 @@ msgstr "重複頻繁：<0>{0}</0> 出現在 <1>{1}</1> 的列中。"
 msgid "Pay yearly"
 msgstr "每年支付"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "coverage"
 msgstr "覆蓋率"
 
@@ -7624,7 +7624,7 @@ msgstr "澄清答案"
 msgid "Chart types: {chartTypes}"
 msgstr "圖表類型：{chartTypes}"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptSqlPopover.tsx
 msgid "Generated SQL"
 msgstr "生成的 SQL"
@@ -7941,7 +7941,7 @@ msgid "One per line, with the source value first: 1 = Male, 1: Male, or 1, "
 "Male."
 msgstr "每行一組，來源值放在前面：1 = Male、1: Male 或 1, Male。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Generate Query"
 msgstr "生成查詢"
 
@@ -8196,7 +8196,7 @@ msgstr "{foundCount, plural, one {又找到 # 個相符項目。已標記為建�
 msgid "Start with a spreadsheet"
 msgstr "從試算表開始"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Unavailable"
 msgstr "不可用"
@@ -8374,7 +8374,7 @@ msgid "No plugins are available in this deployment."
 msgstr "此部署中沒有可用的外掛。"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "Select column"
 msgstr "選擇列"
 
@@ -8661,7 +8661,7 @@ msgstr "下載 CSV"
 msgid "You need edit access to {datasetName} to re-apply a dictionary."
 msgstr "您需要擁有 {datasetName} 的編輯權限，才能重新套用字典。"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seat"
 msgstr "購買 {seatsToAdd} 個座位"
 
@@ -8907,7 +8907,7 @@ msgid "The source value {code} is added twice to {listName}. Change one of them 
 msgstr "來源值 {code} 已在 {listName} 中新增兩次。請在「未對應的值」中變更其中一個。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "編輯用戶群組"
 
@@ -9238,7 +9238,7 @@ msgstr "尚未支援"
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "請向工作區設置管理員請求更新您的角色。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
 msgstr ""
 
@@ -9516,7 +9516,7 @@ msgid "Maximum"
 msgstr "最大值"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -9971,7 +9971,7 @@ msgstr "低於 {threshold}%"
 msgid "All changes saved"
 msgstr "所有變更皆已儲存"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "you@example.com"
 msgstr "you@example.com"
 
@@ -10258,7 +10258,7 @@ msgstr "隱藏作者"
 msgid "Welcome back, {0}"
 msgstr "歡迎回來，{0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
 msgstr "更改"
@@ -10290,7 +10290,7 @@ msgstr "正在載入儀表板圖塊"
 
 #: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
 msgstr "電子郵件"
@@ -10792,7 +10792,7 @@ msgstr "部分離線"
 msgid "Downloading offline models: {percent}%"
 msgstr "正在下載離線模型：{percent}%"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
 msgstr ""
 
@@ -10813,7 +10813,7 @@ msgstr "來源標註（一定包含）"
 msgid "Status name"
 msgstr "狀態名稱"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlReadOnlyBlock.tsx
 msgid "Edit query"
 msgstr "編輯查詢"
@@ -12322,7 +12322,7 @@ msgid "Number of seats to add"
 msgstr "要新增的座位數"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "We should join data into the same {conceptName} when…"
 msgstr "當…時，我們應將數據合併到同一 {conceptName}"
 
@@ -13174,7 +13174,7 @@ msgstr "找不到分頁"
 #. placeholder {0}: summary.datasetCoverage
 #. placeholder {1}: summary.oldestDate || "earliest"
 #. placeholder {2}: summary.mostRecentDate || "latest"
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Covers <0>{0}</0>, from <1>{1}</1> through <2>{2}</2>."
 msgstr "涵蓋 <0>{0}</0>，從 <1>{1}</1> 到 <2>{2}</2>。"
 
@@ -13202,7 +13202,7 @@ msgstr "工作區名稱已成功保存。"
 msgid "dataset name"
 msgstr "數據集名稱"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Email address updated"
 msgstr "電子郵件地址已更新"
 
@@ -13463,7 +13463,7 @@ msgstr "發送給 AI 嗎？"
 msgid "Case Records"
 msgstr "案件記錄"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "購買 {seatsToAdd} 個席位"
 
@@ -14032,7 +14032,7 @@ msgstr "每"
 msgid "DISTINCT is not supported in the form."
 msgstr "表單不支援 DISTINCT。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
 msgstr ""
 
@@ -14252,7 +14252,7 @@ msgstr "這些邊界在目前的查詢中沒有可回報的值。"
 msgid "1 field"
 msgstr "1 個欄位"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -14433,7 +14433,7 @@ msgid "Its features come back for every member."
 msgstr "每位成員都會恢復使用其功能。"
 
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/useNLQueryPFieldConfig.tsx
 msgid "Prompt"
 msgstr "提示"
@@ -14584,8 +14584,8 @@ msgstr "建立索引者"
 msgid "Select all"
 msgstr "全選"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.test.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
 msgstr ""
 
@@ -14858,7 +14858,7 @@ msgstr "{slotTitle} 的欄位"
 msgid "Could not sync {0} records"
 msgstr "無法同步 {0} 筆記錄"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "This removes the user group from members and resources that use it."
 msgstr "這將從使用該用戶群組的成員和資源中移除該用戶群組。"
 
@@ -14927,7 +14927,7 @@ msgstr "沒有指派給您的項目。"
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
 msgstr ""
 
@@ -15301,7 +15301,7 @@ msgstr "輸入您的電子郵件地址"
 msgid "Chosen from what we detected. Switch it if that reads wrong."
 msgstr "根據偵測結果選取。如果顯示不正確，請切換選項。"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "刪除用戶群組"
 
@@ -15359,7 +15359,7 @@ msgstr "尚無欄位"
 msgid "Landscape"
 msgstr "橫向"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please try again or reach out to support."
 msgstr "請重試或聯繫支持。"
 
@@ -15400,7 +15400,7 @@ msgstr "尚無地圖"
 msgid "Change the records for {slotTitle}"
 msgstr "變更 {slotTitle} 的記錄"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Add a prompt and generate SQL to configure this visualization."
 msgstr "新增提示並生成 SQL 以配置此視覺化。"
 
@@ -15529,7 +15529,7 @@ msgstr "注意："
 msgid "Search by name or user group"
 msgstr "按名稱或用戶群組搜索"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Failed to update email"
 msgstr "更新電子郵件失敗"
 
@@ -15549,7 +15549,7 @@ msgstr "已發布至您的工作區。"
 msgid "Open link in a new tab"
 msgstr "在新分頁中開啟連結"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "earliest"
 msgstr "最早"
 
@@ -15881,7 +15881,7 @@ msgstr "此查詢需要的記憶體超過瀏覽器可用的記憶體。請嘗試
 msgid "Version {0}"
 msgstr "版本 {0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Used to sign in to your account."
 msgstr "用於登錄您的帳戶。"
 

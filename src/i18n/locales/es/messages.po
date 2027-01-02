@@ -159,7 +159,7 @@ msgstr "{0, plural, one {Nada de tus datos cambia. La columna # conserva sus "
 msgid "Open link in the same tab"
 msgstr "Abrir enlace en la misma pestaña"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Run a query to see results."
 msgstr "Ejecuta una consulta para ver los resultados."
 
@@ -446,7 +446,7 @@ msgstr "La URL anterior dejará de ser válida y accesible. Las personas que use
 msgid "XYZ tiles"
 msgstr "Teselas XYZ"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "most recent"
 msgstr "más reciente"
 
@@ -629,7 +629,7 @@ msgid "A saved dataset or column reference is no longer available. Choose a "
 msgstr "Un conjunto de datos guardado o una referencia de columna ya no está "
 "disponible. Elija un reemplazo en el inspector de capas."
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Enter your question or instructions in natural language to generate a "
 "SQL query"
 msgstr "Ingresa tu pregunta o instrucciones en lenguaje natural para generar "
@@ -688,7 +688,7 @@ msgstr "Desde PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
 msgstr ""
 
@@ -757,12 +757,12 @@ msgstr "La búsqueda tardó demasiado. Añade la ciudad o el país, o inténtalo
 msgid "Disputed values"
 msgstr "Valores en disputa"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.test.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
 msgstr ""
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
 msgstr "Por favor, revise su correo electrónico para un enlace de confirmación."
 
@@ -1681,7 +1681,7 @@ msgstr "La hoja tiene una fila de encabezado"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Map"
 msgstr "Mapa"
@@ -2982,7 +2982,7 @@ msgstr "Intervalo de marcas del eje Y"
 msgid "No records have these statuses"
 msgstr "No hay registros con estos estados"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "Mostrar"
@@ -3425,7 +3425,7 @@ msgstr "Contiene…"
 msgid "Global Editor"
 msgstr "Editor Global"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Manage seats in billing portal →"
 msgstr "Gestionar asientos en el portal de facturación →"
 
@@ -4064,7 +4064,7 @@ msgstr "El conjunto de datos no coincidió con el esquema esperado"
 msgid "FROM clause is not a plain table reference."
 msgstr "La cláusula FROM no es una referencia simple a una tabla."
 
-#: src/components/AppShell/Navbar/NavbarWorkspaceMenu.tsx
+#: src/components/AppShell/Navbar/NavbarWorkspaceMenu/NavbarWorkspaceMenu.tsx
 msgid "Sign Out"
 msgstr "Cerrar sesión"
 
@@ -4163,8 +4163,8 @@ msgstr "Sin formatos"
 msgid "Offline models removed"
 msgstr "Modelos sin conexión eliminados"
 
-#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of{" "} <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
 "<2>{avg}</2>{0}"
 msgstr "Rangos de <0>{numericLow}</0> a <1>{numericHigh}</1>, promediando "
@@ -4390,7 +4390,7 @@ msgstr "Lecturas con columnas de origen"
 msgid "Hide Y axis"
 msgstr "Ocultar eje Y"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "or"
 msgstr "o"
 
@@ -4747,7 +4747,7 @@ msgstr "{keyboardShortcut} para guardar"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeActionsMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -5229,8 +5229,8 @@ msgstr "El soporte de geometría se está descargando. Puede tardar un momento "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalFooter.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Cancel"
@@ -5935,7 +5935,7 @@ msgstr "Solo los administradores del espacio de trabajo pueden agregar "
 msgid "Type a value"
 msgstr "Ingrese un valor"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "Se abre en"
@@ -6133,7 +6133,7 @@ msgstr "{0, plural, one {# columna} other {# columnas}}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 msgid "Code"
 msgstr "Código"
 
@@ -7451,7 +7451,7 @@ msgstr "No disponible sin conexión"
 msgid "Rows"
 msgstr "Filas"
 
-#: src/components/layouts/AuthLayout/BackToLoginLink.tsx
+#: src/components/layouts/AuthLayout/BackToLoginLink/BackToLoginLink.tsx
 msgid "Back to the login page"
 msgstr "Volver a la página de inicio de sesión"
 
@@ -7988,7 +7988,7 @@ msgstr "Muy repetido: <0>{0}</0> aparece en <1>{1}</1> de las filas."
 msgid "Pay yearly"
 msgstr "Pagar anualmente"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "coverage"
 msgstr "cobertura"
 
@@ -8001,7 +8001,7 @@ msgstr "Respuesta de aclaración"
 msgid "Chart types: {chartTypes}"
 msgstr "Tipos de gráficos: {chartTypes}"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptSqlPopover.tsx
 msgid "Generated SQL"
 msgstr "SQL generado"
@@ -8343,7 +8343,7 @@ msgid "One per line, with the source value first: 1 = Male, 1: Male, or 1, "
 msgstr "Uno por línea, con el valor de origen primero: 1 = Male, 1: Male o 1, "
 "Male."
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Generate Query"
 msgstr "Generar consulta"
 
@@ -8611,7 +8611,7 @@ msgstr "{foundCount, plural, one {Se encontró # coincidencia más. Está marcad
 msgid "Start with a spreadsheet"
 msgstr "Comience con una hoja de cálculo"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Unavailable"
 msgstr "No disponible"
@@ -8799,7 +8799,7 @@ msgid "No plugins are available in this deployment."
 msgstr "No hay plugins disponibles en esta implementación."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "Select column"
 msgstr "Seleccionar columna"
 
@@ -9097,7 +9097,7 @@ msgid "You need edit access to {datasetName} to re-apply a dictionary."
 msgstr "Necesitas acceso de edición a {datasetName} para volver a aplicar un "
 "diccionario."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seat"
 msgstr "Comprar {seatsToAdd} asiento"
 
@@ -9358,7 +9358,7 @@ msgstr "El valor de origen {code} se agregó dos veces a {listName}. Cambie uno 
 "de ellos en Valores no coincidentes."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "Editar grupo de usuarios"
 
@@ -9703,7 +9703,7 @@ msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Pide a un administrador de configuraciones del espacio de trabajo que "
 "actualice tus roles."
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
 msgstr ""
 
@@ -9990,7 +9990,7 @@ msgid "Maximum"
 msgstr "Máximo"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -10467,7 +10467,7 @@ msgstr "Inferior a {threshold}%"
 msgid "All changes saved"
 msgstr "Todos los cambios se guardaron"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "you@example.com"
 msgstr "you@example.com"
 
@@ -10764,7 +10764,7 @@ msgstr "Ocultar autor"
 msgid "Welcome back, {0}"
 msgstr "Bienvenido de nuevo, {0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
 msgstr "Cambiar"
@@ -10798,7 +10798,7 @@ msgstr "Cargando mosaico del panel"
 
 #: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
 msgstr "Correo electrónico"
@@ -11316,7 +11316,7 @@ msgstr "Parcialmente offline"
 msgid "Downloading offline models: {percent}%"
 msgstr "Descargando modelos sin conexión: {percent}%"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
 msgstr ""
 
@@ -11338,7 +11338,7 @@ msgstr "Atribución de la fuente (Siempre incluida)"
 msgid "Status name"
 msgstr "Nombre del estado"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlReadOnlyBlock.tsx
 msgid "Edit query"
 msgstr "Editar consulta"
@@ -12942,7 +12942,7 @@ msgid "Number of seats to add"
 msgstr "Número de asientos a agregar"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "We should join data into the same {conceptName} when…"
 msgstr "Debemos unir datos en el mismo {conceptName} cuando…"
 
@@ -13836,7 +13836,7 @@ msgstr "No se encontró la pestaña"
 #. placeholder {0}: summary.datasetCoverage
 #. placeholder {1}: summary.oldestDate || "earliest"
 #. placeholder {2}: summary.mostRecentDate || "latest"
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Covers <0>{0}</0>, from <1>{1}</1> through <2>{2}</2>."
 msgstr "Cubre <0>{0}</0>, desde <1>{1}</1> hasta <2>{2}</2>."
 
@@ -13864,7 +13864,7 @@ msgstr "El nombre del espacio de trabajo se guardó correctamente."
 msgid "dataset name"
 msgstr "nombre del conjunto de datos"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Email address updated"
 msgstr "Dirección de correo electrónico actualizada"
 
@@ -14134,7 +14134,7 @@ msgstr "¿Enviar a AI?"
 msgid "Case Records"
 msgstr "Registros de casos"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "Comprar {seatsToAdd} asientos"
 
@@ -14736,7 +14736,7 @@ msgstr "Por"
 msgid "DISTINCT is not supported in the form."
 msgstr "DISTINCT no es compatible con el formulario."
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
 msgstr ""
 
@@ -14966,7 +14966,7 @@ msgstr "Estos límites no tienen un valor reportable para la consulta actual."
 msgid "1 field"
 msgstr "1 campo"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -15158,7 +15158,7 @@ msgid "Its features come back for every member."
 msgstr "Sus funciones vuelven a estar disponibles para cada miembro."
 
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/useNLQueryPFieldConfig.tsx
 msgid "Prompt"
 msgstr "Sugerencia"
@@ -15313,8 +15313,8 @@ msgstr "Indexado por"
 msgid "Select all"
 msgstr "Seleccionar todo"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.test.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
 msgstr ""
 
@@ -15600,7 +15600,7 @@ msgstr "Campos para {slotTitle}"
 msgid "Could not sync {0} records"
 msgstr "No se pudieron sincronizar {0} registros"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "This removes the user group from members and resources that use it."
 msgstr "Esto elimina el grupo de usuarios de los miembros y recursos que lo "
 "utilizan."
@@ -15673,7 +15673,7 @@ msgstr "No tienes nada asignado."
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "Fila {rowNum} / Col {colNum}"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
 msgstr ""
 
@@ -16078,7 +16078,7 @@ msgid "Chosen from what we detected. Switch it if that reads wrong."
 msgstr "Seleccionado a partir de lo que detectamos. Cámbielo si no parece "
 "correcto."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "Eliminar grupo de usuarios"
 
@@ -16138,7 +16138,7 @@ msgstr "Aún no hay campos"
 msgid "Landscape"
 msgstr "Horizontal"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please try again or reach out to support."
 msgstr "Por favor, intenta de nuevo o contacta al soporte."
 
@@ -16179,7 +16179,7 @@ msgstr "Aún no hay mapas"
 msgid "Change the records for {slotTitle}"
 msgstr "Cambiar los registros de {slotTitle}"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Add a prompt and generate SQL to configure this visualization."
 msgstr "Agrega una solicitud y genera SQL para configurar esta visualización."
 
@@ -16312,7 +16312,7 @@ msgstr "Nota:"
 msgid "Search by name or user group"
 msgstr "Buscar por nombre o grupo de usuarios"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Failed to update email"
 msgstr "Error al actualizar el correo electrónico"
 
@@ -16333,7 +16333,7 @@ msgstr "Se publicó en su espacio de trabajo."
 msgid "Open link in a new tab"
 msgstr "Abrir el enlace en una pestaña nueva"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "earliest"
 msgstr "más antiguo"
 
@@ -16688,7 +16688,7 @@ msgstr "Esta consulta necesita más memoria de la disponible en su navegador. "
 msgid "Version {0}"
 msgstr "Versión {0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Used to sign in to your account."
 msgstr "Se utiliza para iniciar sesión en tu cuenta."
 
