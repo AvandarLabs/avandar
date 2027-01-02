@@ -274,7 +274,7 @@ describe("a delete after a reload", () => {
     await waitFor(() => {
       expect(mocks.notifyError).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: "We could not confirm that the dataset was deleted",
+          title: "Could not open the delete confirmation",
         }),
       );
     });

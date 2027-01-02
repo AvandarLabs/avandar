@@ -236,7 +236,7 @@ msgstr "Alterar para os valores"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "To keep your query, save it as a new dataset."
-msgstr ""
+msgstr "Para manter sua consulta, salve-a como um novo conjunto de dados."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorHeader.tsx
 msgid "Name this case type and say where its fields come from. Map columns from "
@@ -691,7 +691,7 @@ msgstr "Avandar {appVersion}"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "We could not confirm that your change was saved"
-msgstr ""
+msgstr "Não foi possível confirmar se sua alteração foi salva"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -895,6 +895,10 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 msgstr "O local foi removido do conjunto de dados e, por isso, desaparece de "
 "todos os mapas e gráficos que o utilizam."
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Your change was not saved"
+msgstr "Sua alteração não foi salva"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
@@ -1129,11 +1133,13 @@ msgstr "Exportar PDF anotado"
 msgid "+ Group"
 msgstr "+ Grupo"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this item is no longer available. It "
 "may have been deleted, or your access may have changed. Reload the page "
 "to see what is there now."
-msgstr ""
+msgstr "Sua alteração não foi salva porque este item não está mais disponível. "
+"Ele pode ter sido excluído ou seu acesso pode ter mudado. Recarregue a "
+"página para ver o que há agora."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 msgid "The column that names each case in the UI"
@@ -2200,10 +2206,11 @@ msgstr "Execute uma consulta primeiro."
 msgid "Seat limit reached"
 msgstr "Limite de assentos alcançado"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because it is too large. Make it smaller, "
 "then try again."
-msgstr ""
+msgstr "Sua alteração não foi salva porque é grande demais. Reduza-a e tente "
+"novamente."
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Could not unpublish dashboard"
@@ -2416,10 +2423,18 @@ msgstr "Traduzido com uma lista de códigos que foi excluída"
 msgid "Copy link to comment"
 msgstr "Copiar link para o comentário"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "We could not confirm that your change was saved. Reload the page and "
 "check it before you try again."
-msgstr ""
+msgstr "Não foi possível confirmar se sua alteração foi salva. Recarregue a "
+"página e verifique antes de tentar novamente."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Someone else changed it after you opened it. Reload the page, then "
+"delete it again. Its data files may already be gone."
+msgstr "Outra pessoa o alterou depois que você o abriu. Recarregue a página e "
+"exclua-o novamente. Os arquivos de dados dele podem já ter sido "
+"removidos."
 
 #: src/views/GisApp/shell/MapToolCluster/MeasureMapTool.tsx
 msgid "Measure distance and area"
@@ -2437,7 +2452,7 @@ msgstr "Recolher Postgres"
 msgid "Add to workspace"
 msgstr "Adicionar ao espaço de trabalho"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace Name"
 msgstr "Nome do espaço de trabalho"
 
@@ -2926,7 +2941,9 @@ msgstr "Gráfico de funil"
 msgid "Someone may have changed access for {displayName} or deleted a group at "
 "the same time. Close this panel, then open it again to see what was "
 "saved."
-msgstr ""
+msgstr "Alguém pode ter alterado o acesso de {displayName} ou excluído um grupo "
+"ao mesmo tempo. Feche este painel e abra-o novamente para ver o que foi "
+"salvo."
 
 #: src/views/IndividualManagerApp/IndividualNavbar/StatusFilter/StatusFilter.tsx
 msgid "Show every status"
@@ -3013,7 +3030,7 @@ msgstr "Não está na lista"
 #: src/hooks/datasets/useNotifyDatasetUnavailable.ts
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "This dataset is no longer available"
-msgstr ""
+msgstr "Este conjunto de dados não está mais disponível"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 msgid "Connect to a database"
@@ -3984,7 +4001,7 @@ msgstr "Adicionar uma camada"
 msgid "Edit access for {0}"
 msgstr "Editar acesso para {0}"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name is required"
 msgstr "O nome do espaço de trabalho é obrigatório"
 
@@ -4151,7 +4168,7 @@ msgstr "Agregar somente"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions not saved"
-msgstr ""
+msgstr "Permissões não salvas"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 #: src/components/permissions/ShareResourceModal/useShareResourceModalState/makeDisplaySharesFromSharingState.ts
@@ -6342,10 +6359,12 @@ msgid "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 msgstr "Peça-me para adicionar um gráfico a este painel. Eu escolherei um tipo "
 "de visualização, escreverei o SQL e colocarei um bloco na página."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this page may be out of date. Copy "
 "any text that you want to keep, reload the page, then try again."
-msgstr ""
+msgstr "Sua alteração não foi salva porque esta página pode estar "
+"desatualizada. Copie o texto que deseja manter, recarregue a página e "
+"tente novamente."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesEmptyNote.tsx
 msgid "No entries match “{filter}”. Entries match on their own name and on "
@@ -6628,6 +6647,12 @@ msgstr "Coluna de tamanho"
 msgid "Values"
 msgstr "Valores"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "You do not have permission to delete it. Ask a workspace admin for "
+"access. Its data files may already be gone."
+msgstr "Você não tem permissão para excluí-lo. Peça acesso a um administrador "
+"do workspace. Os arquivos de dados dele podem já ter sido removidos."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Localização aproximada da região"
@@ -6678,6 +6703,12 @@ msgstr "Procurando colunas com o mesmo significado"
 msgid "The exposure must end after it starts."
 msgstr "A exposição deve terminar depois de começar."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Nothing was deleted. Check your internet connection, then select Delete "
+"again."
+msgstr "Nada foi excluído. Verifique sua conexão com a internet e selecione "
+"Excluir novamente."
+
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6694,7 +6725,7 @@ msgstr "Completo"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "Your query is still open. Save it again in a moment."
-msgstr ""
+msgstr "Sua consulta continua aberta. Salve-a novamente em instantes."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader.tsx
 msgid "Saved to Dictionaries, so any dataset can use it."
@@ -7037,7 +7068,7 @@ msgstr "Sem campos"
 msgid "Places dataset"
 msgstr "Conjunto de dados de locais"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Failed to update workspace name"
 msgstr "Falha ao atualizar o nome do espaço de trabalho"
 
@@ -7341,6 +7372,10 @@ msgstr "Configurações avançadas de geometria"
 msgid "There are no datasets you can add."
 msgstr "Não há conjuntos de dados que você possa adicionar."
 
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
+msgid "The name was not saved"
+msgstr "O nome não foi salvo"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Upload CSV"
 msgstr "Carregar CSV"
@@ -7370,6 +7405,10 @@ msgstr "Dos conjuntos de dados"
 msgid "No organizations"
 msgstr "Nenhuma organização"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Could not open the delete confirmation"
+msgstr "Não foi possível abrir a confirmação de exclusão"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Hide X axis"
 msgstr "Ocultar eixo X"
@@ -7378,10 +7417,12 @@ msgstr "Ocultar eixo X"
 msgid "All data"
 msgstr "Todos os dados"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because an item with the same details already "
 "exists. Reload the page to see it, or change your details and try again."
-msgstr ""
+msgstr "Sua alteração não foi salva porque já existe um item com os mesmos "
+"dados. Recarregue a página para vê-lo ou altere seus dados e tente "
+"novamente."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy.ts
 msgid "Converting {datasetName} creates a linked dataset, and only workspace "
@@ -7532,7 +7573,8 @@ msgstr "A fórmula que preenche {columnName} para {layoutName} não é uma "
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
 msgid "Its data may already be gone. Check it in Data Sources, and delete it "
 "again if it is still there."
-msgstr ""
+msgstr "Os dados dele podem já ter sido removidos. Verifique em Fontes de Dados "
+"e exclua-o novamente se ainda estiver lá."
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextOptionBody.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -9192,10 +9234,11 @@ msgid "This version asks for permissions listed on its card. It stays hidden "
 msgstr "Esta versão solicita as permissões listadas no cartão. Ela permanecerá "
 "oculta até que você as aprove."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because something that it uses was deleted or "
 "is no longer available. Reload the page, then try again."
-msgstr ""
+msgstr "Sua alteração não foi salva porque algo que ela usa foi excluído ou não "
+"está mais disponível. Recarregue a página e tente novamente."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock.tsx
@@ -9723,7 +9766,14 @@ msgstr "Peça a um administrador de configurações do espaço de trabalho para 
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "To give them access, invite them again."
-msgstr ""
+msgstr "Para dar acesso a essa pessoa, convide-a novamente."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "It may already have been deleted, or your access may have changed. "
+"Reload the page to check. Its data files may already be gone."
+msgstr "Ele pode já ter sido excluído ou seu acesso pode ter mudado. Recarregue "
+"a página para verificar. Os arquivos de dados dele podem já ter sido "
+"removidos."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10272,7 +10322,7 @@ msgstr "Virar"
 
 #: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
 msgid "We could not confirm that the dataset was deleted"
-msgstr ""
+msgstr "Não foi possível confirmar se o conjunto de dados foi excluído"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
@@ -10613,10 +10663,11 @@ msgstr "Editar classificação"
 msgid "all members of "
 msgstr "todos os membros de "
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "You do not have permission to make this change. Ask a workspace admin "
 "for access."
-msgstr ""
+msgstr "Você não tem permissão para fazer esta alteração. Peça acesso a um "
+"administrador do workspace."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "That person is not a member of this workspace."
@@ -11025,7 +11076,7 @@ msgstr "não contém"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Há um filtro ativo nesta camada. Ele pode estar excluindo tudo."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name updated"
 msgstr "Nome do espaço de trabalho atualizado"
 
@@ -11286,7 +11337,8 @@ msgstr "Pesquisar um endereço"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Reload the page to see what was saved, then make the change again if it "
 "is missing."
-msgstr ""
+msgstr "Recarregue a página para ver o que foi salvo e, se a alteração não "
+"estiver lá, faça-a novamente."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsButton.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal.tsx
@@ -11404,6 +11456,11 @@ msgstr "Ativar"
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "The first value must not be greater than the second."
 msgstr "O primeiro valor não pode ser maior que o segundo."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Reload the page, then try again. Its data files may already be gone."
+msgstr "Recarregue a página e tente novamente. Os arquivos de dados dele podem "
+"já ter sido removidos."
 
 #: src/components/Nux/NuxWelcomeModal/NuxWelcomeModal.tsx
 msgid "Not now"
@@ -11705,7 +11762,7 @@ msgstr "Clique em um ponto no eixo"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
 msgid "We could not confirm that your dataset was saved"
-msgstr ""
+msgstr "Não foi possível confirmar se seu conjunto de dados foi salvo"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "Extract with the assistant"
@@ -12120,10 +12177,11 @@ msgstr "Remover coluna"
 msgid "Edit {entryName}"
 msgstr "Editar {entryName}"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Someone else changed this after you opened it, so your change was not "
 "saved. Reload the page, then make your change again."
-msgstr ""
+msgstr "Outra pessoa alterou isto depois que você abriu, por isso sua alteração "
+"não foi salva. Recarregue a página e faça a alteração novamente."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 msgid "Suggest all"
@@ -12361,7 +12419,8 @@ msgstr "Quando ativado, os membros deste grupo só têm acesso se já tiverem "
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "{displayName} is no longer a member of this workspace. To give them "
 "access, invite them again."
-msgstr ""
+msgstr "{displayName} não é mais membro deste workspace. Para dar acesso a essa "
+"pessoa, convide-a novamente."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDividerBlockConfig.tsx
@@ -13534,6 +13593,12 @@ msgstr "Mantém todas as colunas exatamente como estão. Seus dicionários são 
 msgid "Name for {columnLabel}"
 msgstr "Nome para {columnLabel}"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "An earlier try may already have saved this. Reload the page and check "
+"before you try again."
+msgstr "Uma tentativa anterior pode já ter salvado isto. Recarregue a página e "
+"verifique antes de tentar novamente."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · de {dictionaryName}"
@@ -13753,7 +13818,9 @@ msgstr "Também corresponde a {names}."
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "You do not have permission to change access for {displayName}. Ask a "
 "workspace settings administrator to make this change."
-msgstr ""
+msgstr "Você não tem permissão para alterar o acesso de {displayName}. Peça a "
+"um administrador das configurações do workspace para fazer essa "
+"alteração."
 
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "Every column of the combined dataset needs a name."
@@ -13895,7 +13962,7 @@ msgstr "URL personalizada (opcional)"
 msgid "Translate source values"
 msgstr "Traduzir valores de origem"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "The workspace name was saved successfully."
 msgstr "O nome do espaço de trabalho foi salvo com sucesso."
 
@@ -13986,9 +14053,9 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgstr "{totalCount, plural, one {# elemento} other {# elementos}} em "
 "{layerName}"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved. Reload the page, then try again."
-msgstr ""
+msgstr "Sua alteração não foi salva. Recarregue a página e tente novamente."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -14055,6 +14122,10 @@ msgstr "(limpo)"
 #: src/components/permissions/ShareResourceModal/SharingSettingsLoading.tsx
 msgid "Loading sharing settings…"
 msgstr "Carregando configurações de compartilhamento…"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your dataset was not saved"
+msgstr "Seu conjunto de dados não foi salvo"
 
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
 msgid "Your workspace is on the Free plan, which supports up to 5 datasets. "
@@ -14139,7 +14210,7 @@ msgstr "Coluna 2"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "We could not confirm that the permissions were saved"
-msgstr ""
+msgstr "Não foi possível confirmar se as permissões foram salvas"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
@@ -14660,7 +14731,9 @@ msgstr "Você tem certeza de que deseja excluir permanentemente <0>{0}</0>? Isso
 msgid "We could not confirm that your update was posted. It is still in the "
 "box. Check your internet connection, then post it again. If you do not "
 "change it, it is posted only once."
-msgstr ""
+msgstr "Não foi possível confirmar se sua atualização foi publicada. Ela "
+"continua na caixa. Verifique sua conexão com a internet e publique-a "
+"novamente. Se você não a alterar, ela será publicada apenas uma vez."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 msgid "For each dataset, pick the column that uniquely identifies a "
@@ -14843,7 +14916,8 @@ msgstr "{entryCount, plural, one {# entrada} other {# entradas}}"
 #: src/hooks/datasets/useNotifyDatasetUnavailable.ts
 msgid "It may have been deleted, or you may no longer have access to it. If you "
 "still need it, ask a workspace admin."
-msgstr ""
+msgstr "Ele pode ter sido excluído ou você pode não ter mais acesso a ele. Se "
+"ainda precisar dele, fale com um administrador do workspace."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "No entries yet. The log fills in as the chat panel asks for consent."
@@ -15778,7 +15852,7 @@ msgstr "Os valores de destino tornam-se valores de origem no conjunto de dados "
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "We could not load access for {displayName}"
-msgstr ""
+msgstr "Não foi possível carregar o acesso de {displayName}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Only some people can open this case type. Teammates on this case without "
@@ -16208,6 +16282,10 @@ msgstr "Mídia"
 msgid "Support"
 msgstr "Suporte"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "You're offline. Reconnect, then try again."
+msgstr "Você está offline. Reconecte-se e tente novamente."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ Condição"
@@ -16303,7 +16381,7 @@ msgstr "Carregando tabelas e visualizações..."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "{displayName} is no longer a member of this workspace"
-msgstr ""
+msgstr "{displayName} não é mais membro deste workspace"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."
@@ -16781,7 +16859,8 @@ msgstr "Fechar"
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Some changes may be missing. Check your internet connection, then select "
 "Save changes again."
-msgstr ""
+msgstr "Algumas alterações podem estar faltando. Verifique sua conexão com a "
+"internet e selecione Salvar alterações novamente."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"
@@ -16887,6 +16966,13 @@ msgstr "Aprendido de"
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Whole dataset"
 msgstr "Conjunto de dados completo"
+
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this cannot be edited here. Reload "
+"the page, then try again or contact support."
+msgstr "Sua alteração não foi salva porque isto não pode ser editado aqui. "
+"Recarregue a página e tente novamente ou entre em contato com o "
+"suporte."
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records match these filters"
@@ -17097,10 +17183,11 @@ msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY faz referência à coluna \"{columnName}\", que não está na "
 "lista SELECT."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this item was deleted. Reload the "
 "page to see what is there now."
-msgstr ""
+msgstr "Sua alteração não foi salva porque este item foi excluído. Recarregue a "
+"página para ver o que há agora."
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx

@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SyncApplyError } from "$/RdbCrudClient/SyncApplyError";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { renderHook } from "@/test-utils";
@@ -86,6 +87,40 @@ describe("useNotifyDatasetDeleteError", () => {
       DATASET_ID,
     );
   });
+
+  it.each([
+    ["forbidden", /Ask a workspace admin for access\./],
+    ["unavailable", /may already have been deleted.*Reload the page/],
+    ["deleted", /may already have been deleted.*Reload the page/],
+    ["changed", /Someone else changed.*Reload the page/],
+    ["invalid_reference", /Reload the page, then try again\./],
+  ])(
+    "says why the server refused the delete as %s, and logs it",
+    (reason, explanation) => {
+      const notify = _renderNotifier();
+      const error = new SyncApplyError({
+        code: "operation_refused",
+        reason,
+        message: "new row violates a database rule",
+        operationId: "22222222-2222-4222-8222-222222222222",
+        table: "datasets",
+      });
+
+      notify(error);
+
+      expect(mocks.notifyErrorMock).toHaveBeenCalledWith({
+        title: "Dataset not deleted",
+        message: expect.stringMatching(explanation),
+      });
+      expect(mocks.notifyErrorMock).toHaveBeenCalledWith({
+        title: "Dataset not deleted",
+        message: expect.stringContaining("Its data files may already be gone."),
+      });
+      expect(mocks.loggerErrorMock).toHaveBeenCalledWith(error, {
+        devMsg: "Deleting a dataset failed",
+      });
+    },
+  );
 
   it("says that the outcome of any other error is unknown, and logs the error", () => {
     const notify = _renderNotifier();

@@ -2,11 +2,13 @@ import { useMutation } from "@avandar/query-hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
 import { useIsMutating } from "@tanstack/react-query";
+import { webSaveErrorMessage } from "$/copy/webSaveErrorMessage";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { deleteLocalDatasetCopy } from "@/clients/datasets/deleteLocalDatasetCopy";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { useNotifyDatasetUnavailable } from "@/hooks/datasets/useNotifyDatasetUnavailable";
+import { isRefusedWebSaveError } from "@/utils/isRefusedWebSaveError/isRefusedWebSaveError";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem";
@@ -91,6 +93,29 @@ async function _deleteOpenDataset({
   return await DatasetClient.fullDelete({ from: seenDataset });
 }
 
+/** Returns an `onError` handler for a save over a dataset. */
+function useNotifySaveOverError(): (error: Error) => void {
+  const { t } = useLingui();
+  return (error) => {
+    Logger.error(error, { devMsg: "Saving over a dataset failed" });
+    if (!isRefusedWebSaveError(error)) {
+      notifyError({
+        title: t`We could not confirm that your dataset was saved`,
+        message: t`Your query is still open. Save it again in a moment.`,
+      });
+      return;
+    }
+    const isGone =
+      error.reason === "unavailable" || error.reason === "deleted";
+    notifyError({
+      title: t`Your dataset was not saved`,
+      message: isGone
+        ? t`To keep your query, save it as a new dataset.`
+        : webSaveErrorMessage(error.reason),
+    });
+  };
+}
+
 /** Saves the open query over the dataset that it came from. */
 function useSaveOverDataset(): Pick<
   OpenDatasetMenuActions,
@@ -113,13 +138,7 @@ function useSaveOverDataset(): Pick<
       dispatch.setSeenVirtualDataset(savedDataset);
       notifySuccess(t`Dataset saved.`);
     },
-    onError: (error) => {
-      Logger.error(error, { devMsg: "Saving over a dataset failed" });
-      notifyError({
-        title: t`We could not confirm that your dataset was saved`,
-        message: t`Your query is still open. Save it again in a moment.`,
-      });
-    },
+    onError: useNotifySaveOverError(),
   });
   // Counted across the app, because the menu forgets its own save when it
   // closes. A second save must wait to name what the first one stored.

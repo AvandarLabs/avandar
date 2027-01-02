@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SyncApplyError } from "$/RdbCrudClient/SyncApplyError";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { ACTIONS_MENU_TEST_DATASET } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/__tests__/DatasetActionsMenu.fixtures";
 import { DatasetMetaView } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaView";
@@ -386,5 +387,28 @@ describe("DatasetMetaView", () => {
     });
 
     expect(screen.queryByText("My draft")).not.toBeInTheDocument();
+  });
+
+  it("says why an edit that the server refused was not saved", async () => {
+    mocks.updateDataset.mockRejectedValueOnce(
+      new SyncApplyError({
+        code: "operation_refused",
+        reason: "forbidden",
+        message: "new row violates a database rule",
+        operationId: "11111111-1111-4111-8111-111111111111",
+        table: "datasets",
+      }),
+    );
+    _renderPage();
+
+    await _saveField({ field: "description", value: "My draft" });
+
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "Your change was not saved",
+        message:
+          "You do not have permission to make this change. Ask a workspace admin for access.",
+      });
+    });
   });
 });

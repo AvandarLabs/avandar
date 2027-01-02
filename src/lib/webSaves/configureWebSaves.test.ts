@@ -59,7 +59,7 @@ describe("configureWebSaves", () => {
     ["unavailable", /no longer available/, /Reload the page/],
     ["deleted", /was deleted/, /Reload the page/],
     ["forbidden", /do not have permission/, /Ask a workspace admin/],
-    ["table_not_writable", /do not have permission/, /Ask a workspace admin/],
+    ["table_not_writable", /cannot be edited here/, /contact support/],
     ["changed", /Someone else changed/, /make your change again/],
     ["conflict", /already exists/, /Reload the page/],
     ["invalid_reference", /was deleted or is no longer/, /Reload the page/],
@@ -67,7 +67,7 @@ describe("configureWebSaves", () => {
     ["unknown_field", /out of date/, /reload the page/],
     ["invalid_data", /out of date/, /reload the page/],
     ["unsupported_table", /out of date/, /reload the page/],
-    ["id_reused", /was not saved/, /Reload the page/],
+    ["id_reused", /may already have saved/, /check before you try again/],
     ["a_reason_of_a_newer_server", /was not saved/, /Reload the page/],
   ])(
     "explains the refusal %s and what to do next",

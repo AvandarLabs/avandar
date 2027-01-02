@@ -2,6 +2,7 @@ import { prop, where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
+import { webSaveErrorMessage } from "$/copy/webSaveErrorMessage";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -10,6 +11,7 @@ import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { useDatasetColumnCodes } from "@/hooks/dataDictionaries/useDatasetColumnCodes/useDatasetColumnCodes";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { isRefusedWebSaveError } from "@/utils/isRefusedWebSaveError/isRefusedWebSaveError";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { useColumnsSectionMeta } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/useColumnsSectionMeta";
@@ -129,10 +131,17 @@ function useUpdateDatasetMutation(
     },
     onError: (error) => {
       Logger.error(error, { devMsg: "Updating a dataset failed" });
-      notifyError({
-        title: t`We could not confirm that your change was saved`,
-        message: t`Reload the page to see what was saved, then make the change again if it is missing.`,
-      });
+      notifyError(
+        isRefusedWebSaveError(error)
+          ? {
+              title: t`Your change was not saved`,
+              message: webSaveErrorMessage(error.reason),
+            }
+          : {
+              title: t`We could not confirm that your change was saved`,
+              message: t`Reload the page to see what was saved, then make the change again if it is missing.`,
+            },
+      );
     },
   });
 }

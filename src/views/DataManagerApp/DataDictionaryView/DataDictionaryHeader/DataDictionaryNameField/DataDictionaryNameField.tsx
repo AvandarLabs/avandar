@@ -2,7 +2,10 @@ import { EditableDisplayText } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { webSaveErrorMessage } from "$/copy/webSaveErrorMessage";
 import { DataDictionaryClient } from "@/clients/dataDictionaries/DataDictionaryClient/DataDictionaryClient";
+import { isRefusedWebSaveError } from "@/utils/isRefusedWebSaveError/isRefusedWebSaveError";
+import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
@@ -29,9 +32,15 @@ function useRenameDictionary(): ReturnType<
         },
       );
     },
-    onError: () => {
+    onError: (error) => {
+      Logger.error(error, { devMsg: "Renaming a dictionary failed" });
       notifyError(
-        t`The name could not be saved. Please try again or reach out to support.`,
+        isRefusedWebSaveError(error)
+          ? {
+              title: t`The name was not saved`,
+              message: webSaveErrorMessage(error.reason),
+            }
+          : t`The name could not be saved. Please try again or reach out to support.`,
       );
     },
   });

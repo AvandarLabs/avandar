@@ -3,7 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
+import { Logger } from "@/utils/Logger";
+import { notifyError } from "@/utils/notifications/notify";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
 import type { UseMutationResultTuple } from "@avandar/query-hooks";
@@ -15,6 +16,18 @@ type Props = {
   onDelete: (openDataset: OpenDatasetInfo) => void;
   openDatasetName: string;
 };
+
+/** Returns an `onError` handler for a failed read before the confirmation. */
+function useNotifyConfirmError(): (error: Error) => void {
+  const { t } = useLingui();
+  return (error) => {
+    Logger.error(error, { devMsg: "Reading a dataset before its delete failed" });
+    notifyError({
+      title: t`Could not open the delete confirmation`,
+      message: t`Nothing was deleted. Check your internet connection, then select Delete again.`,
+    });
+  };
+}
 
 /**
  * Returns a function that asks the person to confirm the delete of a dataset.
@@ -50,7 +63,7 @@ function useConfirmDelete(
         },
       });
     },
-    onError: useNotifyDatasetDeleteError(),
+    onError: useNotifyConfirmError(),
   });
 }
 

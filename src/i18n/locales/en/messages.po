@@ -878,6 +878,10 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 msgstr "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
+msgid "Your change was not saved"
+msgstr "Your change was not saved"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "Sidebar layout"
@@ -1106,7 +1110,7 @@ msgstr "Export annotated PDF"
 msgid "+ Group"
 msgstr "+ Group"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this item is no longer available. It "
 "may have been deleted, or your access may have changed. Reload the page "
 "to see what is there now."
@@ -2162,7 +2166,7 @@ msgstr "Run a query first."
 msgid "Seat limit reached"
 msgstr "Seat limit reached"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because it is too large. Make it smaller, "
 "then try again."
 msgstr "Your change was not saved, because it is too large. Make it smaller, "
@@ -2376,11 +2380,17 @@ msgstr "Translated with a code list that was deleted"
 msgid "Copy link to comment"
 msgstr "Copy link to comment"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "We could not confirm that your change was saved. Reload the page and "
 "check it before you try again."
 msgstr "We could not confirm that your change was saved. Reload the page and "
 "check it before you try again."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Someone else changed it after you opened it. Reload the page, then "
+"delete it again. Its data files may already be gone."
+msgstr "Someone else changed it after you opened it. Reload the page, then "
+"delete it again. Its data files may already be gone."
 
 #: src/views/GisApp/shell/MapToolCluster/MeasureMapTool.tsx
 msgid "Measure distance and area"
@@ -2398,7 +2408,7 @@ msgstr "Collapse Postgres"
 msgid "Add to workspace"
 msgstr "Add to workspace"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace Name"
 msgstr "Workspace Name"
 
@@ -3923,7 +3933,7 @@ msgstr "Add a layer"
 msgid "Edit access for {0}"
 msgstr "Edit access for {0}"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name is required"
 msgstr "Workspace name is required"
 
@@ -6244,7 +6254,7 @@ msgid "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 msgstr "Ask me to add a chart to this dashboard. I will pick a viz type, write "
 "the SQL, and drop a block onto the page."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this page may be out of date. Copy "
 "any text that you want to keep, reload the page, then try again."
 msgstr "Your change was not saved, because this page may be out of date. Copy "
@@ -6526,6 +6536,12 @@ msgstr "Size column"
 msgid "Values"
 msgstr "Values"
 
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "You do not have permission to delete it. Ask a workspace admin for "
+"access. Its data files may already be gone."
+msgstr "You do not have permission to delete it. Ask a workspace admin for "
+"access. Its data files may already be gone."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Approximate region location"
@@ -6574,6 +6590,12 @@ msgstr "Looking for columns that mean the same thing"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The exposure must end after it starts."
 msgstr "The exposure must end after it starts."
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Nothing was deleted. Check your internet connection, then select Delete "
+"again."
+msgstr "Nothing was deleted. Check your internet connection, then select Delete "
+"again."
 
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
@@ -6930,7 +6952,7 @@ msgstr "No fields"
 msgid "Places dataset"
 msgstr "Places dataset"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Failed to update workspace name"
 msgstr "Failed to update workspace name"
 
@@ -7229,6 +7251,10 @@ msgstr "Advanced geometry settings"
 msgid "There are no datasets you can add."
 msgstr "There are no datasets you can add."
 
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
+msgid "The name was not saved"
+msgstr "The name was not saved"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Upload CSV"
 msgstr "Upload CSV"
@@ -7257,6 +7283,10 @@ msgstr "From datasets"
 msgid "No organizations"
 msgstr "No organizations"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
+msgid "Could not open the delete confirmation"
+msgstr "Could not open the delete confirmation"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Hide X axis"
 msgstr "Hide X axis"
@@ -7265,7 +7295,7 @@ msgstr "Hide X axis"
 msgid "All data"
 msgstr "All data"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because an item with the same details already "
 "exists. Reload the page to see it, or change your details and try again."
 msgstr "Your change was not saved, because an item with the same details "
@@ -9059,7 +9089,7 @@ msgid "This version asks for permissions listed on its card. It stays hidden "
 msgstr "This version asks for permissions listed on its card. It stays hidden "
 "until you approve them."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because something that it uses was deleted or "
 "is no longer available. Reload the page, then try again."
 msgstr "Your change was not saved, because something that it uses was deleted "
@@ -9584,6 +9614,12 @@ msgstr "Ask a workspace settings administrator to update your roles."
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
 msgid "To give them access, invite them again."
 msgstr "To give them access, invite them again."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "It may already have been deleted, or your access may have changed. "
+"Reload the page to check. Its data files may already be gone."
+msgstr "It may already have been deleted, or your access may have changed. "
+"Reload the page to check. Its data files may already be gone."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10461,7 +10497,7 @@ msgstr "Edit classification"
 msgid "all members of "
 msgstr "all members of "
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "You do not have permission to make this change. Ask a workspace admin "
 "for access."
 msgstr "You do not have permission to make this change. Ask a workspace admin "
@@ -10872,7 +10908,7 @@ msgstr "does not contain"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "One filter is active on this layer. It may be excluding everything."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "Workspace name updated"
 msgstr "Workspace name updated"
 
@@ -11247,6 +11283,10 @@ msgstr "Enable"
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "The first value must not be greater than the second."
 msgstr "The first value must not be greater than the second."
+
+#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
+msgid "Reload the page, then try again. Its data files may already be gone."
+msgstr "Reload the page, then try again. Its data files may already be gone."
 
 #: src/components/Nux/NuxWelcomeModal/NuxWelcomeModal.tsx
 msgid "Not now"
@@ -11949,7 +11989,7 @@ msgstr "Remove column"
 msgid "Edit {entryName}"
 msgstr "Edit {entryName}"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Someone else changed this after you opened it, so your change was not "
 "saved. Reload the page, then make your change again."
 msgstr "Someone else changed this after you opened it, so your change was not "
@@ -13346,6 +13386,12 @@ msgstr "Leaves every column exactly as it is. Your dictionaries are attached "
 msgid "Name for {columnLabel}"
 msgstr "Name for {columnLabel}"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "An earlier try may already have saved this. Reload the page and check "
+"before you try again."
+msgstr "An earlier try may already have saved this. Reload the page and check "
+"before you try again."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · from {dictionaryName}"
@@ -13702,7 +13748,7 @@ msgstr "Custom URL (optional)"
 msgid "Translate source values"
 msgstr "Translate source values"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceGeneralTab.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab/WorkspaceNameForm.tsx
 msgid "The workspace name was saved successfully."
 msgstr "The workspace name was saved successfully."
 
@@ -13791,7 +13837,7 @@ msgstr "Pick user groups for this member"
 msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgstr "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved. Reload the page, then try again."
 msgstr "Your change was not saved. Reload the page, then try again."
 
@@ -13859,6 +13905,10 @@ msgstr "(clean)"
 #: src/components/permissions/ShareResourceModal/SharingSettingsLoading.tsx
 msgid "Loading sharing settings…"
 msgstr "Loading sharing settings…"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems/DataExplorerOpenDatasetMenuItems.tsx
+msgid "Your dataset was not saved"
+msgstr "Your dataset was not saved"
 
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
 msgid "Your workspace is on the Free plan, which supports up to 5 datasets. "
@@ -15990,6 +16040,10 @@ msgstr "Media"
 msgid "Support"
 msgstr "Support"
 
+#: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError.tsx
+msgid "You're offline. Reconnect, then try again."
+msgstr "You're offline. Reconnect, then try again."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "+ Condition"
 msgstr "+ Condition"
@@ -16655,6 +16709,12 @@ msgstr "Learned from"
 msgid "Whole dataset"
 msgstr "Whole dataset"
 
+#: shared/copy/webSaveErrorMessage.ts
+msgid "Your change was not saved, because this cannot be edited here. Reload "
+"the page, then try again or contact support."
+msgstr "Your change was not saved, because this cannot be edited here. Reload "
+"the page, then try again or contact support."
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records match these filters"
 msgstr "No records match these filters"
@@ -16859,7 +16919,7 @@ msgstr "Untitled chart"
 msgid "ORDER BY references column \"{columnName}\" not in the SELECT list."
 msgstr "ORDER BY references column \"{columnName}\" not in the SELECT list."
 
-#: src/lib/webSaves/configureWebSaves.ts
+#: shared/copy/webSaveErrorMessage.ts
 msgid "Your change was not saved, because this item was deleted. Reload the "
 "page to see what is there now."
 msgstr "Your change was not saved, because this item was deleted. Reload the "

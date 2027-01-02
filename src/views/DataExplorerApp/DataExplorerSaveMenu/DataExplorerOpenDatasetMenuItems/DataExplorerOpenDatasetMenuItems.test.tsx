@@ -3,6 +3,7 @@ import { modals } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SyncApplyError } from "$/RdbCrudClient/SyncApplyError";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
@@ -66,6 +67,17 @@ const OPENED: OpenDatasetInfo = {
   seenDataset: DATASET,
   seenVirtualDataset: VIRTUAL_DATASET,
 };
+
+/** The error of a save that the web server refused. */
+function _makeRefusal(reason: string): SyncApplyError {
+  return new SyncApplyError({
+    code: "operation_refused",
+    reason,
+    message: "new row violates a database rule",
+    operationId: "11111111-1111-4111-8111-111111111111",
+    table: "datasets__virtual",
+  });
+}
 
 /** Closing the menu unmounts its items, and opening it mounts new ones. */
 function ReopenableMenuItems(): ReactNode {
@@ -245,6 +257,54 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     expect(mocks.loggerError).toHaveBeenCalledWith(error, {
       devMsg: "Saving over a dataset failed",
     });
+  });
+
+  it.each([
+    ["unavailable", "To keep your query, save it as a new dataset."],
+    ["deleted", "To keep your query, save it as a new dataset."],
+    [
+      "forbidden",
+      "You do not have permission to make this change. Ask a workspace admin for access.",
+    ],
+  ])(
+    "says that the dataset was not saved when the server refuses it as %s",
+    async (reason, message) => {
+      const error = _makeRefusal(reason);
+      updateSpy.mockRejectedValue(error);
+      _renderMenuItems(OPENED);
+      fireEvent.click(_getSaveItem());
+
+      await waitFor(() => {
+        expect(mocks.notifyError).toHaveBeenCalledWith({
+          title: "Your dataset was not saved",
+          message,
+        });
+      });
+      expect(mocks.loggerError).toHaveBeenCalledWith(error, {
+        devMsg: "Saving over a dataset failed",
+      });
+    },
+  );
+
+  it("says that nothing was deleted when the dataset cannot be read before the confirmation", async () => {
+    const error = new Error("TypeError: Failed to fetch");
+    getDatasetByIdSpy.mockRejectedValue(error);
+    const confirmSpy = vi.spyOn(modals, "openConfirmModal");
+    _renderMenuItems(RESTORED);
+    fireEvent.click(screen.getByText("Delete: Cases by week"));
+
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "Could not open the delete confirmation",
+        message:
+          "Nothing was deleted. Check your internet connection, then select Delete again.",
+      });
+    });
+    expect(mocks.loggerError).toHaveBeenCalledWith(error, {
+      devMsg: "Reading a dataset before its delete failed",
+    });
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(fullDeleteSpy).not.toHaveBeenCalled();
   });
 
   it("says that the outcome of a failed delete is unknown, and logs the error", async () => {
