@@ -80,14 +80,14 @@ export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   DBReadSchema,
   fromDBReadToModelRead: (row): DashboardModel["Read"] => {
     const { config, ...columns } = row;
-    const obj = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
+    const modelColumns = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
     return Model.make("Dashboard", {
-      ...obj,
+      ...modelColumns,
       config: nullsToUndefinedDeep(camelCaseKeysIfReversible(config)),
-      id: obj.id as DashboardId,
-      workspaceId: obj.workspaceId as Workspace.Id,
-      ownerId: obj.ownerId as UserId,
-      ownerProfileId: obj.ownerProfileId as UserProfileId,
+      id: modelColumns.id as DashboardId,
+      workspaceId: modelColumns.workspaceId as Workspace.Id,
+      ownerId: modelColumns.ownerId as UserId,
+      ownerProfileId: modelColumns.ownerProfileId as UserProfileId,
     });
   },
   fromModelInsertToDBInsert: (model) => {

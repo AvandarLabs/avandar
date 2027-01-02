@@ -33,6 +33,7 @@ describe("KeptVersionParsers", () => {
   it("keeps the names inside the replaced value as they were stored", () => {
     const version = KeptVersionParsers.fromDBReadToModelRead(_dbRow());
     expect(version).toEqual({
+      __type: "KeptVersion",
       id: ID,
       workspaceId: WORKSPACE_ID,
       tableId: "dashboards",
@@ -48,13 +49,13 @@ describe("KeptVersionParsers", () => {
     });
   });
 
-  it.each([null, "", 0, false])("reads the replaced value %j", (value) => {
+  it.each([null, "", 0, false])("keeps the replaced value %j unchanged", (value) => {
     expect(
       KeptVersionParsers.fromDBReadToModelRead(_dbRow({ value })).value,
     ).toBe(value);
   });
 
-  it("reads a version without a known author or workspace", () => {
+  it("leaves the author and workspace undefined when a version has none", () => {
     const version = KeptVersionParsers.fromDBReadToModelRead(
       _dbRow({ previous_user_id: null, workspace_id: null }),
     );
@@ -62,7 +63,7 @@ describe("KeptVersionParsers", () => {
     expect(version.workspaceId).toBeUndefined();
   });
 
-  it("turns only the review into an update", () => {
+  it("writes the review time of an update as `reviewed_at`", () => {
     expect(
       KeptVersionParsers.fromModelUpdateToDBUpdate({
         reviewedAt: "2027-01-02T10:00:00+00:00",

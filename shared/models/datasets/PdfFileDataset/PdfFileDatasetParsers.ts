@@ -73,10 +73,9 @@ const pdfRegionSchema = z.object({
   detectionMode: z.enum(["tagged", "lattice", "stream", "manual"]),
   fragments: z.array(pdfRegionFragmentSchema).readonly(),
   // Deliberately unvalidated beyond "is an object": each shape's extractor
-  // owns the meaning of its own options, and validating them here would put
-  // every shape's settings in one place again, which is what this
-  // restructure removed. Optional, and not defaulted: an invented `{}` would
-  // differ from the stored region when a change names what the person saw.
+  // owns the meaning of its own options, so do not validate them here.
+  // Optional, and not defaulted: an invented `{}` would differ from the stored
+  // region when a change names what the person saw.
   options: z.record(z.string(), z.unknown()).optional(),
 });
 const pdfRegionsSchema = z.array(pdfRegionSchema).readonly();
@@ -103,7 +102,7 @@ function _writeJson(value: unknown): unknown {
 }
 
 /** Converts the columns, and the contents of the JSON columns apart. */
-function _toDBWrite(
+function _toDbWrite(
   model: Readonly<
     PdfFileDatasetModel["Insert"] | PdfFileDatasetModel["Update"]
   >,
@@ -123,16 +122,16 @@ export const PdfFileDatasetParsers =
     DBReadSchema,
     fromDBReadToModelRead: (row) => {
       const { regions, fingerprint, ...columns } = row;
-      const obj = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
+      const modelColumns = nullsToUndefinedDeep(camelCaseKeysDeep(columns));
       return Model.make("PdfFileDataset", {
-        ...obj,
-        datasetId: obj.datasetId as DatasetId,
-        id: obj.id as PdfFileDatasetId,
-        workspaceId: obj.workspaceId as Workspace.Id,
+        ...modelColumns,
+        datasetId: modelColumns.datasetId as DatasetId,
+        id: modelColumns.id as PdfFileDatasetId,
+        workspaceId: modelColumns.workspaceId as Workspace.Id,
         regions: pdfRegionsSchema.parse(_readJson(regions)),
         fingerprint: pdfTableFingerprintSchema.parse(_readJson(fingerprint)),
-        pageRangeStart: obj.pageRangeStart,
-        pageRangeEnd: obj.pageRangeEnd,
+        pageRangeStart: modelColumns.pageRangeStart,
+        pageRangeEnd: modelColumns.pageRangeEnd,
       });
     },
     // The domain types (`PdfRegion[]`, `PdfTableFingerprint`, etc.) are
@@ -143,10 +142,10 @@ export const PdfFileDatasetParsers =
     // detector/import pipeline), so there's no boundary-validation gap the
     // way there is on the read side.
     fromModelInsertToDBInsert: (data) => {
-      return _toDBWrite(data) as PdfFileDatasetModel["DBInsert"];
+      return _toDbWrite(data) as PdfFileDatasetModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (data) => {
-      return _toDBWrite(data) as PdfFileDatasetModel["DBUpdate"];
+      return _toDbWrite(data) as PdfFileDatasetModel["DBUpdate"];
     },
   });
 
