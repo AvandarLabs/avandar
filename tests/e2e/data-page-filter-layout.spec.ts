@@ -18,7 +18,7 @@ import { choosePageView } from "./readerScenarioFixtures";
 test.describe("page filter layout", () => {
   const { withPage } = setUpPageFilterSuite();
 
-  test("reader filter lists fit the phone frame and a 599 px page", async ({
+  test("the second filter list fits the phone frame", async ({
     browser,
     baseURL,
     e2eWorkerDb,
@@ -44,15 +44,6 @@ test.describe("page filter layout", () => {
           const box = (await list.boundingBox())!;
           expect(Math.abs(box.width - 356)).toBeLessThanOrEqual(1);
           expect(Math.abs(box.x - frameBox.x - 17)).toBeLessThanOrEqual(1);
-        }).toPass({ timeout: MEDIUM_WAIT });
-        await page.keyboard.press("Escape");
-        await choosePageView(page, "reader");
-        await page.setViewportSize({ width: 599, height: 800 });
-        await page.getByRole("button", { name: /^date, /i }).click();
-        await expect(async () => {
-          const box = (await list.boundingBox())!;
-          expect(Math.abs(box.width - 567)).toBeLessThanOrEqual(1);
-          expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
         }).toPass({ timeout: MEDIUM_WAIT });
       },
     });

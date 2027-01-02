@@ -204,6 +204,31 @@ test.describe("page filter lists", () => {
     });
   });
 
+  test("a reader filter list fits a 599 px page", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      count: 3,
+      emptyDefaults: true,
+      run: async (page) => {
+        await page.setViewportSize({ width: 599, height: 800 });
+        await page.getByRole("button", { name: `${PHONE_LONG_NAME}, All` }).tap();
+        const list = page.getByRole("dialog", { name: PHONE_LONG_NAME });
+        await expect(async () => {
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 567)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
+
   test("phone touch outside closes the value list", async ({
     browser,
     baseURL,
