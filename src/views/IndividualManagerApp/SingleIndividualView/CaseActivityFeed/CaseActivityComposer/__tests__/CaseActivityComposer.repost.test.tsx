@@ -286,12 +286,12 @@ describe("CaseActivityComposer when an update is posted again", () => {
     {
       what: "the database cancelled the save",
       error: Object.assign(new Error("Cancelled"), { code: "40001" }),
-      message: NOT_POSTED_MESSAGE,
+      message: UNCONFIRMED_MESSAGE,
     },
     {
       what: "the same IDs were used for another text",
       error: new SyncBindError({ code: "invalid_input", message: "Reused" }),
-      message: NOT_POSTED_MESSAGE,
+      message: UNCONFIRMED_MESSAGE,
     },
   ])(
     "says only what is known about the update when $what",
@@ -310,6 +310,28 @@ describe("CaseActivityComposer when an update is posted again", () => {
       );
     },
   );
+
+  it("does not say that an update was not posted after a lost answer and a cancelled repeat", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const insert = spyOnInsert()
+      .mockRejectedValueOnce(new Error("lost answer"))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Cancelled"), { code: "57014" }),
+      );
+    render(COMPOSER, { wrapper: wrapper });
+    typeInBox("Called the clinic");
+    const firstAttempt = await postAndSettle(insert);
+    const repeatedAttempt = await postAndSettle(insert);
+
+    expect(repeatedAttempt).toEqual(firstAttempt);
+    await waitFor(() => {
+      expect(notifyError).toHaveBeenCalledTimes(2);
+    });
+    expect(vi.mocked(notifyError).mock.calls).toEqual([
+      [UNCONFIRMED_MESSAGE],
+      [UNCONFIRMED_MESSAGE],
+    ]);
+  });
 
   it("keeps the text and its new intention when the new comment gets no answer either", async () => {
     const insert = spyOnInsert()

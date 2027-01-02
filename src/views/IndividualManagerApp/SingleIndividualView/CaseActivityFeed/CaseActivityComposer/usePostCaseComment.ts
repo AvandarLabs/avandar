@@ -49,24 +49,9 @@ type PostCaseComment = {
   isPosting: boolean;
 };
 
-/** The codes of Postgres and PostgREST, which answer after undoing a save. */
-const DATABASE_ERROR_CODE = /^(?:[0-9A-Z]{5}|PGRST\w+)$/;
-
-/**
- * Whether the server can have stored the comment of a failed post, because its
- * answer was lost or did not hold the comment.
- */
-function _isOutcomeUnknown(error: unknown): boolean {
-  if (isSyncBindError(error)) {
-    return (
-      error.code === "host_protocol_error" || error.code === "transport_error"
-    );
-  }
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? error.code
-      : undefined;
-  return !(typeof code === "string" && DATABASE_ERROR_CODE.test(code));
+/** Whether the server refused the comment, which is true of every send. */
+function _isRefused(error: unknown): boolean {
+  return isSyncBindError(error) && error.code === "operation_refused";
 }
 
 /**
@@ -83,8 +68,8 @@ async function _insertComment(
       ? undefined
       : new Error("The comment was deleted after an earlier send");
   } catch (error) {
-    if (isSyncBindError(error) && error.code === "operation_refused") {
-      return error;
+    if (_isRefused(error)) {
+      return error as Error;
     }
     throw error;
   }
@@ -152,9 +137,9 @@ export function usePostCaseComment(
           return "posted";
         }
         notifyError(
-          _isOutcomeUnknown(error)
-            ? t`We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.`
-            : t`Your update was not posted. It is still in the box, so you can try again.`,
+          _isRefused(error)
+            ? t`Your update was not posted. It is still in the box, so you can try again.`
+            : t`We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.`,
         );
         return "failed";
       }
