@@ -27,13 +27,22 @@ export function LocationsSectionActions({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {reviewAction}
+      {/* The divs keep a blocked button, whose wrapper is full width, from
+          squeezing its neighbor. The first is always rendered, so the review
+          action is never remounted. */}
+      <div>{reviewAction}</div>
       {canChangeSettings ? (
-        <OfflineGated isBlocked={!isOnline}>
-          <Button variant="default" size="compact-sm" onClick={onChangeSettings}>
-            <Trans>Change settings</Trans>
-          </Button>
-        </OfflineGated>
+        <div>
+          <OfflineGated isBlocked={!isOnline}>
+            <Button
+              variant="default"
+              size="compact-sm"
+              onClick={onChangeSettings}
+            >
+              <Trans>Change settings</Trans>
+            </Button>
+          </OfflineGated>
+        </div>
       ) : null}
     </>
   );

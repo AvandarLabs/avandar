@@ -3,7 +3,7 @@ import { Stack, Text } from "@mantine/core";
 import { MissingLocationsPrompt } from "@/components/locations/MissingLocationsPrompt/MissingLocationsPrompt";
 import { LocationMatchCountList } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList";
 import { LocationSettingsFacts } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts";
-import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout";
+import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout";
 import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
 import type { ReactNode } from "react";
 

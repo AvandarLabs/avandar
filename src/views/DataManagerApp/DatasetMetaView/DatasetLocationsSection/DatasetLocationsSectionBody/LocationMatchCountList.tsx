@@ -28,7 +28,7 @@ type Props = {
 };
 
 /**
- * The match quality counts in `DatasetLocationsSectionBody`, one list item
+ * The match quality counts in `LocationsSectionContent`, one list item
  * per quality, such as "District 69".
  */
 export function LocationMatchCountList({ matchCounts }: Readonly<Props>): ReactNode {
@@ -38,7 +38,11 @@ export function LocationMatchCountList({ matchCounts }: Readonly<Props>): ReactN
       <Trans>No locations found yet.</Trans>
     </Text>
   ) : (
-    <ul className={css.locationMatchCountList} aria-label={t`Match quality`}>
+    <ul
+      className={css.locationMatchCountList}
+      aria-label={t`Match quality`}
+      role="list"
+    >
       {matchCounts.map(({ match, count }) => {
         return (
           <li key={match}>

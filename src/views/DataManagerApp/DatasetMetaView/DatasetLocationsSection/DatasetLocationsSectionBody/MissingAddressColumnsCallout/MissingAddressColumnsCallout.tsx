@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * The warning `DatasetLocationsSectionBody` shows when an address column the
+ * The warning `LocationsSectionContent` shows when an address column the
  * settings read is no longer in the dataset, with "Change settings" beside
  * it for people who can edit.
  */

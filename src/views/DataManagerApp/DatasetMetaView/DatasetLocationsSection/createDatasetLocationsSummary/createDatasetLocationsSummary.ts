@@ -1,3 +1,4 @@
+import { objectKeys } from "@avandar/utils";
 import {
   LOCATION_MATCH_NOT_FOUND,
   LOCATION_MATCH_PLACED_BY_HAND,
@@ -7,26 +8,25 @@ import { getLocationAddressColumns } from "@/lib/locations/getLocationAddressCol
 import { getCountryNameFromCodeAndLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 
-/** A found location's precisions, best first. They are its `location_match` value. */
-const PRECISIONS_BEST_FIRST = [
-  "address",
-  "street",
-  "district",
-  "region",
-] as const satisfies ReadonlyArray<NonNullable<GeocodedAddress.T["precision"]>>;
+/** How well one address matched: a value of `location_match`. */
+export type LocationMatch =
+  | NonNullable<GeocodedAddress.T["precision"]>
+  | typeof LOCATION_MATCH_PLACED_BY_HAND
+  | typeof LOCATION_MATCH_NOT_FOUND;
 
 /**
  * Every `location_match` value, in the order the section lists them: the
- * precisions, then placed by hand, then not found.
+ * precisions best first, then placed by hand, then not found. A record, so
+ * that a new precision does not compile until it is listed here.
  */
-const LOCATION_MATCH_ORDER = [
-  ...PRECISIONS_BEST_FIRST,
-  LOCATION_MATCH_PLACED_BY_HAND,
-  LOCATION_MATCH_NOT_FOUND,
-] as const;
-
-/** How well one address matched: a value of the dataset's `location_match` column. */
-export type LocationMatch = (typeof LOCATION_MATCH_ORDER)[number];
+const LOCATION_MATCHES: Record<LocationMatch, true> = {
+  address: true,
+  street: true,
+  district: true,
+  region: true,
+  [LOCATION_MATCH_PLACED_BY_HAND]: true,
+  [LOCATION_MATCH_NOT_FOUND]: true,
+};
 
 /** What the dataset page's Locations section shows. */
 export type DatasetLocationsSummary = {
@@ -34,18 +34,24 @@ export type DatasetLocationsSummary = {
   matchCounts: Array<{ match: LocationMatch; count: number }>;
   /** How many addresses have a stored result, found or not. */
   addressCount: number;
-  /** Display names of the address columns still in the dataset, most specific first. */
+  /**
+   * Display names of the address columns still in the dataset, most specific
+   * first.
+   */
   addressColumnNames: string[];
   /** How many address columns in the settings are no longer in the dataset. */
   missingAddressColumnCount: number;
   countryName: string;
-  /** Who agreed to find locations, or undefined if they are no longer a member. */
+  /**
+   * Who agreed to find locations, or undefined if they are no longer a
+   * member.
+   */
   setUpByName: string | undefined;
   setUpAt: Date;
 };
 
 /** What `createDatasetLocationsSummary` reads. */
-export type DatasetLocationsSummaryInputs = {
+type DatasetLocationsSummaryInputs = {
   binding: {
     addressColumnIds: readonly string[];
     countryCode: string;
@@ -68,7 +74,7 @@ function _countByMatch(
   const matches = results.map((result) => {
     return LocationLookup.toLocationMatch(result);
   });
-  return LOCATION_MATCH_ORDER.map((match) => {
+  return objectKeys(LOCATION_MATCHES).map((match) => {
     const count = matches.filter((resultMatch) => {
       return resultMatch === match;
     }).length;
@@ -79,13 +85,13 @@ function _countByMatch(
 }
 
 /**
- * Builds what `DatasetLocationsSection` shows from a dataset's location
+ * Builds what the dataset page's Locations section shows from a dataset's location
  * settings, its found-location rows, its columns, and the workspace's
  * members: counts by match quality, the address columns and country read,
  * and who set it up and when.
  */
 export function createDatasetLocationsSummary(
-  inputs: DatasetLocationsSummaryInputs,
+  inputs: Readonly<DatasetLocationsSummaryInputs>,
 ): DatasetLocationsSummary {
   const { binding, results, columns, members } = inputs;
   const { addressColumns, missingColumnCount } = getLocationAddressColumns({

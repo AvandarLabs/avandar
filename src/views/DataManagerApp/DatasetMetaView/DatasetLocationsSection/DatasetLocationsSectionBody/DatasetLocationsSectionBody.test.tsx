@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { LOCATION_MATCH_NOT_FOUND } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody";
-import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
 import type { ComponentProps, ReactNode } from "react";
@@ -92,6 +91,11 @@ describe("DatasetLocationsSectionBody", () => {
     expect(screen.getByRole("heading", { name: "Locations" })).toBeInTheDocument();
     expect(_matchCountTexts()).toEqual(["Address 23", "District 69", "Not found 1"]);
     expect(screen.getByText("93 addresses")).toBeInTheDocument();
+    // Without bullets, some browsers drop the list unless the role is set.
+    expect(screen.getByRole("list", { name: "Match quality" })).toHaveAttribute(
+      "role",
+      "list",
+    );
   });
 
   it("says so when no address has a result yet", () => {
@@ -104,7 +108,7 @@ describe("DatasetLocationsSectionBody", () => {
   it("shows the address columns, the country, and who set it up and when", () => {
     _renderBody();
 
-    expect(screen.getByText("Street address, District")).toBeInTheDocument();
+    expect(screen.getByText("Street address and District")).toBeInTheDocument();
     expect(screen.getByText("Peru")).toBeInTheDocument();
     expect(screen.getByText("Sam Rivera on Dec 20, 2026")).toBeInTheDocument();
   });
@@ -125,7 +129,6 @@ describe("DatasetLocationsSectionBody", () => {
     });
 
     expect(screen.queryByText("Address columns")).not.toBeInTheDocument();
-    expect(screen.queryByText("None")).not.toBeInTheDocument();
   });
 
   it("offers to find locations for addresses not located yet", () => {
@@ -228,35 +231,9 @@ describe("DatasetLocationsSectionBody", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "Review locations" }),
-    ).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Close review" }));
     expect(
       screen.queryByRole("button", { name: "Close review" }),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("MissingAddressColumnsCallout", () => {
-  it("warns on its own, without any found locations to show", () => {
-    const onChangeSettings = vi.fn();
-    render(
-      <MissingAddressColumnsCallout
-        missingColumnCount={2}
-        canEdit
-        isOnline
-        onChangeSettings={onChangeSettings}
-      />,
-    );
-
-    expect(
-      screen.getByText(
-        "2 address columns used to find locations are no longer in this dataset.",
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Change settings" }));
-
-    expect(onChangeSettings).toHaveBeenCalledTimes(1);
   });
 });

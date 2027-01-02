@@ -9,7 +9,7 @@ type Props = {
 };
 
 /**
- * The settings facts in `DatasetLocationsSectionBody`: which address
+ * The settings facts in `LocationsSectionContent`: which address
  * columns and country are read, and who set it up and when.
  */
 export function LocationSettingsFacts({ summary }: Readonly<Props>): ReactNode {
@@ -24,7 +24,9 @@ export function LocationSettingsFacts({ summary }: Readonly<Props>): ReactNode {
             <Trans>Address columns</Trans>
           </Text>
           <Text component="dd" size="sm">
-            {summary.addressColumnNames.join(", ")}
+            {new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(
+              summary.addressColumnNames,
+            )}
           </Text>
         </>
       ) : null}
