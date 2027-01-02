@@ -1,5 +1,6 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { decodeEntity } from "html-entities";
 import { isTranslationChoiceAttribute, isTranslationElement } from "./linguiBindings.js";
 import { getValueImport } from "./valueImports.js";
 
@@ -28,6 +29,25 @@ function _isDisplayText(value) {
   }
   const text = value.trim();
   return /\p{L}/u.test(text) && !URL_TOKEN.test(text) && !EMAIL_TOKEN.test(text);
+}
+
+function _isJsxDisplayText(value) {
+  // JSX uses semicolon-terminated XHTML names and literal numeric code points.
+  // Decode once for classification while retaining the raw diagnostic range.
+  const decoded = value.replace(
+    /&(?:#(?:\d+|x[\da-fA-F]+)|[a-zA-Z][\da-zA-Z]*);/g,
+    (entity) => {
+      if (!entity.startsWith("&#")) {
+        return decodeEntity(entity, { level: "html4" });
+      }
+      const hex = entity.startsWith("&#x");
+      const codePoint = Number.parseInt(
+        entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10,
+      );
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+    },
+  );
+  return _isDisplayText(decoded);
 }
 
 function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
@@ -121,7 +141,7 @@ function _getObjectDisplayValues(object) {
 function _reportJsxText({ context, node }) {
   const { sourceCode } = context;
   if (
-    !JSX_FILENAME.test(context.filename) || !_isDisplayText(node.value) ||
+    !JSX_FILENAME.test(context.filename) || !_isJsxDisplayText(node.value) ||
     _hasTechnicalOrTranslatedOwner({ sourceCode, node })
   ) {
     return;
@@ -184,7 +204,12 @@ export const translatedDisplayCopy = {
       },
       JSXAttribute(node) {
         if (JSX_FILENAME.test(context.filename) && node.name.type === "JSXIdentifier" && DISPLAY_PROPS.has(node.name.name)) {
-          reportLiteral(node.value?.type === "JSXExpressionContainer" ? node.value.expression : node.value);
+          if (node.value?.type === "JSXExpressionContainer") {
+            reportLiteral(node.value.expression);
+          } else if (typeof node.value?.value === "string" &&
+            _isJsxDisplayText(node.value.value)) {
+            context.report({ node: node.value, messageId: "copy" });
+          }
         }
       },
       JSXExpressionContainer(node) {

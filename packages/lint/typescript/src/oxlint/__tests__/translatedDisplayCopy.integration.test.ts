@@ -30,7 +30,50 @@ function _fixture({
   };
 }
 
+// JSX source entities are decoded once; JavaScript string literals are not.
+const entityCases = [
+  ...[
+    "Save", "caf&eacute;", "Terms &amp; conditions", "AT&T", "R&D; more",
+    "5&nbsp;km", "保存", "&eacute;", "&Alpha;", "&#65;", "&#x41;",
+    "&#x1D400;", "&D;", "&unknown;", "&nbsp", "&amp;nbsp;", "&#X41;",
+  ].map((text) => { return { text, reports: true }; }),
+  ...[
+    "&nbsp;", "&middot;", "&times;", "&#215;", "&#xB7;", "&ldquo;",
+    "&hellip;", "&mdash;", "&copy; 2020", "5&nbsp;%", "&nbsp;/&nbsp;",
+    "&#183;", "·", "&#138;", "&apos;", "&lt;&gt;",
+    "https&#58;//example.com", "user&#64;example.com",
+  ].map((text) => { return { text, reports: false }; }),
+];
+
 const fixtures = [
+  ...entityCases.map(({ text, reports }, index) => {
+    return _fixture({
+      path: `entity-${index}.tsx`,
+      source: [
+        `const child = <p> ${text} </p>;`,
+        `const prop = <p title="${text}" />;`,
+      ].join("\n"),
+      targets: reports ? [
+        { line: 1, text }, { line: 2, text: `"${text}"` },
+      ] : [],
+    });
+  }),
+  _fixture({
+    path: "entity-interpolation.tsx",
+    source: 'const view = <p>&ldquo;{a}&rdquo;&lt;{a}&gt;</p>;\n',
+  }),
+  _fixture({
+    path: "literal-entity-strings.tsx",
+    source: [
+      'import { notifyError } from "@/utils/notifications/notify";',
+      'const view = <p title={"&times;"}>{"&nbsp;"}</p>;',
+      'notifyError("&middot;", "&#xB7;");',
+    ].join("\n"),
+    targets: [
+      { line: 2, text: '"&times;"' }, { line: 2, text: '"&nbsp;"' },
+      { line: 3, text: '"&middot;"' }, { line: 3, text: '"&#xB7;"' },
+    ],
+  }),
   _fixture({ path: "jsx-in-plain-file.js", source: 'import { notifySuccess } from "@/utils/notifications/notify";\nnotifySuccess("Saved");\nconst view = <div title="Help">Visible {"Copy"}</div>;\n', targets: [
     { line: 2, text: '"Saved"' },
   ] }),
