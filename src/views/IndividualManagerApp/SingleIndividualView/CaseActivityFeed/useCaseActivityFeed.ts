@@ -14,6 +14,7 @@ import type {
   QueryKey,
   UseInfiniteQueryResult,
 } from "@tanstack/react-query";
+import type { Dispatch, SetStateAction } from "react";
 
 const PAGE_SIZE = 50;
 
@@ -110,27 +111,45 @@ function _createSeekState(seekKey: string): SeekState {
   return { seekKey, attemptCount: 0, isInFlight: false };
 }
 
-/**
- * Loads earlier pages one at a time while `canSeek` holds, at most
- * `MAX_PAGES_FOR_LINKED_COMMENT - 1` times per `seekKey`. Returns whether it
- * is still seeking.
- */
-function useSeekLinkedComment({
+function _finishInFlightSeek({
+  previousState,
   seekKey,
-  canSeek,
-  isFetchingNextPage,
-  fetchNextPage,
-}: {
+}: Readonly<{
+  previousState: Readonly<SeekState>;
   seekKey: string;
-  canSeek: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => Promise<unknown>;
-}): boolean {
+}>): SeekState {
+  return previousState.seekKey === seekKey
+    ? { ...previousState, isInFlight: false }
+    : previousState;
+}
+
+function useResettableSeekState(seekKey: string): {
+  currentSeek: SeekState;
+  setSeekState: Dispatch<SetStateAction<SeekState>>;
+} {
   const [seekState, setSeekState] = useState<SeekState>(() => {
     return _createSeekState(seekKey);
   });
   const currentSeek =
     seekState.seekKey === seekKey ? seekState : _createSeekState(seekKey);
+  return { currentSeek, setSeekState };
+}
+
+/**
+ * Loads earlier pages one at a time while `canSeek` holds, at most
+ * `MAX_PAGES_FOR_LINKED_COMMENT - 1` times per `seekKey`. Returns whether it
+ * is still seeking.
+ */
+function useSeekLinkedComment(
+  options: Readonly<{
+    seekKey: string;
+    canSeek: boolean;
+    isFetchingNextPage: boolean;
+    fetchNextPage: () => Promise<unknown>;
+  }>,
+): boolean {
+  const { seekKey, canSeek, isFetchingNextPage, fetchNextPage } = options;
+  const { currentSeek, setSeekState } = useResettableSeekState(seekKey);
   const isSeeking =
     canSeek && currentSeek.attemptCount < MAX_PAGES_FOR_LINKED_COMMENT - 1;
 
@@ -146,9 +165,7 @@ function useSeekLinkedComment({
       });
       void fetchNextPage().finally(() => {
         setSeekState((previousState) => {
-          return previousState.seekKey === seekKey
-            ? { ...previousState, isInFlight: false }
-            : previousState;
+          return _finishInFlightSeek({ previousState, seekKey });
         });
       });
     },
@@ -159,6 +176,7 @@ function useSeekLinkedComment({
       isFetchingNextPage,
       seekKey,
       fetchNextPage,
+      setSeekState,
     ],
   );
 
