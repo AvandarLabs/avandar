@@ -6,7 +6,7 @@ import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migratio
 import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardPdfAnalyticsPayloads } from "@/views/DashboardApp/DashboardEditorView/DashboardPdfAnalyticsPayloads/DashboardPdfAnalyticsPayloads";
-import { HiddenDashboardRender } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/HiddenDashboardRender";
+import { HiddenDashboardRender } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/HiddenDashboardRender/HiddenDashboardRender";
 import { PdfAnnotationStep } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStep";
 import { PdfExport } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExport";
 import { PdfExportChoice } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportChoice";

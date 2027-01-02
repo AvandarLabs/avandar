@@ -6,7 +6,7 @@ import { useState } from "react";
 import { APIClient } from "@/clients/APIClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { notifySuccess } from "@/utils/notifications/notify";
-import { PurchaseSeatsActions } from "./PurchaseSeatsActions";
+import { PurchaseSeatsActions } from "./PurchaseSeatsActions/PurchaseSeatsActions";
 import type { SubscriptionRead } from "$/models/Subscription/Subscription.types";
 import type { UserId } from "$/models/User/User.types";
 import type { UseMutationResultTuple } from "@avandar/query-hooks";

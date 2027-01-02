@@ -1,3 +1,10 @@
+.navLink {
+  transition-duration: 150ms;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /*
  * A nav-link body refuses to shrink below its text unless min-width is 0,
  * which would defeat the label's ellipsis.

@@ -26,24 +26,30 @@ type Props = Readonly<{
 /** True once the lookup was in error and is fine again. */
 function useHasRecovered(isInError: boolean): boolean {
   const [hasBeenInError, setHasBeenInError] = useState(false);
-  useEffect(() => {
-    if (isInError) {
-      setHasBeenInError(true);
-    }
-  }, [isInError]);
+  useEffect(
+    function rememberLookupError() {
+      if (isInError) {
+        setHasBeenInError(true);
+      }
+    },
+    [isInError],
+  );
   return hasBeenInError && !isInError;
 }
 
 /** True once a retry started and the lookup has not been fine since. */
 function useHasRetried(state: LookupState): boolean {
   const [hasRetried, setHasRetried] = useState(false);
-  useEffect(() => {
-    if (state === "retrying") {
-      setHasRetried(true);
-    } else if (state === "ok") {
-      setHasRetried(false);
-    }
-  }, [state]);
+  useEffect(
+    function trackRetryState() {
+      if (state === "retrying") {
+        setHasRetried(true);
+      } else if (state === "ok") {
+        setHasRetried(false);
+      }
+    },
+    [state],
+  );
   return hasRetried;
 }
 

@@ -3,7 +3,7 @@ import logo from "@product-assets/logoWhite.png";
 import { IconChevronDown } from "@tabler/icons-react";
 import { Img } from "remotion";
 import navCss from "@/components/AppShell/Navbar/Navbar.module.css";
-import { NavbarLinkItem } from "@/components/AppShell/Navbar/NavbarLinkItem";
+import { NavbarLinkItem } from "@/components/AppShell/Navbar/NavbarLinkItem/NavbarLinkItem";
 import { NavbarLinks } from "@/config/NavbarLinks/NavbarLinks";
 import type { ComponentProps, ReactNode } from "react";
 

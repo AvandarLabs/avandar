@@ -72,7 +72,7 @@ export function FileUploadForm({
       style={{ width: widthStyle, minWidth: 0, maxWidth: widthStyle }}
     >
       <Group mt="md" wrap="nowrap" w="100%" align="flex-end" miw={0}>
-        <Box miw={0} style={{ flex: 1 }}>
+        <Box miw={0} flex={1}>
           <FileInput
             w="100%"
             {...form.getInputProps("file")}

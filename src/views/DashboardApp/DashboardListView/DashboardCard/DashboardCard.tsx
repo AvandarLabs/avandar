@@ -80,7 +80,7 @@ export function DashboardCard(props: Readonly<Props>): ReactNode {
             <ThemeIcon radius="md" size={40} variant="light">
               <IconLayoutDashboard size={22} stroke={1.5} />
             </ThemeIcon>
-            <Stack gap={2} style={{ minWidth: 0 }}>
+            <Stack gap={2} miw={0}>
               <Text fw={650} size="lg" lineClamp={1}>
                 {dashboard.name}
               </Text>

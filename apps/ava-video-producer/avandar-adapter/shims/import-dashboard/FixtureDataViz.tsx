@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { DataVizContent } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent";
+import { DataVizContent } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent";
 import { Motion } from "../../../src/motion";
 import { EXPLORER_DISTRICT_COUNTS } from "../../Explorer.constants";
 import {

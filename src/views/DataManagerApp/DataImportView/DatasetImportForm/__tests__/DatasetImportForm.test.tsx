@@ -177,6 +177,22 @@ describe("DatasetImportForm", () => {
     );
   });
 
+  it("shows the exact date and timestamp format tokens for xlsx imports", () => {
+    renderDatasetImportForm({
+      initialDatasetName: "cities.xlsx",
+      metadata: makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"]),
+    });
+
+    expect(screen.getByLabelText("Date format")).toHaveAttribute(
+      "placeholder",
+      "%Y-%m-%d",
+    );
+    expect(screen.getByLabelText("Timestamp format")).toHaveAttribute(
+      "placeholder",
+      "%Y-%m-%d %H:%M:%S",
+    );
+  });
+
   it("shows and hides offline-only warning while updating online storage metadata", () => {
     const onDataSourceMetadataChange = vi.fn();
     const metadata = makeCsvDataSourceMetadata();

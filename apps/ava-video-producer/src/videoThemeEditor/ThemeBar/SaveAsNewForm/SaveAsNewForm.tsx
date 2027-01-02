@@ -13,7 +13,7 @@ export function SaveAsNewForm({ onSubmit, onCancel }: Props): ReactNode {
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const label = getThemeLabelFromInput(input);
-  useEffect(() => {
+  useEffect(function focusNameInput() {
     return inputRef.current?.focus();
   }, []);
   return (

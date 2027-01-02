@@ -18,9 +18,12 @@ export function CrosswalkNameField({ flow }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { draft } = flow.state;
   const [name, setName] = useState(draft.name);
-  useEffect(() => {
-    setName(draft.name);
-  }, [draft.name]);
+  useEffect(
+    function syncDraftName() {
+      setName(draft.name);
+    },
+    [draft.name],
+  );
 
   return (
     <EditableDisplayText

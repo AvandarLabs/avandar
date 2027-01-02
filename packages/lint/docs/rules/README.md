@@ -35,6 +35,7 @@ A rule page states, in this order:
 
 | Rule | Catalog ID |
 | --- | --- |
+| [Named effect callback](named-effect-callback.md) | avlint-ts-034 |
 | [class-declarations](class-declarations.md) | avlint-ts-041 |
 | [comment-punctuation](comment-punctuation.md) | avlint-common-003 |
 | [component-props-name](component-props-name.md) | avlint-ts-010 |
@@ -58,6 +59,11 @@ A rule page states, in this order:
 | [no-double-assertion](no-double-assertion.md) | avlint-ts-026 |
 | [no-function-body-doc-comments](no-function-body-doc-comments.md) | avlint-common-001 |
 | [object-type-style](object-type-style.md) | avlint-ts-024 |
+| [no-jsx-render-helper](no-jsx-render-helper.md) | avlint-ts-033 |
+| [no-stateless-create-module](no-stateless-create-module.md) | avlint-ts-036 |
+| [no-tailwind-directives](no-tailwind-directives.md) | avlint-ts-039 |
+| [no-tautological-test](no-tautological-test.md) | avlint-common-010 |
+| [no-translation-function-escape](no-translation-function-escape.md) | avlint-ts-035 |
 | [one-component-per-file](one-component-per-file.md) | avlint-ts-033 |
 | [optional-array-candidates](optional-array-candidates.md) | avlint-ts-014 |
 | [prefer-string-union](prefer-string-union.md) | avlint-ts-027 |
@@ -67,9 +73,11 @@ A rule page states, in this order:
 | [require-imperative-reason](require-imperative-reason.md) | avlint-common-009 |
 | [single-line-doc-comment](single-line-doc-comment.md) | avlint-common-002 |
 | [straight-line-object-construction](straight-line-object-construction.md) | avlint-ts-013 |
+| [static-ui-styles](static-ui-styles.md) | avlint-ts-039 |
 | [test-assertions](test-assertions.md) | avlint-common-010 |
 | [test-dom-environment-directive](test-dom-environment-directive.md) | avlint-ts-059 |
 | [top-level-function-declaration](top-level-function-declaration.md) | avlint-ts-006 |
+| [translated-display-copy](translated-display-copy.md) | avlint-ts-035 |
 
 The `avandar/collection-loops` rule links to
 [imperative-syntax](imperative-syntax.md).

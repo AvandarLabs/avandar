@@ -17,12 +17,15 @@ export function useFocusTitleAfterAccept(
 } {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const isFocusPendingRef = useRef(false);
-  useEffect(() => {
-    if (isFocusPendingRef.current) {
-      isFocusPendingRef.current = false;
-      titleRef.current?.focus();
-    }
-  }, [selectedKey, labelsVersion]);
+  useEffect(
+    function focusAcceptedTitle() {
+      if (isFocusPendingRef.current) {
+        isFocusPendingRef.current = false;
+        titleRef.current?.focus();
+      }
+    },
+    [selectedKey, labelsVersion],
+  );
   return {
     titleRef,
     onAccepted: () => {

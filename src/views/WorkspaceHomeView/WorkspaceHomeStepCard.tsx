@@ -37,7 +37,7 @@ export function WorkspaceHomeStepCard({
             stroke={1.5}
             color={mantineColorVar("primary.6")}
           />
-          <Stack gap={4} style={{ flex: 1 }}>
+          <Stack gap={4} flex={1}>
             <Title order={3} size="h4" fw={600}>
               {title}
             </Title>

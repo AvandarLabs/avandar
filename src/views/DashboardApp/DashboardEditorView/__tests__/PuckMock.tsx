@@ -16,7 +16,7 @@ type Props = {
 /** Lightweight Puck stand-in for DashboardEditorView unit tests. */
 export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
   puckState.appState.data = data;
-  useEffect(() => {
+  useEffect(function echoLoadedData() {
     onChange({
       ...data,
       content: [...data.content],

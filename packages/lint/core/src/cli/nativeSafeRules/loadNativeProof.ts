@@ -23,6 +23,7 @@ import type {
   Listing,
   PluginContext,
   Proof,
+  SeedKind,
 } from "./nativeSafeRules.types.ts";
 
 function _getInvocation(cwd: string): Invocation | undefined {
@@ -141,10 +142,12 @@ async function _provePath({
   path,
   cwd,
   listings,
+  kind,
 }: Readonly<{
   path: string;
   cwd: string;
   listings: Map<string, Promise<Listing>>;
+  kind: SeedKind;
 }>): Promise<Proof> {
   const invocation = _getInvocation(cwd);
   if (!invocation || !existsSync(invocation.binary)) {
@@ -168,7 +171,7 @@ async function _provePath({
   const recovery = _getSourceRecovery({ path, cwd, localPath });
   return recovery
     ? _createUnproven({ available: true, included: true, recovery })
-    : _proveSeed({ path, cwd, localPath, invocation });
+    : _proveSeed({ path, cwd, localPath, invocation, kind });
 }
 
 function _hasUsableOutput({
@@ -239,6 +242,7 @@ type RunSeededMirrorOptions = {
   cwd: string;
   localPath: string;
   invocation: Invocation;
+  kind: SeedKind;
 };
 
 async function _runSeededMirror({
@@ -247,6 +251,7 @@ async function _runSeededMirror({
   cwd,
   localPath,
   invocation,
+  kind,
 }: Readonly<RunSeededMirrorOptions>): Promise<Proof> {
   const context = mirrorNativeDirectory({
     source: cwd,
@@ -257,6 +262,7 @@ async function _runSeededMirror({
   const { seededSource, ...witnesses } = createNativeSeedFromSource({
     path,
     source,
+    kind,
   });
   writeFileSync(join(directory, localPath), seededSource);
   const result = await _runSeed({ directory, localPath, invocation });
@@ -279,12 +285,8 @@ async function _proveSeed({
   cwd,
   localPath,
   invocation,
-}: Readonly<{
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-}>): Promise<Proof> {
+  kind,
+}: Readonly<Omit<RunSeededMirrorOptions, "directory">>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
     return await _runSeededMirror({
@@ -293,6 +295,7 @@ async function _proveSeed({
       cwd,
       localPath,
       invocation,
+      kind,
     });
   } catch (error) {
     if (!(error instanceof UnsupportedProofContextError)) {
@@ -368,16 +371,25 @@ function _runEngine({
  * Caches isolated exact-path engine evidence for createNativeCoverageProbes.
  */
 export function loadNativeProof(): (
-  options: Readonly<{ path: string; cwd: string }>,
+  options: Readonly<{ path: string; cwd: string; kind?: SeedKind }>,
 ) => Promise<Proof> {
   const cache = new Map<string, Promise<Proof>>();
   const listings = new Map<string, Promise<Listing>>();
   let preceding: Promise<unknown> = Promise.resolve();
-  return ({ path, cwd }) => {
-    const key = JSON.stringify([cwd, path]);
+  return ({ path, cwd, kind = "standard" }) => {
+    const key = JSON.stringify([cwd, path, kind]);
     if (!cache.has(key)) {
-      const proof = preceding.then(() => {
-        return _provePath({ path: path, cwd: cwd, listings: listings });
+      const prior =
+        kind === "jsx"
+          ? cache.get(JSON.stringify([cwd, path, "standard"]))
+          : undefined;
+      const proof = preceding.then(async () => {
+        // A failed engine invocation already invalidates this path's proof.
+        // Avoid starting another mirror after that operational failure.
+        const standard = await prior;
+        return standard && !standard.evidence.operational
+          ? standard
+          : _provePath({ path, cwd, listings, kind });
       });
       preceding = proof.catch(() => {});
       cache.set(key, proof);

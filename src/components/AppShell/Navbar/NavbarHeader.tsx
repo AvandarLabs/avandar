@@ -1,5 +1,5 @@
 import { Box, Burger, Group } from "@mantine/core";
-import { NavbarWorkspaceMenu } from "@/components/AppShell/Navbar/NavbarWorkspaceMenu";
+import { NavbarWorkspaceMenu } from "@/components/AppShell/Navbar/NavbarWorkspaceMenu/NavbarWorkspaceMenu";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AppLink } from "@/config/AppLinks/AppLinks";
 import type { ReactNode } from "react";

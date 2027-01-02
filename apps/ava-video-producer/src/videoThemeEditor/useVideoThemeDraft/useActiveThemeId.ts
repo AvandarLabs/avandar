@@ -68,19 +68,22 @@ export function useActiveThemeId(
       rememberable: rememberableKey.split(","),
     });
   });
-  useEffect(() => {
-    if (chosen.current === undefined) {
-      setThemeId(
-        ThemeDraftStorage.getActiveThemeIdFromLocation({
-          search: location.search,
-          storage,
-          available: availableKey.split(","),
-          fallbackId: ATLAS_PRESET_THEME_IDS[0],
-          rememberable: rememberableKey.split(","),
-        }),
-      );
-    }
-  }, [availableKey, chosen, rememberableKey, storage]);
+  useEffect(
+    function restoreActiveTheme() {
+      if (chosen.current === undefined) {
+        setThemeId(
+          ThemeDraftStorage.getActiveThemeIdFromLocation({
+            search: location.search,
+            storage,
+            available: availableKey.split(","),
+            fallbackId: ATLAS_PRESET_THEME_IDS[0],
+            rememberable: rememberableKey.split(","),
+          }),
+        );
+      }
+    },
+    [availableKey, chosen, rememberableKey, storage],
+  );
   const selectTheme = useCallback(
     (id: string) => {
       chosen.current = id;

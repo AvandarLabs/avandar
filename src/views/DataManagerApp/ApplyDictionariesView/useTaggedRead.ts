@@ -25,29 +25,32 @@ export function useTaggedRead<Result>(
     key: string | undefined;
     read: TaggedRead<Result>;
   }>({ key: undefined, read: { status: "reading" } });
-  useEffect(() => {
-    if (key === undefined) {
-      return;
-    }
-    let isCurrent = true;
-    options.read().then(
-      (result) => {
-        if (isCurrent) {
-          setTagged({ key, read: { status: "ready", result } });
-        }
-      },
-      (error: unknown) => {
-        Logger.error(error, { devMsg: options.devMsg });
-        if (isCurrent) {
-          setTagged({ key, read: { status: "failed" } });
-        }
-      },
-    );
-    return () => {
-      isCurrent = false;
-    };
+  useEffect(
+    function readTaggedResult() {
+      if (key === undefined) {
+        return;
+      }
+      let isCurrent = true;
+      options.read().then(
+        (result) => {
+          if (isCurrent) {
+            setTagged({ key, read: { status: "ready", result } });
+          }
+        },
+        (error: unknown) => {
+          Logger.error(error, { devMsg: options.devMsg });
+          if (isCurrent) {
+            setTagged({ key, read: { status: "failed" } });
+          }
+        },
+      );
+      return () => {
+        isCurrent = false;
+      };
+    },
     // `key` stands for everything `read` reads.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [key]);
+    [key],
+  );
   return tagged.key === key ? tagged.read : { status: "reading" };
 }

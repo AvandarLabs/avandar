@@ -20,9 +20,12 @@ export function DataDictionaryNameField({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const [name, setName] = useState(dictionary.name);
-  useEffect(() => {
-    setName(dictionary.name);
-  }, [dictionary.name]);
+  useEffect(
+    function syncDictionaryName() {
+      setName(dictionary.name);
+    },
+    [dictionary.name],
+  );
   const [updateDictionary, isUpdating] = DataDictionaryClient.useUpdate({
     queryToInvalidate: DataDictionaryClient.QueryKeys.getAll(),
     onError: () => {

@@ -2,7 +2,6 @@ import { Trans } from "@lingui/react/macro";
 import { Button, Container, Group, Stack, Text, Title } from "@mantine/core";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { match } from "ts-pattern";
 import { z } from "zod";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
@@ -22,6 +21,10 @@ const NOT_FOUND_OR_ACCESS_REVOKED_MESSAGE: ReactElement = (
   </Trans>
 );
 
+const NO_SUBSCRIPTION_MESSAGE: ReactElement = (
+  <Trans>This workspace does not have a valid subscription.</Trans>
+);
+
 /**
  * Registers the `_auth/(no-workspace)/invalid-workspace` route and its page
  * component.
@@ -37,11 +40,14 @@ function InvalidWorkspacePage() {
   const { redirectReason } = Route.useSearch();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    Logger.log("Invalid workspace", {
-      redirectReason,
-    });
-  }, [redirectReason]);
+  useEffect(
+    function logInvalidWorkspace() {
+      Logger.log("Invalid workspace", {
+        redirectReason,
+      });
+    },
+    [redirectReason],
+  );
 
   return (
     <AppSlate>
@@ -51,20 +57,9 @@ function InvalidWorkspacePage() {
             <Trans>No workspace was found</Trans>
           </Title>
           <Text size="xl">
-            {match(redirectReason)
-              .with("NOT_FOUND_OR_ACCESS_REVOKED", () => {
-                return NOT_FOUND_OR_ACCESS_REVOKED_MESSAGE;
-              })
-              .with("NO_SUBSCRIPTION", () => {
-                return (
-                  <Trans>
-                    This workspace does not have a valid subscription.
-                  </Trans>
-                );
-              })
-              .otherwise(() => {
-                return NOT_FOUND_OR_ACCESS_REVOKED_MESSAGE;
-              })}
+            {redirectReason === "NO_SUBSCRIPTION"
+              ? NO_SUBSCRIPTION_MESSAGE
+              : NOT_FOUND_OR_ACCESS_REVOKED_MESSAGE}
           </Text>
           <Group justify="center">
             <Button

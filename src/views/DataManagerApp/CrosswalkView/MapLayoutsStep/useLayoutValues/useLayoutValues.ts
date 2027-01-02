@@ -11,6 +11,11 @@ import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/Crossw
 import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type {
+  LayoutValuesRead,
+  ReadPlan,
+  UseLayoutValuesOptions,
+} from "./useLayoutValues.types";
 import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type {
   CrosswalkAction,
@@ -31,24 +36,6 @@ export type LayoutValues = {
   dateFormatsBySourceColumn: ReadonlyMap<string, string>;
   /** The combined dataset's columns, with the profiles they are matched by. */
   targets: readonly CrosswalkMatch.Target[];
-};
-
-/** What one read of a layout learns. */
-type LayoutValuesRead = {
-  /** The source profiles, each named as the layout spells its column. */
-  sources: readonly ColumnProfile.T[];
-  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-  referenceProfiles: readonly ColumnProfile.T[];
-  dateFormatsBySourceColumn: ReadonlyMap<string, string>;
-};
-
-/** The datasets a layout's read profiles. */
-type ReadPlan = {
-  layoutId: CrosswalkLayout.Id;
-  /** The layout's column names: the spelling every result is keyed by. */
-  columnNames: readonly string[];
-  source: CrosswalkLayout.Dataset;
-  reference: CrosswalkLayout.Dataset | undefined;
 };
 
 const NO_TARGETS: readonly CrosswalkMatch.Target[] = [];
@@ -258,36 +245,42 @@ function useDispatchValuesRead(options: DispatchOptions): void {
   // A new read has not been dispatched yet, whatever the last one was. This
   // also covers a dispatch the reducer recorded and forgot in one batch,
   // which `readLayoutIds` never shows.
-  useEffect(() => {
-    pendingLayoutIdsRef.current.clear();
-  }, [read]);
-  useEffect(() => {
-    // The ref holds layouts dispatched but not yet recorded, so a render
-    // before the state catches up never dispatches twice. Once recorded
-    // they leave the ref, so a layout the reducer later forgets is
-    // dispatched again from the same read.
-    readLayoutIds.forEach((layoutId) => {
-      pendingLayoutIdsRef.current.delete(layoutId);
-    });
-    if (read.status !== "ready" || !plan || !hasColumns) {
-      return;
-    }
-    const isRead =
-      readLayoutIds.includes(plan.layoutId) ||
-      pendingLayoutIdsRef.current.has(plan.layoutId);
-    if (isRead) {
-      return;
-    }
-    pendingLayoutIdsRef.current.add(plan.layoutId);
-    dispatch({
-      type: "values_read",
-      layoutId: plan.layoutId,
-      sources: read.result.sources,
-      targets,
-      dateFormatsBySourceColumn: read.result.dateFormatsBySourceColumn,
-      context,
-    });
-  }, [read, plan, targets, hasColumns, readLayoutIds, context, dispatch]);
+  useEffect(
+    function clearPendingLayouts() {
+      pendingLayoutIdsRef.current.clear();
+    },
+    [read],
+  );
+  useEffect(
+    function dispatchUnreadLayout() {
+      // The ref holds layouts dispatched but not yet recorded, so a render
+      // before the state catches up never dispatches twice. Once recorded
+      // they leave the ref, so a layout the reducer later forgets is
+      // dispatched again from the same read.
+      readLayoutIds.forEach((layoutId) => {
+        pendingLayoutIdsRef.current.delete(layoutId);
+      });
+      if (read.status !== "ready" || !plan || !hasColumns) {
+        return;
+      }
+      const isRead =
+        readLayoutIds.includes(plan.layoutId) ||
+        pendingLayoutIdsRef.current.has(plan.layoutId);
+      if (isRead) {
+        return;
+      }
+      pendingLayoutIdsRef.current.add(plan.layoutId);
+      dispatch({
+        type: "values_read",
+        layoutId: plan.layoutId,
+        sources: read.result.sources,
+        targets,
+        dateFormatsBySourceColumn: read.result.dateFormatsBySourceColumn,
+        context,
+      });
+    },
+    [read, plan, targets, hasColumns, readLayoutIds, context, dispatch],
+  );
 }
 
 /**
@@ -342,15 +335,6 @@ function useLayoutRead(
   });
   return { plan, read };
 }
-
-type UseLayoutValuesOptions = {
-  draft: CrosswalkDraft.T;
-  layoutId: CrosswalkLayout.Id | undefined;
-  /** Layouts already read this session, from the reducer's state. */
-  readLayoutIds: readonly CrosswalkLayout.Id[];
-  context: CrosswalkContext;
-  dispatch: Dispatch<CrosswalkAction>;
-};
 
 /**
  * Reads the selected layout's values on this device: its first dataset's

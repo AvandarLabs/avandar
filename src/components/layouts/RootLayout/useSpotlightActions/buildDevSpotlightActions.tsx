@@ -1,4 +1,5 @@
 import { clearOpfs } from "@avandar/browser-utils";
+import { t } from "@lingui/core/macro";
 import { modals } from "@mantine/modals";
 import { IconDatabase, IconTrash } from "@tabler/icons-react";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
@@ -11,9 +12,8 @@ async function _deleteLocalData(): Promise<void> {
   await AvaDexie.deleteDatabase();
   await clearOpfs();
   notifySuccess({
-    title: "Local data deleted",
-    message:
-      "All local Avandar data has been deleted. Please refresh the page.",
+    title: t`Local data deleted`,
+    message: t`All local Avandar data has been deleted. Please refresh the page.`,
   });
 }
 
@@ -21,8 +21,8 @@ async function _listDuckDbTables(): Promise<void> {
   const relationNames = await DuckDbClient.getTableOrViewNames();
   Logger.log("Relation names", relationNames.join("; "));
   notifySuccess({
-    title: "Check the console",
-    message: "DuckDB tables and views have been printed to the console.",
+    title: t`Check the console`,
+    message: t`DuckDB tables and views have been printed to the console.`,
   });
 }
 
@@ -34,8 +34,8 @@ async function _listOpfsFiles(): Promise<void> {
   }
   Logger.log("OPFS files", fileNames.join("; "));
   notifySuccess({
-    title: "Check the console",
-    message: "DuckDB tables have been printed to the console.",
+    title: t`Check the console`,
+    message: t`DuckDB tables have been printed to the console.`,
   });
 }
 

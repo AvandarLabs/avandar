@@ -25,30 +25,33 @@ function useLayerEditorMotion({
   const [isShown, setIsShown] = useState(isOpen);
   const [isMounted, setIsMounted] = useState(isOpen);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsMounted(true);
-      const frame = requestAnimationFrame(() => {
-        setIsShown(true);
-      });
+  useEffect(
+    function syncEditorVisibility() {
+      if (isOpen) {
+        setIsMounted(true);
+        const frame = requestAnimationFrame(() => {
+          setIsShown(true);
+        });
+        return () => {
+          cancelAnimationFrame(frame);
+        };
+      }
+      setIsShown(false);
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const timeout = window.setTimeout(
+        () => {
+          setIsMounted(false);
+        },
+        reduceMotion ? 0 : EDITOR_MOTION_MS,
+      );
       return () => {
-        cancelAnimationFrame(frame);
+        window.clearTimeout(timeout);
       };
-    }
-    setIsShown(false);
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const timeout = window.setTimeout(
-      () => {
-        setIsMounted(false);
-      },
-      reduceMotion ? 0 : EDITOR_MOTION_MS,
-    );
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [isOpen]);
+    },
+    [isOpen],
+  );
 
   return {
     content: isMounted ? contentRef.current : null,

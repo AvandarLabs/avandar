@@ -14,7 +14,7 @@ import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceUserGroupEditorModal } from "./WorkspaceUserGroupEditorModal";
-import { WorkspaceUserGroupRow } from "./WorkspaceUserGroupRow";
+import { WorkspaceUserGroupRow } from "./WorkspaceUserGroupRow/WorkspaceUserGroupRow";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 

@@ -8,7 +8,7 @@ import type { RefObject } from "react";
  */
 export function useIsMounted(): RefObject<boolean> {
   const isMountedRef = useRef(false);
-  useEffect(() => {
+  useEffect(function trackMountedState() {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;

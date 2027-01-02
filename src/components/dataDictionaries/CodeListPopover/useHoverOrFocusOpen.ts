@@ -101,7 +101,7 @@ export function useHoverOrFocusOpen(): HoverOrFocusOpen {
   const [isOpen, setIsOpen] = useState(false);
   const reasonsRef = useRef(new Set<OpenReason>());
   const closeTimerBoxRef = useRef<CloseTimerBox>({ timer: undefined });
-  useEffect(() => {
+  useEffect(function clearCloseTimerOnUnmount() {
     const closeTimerBox = closeTimerBoxRef.current;
     return () => {
       clearTimeout(closeTimerBox.timer);

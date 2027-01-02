@@ -22,7 +22,7 @@ export function PluginDrawerHost(): JSX.Element {
   // does not show a plugin's drawer from the previous workspace. Clearing also
   // ends the store's generation, so a command still running from that
   // workspace cannot open a drawer in the next one.
-  useEffect(() => {
+  useEffect(function clearDrawersOnUnmount() {
     return PluginDrawerStore.clear;
   }, []);
 

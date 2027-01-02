@@ -2,6 +2,7 @@ import { Paper } from "@avandar/ui";
 import { Box, Container, Stack, Text, Title } from "@mantine/core";
 import { HEADER_DESKTOP_TITLEBAR_HEIGHT } from "@/components/layouts/AppSlate/AppSlate";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
+import css from "./AuthLayout.module.css";
 import type { CSSProperties, ReactNode } from "react";
 
 const TITLEBAR_DRAG_REGION_STYLE: CSSProperties = {
@@ -42,7 +43,7 @@ export function AuthLayout({
           </Title>
 
           {subtitle ? (
-            <Text ta="center" className="space-x-2" c="dimmed">
+            <Text ta="center" className={css.authLayoutSubtitle} c="dimmed">
               {subtitle}
             </Text>
           ) : null}

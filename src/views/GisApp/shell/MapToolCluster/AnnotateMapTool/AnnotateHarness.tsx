@@ -59,13 +59,16 @@ function useNotifyConfigChange({
   const onConfigChangeRef = useRef(onConfigChange);
   onConfigChangeRef.current = onConfigChange;
   const isFirstRef = useRef(true);
-  useEffect(() => {
-    if (isFirstRef.current) {
-      isFirstRef.current = false;
-      return;
-    }
-    onConfigChangeRef.current?.(config);
-  }, [config]);
+  useEffect(
+    function reportConfigChange() {
+      if (isFirstRef.current) {
+        isFirstRef.current = false;
+        return;
+      }
+      onConfigChangeRef.current?.(config);
+    },
+    [config],
+  );
 }
 
 function _renderHarnessLayerList(config: AvaMapConfig.T): ReactNode {

@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * Use it, for example, when a workspace relies on locally stored data.
  */
 export function useEnsureLocalStoragePersistence(): void {
-  useEffect(() => {
+  useEffect(function requestStoragePersistence() {
     ensureLocalStoragePersistence();
   }, []);
 }

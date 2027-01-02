@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { loadNativeProof } from "./loadNativeProof.ts";
 import {
   CAPABILITIES,
-  CUSTOM_RULE_IDS,
   END_ANCHORED_RANGES,
+  JSX_CAPABILITIES,
   JS_RULE_IDS,
   MINIMUM_DIAGNOSTIC_COUNTS,
   NATIVE_CODES,
@@ -15,7 +15,7 @@ import {
   UNPROVEN,
 } from "./nativeSafeRules.constants.ts";
 import type { CoverageProbe } from "../coverageHelpers.ts";
-import type { Diagnostic, Proof } from "./nativeSafeRules.types.ts";
+import type { Diagnostic, Proof, SeedKind } from "./nativeSafeRules.types.ts";
 
 /** Inputs consumed by _getRecovery. */
 type GetRecoveryOptions = {
@@ -121,20 +121,23 @@ function _hasOriginalModule(proof: Readonly<Proof>): boolean {
 
 function _hasProvenRuleContext({
   proof,
-  ruleId,
+  nativeRule,
   path,
 }: Readonly<{
   proof: Readonly<Proof>;
-  ruleId: string;
+  nativeRule: string;
   path: string;
 }>): boolean {
-  if (ruleId === "avlint-common-004") {
+  if (nativeRule === "eslint-js/max-len") {
     return proof.hasProvenCommentWidthContext === true;
   }
-  if (!CUSTOM_RULE_IDS.includes(ruleId)) {
+  if (nativeRule in NATIVE_CODES) {
     return true;
   }
-  const isUtility = ["avlint-ts-012", "avlint-ts-014"].includes(ruleId);
+  const isUtility = [
+    "property-helper-callbacks",
+    "optional-array-candidates",
+  ].includes(nativeRule);
   const isExcludedUtility =
     /\/(?:packages\/shared\/utils|node_modules\/@avandar\/utils)\//.test(
       path.replaceAll("\\", "/"),
@@ -182,14 +185,12 @@ function _getRecovery({
  */
 function _isSuppressed({
   proof,
-  ruleId,
   nativeRule,
 }: Readonly<{
   proof: Readonly<Proof>;
-  ruleId: string;
   nativeRule: string;
 }>): boolean {
-  const pluginRuleName = CUSTOM_RULE_IDS.includes(ruleId)
+  const pluginRuleName = !(nativeRule in NATIVE_CODES)
     ? `avandar/${nativeRule}`
     : nativeRule.includes("/")
       ? nativeRule
@@ -206,10 +207,17 @@ function _isSuppressed({
   );
 }
 
-const ORIGINAL_MODULE_RULE_IDS = [
-  "avlint-ts-006",
-  "avlint-ts-007",
-  "avlint-ts-008",
+const ORIGINAL_MODULE_RULES: readonly string[] = [
+  "top-level-function-declarations",
+  "nested-arrow-functions",
+  "private-helper-prefix",
+  "no-jsx-render-helper",
+  "named-effect-callback",
+  "no-tautological-test",
+  "translated-display-copy",
+  "no-translation-function-escape",
+  "no-stateless-create-module",
+  "static-ui-styles",
 ];
 
 function _evaluateProofForCapability({
@@ -222,13 +230,13 @@ function _evaluateProofForCapability({
   capabilityDefinition: (typeof CAPABILITIES)[number];
 }>): ReturnType<CoverageProbe["prove"]> extends Promise<infer E> ? E : never {
   const hasOriginalModule = _hasOriginalModule(proof);
-  const requiresOriginalModule = ORIGINAL_MODULE_RULE_IDS.includes(ruleId);
-  const isCustomRule = CUSTOM_RULE_IDS.includes(ruleId);
+  const requiresOriginalModule = ORIGINAL_MODULE_RULES.includes(nativeRule);
+  const isCustomRule = !(nativeRule in NATIVE_CODES);
   const code = isCustomRule
     ? `avandar(${nativeRule})`
     : NATIVE_CODES[nativeRule]!;
-  const hasProvenContext = _hasProvenRuleContext({ proof, ruleId, path });
-  const hasSuppression = _isSuppressed({ proof, ruleId, nativeRule });
+  const hasProvenContext = _hasProvenRuleContext({ proof, nativeRule, path });
+  const hasSuppression = _isSuppressed({ proof, nativeRule });
   const diagnosed =
     !hasSuppression &&
     hasProvenContext &&
@@ -263,7 +271,7 @@ function _createProbe({
   capabilityDefinition: (typeof CAPABILITIES)[number];
   language: string;
   getProof: (
-    options: Readonly<{ path: string; cwd: string }>,
+    options: Readonly<{ path: string; cwd: string; kind?: SeedKind }>,
   ) => Promise<Proof>;
 }>): CoverageProbe {
   const [ruleId, capability] = capabilityDefinition;
@@ -272,7 +280,11 @@ function _createProbe({
     language,
     capability,
     prove: async ({ path, cwd }) => {
-      const proof = await getProof({ path, cwd });
+      const kind =
+        JSX_CAPABILITIES.includes(capability) && /\.[jt]sx$/.test(path)
+          ? "jsx"
+          : "standard";
+      const proof = await getProof({ path, cwd, kind });
       return _evaluateProofForCapability({
         proof,
         path,
@@ -310,11 +322,25 @@ function _createUncheckedProbe({
 }
 
 function _createUncheckedProbes(): CoverageProbe[] {
-  return UNCHECKED_CAPABILITIES.flatMap(([ruleId, capability, recovery]) => {
-    return _getLanguagesForRule(ruleId).map((language) => {
-      return _createUncheckedProbe({ ruleId, language, capability, recovery });
-    });
+  const shapeLimited = SHAPE_LIMITED_RULE_IDS.map((ruleId) => {
+    return [
+      ruleId,
+      "unsupported-shapes",
+      "Run fallback review for unsupported syntax shapes. No exact syntax classifier is installed.",
+    ] as const;
   });
+  return [...shapeLimited, ...UNCHECKED_CAPABILITIES].flatMap(
+    ([ruleId, capability, recovery]) => {
+      return _getLanguagesForRule(ruleId).map((language) => {
+        return _createUncheckedProbe({
+          ruleId,
+          language,
+          capability,
+          recovery,
+        });
+      });
+    },
+  );
 }
 
 /**
@@ -324,25 +350,12 @@ function _createUncheckedProbes(): CoverageProbe[] {
 export function createNativeCoverageProbes(): CoverageProbe[] {
   const getProof = loadNativeProof();
   const probes = CAPABILITIES.flatMap((capability) => {
-    return _getLanguagesForRule(capability[0]).flatMap((language) => {
-      const probe = _createProbe({
+    return _getLanguagesForRule(capability[0]).map((language) => {
+      return _createProbe({
         capabilityDefinition: capability,
-        language: language,
-        getProof: getProof,
+        language,
+        getProof,
       });
-      if (!SHAPE_LIMITED_RULE_IDS.includes(capability[0])) {
-        return [probe];
-      }
-      return [
-        probe,
-        _createUncheckedProbe({
-          ruleId: capability[0],
-          language,
-          capability: "unsupported-shapes",
-          recovery:
-            "Run fallback review for unsupported syntax shapes. No exact syntax classifier is installed.",
-        }),
-      ];
     });
   });
   return [...probes, ..._createUncheckedProbes()];

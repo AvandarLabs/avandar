@@ -1,4 +1,4 @@
-import { CalloutBase } from "./CalloutBase";
+import { CalloutBase } from "./CalloutBase/CalloutBase";
 import { CalloutError } from "./CalloutError";
 import { CalloutInfo } from "./CalloutInfo";
 

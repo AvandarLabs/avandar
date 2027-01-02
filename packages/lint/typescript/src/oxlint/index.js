@@ -15,10 +15,15 @@ import { identifierNames } from "./rules/identifier-names.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nameLargeInlineObjectType } from "./rules/name-large-inline-object-type.js";
+import { namedEffectCallback } from "./rules/named-effect-callback.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
 import { noCommentEmDash } from "./rules/no-comment-em-dash.js";
 import { noDoubleAssertion } from "./rules/no-double-assertion.js";
+import { noJsxRenderHelper } from "./rules/no-jsx-render-helper.js";
 import { noMainExportFileHeader } from "./rules/no-main-export-file-header.js";
+import { noStatelessCreateModule } from "./rules/no-stateless-create-module.js";
+import { noTautologicalTest } from "./rules/no-tautological-test.js";
+import { noTranslationFunctionEscape } from "./rules/no-translation-function-escape.js";
 import { objectTypeStyle } from "./rules/object-type-style.js";
 import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
 import { preferStringUnion } from "./rules/prefer-string-union.js";
@@ -28,9 +33,11 @@ import { publicDocumentation } from "./rules/public-documentation.js";
 import { requireDisableReason } from "./rules/require-disable-reason.js";
 import { requireImperativeReason } from "./rules/require-imperative-reason.js";
 import { singleLineShortJsdoc } from "./rules/single-line-short-jsdoc.js";
+import { staticUiStyles } from "./rules/static-ui-styles.js";
 import { straightLineObjectConstruction } from "./rules/straight-line-object-construction.js";
 import { testDomEnvironmentDirective } from "./rules/test-dom-environment-directive.js";
 import { topLevelFunctionDeclarations } from "./rules/top-level-function-declarations.js";
+import { translatedDisplayCopy } from "./rules/translated-display-copy.js";
 
 /**
  * Supplies Avandar rules as an Oxlint JavaScript plugin.
@@ -39,6 +46,7 @@ import { topLevelFunctionDeclarations } from "./rules/top-level-function-declara
 const plugin = eslintCompatPlugin({
   meta: { name: "@avandar/lint-typescript" },
   rules: {
+    "static-ui-styles": staticUiStyles,
     "export-key-documentation": exportKeyDocumentation,
     "no-main-export-file-header": noMainExportFileHeader,
     "public-documentation": publicDocumentation,
@@ -48,6 +56,12 @@ const plugin = eslintCompatPlugin({
     "export-key-jsdoc": exportKeyJsdoc,
     "top-level-function-declarations": topLevelFunctionDeclarations,
     "nested-arrow-functions": nestedArrowFunctions,
+    "no-stateless-create-module": noStatelessCreateModule,
+    "no-tautological-test": noTautologicalTest,
+    "named-effect-callback": namedEffectCallback,
+    "translated-display-copy": translatedDisplayCopy,
+    "no-translation-function-escape": noTranslationFunctionEscape,
+    "no-jsx-render-helper": noJsxRenderHelper,
     "private-helper-prefix": privateHelperPrefix,
     "component-props-name": componentPropsName,
     "module-context-witness": moduleContextWitness,

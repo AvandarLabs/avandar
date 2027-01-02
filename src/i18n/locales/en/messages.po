@@ -156,7 +156,7 @@ msgstr "{0, plural, one {Nothing in your data changes. # column keeps its "
 msgid "Open link in the same tab"
 msgstr "Open link in the same tab"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Run a query to see results."
 msgstr "Run a query to see results."
 
@@ -431,7 +431,7 @@ msgstr "The previous URL will become invalid and unreachable. Anyone using the "
 msgid "XYZ tiles"
 msgstr "XYZ tiles"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "most recent"
 msgstr "most recent"
 
@@ -612,7 +612,7 @@ msgid "A saved dataset or column reference is no longer available. Choose a "
 msgstr "A saved dataset or column reference is no longer available. Choose a "
 "replacement in the layer inspector."
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Enter your question or instructions in natural language to generate a "
 "SQL query"
 msgstr "Enter your question or instructions in natural language to generate a "
@@ -670,6 +670,10 @@ msgstr "From PDF"
 #: src/components/layouts/RootLayout/useSpotlightActions/useSpotlightActions.tsx
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
+msgid "with a standard deviation of <0>{stdDev}</0>."
+msgstr "with a standard deviation of <0>{stdDev}</0>."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -732,7 +736,12 @@ msgstr "Search took too long. Add the city or country, or try again."
 msgid "Disputed values"
 msgstr "Disputed values"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
+msgid "RTL"
+msgstr "RTL"
+
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
 msgstr "Please check your email for a confirmation link."
 
@@ -1061,7 +1070,7 @@ msgstr "Add a line chart showing trends in {datasetName} over time"
 msgid "Show legend"
 msgstr "Show legend"
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Pan and select"
 msgstr "Pan and select"
 
@@ -1637,7 +1646,7 @@ msgstr "The sheet has a header row"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Map"
 msgstr "Map"
@@ -1899,6 +1908,10 @@ msgstr "Saved datasets"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Could not load"
 msgstr "Could not load"
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables and views have been printed to the console."
+msgstr "DuckDB tables and views have been printed to the console."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -2912,6 +2925,7 @@ msgstr "Y axis tick interval"
 msgid "No records have these statuses"
 msgstr "No records have these statuses"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "Show"
@@ -3345,7 +3359,7 @@ msgstr "Contains…"
 msgid "Global Editor"
 msgstr "Global Editor"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Manage seats in billing portal →"
 msgstr "Manage seats in billing portal →"
 
@@ -3973,7 +3987,7 @@ msgstr "Dataset did not match the expected schema"
 msgid "FROM clause is not a plain table reference."
 msgstr "FROM clause is not a plain table reference."
 
-#: src/components/AppShell/Navbar/NavbarWorkspaceMenu.tsx
+#: src/components/AppShell/Navbar/NavbarWorkspaceMenu/NavbarWorkspaceMenu.tsx
 msgid "Sign Out"
 msgstr "Sign Out"
 
@@ -4071,8 +4085,8 @@ msgstr "No formats"
 msgid "Offline models removed"
 msgstr "Offline models removed"
 
-#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} with a standard deviation of{" "} <SummaryTag>{_formatHeadlineNumber(summary.stdDev)}</SummaryTag>. </> ) : ( "." )
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
 "<2>{avg}</2>{0}"
 msgstr "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
@@ -4146,7 +4160,7 @@ msgid "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 msgstr "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 
 #: src/views/GisApp/panels/LayerPanel/AnnotationLayerRow/AnnotationLayerRow.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Annotations"
 msgstr "Annotations"
 
@@ -4295,7 +4309,7 @@ msgstr "Readings with source columns"
 msgid "Hide Y axis"
 msgstr "Hide Y axis"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "or"
 msgstr "or"
 
@@ -4645,7 +4659,7 @@ msgstr "{keyboardShortcut} to save"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeActionsMenu.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -4876,7 +4890,7 @@ msgstr "Your dashboard exists, but nobody else can open it yet. Let's choose "
 msgid "{0, plural, one {of # column} other {of # columns}}"
 msgstr "{0, plural, one {of # column} other {of # columns}}"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layer settings"
 msgstr "Back to layer settings"
 
@@ -5121,8 +5135,8 @@ msgstr "Geometry support is still downloading. This can take a moment on a slow 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalFooter.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/CustomRoleGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Cancel"
@@ -5157,6 +5171,10 @@ msgstr "Listing tables..."
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "Datasets with the same columns are mapped once, together."
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables have been printed to the console."
+msgstr "DuckDB tables have been printed to the console."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -5809,6 +5827,7 @@ msgstr "Only workspace admins can add datasets, so the linked dataset was not "
 msgid "Type a value"
 msgstr "Type a value"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "Opens on"
@@ -6002,7 +6021,7 @@ msgstr "{0, plural, one {# column} other {# columns}}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 msgid "Code"
 msgstr "Code"
 
@@ -6652,6 +6671,10 @@ msgstr "Role"
 msgid "Click a second labelled tick on the y-axis."
 msgstr "Click a second labelled tick on the y-axis."
 
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+msgid "Version: {value}"
+msgstr "Version: {value}"
+
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
 msgid "column {0}"
@@ -7296,7 +7319,7 @@ msgstr "Unavailable offline"
 msgid "Rows"
 msgstr "Rows"
 
-#: src/components/layouts/AuthLayout/BackToLoginLink.tsx
+#: src/components/layouts/AuthLayout/BackToLoginLink/BackToLoginLink.tsx
 msgid "Back to the login page"
 msgstr "Back to the login page"
 
@@ -7827,7 +7850,7 @@ msgstr "Heavily repeated: <0>{0}</0> appears in <1>{1}</1> of rows."
 msgid "Pay yearly"
 msgstr "Pay yearly"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "coverage"
 msgstr "coverage"
 
@@ -7840,7 +7863,7 @@ msgstr "Clarification answer"
 msgid "Chart types: {chartTypes}"
 msgstr "Chart types: {chartTypes}"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptSqlPopover.tsx
 msgid "Generated SQL"
 msgstr "Generated SQL"
@@ -8173,7 +8196,7 @@ msgid "One per line, with the source value first: 1 = Male, 1: Male, or 1, "
 msgstr "One per line, with the source value first: 1 = Male, 1: Male, or 1, "
 "Male."
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 msgid "Generate Query"
 msgstr "Generate Query"
 
@@ -8204,6 +8227,10 @@ msgstr "More actions"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Horizontal gridlines"
 msgstr "Horizontal gridlines"
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Local data deleted"
+msgstr "Local data deleted"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -8433,7 +8460,7 @@ msgstr "{foundCount, plural, one {Found # more match. It's marked Suggested.} "
 msgid "Start with a spreadsheet"
 msgstr "Start with a spreadsheet"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Unavailable"
 msgstr "Unavailable"
@@ -8617,7 +8644,7 @@ msgid "No plugins are available in this deployment."
 msgstr "No plugins are available in this deployment."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "Select column"
 msgstr "Select column"
 
@@ -8910,7 +8937,7 @@ msgstr "Download CSV"
 msgid "You need edit access to {datasetName} to re-apply a dictionary."
 msgstr "You need edit access to {datasetName} to re-apply a dictionary."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seat"
 msgstr "Purchase {seatsToAdd} seat"
 
@@ -9165,7 +9192,7 @@ msgstr "The source value {code} is added twice to {listName}. Change one of "
 "them on Unmatched values."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Edit user group"
 msgstr "Edit user group"
 
@@ -9506,6 +9533,10 @@ msgstr "Not supported yet"
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Ask a workspace settings administrator to update your roles."
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
+msgid "Pan, zoom, and popups"
+msgstr "Pan, zoom, and popups"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -9787,6 +9818,7 @@ msgid "Maximum"
 msgstr "Maximum"
 
 #: shared/copy/vizSettingGroupLabel.ts
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -10255,13 +10287,17 @@ msgstr "Below {threshold}%"
 msgid "All changes saved"
 msgstr "All changes saved"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "you@example.com"
 msgstr "you@example.com"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
 msgid "Dashboard share settings updated."
 msgstr "Dashboard share settings updated."
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "All local Avandar data has been deleted. Please refresh the page."
+msgstr "All local Avandar data has been deleted. Please refresh the page."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
@@ -10547,7 +10583,7 @@ msgstr "Hide author"
 msgid "Welcome back, {0}"
 msgstr "Welcome back, {0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
 msgstr "Change"
@@ -10570,13 +10606,17 @@ msgstr "Please try again. Your dashboard has not been published."
 msgid "Encoding"
 msgstr "Encoding"
 
+#: src/components/providers/AvandarAppProvider.tsx
+msgid "Unsupported data type"
+msgstr "Unsupported data type"
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
 msgstr "Loading dashboard tile"
 
 #: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
 msgstr "Email"
@@ -10951,6 +10991,10 @@ msgstr "Not allowed"
 msgid "Member"
 msgstr "Member"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Check the console"
+msgstr "Check the console"
+
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
 msgstr "Nothing found"
@@ -11084,6 +11128,10 @@ msgstr "Partially offline"
 msgid "Downloading offline models: {percent}%"
 msgstr "Downloading offline models: {percent}%"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
+msgid "Fixed picture"
+msgstr "Fixed picture"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
 msgstr "The comment is removed from the case for everyone."
@@ -11102,7 +11150,7 @@ msgstr "Source attribution (Always included)"
 msgid "Status name"
 msgstr "Status name"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlReadOnlyBlock.tsx
 msgid "Edit query"
 msgstr "Edit query"
@@ -11326,7 +11374,7 @@ msgstr "Workspace"
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerInspector.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Layer"
 msgstr "Layer"
 
@@ -12673,7 +12721,7 @@ msgid "Number of seats to add"
 msgstr "Number of seats to add"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier.tsx
-#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier.tsx
+#: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier/TwoDatasetIdentifier.tsx
 msgid "We should join data into the same {conceptName} when…"
 msgstr "We should join data into the same {conceptName} when…"
 
@@ -13550,7 +13598,7 @@ msgstr "Tab not found"
 #. placeholder {0}: summary.datasetCoverage
 #. placeholder {1}: summary.oldestDate || "earliest"
 #. placeholder {2}: summary.mostRecentDate || "latest"
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "Covers <0>{0}</0>, from <1>{1}</1> through <2>{2}</2>."
 msgstr "Covers <0>{0}</0>, from <1>{1}</1> through <2>{2}</2>."
 
@@ -13578,7 +13626,7 @@ msgstr "The workspace name was saved successfully."
 msgid "dataset name"
 msgstr "dataset name"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Email address updated"
 msgstr "Email address updated"
 
@@ -13831,7 +13879,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 msgstr "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Map tools"
 msgstr "Map tools"
 
@@ -13843,7 +13891,7 @@ msgstr "Send to AI?"
 msgid "Case Records"
 msgstr "Case Records"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsActions/PurchaseSeatsActions.tsx
 msgid "Purchase {seatsToAdd} seats"
 msgstr "Purchase {seatsToAdd} seats"
 
@@ -14434,6 +14482,10 @@ msgstr "Per"
 msgid "DISTINCT is not supported in the form."
 msgstr "DISTINCT is not supported in the form."
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
+msgid "Hide"
+msgstr "Hide"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
 msgstr "Source data"
@@ -14591,7 +14643,7 @@ msgstr "Center"
 msgid "Missing"
 msgstr "Missing"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "Back to layers"
 
@@ -14654,7 +14706,7 @@ msgstr "These boundaries have no reportable value for the current query."
 msgid "1 field"
 msgstr "1 field"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig/createCodeBlockConfig.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -14843,7 +14895,7 @@ msgid "Its features come back for every member."
 msgstr "Its features come back for every member."
 
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel/PromptTabPanel.tsx
 #: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/useNLQueryPFieldConfig.tsx
 msgid "Prompt"
 msgstr "Prompt"
@@ -14997,6 +15049,11 @@ msgstr "Indexed by"
 #: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
 msgid "Select all"
 msgstr "Select all"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
+msgid "Height in pixels"
+msgstr "Height in pixels"
 
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
@@ -15278,7 +15335,7 @@ msgstr "Fields for {slotTitle}"
 msgid "Could not sync {0} records"
 msgstr "Could not sync {0} records"
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "This removes the user group from members and resources that use it."
 msgstr "This removes the user group from members and resources that use it."
 
@@ -15348,6 +15405,10 @@ msgstr "Nothing is assigned to you."
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "Row {rowNum} / Col {colNum}"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
+msgid "Interaction"
+msgstr "Interaction"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -15740,7 +15801,7 @@ msgstr "Enter your email address"
 msgid "Chosen from what we detected. Switch it if that reads wrong."
 msgstr "Chosen from what we detected. Switch it if that reads wrong."
 
-#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "Delete user group"
 
@@ -15800,7 +15861,7 @@ msgstr "No fields yet"
 msgid "Landscape"
 msgstr "Landscape"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please try again or reach out to support."
 msgstr "Please try again or reach out to support."
 
@@ -15841,7 +15902,7 @@ msgstr "No maps yet"
 msgid "Change the records for {slotTitle}"
 msgstr "Change the records for {slotTitle}"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent.tsx
 msgid "Add a prompt and generate SQL to configure this visualization."
 msgstr "Add a prompt and generate SQL to configure this visualization."
 
@@ -15972,7 +16033,7 @@ msgstr "Note:"
 msgid "Search by name or user group"
 msgstr "Search by name or user group"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Failed to update email"
 msgstr "Failed to update email"
 
@@ -15993,7 +16054,7 @@ msgstr "Published to your workspace."
 msgid "Open link in a new tab"
 msgstr "Open link in a new tab"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/DateColumnSummary/DateColumnSummary.tsx
 msgid "earliest"
 msgstr "earliest"
 
@@ -16338,7 +16399,7 @@ msgstr "This query needs more memory than your browser has available. Try a "
 msgid "Version {0}"
 msgstr "Version {0}"
 
-#: src/views/ProfileView/EmailSection.tsx
+#: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Used to sign in to your account."
 msgstr "Used to sign in to your account."
 
@@ -16531,6 +16592,10 @@ msgstr "Invalid date"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"
 msgstr "Get started"
+
+#: src/utils/notifications/notifyDevAlert.tsx
+msgid "Alert"
+msgstr "Alert"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

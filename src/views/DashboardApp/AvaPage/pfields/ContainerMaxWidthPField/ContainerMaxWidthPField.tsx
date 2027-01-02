@@ -3,6 +3,7 @@ import { isPlainObject } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Group, NumberInput, Stack } from "@mantine/core";
 import { FieldLabel } from "@puckeditor/core";
+import css from "./ContainerMaxWidthPField.module.css";
 import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
 
@@ -132,11 +133,7 @@ export function ContainerMaxWidthPField({
           step={1}
           size="xs"
           disabled={readOnly === true}
-          styles={{
-            input: {
-              width: 72, // ~4-5 characters
-            },
-          }}
+          classNames={{ input: css.containerMaxWidthInput }}
         />
         <SegmentedControl<ContainerMaxWidthUnit>
           size="xs"

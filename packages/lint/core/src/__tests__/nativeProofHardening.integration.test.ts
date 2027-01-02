@@ -1,4 +1,10 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -60,6 +66,15 @@ it("accepts canonical pinned-engine diagnostics inside exact Unicode byte ranges
     "avlint-common-009:early-exit-loops",
     "avlint-common-009:length-bounded-loops",
     "avlint-ts-033:multiple-components",
+    "avlint-ts-033:jsx-render-helpers",
+    "avlint-ts-034:multiline-effects",
+    "avlint-ts-035:jsx-display-text",
+    "avlint-ts-035:jsx-display-props",
+    "avlint-ts-035:notification-copy",
+    "avlint-ts-035:translation-function-escape",
+    "avlint-ts-036:stateless-module-builders",
+    "avlint-ts-039:static-style-objects",
+    "avlint-ts-039:tailwind-class-tokens",
     "avlint-ts-041:unconstrained-classes",
   ]);
 });
@@ -156,9 +171,11 @@ it("does not credit the equality seed diagnostic to the map capability", async (
   const result = await _coverage({
     directory: _repository(`
     const utility = output.diagnostics.filter(diagnostic => diagnostic.code === "avandar(property-helper-callbacks)");
-    const equality = utility.sort((first, second) => second.labels[0].span.offset - first.labels[0].span.offset)[0];
-    if (!equality) throw new Error("Missing actual utility diagnostics");
-    output.diagnostics = output.diagnostics.filter(diagnostic => diagnostic.code !== "avandar(property-helper-callbacks)" || diagnostic === equality);
+    if (output.diagnostics.some(diagnostic => diagnostic.code === "eslint(curly)")) {
+      const equality = utility.sort((first, second) => second.labels[0].span.offset - first.labels[0].span.offset)[0];
+      if (!equality) throw new Error("Missing actual utility diagnostics");
+      output.diagnostics = output.diagnostics.filter(diagnostic => diagnostic.code !== "avandar(property-helper-callbacks)" || diagnostic === equality);
+    }
   `),
   });
   expect(result.status).toBe(0);
@@ -174,6 +191,124 @@ it("does not credit the equality seed diagnostic to the map capability", async (
       ruleId: "avlint-ts-012",
       capability: "literal-property-equality",
       state: "enforced",
+    }),
+  );
+});
+
+it.each([
+  [
+    "prefix",
+    'text.message = text.message.replace("avlint-ts-035:", "avlint-ts-036:");',
+  ],
+  ["canonical code", 'text.code = "lookalike(translated-display-copy)";'],
+  ["sibling range", "text.labels = props.labels;"],
+])(
+  "rejects the wrong %s on just the JSX text witness",
+  async (_case, corrupt) => {
+    const directory = _repository(`
+    const display = output.diagnostics.filter(diagnostic => diagnostic.code === "avandar(translated-display-copy)").sort((first, second) => first.labels[0].span.offset - second.labels[0].span.offset);
+    if (display.length === 2) {
+      const [text, props] = display;
+      ${corrupt}
+    }
+  `);
+    const result = await _coverage({ directory });
+    expect(result.status).toBe(0);
+    expect(result.outcomes).toContainEqual(
+      expect.objectContaining({
+        ruleId: "avlint-ts-035",
+        capability: "jsx-display-text",
+        state: "fallback",
+      }),
+    );
+    [
+      "jsx-display-props",
+      "notification-copy",
+      "translation-function-escape",
+    ].forEach((capability) => {
+      expect(result.outcomes).toContainEqual(
+        expect.objectContaining({
+          ruleId: "avlint-ts-035",
+          capability,
+          state: "enforced",
+        }),
+      );
+    });
+  },
+);
+
+it.each(["lookalike", "missing"])(
+  "requires official plugin context for new capabilities when the plugin is %s",
+  async (kind) => {
+    const directory = _repository();
+    const configPath = join(directory, ".oxlintrc.json");
+    const config = JSON.parse(readFileSync(configPath, "utf8"));
+    if (kind === "lookalike") {
+      writeFileSync(
+        join(directory, "lookalike.js"),
+        'export { default } from "@avandar/lint-typescript/oxlint";\n',
+      );
+      config.jsPlugins = config.jsPlugins.map((plugin: { name: string }) => {
+        return plugin.name === "avandar"
+          ? { ...plugin, specifier: "./lookalike.js" }
+          : plugin;
+      });
+    } else {
+      config.jsPlugins = config.jsPlugins.filter((plugin: { name: string }) => {
+        return plugin.name !== "avandar";
+      });
+      [config, ...config.overrides].forEach((scope) => {
+        scope.rules = Object.fromEntries(
+          Object.entries(scope.rules).filter(([rule]) => {
+            return !rule.startsWith("avandar/");
+          }),
+        );
+      });
+    }
+    writeFileSync(configPath, JSON.stringify(config));
+    const result = await _coverage({ directory });
+    expect(result.status).toBe(0);
+    expect(
+      result.outcomes
+        .filter((entry) => {
+          return (
+            [
+              "avlint-ts-033",
+              "avlint-ts-034",
+              "avlint-ts-035",
+              "avlint-ts-036",
+              "avlint-ts-039",
+            ].includes(entry.ruleId) && entry.state === "enforced"
+          );
+        })
+        .map(({ capability }) => {
+          return capability;
+        }),
+    ).toEqual(["multiple-components"]);
+  },
+);
+
+it("fails the JSX proof operationally if only its engine output is invalid", async () => {
+  const directory = _repository(`
+    const hasJsxWitness = output.diagnostics.some(diagnostic => diagnostic.code === "avandar(no-jsx-render-helper)");
+    if (hasJsxWitness) delete output.diagnostics;
+  `);
+  const result = await _coverage({ directory });
+  expect(result.status).toBe(1);
+  expect(result.outcomes).toContainEqual(
+    expect.objectContaining({
+      ruleId: "avlint-ts-033",
+      capability: "jsx-render-helpers",
+      state: "fallback",
+      operational: false,
+    }),
+  );
+  expect(result.outcomes).toContainEqual(
+    expect.objectContaining({
+      ruleId: "avlint-ts-033",
+      capability: "multiple-components",
+      state: "enforced",
+      operational: true,
     }),
   );
 });

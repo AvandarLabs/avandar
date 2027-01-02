@@ -10,17 +10,20 @@ const HIGHLIGHT_DURATION_MS = 2400;
  */
 export function useBriefHighlight(isHighlighted: boolean): boolean {
   const [isVisible, setIsVisible] = useState(isHighlighted);
-  useEffect(() => {
-    setIsVisible(isHighlighted);
-    if (!isHighlighted) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      setIsVisible(false);
-    }, HIGHLIGHT_DURATION_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [isHighlighted]);
+  useEffect(
+    function showTemporaryHighlight() {
+      setIsVisible(isHighlighted);
+      if (!isHighlighted) {
+        return undefined;
+      }
+      const timer = window.setTimeout(() => {
+        setIsVisible(false);
+      }, HIGHLIGHT_DURATION_MS);
+      return () => {
+        window.clearTimeout(timer);
+      };
+    },
+    [isHighlighted],
+  );
   return isVisible;
 }

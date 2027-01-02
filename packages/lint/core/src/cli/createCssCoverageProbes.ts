@@ -131,6 +131,13 @@ type CssWitness = {
 
 const WITNESSES: readonly CssWitness[] = [
   {
+    ruleName: "avandar/no-tailwind-directives",
+    ruleId: "avlint-ts-039",
+    capability: "tailwind-directives",
+    seed: "\n@tailwind utilities;\n",
+    isFixable: false,
+  },
+  {
     ruleName: "avandar/canonical-block-comments",
     ruleId: "avlint-css-001",
     capability: "standalone-prose-comments",
@@ -241,6 +248,25 @@ async function _provePath({
     : evidence;
 }
 
+function _createUnprovenCssProbe({
+  ruleId,
+  capability,
+  recovery,
+}: Readonly<{
+  ruleId: string;
+  capability: string;
+  recovery: string;
+}>): CoverageProbe {
+  return {
+    ruleId,
+    language: "css",
+    capability,
+    prove: async () => {
+      return { ...UNPROVEN, recovery };
+    },
+  };
+}
+
 /**
  * Creates CSS coverage probes for standalone prose comments and unsupported
  * shapes.
@@ -269,17 +295,17 @@ export function createCssCoverageProbes(): CoverageProbe[] {
         },
       };
     }),
-    {
+    _createUnprovenCssProbe({
+      ruleId: "avlint-ts-039",
+      capability: "other-css-syntax",
+      recovery:
+        "Run fallback review for CSS syntax outside the supported Tailwind at-rules.",
+    }),
+    _createUnprovenCssProbe({
       ruleId: "avlint-css-001",
-      language: "css",
       capability: "unsupported-shapes",
-      prove: async () => {
-        return {
-          ...UNPROVEN,
-          recovery:
-            "Run fallback review for unsupported CSS comments, directives, documentation and syntax. No exact syntax classifier is installed.",
-        };
-      },
-    },
+      recovery:
+        "Run fallback review for unsupported CSS comments, directives, documentation and syntax. No exact syntax classifier is installed.",
+    }),
   ];
 }

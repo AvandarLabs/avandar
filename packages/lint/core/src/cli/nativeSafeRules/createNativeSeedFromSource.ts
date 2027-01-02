@@ -1,7 +1,10 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
+
+import { getTestWitnessContextFromSource } from "./getTestWitnessContextFromSource.ts";
 import { makeHeaderWitnessFromSource } from "./makeHeaderWitnessFromSource.ts";
 import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
-import type { Proof } from "./nativeSafeRules.types.ts";
+import { makeUiWitnessesFromSource } from "./makeUiWitnessesFromSource.ts";
+import type { Proof, SeedKind } from "./nativeSafeRules.types.ts";
 
 const JS_SEED: string = '\nif (Boolean(1)) console.log("coverage");';
 const BODY_COMMENT_SEED: string = `
@@ -156,62 +159,12 @@ const LINE_LIMIT_SEED: string = "\n".repeat(501);
 // linting, so sources that may already have one get no default witness.
 const DEFAULT_EXPORT_PATTERN: RegExp =
   /\bexport\s+default\b|\bexport\s*=|\bexport\s*(?:type\s*)?\{[^}]*\bdefault\b/;
-// Value import declarations, `import <clause> from "<module>"`. Type-only
-// declarations bind nothing at runtime.
-const IMPORT_DECLARATION_PATTERN: RegExp =
-  /\bimport\s+(?!type\s)([^"';]*?)\s*\bfrom\s*["']([^"']+)["']/g;
-const PLAYWRIGHT_MODULE_PATTERN: RegExp =
-  /^(?:@playwright\/test|playwright\/.+)$/;
-const TEST_FUNCTION_NAMES: readonly string[] = ["test", "it"];
 const DEFAULT_EXPORT_RECOVERY: string =
   "Run fallback review for default exports. This file already has a default export, or mentions one in text, so no default-export witness can be added.";
 const NON_VITEST_TEST_RECOVERY: string =
-  "Run fallback review for assertion-free tests. This file binds `test` or `it` from a module other than Vitest, such as Playwright or a test fixture, and `vitest/expect-expect` checks only Vitest tests.";
-
-/**
- * Whether one import clause binds a test function from a module other than
- * Vitest: `test` or `it` imported by name or bound as a local name, or a
- * default or namespace import from Playwright.
- */
-function _bindsNonVitestTest({
-  clause,
-  module,
-}: Readonly<{ clause: string; module: string }>): boolean {
-  if (module === "vitest") {
-    return false;
-  }
-  const namedList = clause.match(/\{([^}]*)\}/)?.[1] ?? "";
-  const outerNames = clause
-    .replace(/\{[^}]*\}/, "")
-    .split(",")
-    .map((part) => {
-      return part.replace(/^\s*\*\s*as\s+/, "").trim();
-    })
-    .filter(Boolean);
-  const namedBindings = namedList
-    .split(",")
-    .map((part) => {
-      return part.trim();
-    })
-    .filter((part) => {
-      return part.length > 0 && !/^type\s/.test(part);
-    })
-    .flatMap((part) => {
-      return part.split(/\s+as\s+/);
-    });
-  return (
-    [...outerNames, ...namedBindings].some((name) => {
-      return TEST_FUNCTION_NAMES.includes(name.trim());
-    }) ||
-    (outerNames.length > 0 && PLAYWRIGHT_MODULE_PATTERN.test(module))
-  );
-}
-
-function _bindsNonVitestTests(source: string): boolean {
-  return [...source.matchAll(IMPORT_DECLARATION_PATTERN)].some((match) => {
-    return _bindsNonVitestTest({ clause: match[1]!, module: match[2]! });
-  });
-}
+  "Run fallback review for assertion-free tests. This file binds `test` or `it` from a module other than Vitest, such as Playwright or a test fixture, or the import syntax cannot rule that out. `vitest/expect-expect` checks only Vitest tests.";
+const NON_VITEST_TAUTOLOGY_RECOVERY: string =
+  "Run fallback review for closed tautologies. This file binds `test` or `it` from a module other than Vitest, or the import syntax cannot rule that out, so an exclusively Vitest runner is unproven.";
 
 /** Returns the recovery for each witness the source rules out. */
 function _getSkippedWitnesses({
@@ -229,8 +182,11 @@ function _getSkippedWitnesses({
     ...(DEFAULT_EXPORT_PATTERN.test(source)
       ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
       : {}),
-    ...(_bindsNonVitestTests(source)
-      ? { "assertion-free-tests": NON_VITEST_TEST_RECOVERY }
+    ...(getTestWitnessContextFromSource(source).hasNonVitestTests
+      ? {
+          "assertion-free-tests": NON_VITEST_TEST_RECOVERY,
+          "closed-tautologies": NON_VITEST_TAUTOLOGY_RECOVERY,
+        }
       : {}),
   };
 }
@@ -246,10 +202,7 @@ const TYPESCRIPT_GUIDED_SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ["missing-boundary-return-types", BOUNDARY_SEED],
 ];
 
-/**
- * Witnesses for the guided rules. The trailing line-limit padding must stay
- * last, since Oxlint reports file length at the end of the file.
- */
+/** Witnesses for the guided rules in the standard mirror. */
 function _getGuidedSeedSections({
   path,
   source,
@@ -283,7 +236,6 @@ function _getGuidedSeedSections({
       ? ([["multiple-components", COMPONENTS_SEED]] as const)
       : []),
     ...(/\.[cm]?tsx?$/.test(path) ? TYPESCRIPT_GUIDED_SECTIONS : []),
-    ["line-limits", LINE_LIMIT_SEED],
   ];
   return sections.filter(([capability]) => {
     return !(capability in skippedWitnesses);
@@ -332,15 +284,7 @@ function _getSeedSections({
   });
 }
 
-/** Builds isolated, noncolliding native witness ranges for loadNativeProof. */
-export function createNativeSeedFromSource({
-  path,
-  source,
-}: Readonly<{ path: string; source: string }>): {
-  seededSource: string;
-  capabilityRanges: Proof["capabilityRanges"];
-  skippedWitnesses: NonNullable<Proof["skippedWitnesses"]>;
-} {
+function _getMarkerIndex(source: string): number {
   let markerIndex = 0;
   while (
     source.includes(`avandarCoverage${markerIndex}`) ||
@@ -348,6 +292,51 @@ export function createNativeSeedFromSource({
   ) {
     markerIndex += 1;
   }
+  return markerIndex;
+}
+
+function _getWitnessSections({
+  path,
+  source,
+  markerIndex,
+  kind,
+}: Readonly<{
+  path: string;
+  source: string;
+  markerIndex: number;
+  kind: SeedKind;
+}>): Array<[string, string]> {
+  const legacySections: Array<[string, string]> =
+    kind === "standard"
+      ? _getSeedSections({ path, source }).map(([capability, text]) => {
+          return [capability, text];
+        })
+      : [["module-context", MODULE_CONTEXT_SEED]];
+  const sections: Array<[string, string]> = legacySections.map(
+    ([capability, originalText]) => {
+      const text = originalText
+        .replaceAll("avandar", `avandarCoverage${markerIndex}`)
+        .replaceAll("Avandar", `AvandarCoverage${markerIndex}`);
+      return [capability, text];
+    },
+  );
+  return [
+    ...sections,
+    ...makeUiWitnessesFromSource({ path, source, markerIndex, kind }),
+  ];
+}
+
+/** Builds isolated, noncolliding native witness ranges for loadNativeProof. */
+export function createNativeSeedFromSource({
+  path,
+  source,
+  kind = "standard",
+}: Readonly<{ path: string; source: string; kind?: SeedKind }>): {
+  seededSource: string;
+  capabilityRanges: Proof["capabilityRanges"];
+  skippedWitnesses: NonNullable<Proof["skippedWitnesses"]>;
+} {
+  const markerIndex = _getMarkerIndex(source);
   const { originalSource, range, mainExport } = makeHeaderWitnessFromSource({
     path,
     source,
@@ -357,13 +346,16 @@ export function createNativeSeedFromSource({
   const capabilityRanges: Proof["capabilityRanges"] = {
     "detached-main-export-headers": range,
   };
-  const seed = _getSeedSections({ path, source })
-    .map(([capability, originalText]) => {
-      const text = originalText
-        .replaceAll("avandar", `avandarCoverage${markerIndex}`)
-        .replaceAll("Avandar", `AvandarCoverage${markerIndex}`);
+  // Oxlint anchors file-length diagnostics at the end of the file.
+  const sections: Array<[string, string]> = [
+    ..._getWitnessSections({ path, source, markerIndex, kind }),
+    ...(kind === "standard"
+      ? [["line-limits", mainExport + LINE_LIMIT_SEED] as [string, string]]
+      : []),
+  ];
+  const seed = sections
+    .map(([capability, witness]) => {
       const start = offset;
-      const witness = capability === "line-limits" ? mainExport + text : text;
       offset += Buffer.byteLength(witness);
       capabilityRanges[capability] = { start, end: offset };
       return witness;

@@ -125,20 +125,23 @@ function useSavedPlayback({
   }>;
 }>) {
   const { captions, speed, loop } = state;
-  useEffect(() => {
-    savePlayback = () => {
-      return sessionStorage.setItem(
-        `film:${LIVE_FILM_ID}`,
-        JSON.stringify({
-          frame: player.current?.getCurrentFrame() ?? 0,
-          playing: player.current?.isPlaying() ?? false,
-          captions,
-          speed,
-          loop,
-        }),
-      );
-    };
-  }, [player, captions, speed, loop]);
+  useEffect(
+    function registerPlaybackSaver() {
+      savePlayback = () => {
+        return sessionStorage.setItem(
+          `film:${LIVE_FILM_ID}`,
+          JSON.stringify({
+            frame: player.current?.getCurrentFrame() ?? 0,
+            playing: player.current?.isPlaying() ?? false,
+            captions,
+            speed,
+            loop,
+          }),
+        );
+      };
+    },
+    [player, captions, speed, loop],
+  );
 }
 /**
  * The live film's appearance, theme, and transport, seeded from the film and

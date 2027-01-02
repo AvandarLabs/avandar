@@ -52,21 +52,24 @@ export function useFrames({
     },
     [length],
   );
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    return _subscribeClock((elapsed) => {
-      remainder.current += elapsed;
-      const steps = Math.floor(remainder.current / (1000 / 30));
-      if (steps < 1) {
+  useEffect(
+    function advanceGalleryClock() {
+      if (!active) {
         return;
       }
-      remainder.current -= steps * (1000 / 30);
-      current.current = (current.current + steps) % length;
-      updateFrame(current.current);
-    });
-  }, [active, length]);
+      return _subscribeClock((elapsed) => {
+        remainder.current += elapsed;
+        const steps = Math.floor(remainder.current / (1000 / 30));
+        if (steps < 1) {
+          return;
+        }
+        remainder.current -= steps * (1000 / 30);
+        current.current = (current.current + steps) % length;
+        updateFrame(current.current);
+      });
+    },
+    [active, length],
+  );
   return [frame, setFrame] as const;
 }
 /**
@@ -78,7 +81,7 @@ export function useVisible(): readonly [
 ] {
   const element = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(false);
-  useEffect(() => {
+  useEffect(function observeGalleryVisibility() {
     if (!element.current) {
       return;
     }

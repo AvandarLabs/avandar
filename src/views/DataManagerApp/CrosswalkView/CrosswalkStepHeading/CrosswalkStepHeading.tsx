@@ -20,12 +20,15 @@ export function CrosswalkStepHeading({
 }: Readonly<Props>): ReactNode {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousStepRef = useRef(step);
-  useEffect(() => {
-    if (previousStepRef.current !== step) {
-      previousStepRef.current = step;
-      headingRef.current?.focus();
-    }
-  }, [step]);
+  useEffect(
+    function focusChangedStep() {
+      if (previousStepRef.current !== step) {
+        previousStepRef.current = step;
+        headingRef.current?.focus();
+      }
+    },
+    [step],
+  );
 
   return (
     <VisuallyHidden>

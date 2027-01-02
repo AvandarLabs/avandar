@@ -70,22 +70,25 @@ function useScrollActiveIntoView({
     scrollToLayout?: (layoutId: CrosswalkLayout.Id) => void;
   }>;
 }>): void {
-  useEffect(() => {
-    if (!activeLayoutId) {
-      return;
-    }
-    if (options.scrollToLayout) {
-      options.scrollToLayout(activeLayoutId);
-      return;
-    }
-    // jsdom has no scrollIntoView, so it is called only where it exists.
-    document
-      .getElementById(options.getOptionId(activeLayoutId))
-      ?.scrollIntoView?.({ block: "nearest" });
+  useEffect(
+    function scrollActiveLayout() {
+      if (!activeLayoutId) {
+        return;
+      }
+      if (options.scrollToLayout) {
+        options.scrollToLayout(activeLayoutId);
+        return;
+      }
+      // jsdom has no scrollIntoView, so it is called only where it exists.
+      document
+        .getElementById(options.getOptionId(activeLayoutId))
+        ?.scrollIntoView?.({ block: "nearest" });
+    },
     // Only a change of the active option scrolls. `getOptionId` and
     // `scrollToLayout` stand for the same rows in the meantime.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [activeLayoutId]);
+    [activeLayoutId],
+  );
 }
 
 /**

@@ -99,7 +99,7 @@ export function PluginHost({ children }: Props): JSX.Element {
     return getActivePluginsFromLoadablePlugins({ loadable, manifestModules });
   }, [loadable, manifestModules]);
 
-  useEffect(() => {
+  useEffect(function clearQueryHandlesOnUnmount() {
     return QueryHandleRegistry.clear;
   }, []);
 

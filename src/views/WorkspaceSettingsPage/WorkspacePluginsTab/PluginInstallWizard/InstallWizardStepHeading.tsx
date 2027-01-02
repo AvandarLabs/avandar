@@ -12,7 +12,7 @@ type Props = Readonly<{ children: ReactNode }>;
  */
 export function InstallWizardStepHeading({ children }: Props): JSX.Element {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useEffect(function focusWizardHeading() {
     headingRef.current?.focus();
   }, []);
   return (

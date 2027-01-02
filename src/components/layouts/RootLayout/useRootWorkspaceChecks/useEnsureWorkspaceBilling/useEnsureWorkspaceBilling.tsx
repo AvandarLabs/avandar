@@ -59,20 +59,23 @@ export function useEnsureWorkspaceBilling(): void {
     isEnabled: shouldOpenBillingModal,
   });
 
-  useEffect(() => {
-    // we use queue microtask to ensure that the Mantine ModalsProvider is
-    // ready before opening a modal
-    queueMicrotask(() => {
-      if (shouldOpenBillingModal && !isResyncing && !modalId) {
-        setModalId(_openBillingSetupModal(workspace));
-      }
-    });
+  useEffect(
+    function syncBillingModal() {
+      // we use queue microtask to ensure that the Mantine ModalsProvider is
+      // ready before opening a modal
+      queueMicrotask(() => {
+        if (shouldOpenBillingModal && !isResyncing && !modalId) {
+          setModalId(_openBillingSetupModal(workspace));
+        }
+      });
 
-    const hasEntitlements =
-      SubscriptionModule.doesSubscriptionGrantEntitlements(subscription);
-    if (hasEntitlements && modalId) {
-      modals.close(modalId);
-      setModalId(undefined);
-    }
-  }, [subscription, shouldOpenBillingModal, isResyncing, modalId, workspace]);
+      const hasEntitlements =
+        SubscriptionModule.doesSubscriptionGrantEntitlements(subscription);
+      if (hasEntitlements && modalId) {
+        modals.close(modalId);
+        setModalId(undefined);
+      }
+    },
+    [subscription, shouldOpenBillingModal, isResyncing, modalId, workspace],
+  );
 }

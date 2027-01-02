@@ -163,21 +163,24 @@ export function useDatasetProfiles(
     key: undefined,
     profiles: { status: "reading" },
   });
-  useEffect(() => {
-    if (!dataset || !profileColumns || key === undefined) {
-      return;
-    }
-    // Each read is tagged with its key, so a late reply cannot land.
-    return _startProfileRead({
-      workspaceId: workspace.id,
-      dataset,
-      profileColumns,
-      onRead: (profiles) => {
-        setRead({ key, profiles });
-      },
-    });
+  useEffect(
+    function loadDatasetProfiles() {
+      if (!dataset || !profileColumns || key === undefined) {
+        return;
+      }
+      // Each read is tagged with its key, so a late reply cannot land.
+      return _startProfileRead({
+        workspaceId: workspace.id,
+        dataset,
+        profileColumns,
+        onRead: (profiles) => {
+          setRead({ key, profiles });
+        },
+      });
+    },
     // `key` stands for the dataset and the columns to profile.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [key, workspace.id]);
+    [key, workspace.id],
+  );
   return read.key === key ? read.profiles : { status: "reading" };
 }

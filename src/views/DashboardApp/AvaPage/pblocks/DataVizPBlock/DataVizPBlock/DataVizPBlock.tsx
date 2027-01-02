@@ -8,7 +8,7 @@ import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery"
 import { makeQueryAuthFromAvaPageMetadata } from "../makeQueryAuthFromAvaPageMetadata";
 import { useRefreshDataVizColumnBindings } from "../useDataVizColumnBindings/useRefreshDataVizColumnBindings";
 import { useDataVizRuntimeColumnBindings } from "../useDataVizRuntimeColumnBindings/useDataVizRuntimeColumnBindings";
-import { DataVizContent } from "./DataVizContent";
+import { DataVizContent } from "./DataVizContent/DataVizContent";
 import { useLocalFilterState } from "./useLocalFilterState";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { DataVizColumnBindingProps } from "../makeSavedColumnBindingsFromDataVizProps/makeSavedColumnBindingsFromDataVizProps";

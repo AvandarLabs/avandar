@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Badge, Text } from "@mantine/core";
+import css from "./ShareSummaryLine.module.css";
 import type { SummarySpan } from "../buildShareSummary/buildShareSummary";
 
 const VARIANT_COLOR: Record<
@@ -51,7 +52,7 @@ export function ShareSummaryLine({ spans }: Props): JSX.Element {
             color={VARIANT_COLOR[span.variant]}
             radius="sm"
             mx={2}
-            style={{ verticalAlign: "baseline" }}
+            className={css.shareSummaryLineBadge}
           >
             {span.label}
           </Badge>

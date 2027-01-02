@@ -78,17 +78,20 @@ export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   // We need this approach because we can't detect `data-status` changes after
   // a click event if we don't trigger a re-render after the `data-status`
   // gets set.
-  useEffect(() => {
-    if (isClicked) {
-      const timer = requestAnimationFrame(() => {
-        setIsClicked(false);
-      });
-      return () => {
-        cancelAnimationFrame(timer);
-      };
-    }
-    return noop;
-  }, [isClicked]);
+  useEffect(
+    function resetClickedState() {
+      if (isClicked) {
+        const timer = requestAnimationFrame(() => {
+          setIsClicked(false);
+        });
+        return () => {
+          cancelAnimationFrame(timer);
+        };
+      }
+      return noop;
+    },
+    [isClicked],
+  );
 
   // We need to check both `data-status` and `isClicked` because `data-status`
   // might not update immediately

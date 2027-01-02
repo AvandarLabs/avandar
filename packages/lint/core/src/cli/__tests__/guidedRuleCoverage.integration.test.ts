@@ -109,7 +109,7 @@ it("enforces JS-capable guided capabilities and skips TS-only rules for a JS mod
 });
 
 it.each(["tsx", "jsx"])(
-  "enforces one component per file in a %s file and leaves render helpers to review",
+  "enforces both component count and render helper capabilities in a %s file",
   async (extension) => {
     const directory = createSourceRepository(extension);
     const report = await _collectCoverage({
@@ -120,7 +120,7 @@ it.each(["tsx", "jsx"])(
     expect(_getStates({ report, ruleId, capability })).toEqual(["enforced"]);
     expect(
       _getStates({ report, ruleId, capability: "jsx-render-helpers" }),
-    ).toEqual(["fallback"]);
+    ).toEqual(["enforced"]);
     expect(report.summaries).toContainEqual(
       expect.objectContaining({ ruleId, state: "fallback" }),
     );
@@ -128,7 +128,7 @@ it.each(["tsx", "jsx"])(
 );
 
 it.each(["test.ts", "test.js"])(
-  "enforces assertion-free Vitest tests in a %s file and leaves tautologies to review",
+  "enforces both Vitest assertion capabilities in a %s file",
   async (extension) => {
     const directory = createSourceRepository(extension);
     const path = `src/reviewed.${extension}`;
@@ -138,7 +138,7 @@ it.each(["test.ts", "test.js"])(
     expect(_getStates({ report, ruleId, capability })).toEqual(["enforced"]);
     expect(
       _getStates({ report, ruleId, capability: "closed-tautologies" }),
-    ).toEqual(["fallback"]);
+    ).toEqual(["enforced"]);
   },
 );
 
@@ -164,6 +164,10 @@ it("keeps generic guided rules in fallback and TS/JS rules not applicable for Py
     "avlint-ts-026",
     "avlint-ts-027",
     "avlint-ts-033",
+    "avlint-ts-034",
+    "avlint-ts-035",
+    "avlint-ts-036",
+    "avlint-ts-039",
     "avlint-ts-041",
   ].forEach((ruleId) => {
     expect(_getStates({ report, ruleId, capability: "all" })).toEqual([

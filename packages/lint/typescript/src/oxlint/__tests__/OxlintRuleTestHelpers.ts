@@ -33,10 +33,15 @@ export type OxlintJsonOutput = {
     code?: string;
     filename: string;
     message: string;
-    labels: Array<{ span: { line: number } }>;
+    severity: string;
+    labels: Array<{
+      span: { line: number; column: number; offset: number; length: number };
+    }>;
   }>;
   number_of_files: number;
 };
+
+type GuidedPass = { output: OxlintJsonOutput; sources: Map<string, Buffer> };
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
@@ -176,6 +181,29 @@ export async function lintFixturesWithRule(
   }
 }
 
+function _getGuidedResult({
+  passes,
+  ruleName,
+}: {
+  passes: GuidedPass[];
+  ruleName: string;
+}): RuleLintResult {
+  const last = passes.at(-1)!;
+  expect(
+    last.output.diagnostics.filter((diagnostic) => {
+      return diagnostic.code !== `avandar(${ruleName})`;
+    }),
+  ).toEqual([]);
+  return {
+    reportsByPath: _getReportsByPath(last.output),
+    sourcesAfterFix: new Map(
+      [...last.sources].map(([path, bytes]) => {
+        return [path, bytes.toString("utf8")];
+      }),
+    ),
+  };
+}
+
 /**
  * Registers the shared checks for one rule's fixtures: each fixture gets
  * exactly its expected reports, no fixture changes under `--fix`, and the
@@ -186,11 +214,17 @@ export function describeRuleFixtures(
     ruleName: string;
     pageName: string;
     fixtures: readonly RuleFixture[];
+    guidedPasses?: () => Promise<GuidedPass[]>;
   }>,
 ): void {
   let result: RuleLintResult | undefined;
   beforeAll(async () => {
-    result = await lintFixturesWithRule(options);
+    if (options.guidedPasses) {
+      const passes = await options.guidedPasses();
+      result = _getGuidedResult({ passes, ruleName: options.ruleName });
+    } else {
+      result = await lintFixturesWithRule(options);
+    }
   });
   it.each(options.fixtures)(
     "reports exactly the expected lines in $path",
@@ -213,4 +247,35 @@ export function describeRuleFixtures(
       `https://github.com/AvandarLabs/avandar/blob/develop/packages/lint/docs/rules/${options.pageName}.md`,
     );
   });
+}
+
+/**
+ * Runs a guided rule's fixtures without fixes and in both fix modes so
+ * integration tests can assert diagnostics and unchanged source bytes.
+ * Returns one GuidedPass (Oxlint JSON output and post-run file bytes) per pass.
+ */
+export async function lintGuidedFixtures(
+  options: Readonly<{ ruleName: string; fixtures: readonly RuleFixture[] }>,
+): Promise<GuidedPass[]> {
+  const directory = mkdtempSync(join(tmpdir(), `${options.ruleName}-`));
+  try {
+    _writeFixtures({ directory, ...options });
+    const results = [];
+    for (const fixArgs of [[], ["--fix"], undefined]) {
+      const output = await runOxlintWithFixes({
+        directory,
+        fileCount: options.fixtures.length,
+        fixArgs,
+      });
+      const sources = new Map(
+        options.fixtures.map((fixture) => {
+          return [fixture.path, readFileSync(join(directory, fixture.path))];
+        }),
+      );
+      results.push({ output, sources });
+    }
+    return results;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

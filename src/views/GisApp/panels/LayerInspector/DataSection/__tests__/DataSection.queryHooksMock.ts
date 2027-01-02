@@ -21,26 +21,29 @@ export function useMockDataSectionQuery(options: {
     isError: false,
   });
   const queryKey = JSON.stringify(options.queryKey);
-  useEffect(() => {
-    if (!enabled) {
-      return undefined;
-    }
-    let isCancelled = false;
-    void queryFnRef.current({ signal: new AbortController().signal }).then(
-      (data) => {
-        if (!isCancelled) {
-          setState({ data, isSuccess: true, isError: false });
-        }
-      },
-      () => {
-        if (!isCancelled) {
-          setState({ data: undefined, isSuccess: false, isError: true });
-        }
-      },
-    );
-    return () => {
-      isCancelled = true;
-    };
-  }, [enabled, queryKey]);
+  useEffect(
+    function readQueryResult() {
+      if (!enabled) {
+        return undefined;
+      }
+      let isCancelled = false;
+      void queryFnRef.current({ signal: new AbortController().signal }).then(
+        (data) => {
+          if (!isCancelled) {
+            setState({ data, isSuccess: true, isError: false });
+          }
+        },
+        () => {
+          if (!isCancelled) {
+            setState({ data: undefined, isSuccess: false, isError: true });
+          }
+        },
+      );
+      return () => {
+        isCancelled = true;
+      };
+    },
+    [enabled, queryKey],
+  );
   return [state.data, enabled && !state.isSuccess && !state.isError, state];
 }

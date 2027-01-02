@@ -4,7 +4,7 @@ import { GisAppCanvasSlot } from "@/views/GisApp/GisAppCanvasSlot";
 import { GisAppFeatureDrawer } from "@/views/GisApp/GisAppFeatureDrawer";
 import { GisAppFirstRunCard } from "@/views/GisApp/GisAppFirstRunCard";
 import { GisAppFurnitureBar } from "@/views/GisApp/GisAppFurnitureBar";
-import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel";
+import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel/GisAppLayerPanel";
 import { GisAppMapLegend } from "@/views/GisApp/GisAppMapLegend";
 import { GisAppMapToolCluster } from "@/views/GisApp/GisAppMapToolCluster";
 import { GisAppStatusCard } from "@/views/GisApp/GisAppStatusCard";

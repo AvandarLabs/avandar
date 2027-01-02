@@ -1,4 +1,4 @@
-import { CalloutBase } from "./CalloutBase";
+import { CalloutBase } from "./CalloutBase/CalloutBase";
 import type { CalloutProps } from "./Callout.types";
 
 type Props = Omit<CalloutProps, "color">;

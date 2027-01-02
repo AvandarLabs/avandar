@@ -29,6 +29,7 @@ export type I18nMessages = {
   save: string;
   submit: string;
   thisField: string;
+  unsupportedDataType: string;
   upload: string;
   yes: string;
 
@@ -82,6 +83,8 @@ export const defaultI18nMessages: I18nMessages = {
   submit: "Submit",
   /** This field exposed by `defaultI18nMessages`. */
   thisField: "This field",
+  /** Unsupported data type exposed by `defaultI18nMessages`. */
+  unsupportedDataType: "Unsupported data type",
   /** Upload exposed by `defaultI18nMessages`. */
   upload: "Upload",
   /** Yes exposed by `defaultI18nMessages`. */

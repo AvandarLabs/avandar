@@ -16,7 +16,7 @@ type Props = {
 export function AvandarI18nProvider({ children }: Props): ReactNode {
   const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
+  useEffect(function loadDefaultLocale() {
     let cancelled = false;
     const activateDefaultLocale = async () => {
       await activateLocale(DEFAULT_LOCALE);

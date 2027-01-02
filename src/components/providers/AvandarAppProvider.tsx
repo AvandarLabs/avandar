@@ -49,6 +49,7 @@ function useAvandarUIMessages(): I18nMessages {
         save: t`Save`,
         submit: t`Submit`,
         thisField: t`This field`,
+        unsupportedDataType: t`Unsupported data type`,
         upload: t`Upload`,
         yes: t`Yes`,
 

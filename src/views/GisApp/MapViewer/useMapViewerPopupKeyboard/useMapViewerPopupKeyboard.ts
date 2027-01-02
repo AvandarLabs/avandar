@@ -14,9 +14,12 @@ export function useMapViewerPopupKeyboard(
 } {
   const { popupKey, onClose } = options;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeButtonRef.current?.focus({ preventScroll: true });
-  }, [popupKey]);
+  useEffect(
+    function focusPopupCloseButton() {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    },
+    [popupKey],
+  );
   return {
     closeButtonRef,
     onKeyDown: (event) => {

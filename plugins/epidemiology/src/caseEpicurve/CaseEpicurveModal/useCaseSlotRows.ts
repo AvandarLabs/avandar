@@ -77,19 +77,22 @@ export function useCaseSlotRows(): Readonly<{
   const [state, setState] = useState<CaseSlotState>({ kind: "loading" });
   const [readCount, setReadCount] = useState(0);
 
-  useEffect(() => {
-    // A read that finishes after a newer one started, or after the modal
-    // closed, must not overwrite what is shown.
-    let isCurrentRead = true;
-    void _loadCaseSlotState(avandar).then((loadedState) => {
-      if (isCurrentRead) {
-        setState(loadedState);
-      }
-    });
-    return () => {
-      isCurrentRead = false;
-    };
-  }, [avandar, readCount]);
+  useEffect(
+    function loadCaseSlots() {
+      // A read that finishes after a newer one started, or after the modal
+      // closed, must not overwrite what is shown.
+      let isCurrentRead = true;
+      void _loadCaseSlotState(avandar).then((loadedState) => {
+        if (isCurrentRead) {
+          setState(loadedState);
+        }
+      });
+      return () => {
+        isCurrentRead = false;
+      };
+    },
+    [avandar, readCount],
+  );
 
   const chooseRecords = async (): Promise<void> => {
     // A binding dialog that fails to open leaves the slot as it was, which

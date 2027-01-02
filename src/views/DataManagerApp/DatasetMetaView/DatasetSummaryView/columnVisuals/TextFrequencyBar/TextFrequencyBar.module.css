@@ -1,0 +1,12 @@
+.frequencyCount {
+  flex-shrink: 0;
+}
+
+.frequencyTrack {
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.frequencyFill {
+  border-radius: 3px;
+}

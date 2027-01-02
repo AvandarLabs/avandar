@@ -14,6 +14,7 @@ import type {
   QueryKey,
   UseInfiniteQueryResult,
 } from "@tanstack/react-query";
+import type { Dispatch, SetStateAction } from "react";
 
 const PAGE_SIZE = 50;
 
@@ -106,54 +107,78 @@ function _hasLinkedComment({
   );
 }
 
+function _createSeekState(seekKey: string): SeekState {
+  return { seekKey, attemptCount: 0, isInFlight: false };
+}
+
+function _finishInFlightSeek({
+  previousState,
+  seekKey,
+}: Readonly<{
+  previousState: Readonly<SeekState>;
+  seekKey: string;
+}>): SeekState {
+  return previousState.seekKey === seekKey
+    ? { ...previousState, isInFlight: false }
+    : previousState;
+}
+
+function useResettableSeekState(seekKey: string): {
+  currentSeek: SeekState;
+  setSeekState: Dispatch<SetStateAction<SeekState>>;
+} {
+  const [seekState, setSeekState] = useState<SeekState>(() => {
+    return _createSeekState(seekKey);
+  });
+  const currentSeek =
+    seekState.seekKey === seekKey ? seekState : _createSeekState(seekKey);
+  return { currentSeek, setSeekState };
+}
+
 /**
  * Loads earlier pages one at a time while `canSeek` holds, at most
  * `MAX_PAGES_FOR_LINKED_COMMENT - 1` times per `seekKey`. Returns whether it
  * is still seeking.
  */
-function useSeekLinkedComment(options: {
-  seekKey: string;
-  canSeek: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => Promise<unknown>;
-}): boolean {
+function useSeekLinkedComment(
+  options: Readonly<{
+    seekKey: string;
+    canSeek: boolean;
+    isFetchingNextPage: boolean;
+    fetchNextPage: () => Promise<unknown>;
+  }>,
+): boolean {
   const { seekKey, canSeek, isFetchingNextPage, fetchNextPage } = options;
-  const [seekState, setSeekState] = useState<SeekState>({
-    seekKey,
-    attemptCount: 0,
-    isInFlight: false,
-  });
-  const currentSeek =
-    seekState.seekKey === seekKey
-      ? seekState
-      : { seekKey, attemptCount: 0, isInFlight: false };
+  const { currentSeek, setSeekState } = useResettableSeekState(seekKey);
   const isSeeking =
     canSeek && currentSeek.attemptCount < MAX_PAGES_FOR_LINKED_COMMENT - 1;
 
-  useEffect(() => {
-    if (!isSeeking || currentSeek.isInFlight || isFetchingNextPage) {
-      return;
-    }
-    setSeekState({
-      seekKey,
-      attemptCount: currentSeek.attemptCount + 1,
-      isInFlight: true,
-    });
-    void fetchNextPage().finally(() => {
-      setSeekState((previousState) => {
-        return previousState.seekKey === seekKey
-          ? { ...previousState, isInFlight: false }
-          : previousState;
+  useEffect(
+    function seekNextFeedPage() {
+      if (!isSeeking || currentSeek.isInFlight || isFetchingNextPage) {
+        return;
+      }
+      setSeekState({
+        seekKey,
+        attemptCount: currentSeek.attemptCount + 1,
+        isInFlight: true,
       });
-    });
-  }, [
-    isSeeking,
-    currentSeek.isInFlight,
-    currentSeek.attemptCount,
-    isFetchingNextPage,
-    seekKey,
-    fetchNextPage,
-  ]);
+      void fetchNextPage().finally(() => {
+        setSeekState((previousState) => {
+          return _finishInFlightSeek({ previousState, seekKey });
+        });
+      });
+    },
+    [
+      isSeeking,
+      currentSeek.isInFlight,
+      currentSeek.attemptCount,
+      isFetchingNextPage,
+      seekKey,
+      fetchNextPage,
+      setSeekState,
+    ],
+  );
 
   return isSeeking || currentSeek.isInFlight;
 }

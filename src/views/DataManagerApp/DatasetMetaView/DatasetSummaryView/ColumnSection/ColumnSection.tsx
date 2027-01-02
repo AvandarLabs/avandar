@@ -52,17 +52,23 @@ function useColumnSectionVisibility(columnName: string): {
     readingLineRef(element);
   };
 
-  useEffect(() => {
-    if (loadEntry?.isIntersecting) {
-      setHasIntersected(true);
-    }
-  }, [loadEntry?.isIntersecting]);
+  useEffect(
+    function markColumnIntersected() {
+      if (loadEntry?.isIntersecting) {
+        setHasIntersected(true);
+      }
+    },
+    [loadEntry?.isIntersecting],
+  );
 
-  useEffect(() => {
-    if (readingLineEntry?.isIntersecting) {
-      setActiveColumn(columnName);
-    }
-  }, [columnName, readingLineEntry?.isIntersecting, setActiveColumn]);
+  useEffect(
+    function trackActiveColumn() {
+      if (readingLineEntry?.isIntersecting) {
+        setActiveColumn(columnName);
+      }
+    },
+    [columnName, readingLineEntry?.isIntersecting, setActiveColumn],
+  );
 
   return {
     setRefs,

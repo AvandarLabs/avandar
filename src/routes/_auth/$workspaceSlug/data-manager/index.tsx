@@ -6,6 +6,7 @@ import { DataManagerEmptyState } from "@/components/DataManagerEmptyState";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import css from "./DataManagerRoot.module.css";
 import type { ReactNode } from "react";
 
 /**
@@ -34,7 +35,7 @@ function DataManagerRoot(): ReactNode {
   // has once a dataset is picked.
   return (
     <AppView>
-      <Center flex={1} p="lg" mih={0} style={{ overflow: "auto" }}>
+      <Center flex={1} p="lg" mih={0} className={css.dataManagerRootDetail}>
         <DataManagerEmptyState
           hasDatasets={(allDatasets?.length ?? 0) > 0}
           onImportClick={() => {

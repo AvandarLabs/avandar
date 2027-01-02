@@ -1,26 +1,23 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { uuid } from "$/lib/uuid";
-import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
-import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useIsMounted } from "@/lib/hooks/state/useIsMounted";
 import { notifyError } from "@/utils/notifications/notify";
 import { isSameDatasetSet } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
-import { useCreateDictionary } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useCreateDictionary";
+import { useCreateDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useCreateDictionaryAction";
 import { useDictionarySuggestions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import { useMeaningMatches } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
 import { useReadDatasets } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useReadDatasets";
 import { useSuggestDescriptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import { useSuggestLabels } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestLabels";
+import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { UserProfile } from "$/models/User/UserProfile";
 import type { LabelsBlockReason } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import type {
   NewDictionaryAction,
   NewDictionaryState,
   ProposalReadId,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
-import type { CreateDictionaryVariables } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useCreateDictionary";
 import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
 import type { NewDictionarySources } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionarySources";
@@ -71,63 +68,6 @@ function _getReadableDatasets({
     const columns = sources.columnsByDatasetId.get(datasetId) ?? [];
     return dataset ? [{ dataset, columns }] : [];
   });
-}
-
-/** The read datasets: the one that opened the flow, or the picked ones. */
-function _getApplyTargets({
-  state,
-  sources,
-}: {
-  state: NewDictionaryState;
-  sources: Readonly<NewDictionarySources>;
-}): ApplyTarget[] {
-  if (!state.proposal) {
-    return [];
-  }
-  const readIds = DictionaryProposal.getDatasetIds(state.proposal);
-  const orderedIds = state.originDatasetId
-    ? [state.originDatasetId]
-    : state.pickedDatasetIds;
-  return orderedIds.flatMap((datasetId) => {
-    const dataset = sources.datasets.find((current) => {
-      return current.id === datasetId;
-    });
-    return dataset && readIds.includes(datasetId)
-      ? [{ datasetId, name: dataset.name }]
-      : [];
-  });
-}
-
-type MakeCreateDictionaryOptions = {
-  state: NewDictionaryState;
-  userProfile: UserProfile.T | undefined;
-  applyTargets: readonly ApplyTarget[];
-  create: (variables: CreateDictionaryVariables) => void;
-  isCreatingRef: RefObject<boolean>;
-};
-
-function _makeCreateDictionary(
-  options: Readonly<MakeCreateDictionaryOptions>,
-): () => void {
-  const { state, userProfile, create, isCreatingRef } = options;
-  return () => {
-    // A second press before the first save re-renders the button is ignored.
-    if (!userProfile || !state.proposal || isCreatingRef.current) {
-      return;
-    }
-    isCreatingRef.current = true;
-    create({
-      owner: userProfile,
-      name: state.name.trim(),
-      description: state.description.trim(),
-      datasetIds: DictionaryProposal.getDatasetIds(state.proposal),
-      draft: DictionaryProposal.toDraft({
-        proposal: state.proposal,
-        labels: state.labels,
-      }),
-      applyNext: state.appliesNext ? options.applyTargets : [],
-    });
-  };
 }
 
 type ReadOptions = Readonly<
@@ -189,9 +129,12 @@ function useLatestStateRef(
   state: NewDictionaryState,
 ): RefObject<NewDictionaryState> {
   const latestStateRef = useRef(state);
-  useEffect(() => {
-    latestStateRef.current = state;
-  }, [state]);
+  useEffect(
+    function syncLatestState() {
+      latestStateRef.current = state;
+    },
+    [state],
+  );
   return latestStateRef;
 }
 
@@ -261,29 +204,32 @@ function useReadOriginDataset(
   const { t } = useLingui();
   const hasStarted = useRef(false);
   const { originDatasetId, proposal } = state;
-  useEffect(() => {
-    if (
-      hasStarted.current ||
-      !originDatasetId ||
-      proposal ||
-      sources.isLoading
-    ) {
-      return;
-    }
-    hasStarted.current = true;
-    const readable = _getReadableDatasets({
-      sources,
-      datasetIds: [originDatasetId],
-    });
-    if (readable.length === 0) {
-      dispatch({ type: "origin_dataset_unavailable" });
-      notifyError(
-        t`This dataset is no longer available. Pick the datasets to learn from.`,
-      );
-      return;
-    }
-    read(readable);
-  }, [originDatasetId, proposal, sources, read, dispatch, t]);
+  useEffect(
+    function readOriginDataset() {
+      if (
+        hasStarted.current ||
+        !originDatasetId ||
+        proposal ||
+        sources.isLoading
+      ) {
+        return;
+      }
+      hasStarted.current = true;
+      const readable = _getReadableDatasets({
+        sources,
+        datasetIds: [originDatasetId],
+      });
+      if (readable.length === 0) {
+        dispatch({ type: "origin_dataset_unavailable" });
+        notifyError(
+          t`This dataset is no longer available. Pick the datasets to learn from.`,
+        );
+        return;
+      }
+      read(readable);
+    },
+    [originDatasetId, proposal, sources, read, dispatch, t],
+  );
 }
 
 /**
@@ -311,39 +257,6 @@ function useReadPicked(
       return;
     }
     read(readable);
-  };
-}
-
-function useCreateDictionaryAction({
-  state,
-  sources,
-}: {
-  state: NewDictionaryState;
-  sources: Readonly<NewDictionarySources>;
-}): {
-  createDictionary: () => void;
-  isCreating: boolean;
-  applyTargets: readonly ApplyTarget[];
-} {
-  const [userProfile] = useCurrentUserProfile();
-  const [create, isCreating] = useCreateDictionary();
-  const applyTargets = _getApplyTargets({ state, sources });
-  const isCreatingRef = useRef(false);
-  useEffect(() => {
-    if (!isCreating) {
-      isCreatingRef.current = false;
-    }
-  }, [isCreating]);
-  return {
-    createDictionary: _makeCreateDictionary({
-      state,
-      userProfile,
-      applyTargets,
-      create,
-      isCreatingRef,
-    }),
-    isCreating,
-    applyTargets,
   };
 }
 

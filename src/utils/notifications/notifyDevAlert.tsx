@@ -1,4 +1,5 @@
 import { unknownToString } from "@avandar/utils";
+import { t } from "@lingui/core/macro";
 import { Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 
@@ -17,7 +18,7 @@ function expandTabsForHTML(str: string): string {
 export function notifyDevAlert(...messages: unknown[]): void {
   if (import.meta.env?.DEV === true) {
     notifications.show({
-      title: "Alert",
+      title: t`Alert`,
       message: (
         <Stack gap="xs">
           {/* the index is a stable key here and below: both lists are pure

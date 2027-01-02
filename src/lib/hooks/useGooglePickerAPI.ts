@@ -176,7 +176,7 @@ export function useGooglePickerAPI(): [
     },
   );
 
-  useEffect(() => {
+  useEffect(function loadGooglePicker() {
     let isMounted = true;
     void _loadPickerAPI().then(
       (loadedAPI) => {

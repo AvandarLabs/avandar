@@ -19,35 +19,41 @@ export function useEditingAreaComboboxAria(
   listboxId: string,
   activeOptionId: string | undefined,
 ): void {
-  useEffect(() => {
-    if (!editingArea) {
-      return undefined;
-    }
-    const originalRole = editingArea.getAttribute("role");
-    editingArea.setAttribute("role", "combobox");
-    editingArea.setAttribute("aria-expanded", "true");
-    editingArea.setAttribute("aria-autocomplete", "list");
-    editingArea.setAttribute("aria-controls", listboxId);
-    return () => {
-      COMBOBOX_ARIA_ATTRIBUTES.forEach((attribute) => {
-        editingArea.removeAttribute(attribute);
-      });
-      if (originalRole === null) {
-        editingArea.removeAttribute("role");
-      } else {
-        editingArea.setAttribute("role", originalRole);
+  useEffect(
+    function setComboboxAria() {
+      if (!editingArea) {
+        return undefined;
       }
-    };
-  }, [editingArea, listboxId]);
+      const originalRole = editingArea.getAttribute("role");
+      editingArea.setAttribute("role", "combobox");
+      editingArea.setAttribute("aria-expanded", "true");
+      editingArea.setAttribute("aria-autocomplete", "list");
+      editingArea.setAttribute("aria-controls", listboxId);
+      return () => {
+        COMBOBOX_ARIA_ATTRIBUTES.forEach((attribute) => {
+          editingArea.removeAttribute(attribute);
+        });
+        if (originalRole === null) {
+          editingArea.removeAttribute("role");
+        } else {
+          editingArea.setAttribute("role", originalRole);
+        }
+      };
+    },
+    [editingArea, listboxId],
+  );
 
-  useEffect(() => {
-    if (!editingArea) {
-      return;
-    }
-    if (activeOptionId) {
-      editingArea.setAttribute("aria-activedescendant", activeOptionId);
-    } else {
-      editingArea.removeAttribute("aria-activedescendant");
-    }
-  }, [editingArea, activeOptionId]);
+  useEffect(
+    function syncActiveDescendant() {
+      if (!editingArea) {
+        return;
+      }
+      if (activeOptionId) {
+        editingArea.setAttribute("aria-activedescendant", activeOptionId);
+      } else {
+        editingArea.removeAttribute("aria-activedescendant");
+      }
+    },
+    [editingArea, activeOptionId],
+  );
 }

@@ -46,3 +46,6 @@ export type Proof = {
   /** Recoveries for witnesses left out because the source rules them out. */
   skippedWitnesses?: Record<string, string>;
 };
+
+/** The witness set used to seed an isolated exact-path mirror. */
+export type SeedKind = "standard" | "jsx";

@@ -55,7 +55,7 @@ export function useSliderIssueRef(): React.RefObject<HTMLDivElement | null> {
   const sliderRef = useRef<HTMLDivElement | null>(null);
   // No dependency list: the effect re-applies the attribute after every
   // render, so a remounted thumb is marked again.
-  useEffect(() => {
+  useEffect(function syncSliderValidity() {
     markSliderThumbInvalid({
       root: sliderRef.current ?? undefined,
       isInvalid: hasIssue,

@@ -1,4 +1,5 @@
 import { Container, Flex, Paper } from "@mantine/core";
+import { clsx } from "clsx";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
 import { AppToolbar } from "@/components/layouts/AppSlate/AppToolbar/AppToolbar";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
@@ -40,6 +41,15 @@ type Props = {
   /** Props to pass to the container wrapping the main content. */
   containerProps?: ContainerProps;
 };
+
+function _getContainerClassName(
+  containerProps: ContainerProps | undefined,
+): string {
+  return clsx(
+    !Object.hasOwn(containerProps ?? {}, "style") && css.appSlateContent,
+    containerProps?.className,
+  );
+}
 
 /**
  * The layout for an app view. Used inside <AppShell> to render
@@ -86,8 +96,8 @@ export function AppSlate({
             flex={1}
             p={0}
             h="100%"
-            style={{ overflow: "auto" }}
             {...containerProps}
+            className={_getContainerClassName(containerProps)}
           >
             {children}
           </Container>

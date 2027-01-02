@@ -67,7 +67,7 @@ vi.mock(
 // Keep the query, filter, discovery and save boundaries real. The visual sink
 // exposes the renderer's metadata and values without chart-library layout.
 vi.mock(
-  "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent",
+  "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent/DataVizContent",
   async () => {
     const { ColumnBindingResultSink } =
       await import("./ColumnBindingResultSink");

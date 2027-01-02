@@ -129,23 +129,20 @@ function useFetchNextPageOnScrollEnd(
     fetchNextPage,
   } = options;
 
-  useEffect(() => {
-    const lastItem = virtualRows[virtualRows.length - 1];
-    if (
-      lastItem &&
-      lastItem.index >= totalLoaded - 1 &&
-      hasNextPage &&
-      !isFetchingNextPage
-    ) {
-      fetchNextPage();
-    }
-  }, [
-    virtualRows,
-    totalLoaded,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  ]);
+  useEffect(
+    function fetchMoreIndividualLinks() {
+      const lastItem = virtualRows[virtualRows.length - 1];
+      if (
+        lastItem &&
+        lastItem.index >= totalLoaded - 1 &&
+        hasNextPage &&
+        !isFetchingNextPage
+      ) {
+        fetchNextPage();
+      }
+    },
+    [virtualRows, totalLoaded, hasNextPage, isFetchingNextPage, fetchNextPage],
+  );
 }
 
 function useVirtualLinkItems(

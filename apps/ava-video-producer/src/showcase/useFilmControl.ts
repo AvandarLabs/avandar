@@ -152,23 +152,26 @@ function useUsedTokensReport({
   usedTokens: readonly string[];
 }>): void {
   const lastSentPaths = useRef<string[]>([]);
-  useEffect(() => {
-    const message = FilmThemeMessages.makeTokensUsedMessageFromTokens({
-      id,
-      paths: usedTokens,
-    });
-    if (
-      message.paths.length === 0 ||
-      (message.paths.length === lastSentPaths.current.length &&
-        message.paths.every((path, index) => {
-          return path === lastSentPaths.current[index];
-        }))
-    ) {
-      return;
-    }
-    lastSentPaths.current = message.paths;
-    postToParentGallery(message);
-  }, [usedTokens, id]);
+  useEffect(
+    function reportUsedThemeTokens() {
+      const message = FilmThemeMessages.makeTokensUsedMessageFromTokens({
+        id,
+        paths: usedTokens,
+      });
+      if (
+        message.paths.length === 0 ||
+        (message.paths.length === lastSentPaths.current.length &&
+          message.paths.every((path, index) => {
+            return path === lastSentPaths.current[index];
+          }))
+      ) {
+        return;
+      }
+      lastSentPaths.current = message.paths;
+      postToParentGallery(message);
+    },
+    [usedTokens, id],
+  );
 }
 function _onSettings({
   control,
@@ -206,15 +209,18 @@ function _onSettings({
  */
 export function useFilmControl(options: FilmControlOptions): void {
   const latestOptions = useRef(options);
-  useEffect(() => {
+  useEffect(function syncLatestOptions() {
     latestOptions.current = options;
   });
   const { isContinuity, appearance, captions, speed, loop } = options;
   const { usedTokens, id } = options;
-  useEffect(() => {
-    _sendOptions(latestOptions.current);
-  }, [isContinuity, appearance, captions, speed, loop]);
-  useEffect(() => {
+  useEffect(
+    function sendCurrentOptions() {
+      _sendOptions(latestOptions.current);
+    },
+    [isContinuity, appearance, captions, speed, loop],
+  );
+  useEffect(function listenForFilmControl() {
     const receive = (event: MessageEvent<unknown>) => {
       if (event.origin !== location.origin || event.source !== window.parent) {
         return;

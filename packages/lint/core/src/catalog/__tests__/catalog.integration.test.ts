@@ -52,6 +52,25 @@ describe("canonical catalog", () => {
     ).toBe(true);
   });
 
+  it.each([
+    ["avlint-ts-033", "no-jsx-render-helper"],
+    ["avlint-ts-034", "named-effect-callback"],
+    ["avlint-common-010", "no-tautological-test"],
+    ["avlint-ts-035", "translated-display-copy"],
+    ["avlint-ts-035", "no-translation-function-escape"],
+    ["avlint-ts-036", "no-stateless-create-module"],
+    ["avlint-ts-039", "static-ui-styles"],
+    ["avlint-ts-039", "no-tailwind-directives"],
+  ])("assigns %s to guided boundary %s", (id, slug) => {
+    const catalog = loadRuleCatalog();
+    expect(catalog.rules).toHaveLength(92);
+    const rule = catalog.rules.find((candidate) => {
+      return candidate.id === id;
+    });
+    expect(rule?.repair).toBe("guided");
+    expect(rule?.boundary).toContain(`\`${slug}\``);
+  });
+
   it("rejects invalid data, duplicate IDs, and unowned judgment rules", () => {
     const catalog = loadRuleCatalog();
     expect(() => {
