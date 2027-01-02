@@ -341,7 +341,8 @@ select is_empty(
       and coalesce(private.sync_access__rule(c.relname), 'none') not in (
         'anyone', 'member', 'member_or_owner', 'own', 'own_or_member', 'data_editor', 'data_viewer')
       and not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid
-        where t.tgrelid = c.oid and t.tgoldtable = 'removed' and t.tgtype = 8 /* after delete, for each statement */
+        -- `tgtype` 8 is after delete, for each statement.
+        where t.tgrelid = c.oid and t.tgoldtable = 'removed' and t.tgtype = 8
           and p.proname = 'sync_replaced_versions__remove_unproven')$q$,
   'every table whose records decide who reads them removes the kept versions that go without proof');
 

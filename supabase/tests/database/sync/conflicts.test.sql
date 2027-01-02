@@ -277,7 +277,30 @@ create function pg_temp.winner () returns text language sql as $$
   select string_agg(distinct split_part(pg_temp.conflict('same field', first, second) ->> 'record', ',', 1), ' or ') from platforms;
 $$;
 
-/** How many kept versions Eve sees of a map that is no longer shared with her. */
+/** Tries to review a kept version through a save and says how it went. */
+create function pg_temp.review (p_name text, p_id uuid) returns text language sql as $$
+  select pg_temp.outcome(p_name, jsonb_build_array(jsonb_build_object(
+    'table', 'sync_replaced_versions', 'key', p_id, 'kind', 'update',
+    'from', '{"reviewed_at": null}'::jsonb,
+    'data', '{"reviewed_at": "2001-01-01T00:00:00Z"}'::jsonb)));
+$$;
+
+/** Tries to review a kept version with an ordinary update and counts it. */
+create function pg_temp.review_directly (p_name text, p_id uuid) returns bigint language plpgsql as $$
+declare v_count bigint;
+begin
+  perform pg_temp.sign_in(p_name);
+  set local role authenticated;
+  update public.sync_replaced_versions set reviewed_at = now() where id = p_id;
+  get diagnostics v_count = row_count;
+  reset role;
+  return v_count;
+end;
+$$;
+
+/**
+ * How many kept versions Eve sees of a map that is no longer shared with her.
+ */
 create function pg_temp.visible_versions () returns integer language plpgsql as $$
 declare v_map constant uuid := pg_temp.id_of('map'); v_ana jsonb; v_before integer; v_count integer;
 begin
@@ -536,8 +559,10 @@ select is((select count(*)::integer from jsonb_object_keys(pg_temp.child_rows(ta
 select is((select count(*) from pg_temp.links('dataset_columns') where child = 'datasets__geocoding_bindings'), 3::bigint,
   'location settings are listed once for each of their columns');
 
--- The digest text. These examples are `children.examples` of
--- packages/shared/sync/sql/contract.json. The REST suite compares both copies.
+/**
+ * The digest text. These examples are `children.examples` of
+ * packages/shared/sync/sql/contract.json. The REST suite compares both copies.
+ */
 create temporary table digest_examples as select value as example from jsonb_array_elements($examples$
 [
   {
@@ -648,11 +673,25 @@ rollback to savepoint later;
 delete from public.workspace_memberships where user_id = (select id from people where name = 'ben');
 select is(pg_temp.kept('ben'), '[]', 'also from the person who deleted it');
 rollback to savepoint later;
-create temporary table row_version as select id from public.sync_replaced_versions
+-- Only a person who wrote or replaced a value, and may still read it, reviews
+-- its kept version.
+create temporary table eve_versions as select id from public.sync_replaced_versions
+where field_name = '$row' and previous_user_id = (select id from people where name = 'eve');
+savepoint reviewers;
+select is(pg_temp.review_directly('eve', id), 1::bigint, 'an author who is a member reviews their version') from eve_versions;
+rollback to savepoint reviewers;
+select isnt(pg_temp.review('kim', id), 'accepted', 'another member cannot review it through a save') from eve_versions;
+select is(pg_temp.review_directly('kim', id), 0::bigint, 'nor with an ordinary update') from eve_versions;
+delete from public.workspace_memberships where user_id = (select id from people where name = 'eve');
+select isnt(pg_temp.review('eve', id), 'accepted', 'an author who left the workspace cannot review it through a save') from eve_versions;
+select is(pg_temp.review_directly('eve', id), 0::bigint, 'nor with an ordinary update') from eve_versions;
+select is((select count(*) from public.sync_replaced_versions where reviewed_at is not null), 0::bigint, 'so no version is reviewed');
+rollback to savepoint reviewers;
+create temporary table row_versions as select id from public.sync_replaced_versions
 where field_name = '$row' and previous_user_id = (select id from people where name = 'ana');
 select is(pg_temp.outcome('ana', jsonb_build_array(jsonb_build_object('table', 'sync_replaced_versions', 'key', id, 'kind', 'update',
   'from', '{"reviewed_at": null}'::jsonb, 'data', '{"reviewed_at": "2001-01-01T00:00:00Z"}'::jsonb))), 'accepted',
-  'a kept version of a deleted record can be reviewed') from row_version;
+  'a kept version of a deleted record can be reviewed') from row_versions;
 select is((select count(*) from public.sync_replaced_versions where reviewed_at is not null), 1::bigint, 'one review starts one clock');
 rollback to savepoint scenario;
 
@@ -668,6 +707,11 @@ rollback to savepoint replaced;
 delete from public.resource_shares where resource_id = pg_temp.id_of('map');
 select pg_temp.save('ana', jsonb_build_array(pg_temp.removal(pg_temp.seen('ana', 'web', 'maps', pg_temp.id_of('map')))));
 select is(pg_temp.kept('eve'), '[]', 'an author who lost the record before it was deleted does not');
+select isnt(pg_temp.review('eve', id), 'accepted', 'and cannot review it through a save')
+from public.sync_replaced_versions;
+select is(pg_temp.review_directly('eve', id), 0::bigint, 'nor with an ordinary update')
+from public.sync_replaced_versions;
+select is((select count(*) from public.sync_replaced_versions where reviewed_at is not null), 0::bigint, 'so it stays unreviewed');
 rollback to savepoint replaced;
 select pg_temp.sign_in('ana');
 set local role authenticated;
@@ -828,6 +872,8 @@ rollback to savepoint scenario;
 
 -- The same key in the same workspace. Each kept version stays with the record
 -- it was kept of, whoever makes a new record with that key.
+
+/** An insert that makes a map with the same key again, as one person. */
 create function pg_temp.made_again (p_name text, p_key uuid) returns jsonb language sql as $$
   select jsonb_build_object('table', 'maps', 'key', p_key, 'kind', 'insert', 'data', jsonb_build_object('owner_id', id,
     'owner_profile_id', overlay(id::text placing 'd83' from 1 for 3), 'name', p_name || ' again', 'is_restricted', true, 'config', '{}'::jsonb,
@@ -1156,7 +1202,9 @@ begin
   end;
 end;
 $$;
-/** What Ben sees of a record once his changes are saved, without saving them. */
+/**
+ * What Ben sees of a record once his changes are saved, without saving them.
+ */
 create function pg_temp.seen_after (p_changes jsonb, p_table text, p_key uuid) returns jsonb language plpgsql as $$
 declare v_seen jsonb;
 begin
@@ -1168,7 +1216,7 @@ begin
   end;
 end;
 $$;
-create temporary table listed_case as select concept, pg_temp.seen('ben', 'desktop', 'individuals', pg_temp.id_of('case')) as listed from gone;
+create temporary table listed_cases as select concept, pg_temp.seen('ben', 'desktop', 'individuals', pg_temp.id_of('case')) as listed from gone;
 create temporary table expected as select jsonb_build_array('accepted', kept, '["$row newer by ana"]'::jsonb, kept) as answer
 from (select '["$row newer by ana", "children:comments:0 ? by nobody"]'::jsonb as kept) v;
 savepoint renamed;
@@ -1181,14 +1229,14 @@ select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(concept), pg_
 select is(pg_temp.kept(), '[]', 'which keeps nothing');
 rollback to savepoint renamed;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(listed, true))) -> 0, '"accepted"',
-  'or when it also lists the comments of the case') from listed_case;
+  'or when it also lists the comments of the case') from listed_cases;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(concept), pg_temp.removal(jsonb_set(listed, '{children,0,digest}', to_jsonb(repeat('0', 64))), true))),
-  '["changed", [], [], []]', 'but not when it lists other comments') from listed_case;
+  '["changed", [], [], []]', 'but not when it lists other comments') from listed_cases;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(listed), pg_temp.removal(pg_temp.seen_after(
   jsonb_build_array(pg_temp.removal(listed)), 'concepts', pg_temp.id_of('concept')), true))), '["accepted", [], [], []]',
-  'a case and then a strict delete of its case type without that case are accepted') from listed_case;
+  'a case and then a strict delete of its case type without that case are accepted') from listed_cases;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(listed), pg_temp.removal(pg_temp.seen('ben', 'desktop', 'concepts', pg_temp.id_of('concept')), true))) -> 0,
-  '"changed"', 'a strict delete that still lists the deleted case is refused') from listed_case;
+  '"changed"', 'a strict delete that still lists the deleted case is refused') from listed_cases;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(item, true))), '["changed", [], [], []]',
   'a strict delete of a newer case is refused after any other delete') from gone;
 select is(pg_temp.kept_after(jsonb_build_array(pg_temp.removal(latitude), pg_temp.removal(longitude))) -> 1,
@@ -1232,16 +1280,16 @@ rollback to savepoint scenario;
 -- A refusal brings back what an earlier change of the same save removed, so
 -- that record is neither deleted nor unavailable.
 savepoint scenario;
-create temporary table pair as select pg_temp.seen('ana', 'desktop', 'dataset_columns', pg_temp.id_of('latitude')) as latitude,
+create temporary table pairs as select pg_temp.seen('ana', 'desktop', 'dataset_columns', pg_temp.id_of('latitude')) as latitude,
   pg_temp.edit(pg_temp.seen('ana', 'desktop', 'dataset_columns', pg_temp.id_of('longitude')), '{"name": "late"}') as longitude,
   pg_temp.seen('ana', 'desktop', 'concepts', pg_temp.id_of('concept')) as concept,
   pg_temp.edit(pg_temp.seen('ana', 'desktop', 'individuals', pg_temp.id_of('case')), '{"name": "late"}') as item;
 select is(pg_temp.save('ana', jsonb_build_array(pg_temp.removal(latitude), longitude), 'd8900002-0000-4000-8000-000000000002'),
-  '{"status": "refused", "reason": "invalid_changes"}', 'an edit of a column that the same save removes with its sibling is refused') from pair;
+  '{"status": "refused", "reason": "invalid_changes"}', 'an edit of a column that the same save removes with its sibling is refused') from pairs;
 select is(pg_temp.save('ana', jsonb_build_array(pg_temp.removal(latitude), longitude), 'd8900002-0000-4000-8000-000000000002'),
-  '{"status": "refused", "reason": "invalid_changes"}', 'its repeat gets the same answer') from pair;
+  '{"status": "refused", "reason": "invalid_changes"}', 'its repeat gets the same answer') from pairs;
 select is(pg_temp.save('ana', jsonb_build_array(pg_temp.removal(concept), item)),
-  '{"status": "refused", "reason": "invalid_changes"}', 'so is an edit of a child record of a record that it deletes') from pair;
+  '{"status": "refused", "reason": "invalid_changes"}', 'so is an edit of a child record of a record that it deletes') from pairs;
 select is((select count(*) from public.dataset_columns where dataset_id = pg_temp.id_of('open dataset')), 4::bigint, 'the columns are all there');
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'and no proof of a deletion is left');
 rollback to savepoint scenario;
@@ -1324,10 +1372,10 @@ cross join (values ('name'), ('external_id'), ('status_id')) f (name);
 set local session_replication_role = origin;
 analyze public.individuals;
 analyze private.sync_last_writers;
-create temporary table large as select pg_temp.seen('ben', 'desktop', 'concepts', pg_temp.id_of('concept')) as seen;
-select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "early"}'))) from large;
+create temporary table large_types as select pg_temp.seen('ben', 'desktop', 'concepts', pg_temp.id_of('concept')) as seen;
+select pg_temp.save('ana', jsonb_build_array(pg_temp.edit(seen, '{"name": "early"}'))) from large_types;
 set local statement_timeout = '8s';
-select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'a delete of 10,000 cases ends in the time of one request') from large;
+select is(pg_temp.outcome('ben', jsonb_build_array(pg_temp.removal(seen))), 'accepted', 'a delete of 10,000 cases ends in the time of one request') from large_types;
 select is((select count(*) from public.individuals where concept_id = pg_temp.id_of('concept')), 0::bigint, 'the cases are gone');
 select ok((select max(octet_length(value::text)) from public.sync_replaced_versions) < 1100000, 'no part is much larger than 1 MiB');
 create temporary table parts as select split_part(field_name, ':', 3)::integer as part from public.sync_replaced_versions
