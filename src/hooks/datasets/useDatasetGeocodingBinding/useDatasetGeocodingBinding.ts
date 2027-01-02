@@ -1,11 +1,9 @@
 import { useQuery } from "@avandar/query-hooks";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import { useLocationScopeToken } from "@/hooks/datasets/useLocationScopeToken/useLocationScopeToken";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 
@@ -35,15 +33,8 @@ export function useDatasetGeocodingBinding(
 ): DatasetGeocodingBindingState {
   const workspaceId = useCurrentWorkspace().id;
   const queryClient = useQueryClient();
-  const getScopeToken = () => {
-    return LocationReadScopeGuard.getToken({ workspaceId, datasetId });
-  };
   // Renders again as soon as access changes, before the query reports it.
-  const scopeToken = useSyncExternalStore(
-    LocationReadScope.subscribe,
-    getScopeToken,
-    getScopeToken,
-  );
+  const scopeToken = useLocationScopeToken({ datasetId, workspaceId });
   const settingsQuery = CatalogReads.getGeocodingBindingQuery(datasetId);
   const [data, , { fetchStatus, isError }] = useQuery({
     ...settingsQuery,
