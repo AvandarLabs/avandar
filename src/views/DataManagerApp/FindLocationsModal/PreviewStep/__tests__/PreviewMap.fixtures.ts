@@ -76,7 +76,15 @@ function _makeDrawingMethods(map: FakeMap) {
       map.sources.set(id, source);
     },
     getSource: (id: string) => {
-      return map.sources.get(id);
+      const source = map.sources.get(id);
+      return (
+        source && {
+          ...source,
+          setData: (data: GeoJSON.FeatureCollection) => {
+            source.data = data;
+          },
+        }
+      );
     },
     removeSource: (id: string) => {
       map.sources.delete(id);

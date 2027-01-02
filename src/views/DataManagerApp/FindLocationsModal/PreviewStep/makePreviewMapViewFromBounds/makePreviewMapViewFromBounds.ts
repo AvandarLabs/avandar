@@ -7,6 +7,8 @@ const WORLD_VIEW: AvaMapConfig.ViewState = { center: [0, 0], zoom: 1 };
 const WORLD_SIZE_AT_ZOOM_ZERO = 512;
 /** Past this, a basemap shows a featureless background around one pin. */
 const MAX_ZOOM = 14;
+/** MapLibre's lower limit, which lets a wide or tall box fit a small map. */
+const MIN_ZOOM = -2;
 /** The highest latitude a Web Mercator map can show. */
 const MAX_LATITUDE = 85.051129;
 
@@ -25,7 +27,7 @@ function _toWorldY(latitude: number): number {
 function _zoomToFit(options: { span: number; pixels: number }): number {
   const { pixels, span } = options;
   return span > 0
-    ? Math.log2(pixels / (span * WORLD_SIZE_AT_ZOOM_ZERO))
+    ? Math.log2(Math.max(pixels, 1) / (span * WORLD_SIZE_AT_ZOOM_ZERO))
     : MAX_ZOOM;
 }
 
@@ -37,7 +39,7 @@ export function makePreviewMapViewFromBounds(options: {
   bounds: MapBounds | undefined;
   width: number;
   height: number;
-  padding: number;
+  padding: { x: number; y: number };
 }): AvaMapConfig.ViewState {
   const { bounds, height, padding, width } = options;
   if (bounds === undefined) {
@@ -50,8 +52,8 @@ export function makePreviewMapViewFromBounds(options: {
   const bottom = _toWorldY(south);
   const zoom = Math.min(
     MAX_ZOOM,
-    _zoomToFit({ span: right - left, pixels: width - padding * 2 }),
-    _zoomToFit({ span: bottom - top, pixels: height - padding * 2 }),
+    _zoomToFit({ span: right - left, pixels: width - padding.x * 2 }),
+    _zoomToFit({ span: bottom - top, pixels: height - padding.y * 2 }),
   );
   // The middle of the projected box, which sits north of the mean latitude.
   const centerY = (top + bottom) / 2;
@@ -59,6 +61,6 @@ export function makePreviewMapViewFromBounds(options: {
     (Math.atan(Math.sinh(Math.PI * (1 - 2 * centerY))) * 180) / Math.PI;
   return {
     center: [(west + east) / 2, centerLatitude],
-    zoom: Math.max(0, zoom),
+    zoom: Math.max(MIN_ZOOM, zoom),
   };
 }

@@ -1,7 +1,8 @@
 import "@/views/GisApp/setUpMapLibre/setUpMapLibre";
 import { noop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useMemo, useState } from "react";
+import { useElementSize } from "@mantine/hooks";
+import { useMemo } from "react";
 import { makePreviewMapSpecAndBoundsFromResults } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewMapSpecAndBoundsFromResults/makePreviewMapSpecAndBoundsFromResults";
 import { makePreviewMapViewFromBounds } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewMapViewFromBounds/makePreviewMapViewFromBounds";
 import { PreviewMapFrame } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMapFrame";
@@ -16,7 +17,8 @@ const PREVIEW_BASEMAP: AvaMapConfig.Basemap = {
   style: "positron",
 };
 
-const PIN_PADDING = 24;
+/** The sides are wider so that no pin sits under the zoom buttons. */
+const PIN_PADDING = { x: 56, y: 24 };
 const NO_INTERACTIVE_LAYERS: readonly string[] = [];
 
 /**
@@ -29,29 +31,22 @@ const NO_INTERACTIVE_LAYERS: readonly string[] = [];
  */
 export function PreviewMap({ results }: Props): JSX.Element {
   const { t } = useLingui();
-  const [size, setSize] = useState<{ width: number; height: number }>();
-  const measureFrame = useCallback((frame: HTMLDivElement | null) => {
-    if (frame) {
-      setSize({ width: frame.clientWidth, height: frame.clientHeight });
-    }
-  }, []);
+  const { ref, width, height } = useElementSize({ box: "content-box" });
   const { bounds, spec } = useMemo(() => {
     return makePreviewMapSpecAndBoundsFromResults(results);
   }, [results]);
   const view = useMemo(() => {
-    return size === undefined
-      ? undefined
-      : makePreviewMapViewFromBounds({
+    return width > 0 && height > 0
+      ? makePreviewMapViewFromBounds({
           bounds,
           padding: PIN_PADDING,
-          ...size,
-        });
-  }, [bounds, size]);
+          width,
+          height,
+        })
+      : undefined;
+  }, [bounds, width, height]);
   return (
-    <PreviewMapFrame
-      ref={measureFrame}
-      ariaLabel={t`Map of the previewed matches`}
-    >
+    <PreviewMapFrame ref={ref} ariaLabel={t`Map of the previewed matches`}>
       {view === undefined ? null : (
         <MapCanvas
           basemap={PREVIEW_BASEMAP}

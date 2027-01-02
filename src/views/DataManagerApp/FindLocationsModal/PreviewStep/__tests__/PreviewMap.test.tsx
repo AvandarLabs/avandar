@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@/test-utils";
+import { act, render, waitFor } from "@/test-utils";
 import { liveMaps } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/__tests__/PreviewMap.fixtures";
 import { PreviewMap } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewMap/PreviewMap";
 import type { FakeCamera } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/__tests__/PreviewMap.fixtures";
@@ -42,6 +42,25 @@ const RESULTS = [
   makeMatch({ latitude: 40.75, longitude: -3.25 }),
 ];
 
+const resizeFrame: Array<(width: number, height: number) => void> = [];
+
+function _SizedResizeObserver(callback: ResizeObserverCallback) {
+  return {
+    observe: (target: Element) => {
+      const report = (width: number, height: number): void => {
+        callback(
+          [{ target, contentRect: { width, height } } as ResizeObserverEntry],
+          {} as ResizeObserver,
+        );
+      };
+      resizeFrame.push(report);
+      report(FRAME.width, FRAME.height);
+    },
+    unobserve: () => {},
+    disconnect: () => {},
+  };
+}
+
 /** Where a coordinate lands in the frame, in Web Mercator pixels. */
 function projectToFrame(
   options: Readonly<{ coordinate: number[]; camera: FakeCamera }>,
@@ -82,16 +101,12 @@ async function getDrawnPins() {
 
 describe("PreviewMap", () => {
   beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
-      FRAME.width,
-    );
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
-      FRAME.height,
-    );
+    resizeFrame.length = 0;
+    vi.stubGlobal("ResizeObserver", _SizedResizeObserver);
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it.each([
@@ -119,5 +134,55 @@ describe("PreviewMap", () => {
       return pin.y;
     });
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(100);
+  });
+
+  it.each([
+    [-15.8, -48, -13, -38.5],
+    [40.42, -3.7, 41.39, 2.17],
+  ])("keeps pins at %s, %s clear of edges and buttons", async (...at) => {
+    render(
+      <PreviewMap
+        results={[
+          makeMatch({ latitude: at[0], longitude: at[1] }),
+          makeMatch({ latitude: at[2], longitude: at[3] }),
+        ]}
+      />,
+    );
+
+    (await getDrawnPins()).forEach(({ x, y }) => {
+      expect(x).toBeGreaterThanOrEqual(10.5);
+      expect(x).toBeLessThanOrEqual(FRAME.width - 39 - 10.5);
+      expect(y).toBeGreaterThanOrEqual(10.5);
+      expect(y).toBeLessThanOrEqual(FRAME.height - 10.5);
+    });
+  });
+
+  it("refits when the frame narrows, and keeps a pan otherwise", async () => {
+    render(<PreviewMap results={RESULTS} />);
+    await getDrawnPins();
+    const [map] = liveMaps;
+    const fitted = map!.camera;
+    const panned = { center: [0, 0] as [number, number], zoom: 12 };
+    map!.camera = panned;
+
+    await act(async () => {
+      resizeFrame.forEach((report) => {
+        report(FRAME.width, FRAME.height);
+      });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+    });
+    expect(map!.camera).toEqual(panned);
+
+    await act(async () => {
+      resizeFrame.forEach((report) => {
+        report(200, FRAME.height);
+      });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+    });
+    expect(map!.camera.zoom).toBeLessThan(fitted.zoom);
   });
 });

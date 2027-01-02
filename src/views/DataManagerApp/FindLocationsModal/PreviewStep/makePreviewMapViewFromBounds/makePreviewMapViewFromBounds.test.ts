@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makePreviewMapViewFromBounds } from "@/views/DataManagerApp/FindLocationsModal/PreviewStep/makePreviewMapViewFromBounds/makePreviewMapViewFromBounds";
 
-const FRAME = { width: 560, height: 220, padding: 24 };
+const FRAME = { width: 560, height: 220, padding: { x: 24, y: 24 } };
 
 describe("makePreviewMapViewFromBounds", () => {
   it("shows the world when there is nothing to frame", () => {
@@ -38,7 +38,7 @@ describe("makePreviewMapViewFromBounds", () => {
     expect(view.center[0]).toBe(0);
   });
 
-  it("never zooms out past the whole world", () => {
+  it("zooms out below the whole world to fit a tall box", () => {
     const view = makePreviewMapViewFromBounds({
       bounds: [
         [-180, -85],
@@ -47,6 +47,35 @@ describe("makePreviewMapViewFromBounds", () => {
       ...FRAME,
     });
 
-    expect(view.zoom).toBe(0);
+    expect(view.zoom).toBeLessThan(0);
+  });
+
+  it("fits a wide country in a phone's frame", () => {
+    const view = makePreviewMapViewFromBounds({
+      bounds: [
+        [20.5, 54.7],
+        [177.5, 64.73],
+      ],
+      width: 254,
+      height: 218,
+      padding: { x: 56, y: 24 },
+    });
+
+    expect(view.zoom).toBeCloseTo(-0.65, 2);
+  });
+});
+
+describe("makePreviewMapViewFromBounds in a frame narrower than its padding", () => {
+  it("still gives the map a number to zoom to", () => {
+    const view = makePreviewMapViewFromBounds({
+      bounds: [
+        [-4, 40],
+        [-3, 41],
+      ],
+      ...FRAME,
+      width: 40,
+    });
+
+    expect(Number.isFinite(view.zoom)).toBe(true);
   });
 });
