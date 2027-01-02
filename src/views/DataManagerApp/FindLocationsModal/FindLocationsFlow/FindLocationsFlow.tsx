@@ -50,7 +50,7 @@ export function FindLocationsFlow({
   services,
   userId,
   workspaceId,
-  initialStep,
+  initialStep = "setup",
   modalId,
 }: Props): JSX.Element {
   const { t } = useLingui();
@@ -82,10 +82,7 @@ export function FindLocationsFlow({
         onClose,
       }}
     >
-      <FindLocationsSteps
-        initialStep={initialStep ?? "setup"}
-        modalId={modalId}
-      />
+      <FindLocationsSteps initialStep={initialStep} modalId={modalId} />
     </FindLocationsContext.Provider>
   );
 }

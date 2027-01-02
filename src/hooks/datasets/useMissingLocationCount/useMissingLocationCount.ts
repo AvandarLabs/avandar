@@ -178,6 +178,17 @@ function _shouldCountAgain(failureCount: number, error: Error): boolean {
   );
 }
 
+/**
+ * Whether to count as the page opens. A dataset that could not be counted is
+ * always tried again, since what kept it from being counted can be gone.
+ */
+function _shouldCountOnMount(
+  query: Readonly<Pick<Query<CachedCount>, "state">>,
+): boolean | "always" {
+  const { data } = query.state;
+  return data?.missingAddressCount === undefined ? "always" : true;
+}
+
 function useCountInputs(
   options: Readonly<{ datasetId: Dataset.Id; workspaceId: Workspace.Id }>,
 ): CountInputs {
@@ -250,12 +261,7 @@ function _getCountQuery(
     },
     retry: _shouldCountAgain,
     retryDelay: 0,
-    // What kept the dataset from being counted can be gone by the next visit.
-    refetchOnMount: ({
-      state,
-    }: Pick<Query<CachedCount>, "state">): boolean | "always" => {
-      return state.data?.missingAddressCount === undefined ? "always" : true;
-    },
+    refetchOnMount: _shouldCountOnMount,
     meta: { persist: false },
   };
 }
