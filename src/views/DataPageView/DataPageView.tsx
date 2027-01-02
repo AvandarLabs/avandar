@@ -3,6 +3,7 @@ import { isDesktop } from "$/platform/isDesktop";
 import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
+import { isPhone } from "@/views/DataPageView/page/PageView/isPhone";
 import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { useHeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import { LeavePageDialog } from "@/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog";
@@ -185,6 +186,7 @@ export function DataPageView(props: Readonly<Props>): ReactNode {
     props;
   const user = useCurrentUser();
   const [accountId] = useState(user?.id);
+  const [isPhoneReader] = useState(isPhone);
   const dataPageId = page?.dataPageId;
   const source = useDraftPictureSource({ dataPageId, accountId });
   const { loading, attempt, onLoadAgain, isActive } = useEditorPage({
@@ -196,7 +198,7 @@ export function DataPageView(props: Readonly<Props>): ReactNode {
   const heldVersions = useHeldVersions({ page, onLoadAgain });
   const { guard, onGuardControls } = usePageEditorGuard({
     heldVersions,
-    isActive,
+    isActive: isActive && !isPhoneReader,
     guardSignOut: page !== undefined,
     onCopiesSaved,
   });
@@ -208,6 +210,7 @@ export function DataPageView(props: Readonly<Props>): ReactNode {
           attempt={attempt}
           onLoadAgain={onLoadAgain}
           page={page}
+          isPhoneReader={isPhoneReader}
           editorProps={{
             store,
             expectedAccountId: accountId,

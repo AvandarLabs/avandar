@@ -34,10 +34,7 @@ function useViewOptions() {
 export function PageViewSwitch(): ReactNode {
   const { t } = useLingui();
   const options = useViewOptions();
-  const { view, setView, phone } = usePageViewArea();
-  if (phone) {
-    return null;
-  }
+  const { view, setView } = usePageViewArea();
   return (
     <>
       <VisuallyHidden role="status">

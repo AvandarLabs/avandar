@@ -97,75 +97,42 @@ function _renderReadingArea({
   );
 }
 
-type ViewLineOptions = Pick<ReaderAreaOptions, "pageDocument" | "choices"> & {
-  phone: boolean;
-  description: string;
-  prompt: string;
-  dataPageId: Parameters<typeof PagePreviewNotice>[0]["dataPageId"];
-  onShowSpot: (showBlockId: string) => void;
-};
-
-function _renderPageViewLine({
-  phone,
-  description,
-  prompt,
-  dataPageId,
-  pageDocument,
-  choices,
-  onShowSpot,
-}: Readonly<ViewLineOptions>): ReactNode {
-  return phone ? (
-    prompt
-  ) : (
-    <>
-      {description}{" "}
-      <PagePreviewNotice
-        dataPageId={dataPageId}
-        document={pageDocument}
-        choices={choices}
-        onShowSpot={onShowSpot}
-      />
-    </>
-  );
-}
-
 /**
  * Shows PageViewArea's current editor document with independent filter choices.
  */
 export function PageReaderView({ view }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { editor, page } = useDataPageEditorSession();
-  const { setView, phone, area, place } = usePageViewArea();
+  const { setView, area, place } = usePageViewArea();
   const isPhonePreview = view === "phone";
   useRestorePagePlace({ area, place, isPhonePreview });
   const pageDocument = useReaderPageDocument(editor);
   const data = useLiveGadgetDataSource();
   const { choices, setChoices } = useFilterChoices(pageDocument);
-  const back = phone
-    ? undefined
-    : () => {
-        return setView("edit");
-      };
 
   return (
     <div
       className={isPhonePreview ? classes.phonePreview : classes.readerLayout}
     >
       <PageViewLine
-        text={_renderPageViewLine({
-          phone,
-          description: isPhonePreview
-            ? t`How the page looks on a phone.`
-            : t`What readers see.`,
-          dataPageId: page?.dataPageId,
-          pageDocument,
-          choices,
-          prompt: t`Open this page on a computer to edit it.`,
-          onShowSpot: (showBlockId) => {
-            setView("edit", { showBlockId });
-          },
-        })}
-        onBack={back}
+        text={
+          <>
+            {isPhonePreview
+              ? t`How the page looks on a phone.`
+              : t`What readers see.`}{" "}
+            <PagePreviewNotice
+              dataPageId={page?.dataPageId}
+              document={pageDocument}
+              choices={choices}
+              onShowSpot={(showBlockId) => {
+                setView("edit", { showBlockId });
+              }}
+            />
+          </>
+        }
+        onBack={() => {
+          setView("edit");
+        }}
       />
       {_renderReadingArea({
         pageDocument,

@@ -122,7 +122,11 @@ export function serveDefinitions(records: readonly VirtualDataset.T[]): void {
 }
 
 beforeEach(() => {
-  vi.resetAllMocks();
+  Object.values(mock).forEach((value) => {
+    if (vi.isMockFunction(value)) {
+      value.mockReset();
+    }
+  });
   mock.user = { id: "map-reader" as User.Id };
   mock.getMap.mockResolvedValue(LIVE_MAP);
   mock.getSalt.mockResolvedValue("test-salt");

@@ -7,7 +7,6 @@ import {
   useState,
 } from "react";
 import { useDataPageEditorSession } from "../DataPageEditorSession";
-import { isPhone } from "./isPhone";
 import { getPagePlace, getViewScroller } from "./pagePlace";
 import type { PagePlace } from "./pagePlace";
 import type { ReactNode, RefObject } from "react";
@@ -23,7 +22,6 @@ export type PageViewState = {
 };
 
 type Context = PageViewState & {
-  phone: boolean;
   area: RefObject<HTMLDivElement | null>;
   place: RefObject<PagePlace | undefined>;
   selectedBlock: RefObject<string | undefined>;
@@ -45,14 +43,13 @@ export function PageViewProvider({
   children,
 }: Readonly<{ children: ReactNode }>): ReactNode {
   const { editor } = useDataPageEditorSession();
-  const [phone] = useState(isPhone);
-  const [view, changeView] = useState<PageView>(phone ? "reader" : "edit");
+  const [view, changeView] = useState<PageView>("edit");
   const area = useRef<HTMLDivElement>(null);
   const place = useRef<PagePlace>(undefined);
   const selectedBlock = useRef<string>(undefined);
   const setView = useCallback(
     (nextView: PageView, options?: { showBlockId?: string }) => {
-      if (phone || nextView === view) {
+      if (nextView === view) {
         return;
       }
       const scroller = getViewScroller(area.current, view === "phone");
@@ -66,19 +63,18 @@ export function PageViewProvider({
       }
       changeView(nextView);
     },
-    [editor, phone, view],
+    [editor, view],
   );
   const value = useMemo(() => {
     return {
       view,
       isReadingOnly: view !== "edit",
       setView,
-      phone,
       area,
       place,
       selectedBlock,
     };
-  }, [view, setView, phone]);
+  }, [view, setView]);
 
   return (
     <PageViewContext.Provider value={value}>

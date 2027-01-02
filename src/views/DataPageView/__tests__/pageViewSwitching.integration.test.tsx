@@ -103,29 +103,6 @@ it("keeps editing controls disabled after a save conflict across views", async (
   }
 });
 
-it("opens the reading view with editing disabled on a phone", async () => {
-  vi.spyOn(window.screen, "width", "get").mockReturnValue(390);
-  vi.spyOn(window.screen, "height", "get").mockReturnValue(844);
-  const matchMedia = window.matchMedia.bind(window);
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const result = matchMedia(query);
-    return query === "(pointer: coarse)"
-      ? { ...result, matches: true }
-      : result;
-  });
-
-  await openConflictEditor();
-
-  expect(await screen.findByRole("article", { name: "Meals" })).toBeVisible();
-  expect(
-    screen.getByText("Open this page on a computer to edit it."),
-  ).toBeVisible();
-  expect(screen.queryByRole("radio", { name: "Edit" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Back to editing" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Page setup" })).toBeDisabled();
-  expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
-});
-
 it("lets readers try and reset a filter without saving it to the editor", async () => {
   await openConflictEditor({
     document: {

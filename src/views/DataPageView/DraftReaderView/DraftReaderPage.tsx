@@ -3,12 +3,10 @@ import { Box, Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
-import { useLiveGadgetDataSource } from "@/views/DataPageView/gadgets/data/useLiveGadgetDataSource";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
 import { PageViewLine } from "@/views/DataPageView/page/PageView/PageViewLine";
 import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
-import { DataPageReader } from "@/views/DataPageView/reader/DataPageReader";
-import { useFilterChoices } from "@/views/DataPageView/reader/useFilterChoices/useFilterChoices";
+import { LiveDataPageReader } from "@/views/DataPageView/reader/LiveDataPageReader";
 import css from "./DraftReaderPage.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -67,8 +65,6 @@ function _renderDraftNotice({
 export function DraftReaderPage(options: Readonly<Props>): ReactNode {
   const { accountId, dataPageId, document, tileId } = options;
   const { t } = useLingui();
-  const data = useLiveGadgetDataSource();
-  const { choices, setChoices } = useFilterChoices(document);
   const pictureSource = useMemo(() => {
     return createDraftPictureSource({
       dataPageId,
@@ -89,12 +85,8 @@ export function DraftReaderPage(options: Readonly<Props>): ReactNode {
       mih="calc(100dvh - var(--ava-shell-main-offset-top, 0px))"
     >
       <DataPagePictureSourceContext.Provider value={pictureSource}>
-        <DataPageReader
+        <LiveDataPageReader
           document={document}
-          data={data}
-          mode="read"
-          choices={choices}
-          onChoicesChange={setChoices}
           tileId={tileId}
           notice={_renderDraftNotice({
             ...options,

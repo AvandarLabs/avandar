@@ -39,7 +39,7 @@ switches between Edit and the two previews. Reader uses the current page
 width. Phone makes the frame narrow on a desktop and uses the available
 width on a small screen. Both previews use the current in-memory document
 so they can show an edit while it is being saved. The editor stays mounted
-while the preview is visible. Returning restores the editing position and
+behind these desktop previews. Returning restores the editing position and
 keeps the editor's chart instances.
 
 [MeasuredPlotRoot](../../src/lib/ui/viz/MeasuredPlotRoot.tsx) gives Recharts
@@ -55,14 +55,12 @@ opens a saved draft for a signed-in user who can edit the page. The draft
 read is tied to the opening account and checks access before showing stored
 content. Viewers without draft access see the appropriate existing page
 or unpublished state. The draft notice explains who can see the page. A
-touch phone that reaches the edit address shows the reading view with a
-prompt to edit on a computer.
+touch phone at the edit address renders the loaded draft in the same reader
+and prompts the author to edit on a computer. It opens no editor or saving
+session.
 
-The reader uses the same live gadget data interface as the editor for
-the charts, numbers and maps it can show. A map becomes visible once
-its own access and all of its layer dependencies have been checked.
-A denial hides the whole map, including its title, while preserving the
-allocated space for the unavailable state.
+The reader uses live gadget data for charts, numbers and maps. A reader's
+map is drawn only after every dataset in it has been checked.
 
 ## Filters, chart links and reloads
 
