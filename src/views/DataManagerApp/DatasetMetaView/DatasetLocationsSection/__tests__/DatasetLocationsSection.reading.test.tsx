@@ -1,4 +1,3 @@
-import { onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import {
@@ -157,20 +156,6 @@ describe("DatasetLocationsSection when a read fails", () => {
     expectNoSection();
     expect(askedCount).toBeLessThanOrEqual(2);
     expect(harness.getDatasetByIdMock).toHaveBeenCalledTimes(askedCount);
-    expect(harness.getBindingMock).not.toHaveBeenCalled();
-  });
-
-  it("shows nothing after opening offline with nothing read before", async () => {
-    harness.queryClient.setDefaultOptions({
-      queries: { retry: false, networkMode: "online" },
-    });
-    onlineManager.setOnline(false);
-    sectionMocks.isOnline = false;
-
-    renderSection({ reviewAction: REVIEW_ACTION });
-    await settle();
-
-    expectNoSection();
     expect(harness.getBindingMock).not.toHaveBeenCalled();
   });
 

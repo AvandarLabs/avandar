@@ -214,9 +214,9 @@ opens a four-page modal. The dataset actions menu in Data Sources and the
 [Locations section](#status-on-the-dataset-page) of a dataset's page open it,
 for people who can edit the dataset. Both are disabled while offline. The menu
 entry is also disabled for a virtual dataset, which has no Locations section.
-The desktop app has neither entry, and the opener does nothing there. `initialStep: "confirm"` opens on
-the second page when the saved settings name only columns the dataset still
-has.
+The desktop app has neither entry, and the opener does nothing there.
+`initialStep: "confirm"` opens on the second page when the saved settings name
+only columns the dataset still has.
 
 | Page | What happens | Addresses that leave the browser |
 | --- | --- | --- |
@@ -903,6 +903,7 @@ leaves it out for a virtual dataset.
 | `DatasetLocationsSection` | `src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/` | The entry. Starts over for another person, workspace or dataset. Takes an optional `reviewAction`, shown beside "Change settings". |
 | `CurrentDatasetLocations` | same folder | Picks what to draw from the state below. |
 | `useDatasetLocationsData` | same folder | Reads the settings, found locations, columns and members, and returns the state. |
+| `useStatusWithoutSettings` | same folder | Decides between `hidden`, `loading` and `unavailable` while the settings are not known. |
 | `useFindLocationsLauncher` | same folder | Opens Find locations at `"setup"` or `"confirm"` for someone who can edit, and registers the run that starts. |
 | `DatasetLocationsSectionBody` | same folder | Draws the `ready` state from props. |
 | `IncompleteDatasetLocations` | same folder | Draws the `loading`, `unavailable` and `repair` states. |
@@ -915,9 +916,9 @@ leaves it out for a virtual dataset.
 
 | State | When | What the section shows |
 | --- | --- | --- |
-| `hidden` | The dataset was never set up, the person may not read it, or the settings are still being read | Nothing |
-| `loading` | It was set up, and the columns or found locations are being read | A loader |
-| `unavailable` | A read failed or is paused offline with no answer | "The locations of this dataset could not be read" and "Try again". Never zero counts. |
+| `hidden` | The dataset was never set up, the person may not read it, the settings are still being read, or they could not be read offline and this page showed none before | Nothing |
+| `loading` | It was set up, and the columns or found locations are being read. Or the settings are read again after `unavailable`. | A loader |
+| `unavailable` | The columns or found locations could not be read, or wait for a connection. Or the settings could not be read online, or offline after this page showed them. | "The locations of this dataset could not be read" and "Try again". Never zero counts. |
 | `repair` | Address columns are gone, and the found locations are not known | The missing-column warning and "Change settings" |
 | `ready` | Everything is known | Total addresses, counts by match quality (the `location_match` words), address columns, country, "Set up", and the review action |
 
@@ -939,12 +940,12 @@ On top of `ready`:
   `invalidateLocatedDatasetQueries` refreshes both when a run ends. The
   new-address count is keyed under `DatasetQueryClient`, so
   `invalidateDatasetRowQueries` recounts it after the dataset's rows are
-  refreshed. Reading an unchanged answer again, such as on returning to the
-  window or once the columns expire, leaves the section and the review action
-  in place. Invalidating the settings, a reconnect or a failed read withdraws
-  them until the answer is verified again. So does any new read of the columns
-  while an address column is gone. When other settings come back, the found
-  locations are read again once for them.
+  refreshed. Reading an unchanged answer again, such as when another view opens
+  or once the columns expire, leaves the section and the review action in
+  place. Invalidating the settings, a reconnect or a failed read withdraws them
+  until the answer is verified again. So does any new read of the columns while
+  an address column is gone. When other settings come back, the found locations
+  are read again once for them.
 - **Identical answers.** Reading the same found locations again under the same
   settings updates the fetch time without ending a publication that is already
   reading them. Changed answers and explicit invalidations still end it.

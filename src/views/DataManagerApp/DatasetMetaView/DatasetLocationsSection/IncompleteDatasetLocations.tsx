@@ -12,6 +12,8 @@ type Props = {
   canEdit: boolean;
   isOnline: boolean;
   onChangeSettings: () => void;
+  /** Called before what could not be read is read again. */
+  onTryAgain: () => void;
 };
 
 /**
@@ -24,12 +26,18 @@ export function IncompleteDatasetLocations({
   canEdit,
   isOnline,
   onChangeSettings,
+  onTryAgain,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <AppViewSection title={<Trans>Locations</Trans>}>
       {locations.status === "unavailable" ? (
-        <LocationsUnavailableCallout onRetry={locations.readAgain} />
+        <LocationsUnavailableCallout
+          onRetry={() => {
+            onTryAgain();
+            locations.readAgain();
+          }}
+        />
       ) : locations.status === "repair" ? (
         <LocationsRepairNotice
           missingColumnCount={locations.missingColumnCount}

@@ -26,6 +26,8 @@ export type CurrentLocationColumns = {
    * start. False while a list that can be trusted is only read again.
    */
   isLoading: boolean;
+  /** Whether a read waits for a connection, so it may not answer for long. */
+  isPaused: boolean;
 };
 
 /** Whether a cached answer was marked outdated and not read again since. */
@@ -104,5 +106,6 @@ export function useCurrentLocationColumns(
     columns: areColumnsCurrent ? columns : undefined,
     locationColumns: areColumnsCurrent ? locationColumns : undefined,
     isLoading,
+    isPaused: fetchStatus === "paused",
   };
 }

@@ -10,9 +10,9 @@ import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { useDatasetGeocodingBinding } from "@/hooks/datasets/useDatasetGeocodingBinding/useDatasetGeocodingBinding";
 import { useCurrentLocationColumns } from "@/hooks/datasets/useMissingLocationCount/useCurrentLocationColumns";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { isLocationAccessRefusal } from "@/lib/datasetLocations/isLocationAccessRefusal/isLocationAccessRefusal";
 import { getLocationAddressColumns } from "@/lib/locations/getLocationAddressColumns/getLocationAddressColumns";
 import { createDatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
+import { useStatusWithoutSettings } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useStatusWithoutSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
@@ -25,10 +25,12 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
  * What the dataset page knows about a dataset's locations.
  *
  * - `hidden`: nothing to show. The dataset was never set up, the person may
- *   not read it, or the settings are still being read.
+ *   not read it, or the settings are not known, which offline is no reason to
+ *   say anything.
  * - `loading`: it was set up, and what else the section shows is being read.
- * - `unavailable`: a read failed. This is never the same as having no
- *   locations.
+ *   Or the settings are read again after `unavailable`.
+ * - `unavailable`: a read failed or waits for a connection. This is never the
+ *   same as having no locations.
  * - `repair`: address columns are gone, and the found locations are not known.
  * - `ready`: everything is known. Address columns can still be gone.
  */
@@ -162,27 +164,17 @@ function _readUnansweredAgain(
   });
 }
 
-/** Whether the settings could not be read, for a person who may read them. */
-function _didSettingsReadFail(
-  options: Readonly<{ datasetId: Dataset.Id; queryClient: QueryClient }>,
-): boolean {
-  const { queryKey } = CatalogReads.getGeocodingBindingQuery(options.datasetId);
-  const error = options.queryClient.getQueryState(queryKey)?.error ?? null;
-  return error !== null && !isLocationAccessRefusal(error);
-}
-
 /** The verified reads behind the section, and which are under way. */
 function useLocationReads(options: DatasetInWorkspace) {
   const { datasetId, workspaceId } = options;
   const queryClient = useQueryClient();
-  const { binding, isLoading: areSettingsLoading } =
-    useDatasetGeocodingBinding(datasetId);
+  const { binding } = useDatasetGeocodingBinding(datasetId);
   const { queryKey } = CatalogReads.getGeocodingBindingQuery(datasetId);
   const settingsEpoch =
     binding === undefined
       ? undefined
       : _getProof({ queryClient, queryKey })?.snapshotEpoch;
-  const { columns, isLoading: areColumnsLoading } = useCurrentLocationColumns({
+  const currentColumns = useCurrentLocationColumns({
     binding,
     datasetId,
     settingsEpoch,
@@ -194,11 +186,14 @@ function useLocationReads(options: DatasetInWorkspace) {
   });
   return {
     binding,
-    columns,
+    statusWithoutSettings: useStatusWithoutSettings({
+      datasetId,
+      hasSettings: binding !== undefined,
+    }),
+    columns: currentColumns.columns,
     results: found.results,
     members: useKnownMembers({ workspaceId, isEnabled: binding !== undefined }),
-    areSettingsLoading,
-    areColumnsLoading,
+    areColumnsLoading: currentColumns.isLoading && !currentColumns.isPaused,
     areResultsLoading: found.isLoading,
   };
 }
@@ -250,11 +245,9 @@ export function useDatasetLocationsData(
         };
   };
   if (binding === undefined) {
-    // Without an answer or an error, this person may not read the dataset.
-    return !reads.areSettingsLoading &&
-      _didSettingsReadFail({ datasetId, queryClient })
-      ? waitOrGiveUp(false)
-      : { status: "hidden" };
+    return reads.statusWithoutSettings === "hidden"
+      ? { status: "hidden" }
+      : waitOrGiveUp(reads.statusWithoutSettings === "loading");
   }
   if (columns === undefined) {
     return waitOrGiveUp(reads.areColumnsLoading);

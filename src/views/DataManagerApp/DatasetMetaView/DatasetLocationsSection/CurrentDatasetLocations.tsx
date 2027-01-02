@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMissingLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
 import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody";
@@ -24,33 +25,39 @@ export function CurrentDatasetLocations({
   const { missingAddressCount } = useMissingLocationCount(datasetId);
   const isOnline = !useOfflineGate().isBlocked;
   const { canLaunch, launch } = useFindLocationsLauncher(datasetId);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const onChangeSettings = () => {
     launch("setup");
   };
   if (locations.status === "hidden") {
     return null;
   }
-  if (locations.status === "ready") {
-    return (
-      <DatasetLocationsSectionBody
-        summary={locations.summary}
-        missingAddressCount={missingAddressCount}
-        canEdit={canLaunch}
-        isOnline={isOnline}
-        reviewAction={reviewAction}
-        onChangeSettings={onChangeSettings}
-        onFindMissingLocations={() => {
-          launch("confirm");
-        }}
-      />
-    );
-  }
   return (
-    <IncompleteDatasetLocations
-      locations={locations}
-      canEdit={canLaunch}
-      isOnline={isOnline}
-      onChangeSettings={onChangeSettings}
-    />
+    <div ref={sectionRef} tabIndex={-1}>
+      {locations.status === "ready" ? (
+        <DatasetLocationsSectionBody
+          summary={locations.summary}
+          missingAddressCount={missingAddressCount}
+          canEdit={canLaunch}
+          isOnline={isOnline}
+          reviewAction={reviewAction}
+          onChangeSettings={onChangeSettings}
+          onFindMissingLocations={() => {
+            launch("confirm");
+          }}
+        />
+      ) : (
+        <IncompleteDatasetLocations
+          locations={locations}
+          canEdit={canLaunch}
+          isOnline={isOnline}
+          onChangeSettings={onChangeSettings}
+          // "Try again" goes away as it is pressed, and its focus with it.
+          onTryAgain={() => {
+            sectionRef.current?.focus();
+          }}
+        />
+      )}
+    </div>
   );
 }
