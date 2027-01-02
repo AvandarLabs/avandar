@@ -56,9 +56,8 @@ it("formats the epoch as an ISO string", () => {
   `tests/e2e/fixtures/e2e.fixture`, is not one, so an e2e spec without an
   assertion is not reported. Review still checks e2e assertions.
 
-The catalog entry also forbids closed tautologies, such as
-`expect(true).toBe(true)`. This rule cannot tell a tautology from a real
-assertion, so review still checks that part.
+The separate [no-tautological-test](no-tautological-test.md) rule reports
+provably predetermined Vitest assertions.
 
 ## Reasoned disables
 

@@ -6,6 +6,7 @@ export default {
   rules: {
     "avandar/canonical-block-comments": true,
     "avandar/no-comment-em-dash": true,
+    "avandar/no-tailwind-directives": true,
     "avandar/require-disable-reason": true,
     "at-rule-no-unknown": [
       true,

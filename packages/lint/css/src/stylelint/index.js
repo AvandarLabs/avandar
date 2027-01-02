@@ -1,5 +1,6 @@
 import { canonicalBlockComments } from "./rules/canonical-block-comments.js";
 import { noCommentEmDash } from "./rules/no-comment-em-dash.js";
+import { noTailwindDirectives } from "./rules/no-tailwind-directives.js";
 import { requireDisableReason } from "./rules/require-disable-reason.js";
 
 /**
@@ -9,5 +10,10 @@ import { requireDisableReason } from "./rules/require-disable-reason.js";
  * block comments, or `avandar/require-disable-reason` to require a reason on
  * every `avandar/*` disable.
  */
-const plugins = [canonicalBlockComments, noCommentEmDash, requireDisableReason];
+const plugins = [
+  canonicalBlockComments,
+  noCommentEmDash,
+  noTailwindDirectives,
+  requireDisableReason,
+];
 export default plugins;

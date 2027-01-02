@@ -55,9 +55,7 @@ export function Card(props: Props): React.JSX.Element {
   fixed markup, such as a label per status, replace it with a lookup object
   the first component reads.
 
-The catalog entry also asks for no JSX-only render helper, a function that
-returns JSX without being a component. The built-in rule does not check that
-part, so review still does.
+Private JSX-only helpers are checked separately by [no-jsx-render-helper](no-jsx-render-helper.md).
 
 ## Not reported
 

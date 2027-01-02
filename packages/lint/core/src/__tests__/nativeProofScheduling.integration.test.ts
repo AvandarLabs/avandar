@@ -34,7 +34,7 @@ it("reuses one inclusion listing for isolated mixed-language proofs and late req
   };
   const start = performance.now();
   const first = await collect(paths);
-  const late = await collect(["src/late.ts", "src/a.ts"]);
+  const late = await collect(["src/late.ts", "src/b.tsx"]);
   expect(first.operational).toBe(true);
   expect(late.operational).toBe(true);
   expect(
@@ -75,7 +75,7 @@ it("reuses one inclusion listing for isolated mixed-language proofs and late req
     starts.filter((event) => {
       return event.args.includes("json");
     }),
-  ).toHaveLength(7);
+  ).toHaveLength(9);
   let active = 0;
   events.forEach((event) => {
     active += event.event === "start" ? 1 : -1;
@@ -83,7 +83,7 @@ it("reuses one inclusion listing for isolated mixed-language proofs and late req
     expect(active).toBeLessThanOrEqual(1);
   });
   expect(active).toBe(0);
-  paths.forEach((path) => {
+  [...paths, "src/late.ts"].forEach((path) => {
     expect(readFileSync(join(directory, path), "utf8")).toBe(ORIGINAL);
   });
   starts

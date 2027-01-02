@@ -196,6 +196,7 @@
         "avandar/handler-names": "error",
         "avandar/helper-declaration-order": "error",
         "avandar/identifier-names": "error",
+        "avandar/named-effect-callback": "error",
         "avandar/object-type-style": "error",
         "avandar/require-imperative-reason": "error",
         "avandar/single-line-short-jsdoc": "error",
@@ -390,6 +391,57 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["**/*.{jsx,tsx}"],
+      "rules": {
+        "avandar/no-jsx-render-helper": "error"
+      }
+    },
+    {
+      "files": ["**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.d.ts"],
+      "rules": {
+        "avandar/no-stateless-create-module": "error"
+      }
+    },
+    {
+      "files": ["**/*.{test,spec}.{js,jsx,ts,tsx,mjs}"],
+      "excludeFiles": ["tests/e2e/**"],
+      "rules": {
+        "avandar/no-tautological-test": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{js,jsx,ts,tsx}",
+        "packages/web/*/src/**/*.{js,jsx,ts,tsx}",
+        "shared/**/*.{js,jsx,ts,tsx}"
+      ],
+      "excludeFiles": [
+        "shared/emails/**",
+        "shared/EmailClient/**",
+        "**/{__tests__,__fixtures__,__mocks__,tests,fixtures,test-utils,test-support}/**",
+        "**/*.{test,spec,fixture,fixtures,stories}.*",
+        "**/*Fixtures.*",
+        "**/*.d.ts"
+      ],
+      "rules": {
+        "avandar/translated-display-copy": "error",
+        "avandar/no-translation-function-escape": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.{jsx,tsx}", "packages/web/*/src/**/*.{jsx,tsx}"],
+      "excludeFiles": [
+        "**/{__tests__,__fixtures__,__mocks__,tests,fixtures,test-utils,test-support}/**",
+        "**/*.{test,spec,fixture,fixtures,stories}.*",
+        "**/*Fixtures.*",
+        "**/*.d.ts"
+      ],
+      "rules": {
+        "avandar/static-ui-styles": "error"
       }
     },
     {

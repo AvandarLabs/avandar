@@ -43,6 +43,7 @@ export const CAPABILITIES = [
   ["avlint-common-009", "early-exit-loops", "early-exit-loops"],
   ["avlint-common-009", "length-bounded-loops", "require-imperative-reason"],
   ["avlint-common-010", "assertion-free-tests", "expect-expect"],
+  ["avlint-common-010", "closed-tautologies", "no-tautological-test"],
   ["avlint-ts-020", "default-exports", "no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "handler-names"],
   ["avlint-ts-022", "helpers-below-users", "helper-declaration-order"],
@@ -63,6 +64,15 @@ export const CAPABILITIES = [
   ],
   ["avlint-ts-032", "positional-parameters", "function-signature-shape"],
   ["avlint-ts-033", "multiple-components", "no-multi-comp"],
+  ["avlint-ts-033", "jsx-render-helpers", "no-jsx-render-helper"],
+  ["avlint-ts-034", "multiline-effects", "named-effect-callback"],
+  ["avlint-ts-035", "jsx-display-text", "translated-display-copy"],
+  ["avlint-ts-035", "jsx-display-props", "translated-display-copy"],
+  ["avlint-ts-035", "notification-copy", "translated-display-copy"],
+  ["avlint-ts-035", "translation-function-escape", "no-translation-function-escape"],
+  ["avlint-ts-036", "stateless-module-builders", "no-stateless-create-module"],
+  ["avlint-ts-039", "static-style-objects", "static-ui-styles"],
+  ["avlint-ts-039", "tailwind-class-tokens", "static-ui-styles"],
   ["avlint-ts-041", "unconstrained-classes", "class-declarations"],
 ] as const;
 /**
@@ -81,25 +91,6 @@ export const SHAPE_LIMITED_RULE_IDS: readonly string[] = [
   "avlint-ts-012",
   "avlint-ts-013",
   "avlint-ts-014",
-];
-/** Capabilities that require the custom native plugin. */
-export const CUSTOM_RULE_IDS: readonly string[] = [
-  ...SHAPE_LIMITED_RULE_IDS,
-  "avlint-common-003",
-  "avlint-common-005",
-  "avlint-ts-018",
-  "avlint-ts-019",
-  "avlint-common-006",
-  "avlint-common-008",
-  "avlint-common-009",
-  "avlint-ts-021",
-  "avlint-ts-022",
-  "avlint-ts-024",
-  "avlint-ts-026",
-  "avlint-ts-027",
-  "avlint-ts-029",
-  "avlint-ts-032",
-  "avlint-ts-041",
 ];
 /**
  * Parts of a catalog requirement that no configured rule checks. Each stays
@@ -128,13 +119,33 @@ export const UNCHECKED_CAPABILITIES = [
   ],
   [
     "avlint-common-010",
-    "closed-tautologies",
-    "Run fallback review for closed tautologies such as `expect(true).toBe(true)`. `vitest/expect-expect` only finds tests without an assertion.",
+    "unsupported-shapes",
+    "Run fallback review for other assertion shapes and runners, including assertions whose meaning depends on runtime values.",
   ],
   [
     "avlint-ts-033",
-    "jsx-render-helpers",
-    "Run fallback review for JSX-only render helpers. `react/no-multi-comp` counts only components.",
+    "unsupported-shapes",
+    "Run fallback review for JSX helpers with mixed uses, branches or ambiguous component ownership.",
+  ],
+  [
+    "avlint-ts-034",
+    "unsupported-shapes",
+    "Run fallback review for effects and callbacks outside direct resolved React useEffect calls.",
+  ],
+  [
+    "avlint-ts-035",
+    "unsupported-shapes",
+    "Run fallback review for dynamic display copy, unresolved translators and other localization paths.",
+  ],
+  [
+    "avlint-ts-036",
+    "unsupported-shapes",
+    "Run fallback review for ambiguous module captures, generated API use and external consumers.",
+  ],
+  [
+    "avlint-ts-039",
+    "unsupported-shapes",
+    "Run fallback review for dynamic style objects, ambiguous class tokens and other rendering paths.",
   ],
 ] as const;
 /**
@@ -181,6 +192,8 @@ export const UNDIAGNOSED_RECOVERIES: Record<string, string> = {
     "Run fallback review for file length. The configured hard maximum is not 500, or `eslint-js/max-lines` is off for this path.",
   "assertion-free-tests":
     "Run fallback review for assertion-free tests. `vitest/expect-expect` runs only on `*.test.*` and `*.spec.*` files and checks only Vitest tests, so a Playwright spec stays in review. Enable it for this path if this file holds Vitest tests.",
+  "closed-tautologies":
+    "Run fallback review for closed tautologies. The rule requires a resolved original Vitest test binding and runs only on selected Vitest test files. Enable `avandar/no-tautological-test` for this path if it holds Vitest tests.",
   "helpers-below-users":
     "Run fallback review for helper order. This file uses its own name without exporting it, so the witness cannot give the file an entry point, or `avandar/helper-declaration-order` is off for this path.",
 };
@@ -211,6 +224,9 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-023",
   "avlint-ts-032",
   "avlint-ts-033",
+  "avlint-ts-034",
+  "avlint-ts-035",
+  "avlint-ts-039",
   "avlint-ts-041",
 ];
 /** Native diagnostic codes indexed by their configured rule names. */
@@ -239,3 +255,12 @@ export const UNPROVEN: CoverageEvidence = {
   exitCode: 0,
   diagnosticRuleIds: [],
 };
+
+/** Capabilities requiring a separate JSX witness to preserve props evidence. */
+export const JSX_CAPABILITIES: readonly string[] = [
+  "jsx-render-helpers",
+  "jsx-display-text",
+  "jsx-display-props",
+  "static-style-objects",
+  "tailwind-class-tokens",
+];

@@ -80,7 +80,7 @@ function _buildLongDescribeSource(lineCount: number): string {
       .trimEnd()
       .split("\n"),
     '  it("runs", () => {',
-    "    expect(1).toBe(1);",
+    "    expect(1 + 1).toBe(2);",
     "  });",
     "});",
     "",
@@ -150,7 +150,7 @@ const FIXTURES: readonly GuidedFixture[] = [
     source: [
       "/** Shows the first line. */",
       "export function First(): React.JSX.Element {",
-      "  return <p>first</p>;",
+      "  return <p />;",
       "}",
       "",
       "/** Shows the first line twice. */",
@@ -166,7 +166,7 @@ const FIXTURES: readonly GuidedFixture[] = [
     source: [
       "/** Shows the only line. */",
       "export function Only(): React.JSX.Element {",
-      "  return <p>only</p>;",
+      "  return <p />;",
       "}",
       "",
     ].join("\n"),
@@ -186,6 +186,21 @@ const FIXTURES: readonly GuidedFixture[] = [
     path: "src/assertHelper.test.ts",
     source: _buildHelperTestSource("_assertThing"),
     codes: [],
+  },
+  {
+    path: "src/closed.test.ts",
+    source: 'import { it, expect } from "vitest";\n\nit("flag", () => { expect(true).toBe(true); });\n',
+    codes: ["avandar(no-tautological-test)"],
+  },
+  {
+    path: "src/aliasedClosed.test.ts",
+    source: 'import { it as run, expect as expectValue } from "vitest";\n\nrun("flag", () => { expectValue(true).toBe(true); });\n',
+    codes: ["avandar(no-tautological-test)"],
+  },
+  {
+    path: "src/checkAlias.test.ts",
+    source: 'import { it, expect as check } from "vitest";\n\nit("flag", () => { check(true).toBe(true); });\n',
+    codes: ["vitest(expect-expect)"],
   },
   { path: "src/notATestFile.ts", source: MISSING_ASSERTION_TEST, codes: [] },
   // vitest/expect-expect does not treat Playwright test imports as tests.

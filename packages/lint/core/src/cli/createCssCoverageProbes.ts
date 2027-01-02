@@ -131,6 +131,13 @@ type CssWitness = {
 
 const WITNESSES: readonly CssWitness[] = [
   {
+    ruleName: "avandar/no-tailwind-directives",
+    ruleId: "avlint-ts-039",
+    capability: "tailwind-directives",
+    seed: "\n@tailwind utilities;\n",
+    isFixable: false,
+  },
+  {
     ruleName: "avandar/canonical-block-comments",
     ruleId: "avlint-css-001",
     capability: "standalone-prose-comments",
@@ -269,6 +276,15 @@ export function createCssCoverageProbes(): CoverageProbe[] {
         },
       };
     }),
+    {
+      ruleId: "avlint-ts-039",
+      language: "css",
+      capability: "other-css-syntax",
+      prove: async () => {return {
+        ...UNPROVEN,
+        recovery: "Run fallback review for CSS syntax outside the supported Tailwind at-rules.",
+      }},
+    },
     {
       ruleId: "avlint-css-001",
       language: "css",
