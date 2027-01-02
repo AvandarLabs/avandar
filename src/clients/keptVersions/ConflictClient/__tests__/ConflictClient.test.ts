@@ -169,7 +169,9 @@ describe.each(BACKENDS)("through $name", ({ name, getHostForTable }) => {
       // A client asks for its host when it is created.
       vi.stubGlobal("__AVANDAR_SYNC_TEST_HOST__", { getHostForTable });
     }
-    ({ ConflictClient } = await import("./ConflictClient"));
+    ({ ConflictClient } = await import(
+      "@/clients/keptVersions/ConflictClient/ConflictClient"
+    ));
     const { UserClient } = await import("@/clients/UserClient");
     const { AvaQueryClient } = await import("@/config/AvaQueryClient");
     // The saved cache is all that a person has of their profile while offline.
@@ -328,7 +330,7 @@ describe.each(BACKENDS)("through $name", ({ name, getHostForTable }) => {
     expect(sent).toEqual([]);
   });
 
-  it("offers a copy of a deleted map, and only the text of one that exists", () => {
+  it("offers a copy of a deleted map, and to apply the edit again to one that exists", () => {
     const draft: RefusedDraft = {
       kind: "update",
       table: "maps",

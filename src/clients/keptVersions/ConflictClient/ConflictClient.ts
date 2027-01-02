@@ -19,7 +19,7 @@ import {
   COPYABLE_TABLES,
   PUBLICATION_COLUMNS,
 } from "@/clients/keptVersions/ConflictClient/ConflictClient.constants";
-import { KeptVersionClient } from "@/clients/keptVersions/KeptVersionClient";
+import { KeptVersionClient } from "@/clients/keptVersions/KeptVersionClient/KeptVersionClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
@@ -37,7 +37,6 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ILogger } from "@avandar/logger";
 import type {
   Catalog,
-  CatalogTable,
   ConflictActions,
   ConflictRows,
   SyncRow,
@@ -50,7 +49,7 @@ type StoredRowClient<
   DBRead extends SyncRow,
   DBInsert extends SyncRow,
   DBUpdate extends SyncRow,
-> = Readonly<{
+> = {
   crudFunctions: Readonly<{
     getById: (params: {
       id: Id | null | undefined;
@@ -67,7 +66,7 @@ type StoredRowClient<
       logger: ILogger;
     }) => Promise<DBRead>;
   }>;
-}>;
+};
 
 const logger = createWebLogger({
   loggerName: "ConflictClient",
@@ -78,12 +77,14 @@ const logger = createWebLogger({
  * Reads and saves the rows of one client's table. The rows come from that
  * table or are checked against its catalog, so they have the client's types.
  */
-function _makeRows<
+function _makeConflictRowsFromClient<
   Id extends string,
   DBRead extends SyncRow,
   DBInsert extends SyncRow,
   DBUpdate extends SyncRow,
->(client: StoredRowClient<Id, DBRead, DBInsert, DBUpdate>): ConflictRows {
+>(
+  client: Readonly<StoredRowClient<Id, DBRead, DBInsert, DBUpdate>>,
+): ConflictRows {
   return {
     getById: ({ id }) => {
       return client.crudFunctions.getById({ id: id as Id, logger });
@@ -106,32 +107,32 @@ function _makeRows<
 }
 
 const ROWS_BY_TABLE: Readonly<Partial<Record<string, ConflictRows>>> = {
-  attribute_mappings__dataset_column: _makeRows(DatasetColumnMappingClient),
-  attribute_mappings__manual_entry: _makeRows(ManualEntryMappingClient),
-  comment_reactions: _makeRows(CommentReactionClient),
-  comments: _makeRows(CommentClient),
-  concept_attributes: _makeRows(ConceptAttributeClient),
-  concept_statuses: _makeRows(ConceptStatusClient),
-  concepts: _makeRows(ConceptClient),
-  crosswalks: _makeRows(CrosswalkClient),
-  dashboards: _makeRows(DashboardClient),
-  data_dictionaries: _makeRows(DataDictionaryClient),
-  dataset_columns: _makeRows(DatasetColumnClient),
-  datasets: _makeRows(DatasetClient),
-  datasets__csv_file: _makeRows(CsvFileDatasetClient),
-  datasets__google_sheets: _makeRows(GoogleSheetsDatasetClient),
-  datasets__open_data: _makeRows(OpenDataDatasetClient),
-  datasets__pdf_file: _makeRows(PdfFileDatasetClient),
-  datasets__postgres_table: _makeRows(PostgresTableDatasetClient),
-  datasets__virtual: _makeRows(VirtualDatasetClient),
-  datasets__xlsx_file: _makeRows(XlsxFileDatasetClient),
-  individuals: _makeRows(IndividualClient),
-  maps: _makeRows(AvaMapClient),
-  plugin_content_imports: _makeRows(PluginContentImportClient),
-  plugin_data_slot_bindings: _makeRows(PluginDataSlotBindingClient),
-  plugin_installations: _makeRows(PluginInstallationClient),
-  sync_replaced_versions: _makeRows(KeptVersionClient),
-  workspaces: _makeRows(WorkspaceClient),
+  attribute_mappings__dataset_column: _makeConflictRowsFromClient(DatasetColumnMappingClient),
+  attribute_mappings__manual_entry: _makeConflictRowsFromClient(ManualEntryMappingClient),
+  comment_reactions: _makeConflictRowsFromClient(CommentReactionClient),
+  comments: _makeConflictRowsFromClient(CommentClient),
+  concept_attributes: _makeConflictRowsFromClient(ConceptAttributeClient),
+  concept_statuses: _makeConflictRowsFromClient(ConceptStatusClient),
+  concepts: _makeConflictRowsFromClient(ConceptClient),
+  crosswalks: _makeConflictRowsFromClient(CrosswalkClient),
+  dashboards: _makeConflictRowsFromClient(DashboardClient),
+  data_dictionaries: _makeConflictRowsFromClient(DataDictionaryClient),
+  dataset_columns: _makeConflictRowsFromClient(DatasetColumnClient),
+  datasets: _makeConflictRowsFromClient(DatasetClient),
+  datasets__csv_file: _makeConflictRowsFromClient(CsvFileDatasetClient),
+  datasets__google_sheets: _makeConflictRowsFromClient(GoogleSheetsDatasetClient),
+  datasets__open_data: _makeConflictRowsFromClient(OpenDataDatasetClient),
+  datasets__pdf_file: _makeConflictRowsFromClient(PdfFileDatasetClient),
+  datasets__postgres_table: _makeConflictRowsFromClient(PostgresTableDatasetClient),
+  datasets__virtual: _makeConflictRowsFromClient(VirtualDatasetClient),
+  datasets__xlsx_file: _makeConflictRowsFromClient(XlsxFileDatasetClient),
+  individuals: _makeConflictRowsFromClient(IndividualClient),
+  maps: _makeConflictRowsFromClient(AvaMapClient),
+  plugin_content_imports: _makeConflictRowsFromClient(PluginContentImportClient),
+  plugin_data_slot_bindings: _makeConflictRowsFromClient(PluginDataSlotBindingClient),
+  plugin_installations: _makeConflictRowsFromClient(PluginInstallationClient),
+  sync_replaced_versions: _makeConflictRowsFromClient(KeptVersionClient),
+  workspaces: _makeConflictRowsFromClient(WorkspaceClient),
 };
 
 function _getRows(tableName: string): ConflictRows {
@@ -144,12 +145,6 @@ function _getRows(tableName: string): ConflictRows {
     });
   }
   return rows;
-}
-
-/** Loads the catalog on first use, because it is large and rarely needed. */
-async function _getTables(): Promise<readonly CatalogTable[]> {
-  const { default: catalog } = await import("$/sync/catalog.gen.json");
-  return (catalog as Catalog).tables;
 }
 
 /** A copy belongs to the person who makes it, not to the original's owner. */
@@ -173,7 +168,11 @@ async function _getNewRecordValues({
  * that after a save.
  */
 export const ConflictClient: ConflictActions = createConflictActions({
-  getTables: _getTables,
+  // Loads the catalog on first use, because it is large and rarely needed.
+  getTables: async () => {
+    const { default: catalog } = await import("$/sync/catalog.gen.json");
+    return (catalog as Catalog).tables;
+  },
   copyableTables: COPYABLE_TABLES,
   getRows: _getRows,
   getPublicationColumns: (tableName) => {

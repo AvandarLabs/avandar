@@ -1,112 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import {
+  BASE_PARAMS,
+  CONFIG,
+  datasetMocks,
+} from "@/clients/datasets/DatasetClient/__tests__/createDatasetMutations.fixtures";
 import { createDatasetMutations } from "@/clients/datasets/DatasetClient/createDatasetMutations";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type {
-  DatasetMutationConfig,
-  GoogleSheetsDatasetInsertParams,
-} from "@/clients/datasets/DatasetClient/DatasetClient.types";
-import type { ILogger } from "@avandar/logger";
-
-const mocks = vi.hoisted(() => {
-  return {
-    rpcMock: vi.fn(),
-    canAccessResourceMock: vi.fn(),
-    deleteParquetMock: vi.fn(),
-    deleteOriginalFileMock: vi.fn(),
-    getLocalDatasetMock: vi.fn(),
-    deleteLocalDatasetMock: vi.fn(),
-    dropDuckDbTableMock: vi.fn(),
-  };
-});
-vi.mock("$/ServerApiClient", () => {
-  return {
-    createServerApiClient: () => {
-      return { rpc: mocks.rpcMock };
-    },
-  };
-});
-
-vi.mock("@/clients/UserClient", () => {
-  return { UserClient: { canAccessResource: mocks.canAccessResourceMock } };
-});
-
-vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
-  return {
-    LocalDatasetClient: {
-      dropLocalDataset: vi.fn(),
-      getById: mocks.getLocalDatasetMock,
-      delete: mocks.deleteLocalDatasetMock,
-    },
-  };
-});
-
-vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return {
-    DuckDbClient: {
-      dropTable: vi.fn(),
-      dropTableViewAndFile: mocks.dropDuckDbTableMock,
-    },
-  };
-});
-
-vi.mock(
-  "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient",
-  () => {
-    return {
-      DatasetParquetStorageClient: { deleteDataset: mocks.deleteParquetMock },
-    };
-  },
-);
-
-vi.mock(
-  "@/clients/storage/DatasetOriginalFileStorageClient/DatasetOriginalFileStorageClient",
-  () => {
-    return {
-      DatasetOriginalFileStorageClient: {
-        deleteOriginalFile: mocks.deleteOriginalFileMock,
-      },
-    };
-  },
-);
-
-function _makeLogger(): ILogger {
-  const logger = {
-    appendName: () => {
-      return logger;
-    },
-    log: () => {
-      return undefined;
-    },
-    error: () => {
-      return undefined;
-    },
-  };
-  return createPartialDoubleForTest<ILogger>(logger);
-}
-
-const CONFIG = {
-  logger: _makeLogger(),
-  parsers: {
-    fromDBReadToModelRead: (row: unknown) => {
-      return row;
-    },
-  },
-} as DatasetMutationConfig;
-
-const BASE_PARAMS: GoogleSheetsDatasetInsertParams = {
-  datasetId: "11111111-1111-4111-8111-111111111111" as Dataset.Id,
-  workspaceId: "33333333-3333-4333-8333-333333333333" as Workspace.Id,
-  datasetName: "Quarterly numbers",
-  datasetDescription: "",
-  columns: [],
-  rowsToSkip: 0,
-  // A Google `sub`, which is what `tokens__google.google_account_id` stores.
-  googleAccountId: "108374652910384756291",
-  googleDocumentId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
-};
+import type { DatasetMutationConfig } from "@/clients/datasets/DatasetClient/DatasetClient.types";
 
 describe("fullDelete", () => {
   const datasetId = BASE_PARAMS.datasetId;
@@ -165,36 +67,36 @@ describe("fullDelete", () => {
     callOrder = [];
     getByIdMock = vi.fn();
     deleteRowMock = vi.fn();
-    Object.values(mocks).forEach((mock) => {
+    Object.values(datasetMocks).forEach((mock) => {
       mock.mockReset();
     });
     _recordCall({
       name: "canAccess",
-      mock: mocks.canAccessResourceMock,
+      mock: datasetMocks.canAccessResourceMock,
       result: true,
     });
     _recordCall({
       name: "deleteParquet",
-      mock: mocks.deleteParquetMock,
+      mock: datasetMocks.deleteParquetMock,
       result: undefined,
     });
     _recordCall({
       name: "deleteOriginal",
-      mock: mocks.deleteOriginalFileMock,
+      mock: datasetMocks.deleteOriginalFileMock,
       result: undefined,
     });
     _recordCall({ name: "deleteRow", mock: deleteRowMock, result: undefined });
     _recordCall({
       name: "deleteLocal",
-      mock: mocks.deleteLocalDatasetMock,
+      mock: datasetMocks.deleteLocalDatasetMock,
       result: undefined,
     });
     _recordCall({
       name: "dropDuckDb",
-      mock: mocks.dropDuckDbTableMock,
+      mock: datasetMocks.dropDuckDbTableMock,
       result: undefined,
     });
-    mocks.getLocalDatasetMock.mockResolvedValue(undefined);
+    datasetMocks.getLocalDatasetMock.mockResolvedValue(undefined);
     _stubRowReads({ sourceType: "csv_file" });
   });
 
@@ -231,7 +133,7 @@ describe("fullDelete", () => {
     // session and only the main process carries the token.
     await _fullDelete();
 
-    expect(mocks.canAccessResourceMock).toHaveBeenCalledWith({
+    expect(datasetMocks.canAccessResourceMock).toHaveBeenCalledWith({
       resourceType: "dataset",
       resourceId: datasetId,
       minRole: "admin",
@@ -244,7 +146,7 @@ describe("fullDelete", () => {
     _stubRowReads({ sourceType: "pdf_file" });
     _recordCall({
       name: "canAccess",
-      mock: mocks.canAccessResourceMock,
+      mock: datasetMocks.canAccessResourceMock,
       result: false,
     });
 
@@ -258,7 +160,7 @@ describe("fullDelete", () => {
 
   it("leaves Storage and the row alone when the access check itself fails", async () => {
     _stubRowReads({ sourceType: "pdf_file" });
-    mocks.canAccessResourceMock.mockImplementation(async () => {
+    datasetMocks.canAccessResourceMock.mockImplementation(async () => {
       callOrder.push("canAccess");
       throw new Error("rpc unavailable");
     });
@@ -269,7 +171,7 @@ describe("fullDelete", () => {
   });
 
   it("does not delete the row when the parquet delete fails", async () => {
-    mocks.deleteParquetMock.mockRejectedValue(new Error("storage down"));
+    datasetMocks.deleteParquetMock.mockRejectedValue(new Error("storage down"));
 
     await expect(_fullDelete()).rejects.toThrow("storage down");
 
@@ -291,18 +193,18 @@ describe("fullDelete", () => {
 
   it("keeps the local copy when the row is still there after the delete", async () => {
     _stubRowReads({ sourceType: "csv_file", isRowStillThere: true });
-    mocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
+    datasetMocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
 
     await _fullDelete().catch(() => {
       return undefined;
     });
 
-    expect(mocks.deleteLocalDatasetMock).not.toHaveBeenCalled();
-    expect(mocks.dropDuckDbTableMock).not.toHaveBeenCalled();
+    expect(datasetMocks.deleteLocalDatasetMock).not.toHaveBeenCalled();
+    expect(datasetMocks.dropDuckDbTableMock).not.toHaveBeenCalled();
   });
 
   it("removes the local copy after the row is confirmed gone", async () => {
-    mocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
+    datasetMocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
 
     await _fullDelete();
 
@@ -316,7 +218,7 @@ describe("fullDelete", () => {
   it("does not remove a retained original for a source that keeps none", async () => {
     await _fullDelete();
 
-    expect(mocks.deleteOriginalFileMock).not.toHaveBeenCalled();
+    expect(datasetMocks.deleteOriginalFileMock).not.toHaveBeenCalled();
   });
 
   it("removes the retained original of a pdf dataset", async () => {
@@ -324,7 +226,7 @@ describe("fullDelete", () => {
 
     await _fullDelete();
 
-    expect(mocks.deleteOriginalFileMock).toHaveBeenCalledWith({
+    expect(datasetMocks.deleteOriginalFileMock).toHaveBeenCalledWith({
       workspaceId,
       datasetId,
       fileExtension: "pdf",
@@ -348,7 +250,7 @@ describe("fullDelete", () => {
 
   it("still deletes the row when the retained original cannot be removed", async () => {
     _stubRowReads({ sourceType: "pdf_file" });
-    mocks.deleteOriginalFileMock.mockRejectedValue(new Error("storage down"));
+    datasetMocks.deleteOriginalFileMock.mockRejectedValue(new Error("storage down"));
 
     await _fullDelete();
 
@@ -358,12 +260,12 @@ describe("fullDelete", () => {
   it("removes only the local copy of a row the user cannot read", async () => {
     getByIdMock.mockReset();
     getByIdMock.mockResolvedValue(undefined);
-    mocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
+    datasetMocks.getLocalDatasetMock.mockResolvedValue({ datasetId });
 
     expect(await _fullDelete()).toEqual({ wasDeleted: false });
 
-    expect(mocks.canAccessResourceMock).not.toHaveBeenCalled();
-    expect(mocks.deleteParquetMock).not.toHaveBeenCalled();
+    expect(datasetMocks.canAccessResourceMock).not.toHaveBeenCalled();
+    expect(datasetMocks.deleteParquetMock).not.toHaveBeenCalled();
     expect(deleteRowMock).not.toHaveBeenCalled();
     expect(callOrder).toEqual(["deleteLocal", "dropDuckDb"]);
   });

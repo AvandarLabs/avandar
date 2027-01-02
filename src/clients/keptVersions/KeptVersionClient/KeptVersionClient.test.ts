@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import catalogJson from "$/sync/catalog.gen.json";
 import type { KeptVersion } from "$/models/KeptVersion/KeptVersion";
@@ -109,9 +109,9 @@ describe("KeptVersionClient", () => {
       scope: { column: "workspace_id" },
       deletable: false,
     });
-    const writable = table!.columns.filter((column) => {
-      return column.writePolicy !== "read_only";
-    });
+    const writable = table!.columns.filter(
+      propNotEq("writePolicy", "read_only"),
+    );
     expect(writable.map(prop("name"))).toEqual(["reviewed_at"]);
     expect(writable.map(prop("writePolicy"))).toEqual(["update_only"]);
   });

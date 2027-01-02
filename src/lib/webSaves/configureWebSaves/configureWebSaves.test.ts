@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommentClient } from "@/clients/comments/CommentClient";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
-import { configureWebSaves } from "@/lib/webSaves/configureWebSaves";
+import { configureWebSaves } from "@/lib/webSaves/configureWebSaves/configureWebSaves";
 import type { Comment } from "$/models/comments/Comment/Comment";
 
 const { answer } = vi.hoisted(() => {

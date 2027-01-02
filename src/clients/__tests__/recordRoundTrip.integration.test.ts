@@ -5,13 +5,7 @@
  */
 import { createModelCrudClient } from "@avandar/clients";
 import { bindCrud, WritePolicy } from "@avandar/sync";
-import {
-  isPlainObject,
-  makeObjectFromEntries,
-  objectValues,
-  prop,
-  propEq,
-} from "@avandar/utils";
+import { isPlainObject, makeArrayWithLength, makeObjectFromEntries, objectValues, objectValuesMap, prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import {
@@ -165,7 +159,7 @@ function _makeValue({
 }
 
 /** A copy of a value as JSON, which is how a record is stored. */
-function _toJsonCopy<T>(value: T): T {
+function _makeJsonCopyFromValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
@@ -205,14 +199,6 @@ function _withoutEmptyNames(value: unknown): unknown {
       .map(([name, item]) => {
         return [name, _withoutEmptyNames(item)] as const;
       }),
-  );
-}
-
-function _toComparable(row: SyncRow): SyncRow {
-  return makeObjectFromEntries(
-    Object.entries(row).map(([column, value]) => {
-      return [column, _withoutEmptyNames(value)] as const;
-    }),
   );
 }
 
@@ -268,7 +254,7 @@ async function _expectSameWhenTurnedBack({
   }
   const record = parsers.fromDBReadToModelRead(stored);
   const seenRows = await Promise.all(
-    [record, _toJsonCopy(record)].map((copy) => {
+    [record, _makeJsonCopyFromValue(record)].map((copy) => {
       return _getSeenValues({ table, parsers, record: copy });
     }),
   );
@@ -276,7 +262,9 @@ async function _expectSameWhenTurnedBack({
     expect(Object.keys(from).toSorted()).toEqual(
       Object.keys(stored).toSorted(),
     );
-    expect(_toComparable(from)).toEqual(_toComparable(stored));
+    expect(objectValuesMap(from, _withoutEmptyNames)).toEqual(
+      objectValuesMap(stored, _withoutEmptyNames),
+    );
   });
 }
 
@@ -303,7 +291,7 @@ describe("a stored record that is read and turned back", () => {
         table,
         stored: {
           ..._makeStoredRow({ table, isSparse: false }),
-          config: _toJsonCopy(config),
+          config: _makeJsonCopyFromValue(config),
         },
       });
     },
@@ -312,7 +300,7 @@ describe("a stored record that is read and turned back", () => {
   it("is checked for every version of the map settings", () => {
     const { version: currentVersion } = AvaMapConfig.makeEmpty();
     expect(MAP_CONFIGS.map(prop("version"))).toEqual(
-      Array.from({ length: currentVersion }, (_, index) => {
+      makeArrayWithLength(currentVersion).map((index) => {
         return index + 1;
       }),
     );
