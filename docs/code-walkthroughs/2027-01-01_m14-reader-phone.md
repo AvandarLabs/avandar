@@ -693,7 +693,7 @@ When the page is scrolled, `PagePlace` records a block ID and the block's offset
 
 ## 7. The view address opens a saved draft for its editor
 
-The authenticated view address `/<workspace>/dashboards/preview/<page-id>` uses the new reader when the Data Pages feature flag is enabled and the opening account can read the draft. The route identifies the page and account. `DraftReaderView` waits for a fresh account-scoped query before displaying anything from the draft. In the browser, the draft client checks that the draft row is available, reads the document, then verifies that its revision and update timestamp still identify the available draft.
+The authenticated view address `/<workspace>/dashboards/preview/<page-id>` uses the new reader when the Data Pages feature flag is enabled and the opening account can read the draft. The route identifies the page and account. `DraftReaderView` waits for a fresh account-scoped query before displaying anything from the draft.
 
 | Result | What the account sees |
 | --- | --- |
