@@ -24,10 +24,13 @@ function useFoldOnLeave(onLeave: (() => void) | undefined): void {
       return;
     }
     let keyboard = true;
+    let pendingTab = false;
     const onPointerDown = () => {
       keyboard = false;
+      pendingTab = false;
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      pendingTab = event.key === "Tab";
       if (event.key === "Tab") {
         keyboard = true;
       }
@@ -36,16 +39,26 @@ function useFoldOnLeave(onLeave: (() => void) | undefined): void {
       if ((event.type === "click" || keyboard) && _isOutside(event)) {
         onLeave();
       }
+      if (event.type === "focusin") {
+        pendingTab = false;
+      }
+    };
+    const onWindowBlur = () => {
+      if (pendingTab) {
+        onLeave();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onLeaveEvent, true);
     document.addEventListener("click", onLeaveEvent);
+    window.addEventListener("blur", onWindowBlur);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("focusin", onLeaveEvent, true);
       document.removeEventListener("click", onLeaveEvent);
+      window.removeEventListener("blur", onWindowBlur);
     };
   }, [onLeave]);
 }

@@ -128,6 +128,38 @@ it("folds expanded filters when keyboard focus leaves the bar", () => {
   );
 });
 
+it.each([false, true])(
+  "folds expanded filters when Tab leaves the document: shift=%s",
+  (shiftKey) => {
+    renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+    fireEvent.click(screen.getByRole("button", { name: "6 more" }));
+    fireEvent.keyDown(document, { key: "Tab", shiftKey });
+    fireEvent.blur(window);
+    expect(
+      screen.getAllByRole("button", { name: /^Filter \d, / }),
+    ).toHaveLength(3);
+  },
+);
+
+it("keeps expanded filters open on a pointer window blur", () => {
+  renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  fireEvent.click(screen.getByRole("button", { name: "6 more" }));
+  fireEvent.pointerDown(document.body);
+  fireEvent.blur(window);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    9,
+  );
+});
+
+it("keeps expanded filters open on an unrelated window blur", () => {
+  renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  fireEvent.click(screen.getByRole("button", { name: "6 more" }));
+  fireEvent.blur(window);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    9,
+  );
+});
+
 it("keeps the cleared late filter in place while focus is in the bar", () => {
   renderStatefulBar({
     initialFilters: NINE_FILTERS,
