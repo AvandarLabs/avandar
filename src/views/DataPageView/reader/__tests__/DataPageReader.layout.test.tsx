@@ -122,13 +122,17 @@ it.each([
     "nested list with text",
     {
       ordered: false,
-      items: [{
-        content: [],
-        lists: [{
-          ordered: false,
-          items: [{ content: [{ type: "text" as const, text: "Here" }] }],
-        }],
-      }],
+      items: [
+        {
+          content: [],
+          lists: [
+            {
+              ordered: false,
+              items: [{ content: [{ type: "text" as const, text: "Here" }] }],
+            },
+          ],
+        },
+      ],
     },
     false,
   ],
@@ -164,18 +168,23 @@ it.each([
 
 it("keeps a divider column visible", () => {
   const { container } = renderReader({
-    blocks: [{
-      type: "row",
-      id: "row",
-      columns: [{
-        id: "divider-column",
-        width: 1200,
-        blocks: [{ type: "divider", id: "divider" }],
-      }],
-    }],
+    blocks: [
+      {
+        type: "row",
+        id: "row",
+        columns: [
+          {
+            id: "divider-column",
+            width: 1200,
+            blocks: [{ type: "divider", id: "divider" }],
+          },
+        ],
+      },
+    ],
   });
-  expect(container.querySelector('[data-tile-id="divider-column"]'))
-    .not.toHaveAttribute("data-blank");
+  expect(
+    container.querySelector('[data-tile-id="divider-column"]'),
+  ).not.toHaveAttribute("data-blank");
 });
 
 it("lets text in the row interrupt a pair of numbers", () => {

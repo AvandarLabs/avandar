@@ -2635,6 +2635,7 @@ msgstr "Copier le lien vers le commentaire"
 msgid "Measure distance and area"
 msgstr "Mesurer la distance et la surface"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5928,7 +5929,7 @@ msgstr "Ces jeux de données n’ont pas été supprimés, car vous n’avez pas
 msgid "to"
 msgstr "à"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "Ouvrez cette page sur un ordinateur pour la modifier."
 

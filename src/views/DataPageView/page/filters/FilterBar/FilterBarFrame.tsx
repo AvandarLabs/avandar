@@ -1,6 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box, VisuallyHidden } from "@mantine/core";
-import { useEffect } from "react";
 import css from "./FilterBarFrame.module.css";
 import { useStickyBar } from "./useStickyBar";
 import type { ReactNode } from "react";
@@ -14,7 +13,6 @@ type Props = {
   /** What is said aloud about the last thing done to the filters. */
   announcement: string;
   onFocusChange?: (focused: boolean) => void;
-  onLeave?: () => void;
   children: ReactNode;
 };
 
@@ -24,57 +22,10 @@ export function FilterBarFrame({
   isLimited,
   announcement,
   onFocusChange,
-  onLeave,
   children,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { markRef, barRef, isStuck } = useStickyBar({ isEnabled: hasFilters });
-  useEffect(() => {
-    if (!onLeave) {
-      return;
-    }
-    let keyboard = true;
-    const isOutside = (event: Event): boolean => {
-      return (
-        event.target instanceof Node &&
-        event.target.isConnected &&
-        !event.composedPath().some((target) => {
-          return (
-            target instanceof Element &&
-            target.matches("[data-page-filter-bar], [data-filter-popover]")
-          );
-        })
-      );
-    };
-    const onPointerDown = () => {
-      keyboard = false;
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Tab") {
-        keyboard = true;
-      }
-    };
-    const onFocusIn = (event: FocusEvent) => {
-      if (keyboard && isOutside(event)) {
-        onLeave();
-      }
-    };
-    const onClick = (event: MouseEvent) => {
-      if (isOutside(event)) {
-        onLeave();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown, true);
-    document.addEventListener("focusin", onFocusIn, true);
-    document.addEventListener("click", onClick);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown, true);
-      document.removeEventListener("focusin", onFocusIn, true);
-      document.removeEventListener("click", onClick);
-    };
-  }, [onLeave]);
   return (
     <>
       <div ref={markRef} className={css.filterBarMarker} />

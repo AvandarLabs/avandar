@@ -2603,6 +2603,7 @@ msgstr "Nakili kiungo cha maoni"
 msgid "Measure distance and area"
 msgstr "Pima umbali na eneo"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5855,7 +5856,7 @@ msgstr "Seti hizi za data hazikufutwa kwa sababu huna ruhusa ya kuzifuta, na "
 msgid "to"
 msgstr "kwa"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "Fungua ukurasa huu kwenye kompyuta ili kuuhariri."
 

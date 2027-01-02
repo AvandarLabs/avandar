@@ -2614,6 +2614,7 @@ msgstr "Copiar enlace al comentario"
 msgid "Measure distance and area"
 msgstr "Medir distancia y área"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5875,7 +5876,7 @@ msgstr "Estos conjuntos de datos no se eliminaron porque no tiene permiso para "
 msgid "to"
 msgstr "a"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "Abre esta página en una computadora para editarla."
 

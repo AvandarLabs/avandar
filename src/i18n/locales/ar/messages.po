@@ -2564,6 +2564,7 @@ msgstr "نسخ رابط التعليق"
 msgid "Measure distance and area"
 msgstr "قياس المسافة والمساحة"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5776,7 +5777,7 @@ msgstr "لم تُحذف مجموعات البيانات هذه لأنه ليس �
 msgid "to"
 msgstr "إلى"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "افتح هذه الصفحة على جهاز كمبيوتر لتعديلها."
 

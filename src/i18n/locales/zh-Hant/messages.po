@@ -2485,6 +2485,7 @@ msgstr "複製留言連結"
 msgid "Measure distance and area"
 msgstr "測量距離和面積"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5606,7 +5607,7 @@ msgstr "這些資料集未被刪除，因為您沒有刪除它們的權限，它
 msgid "to"
 msgstr "至"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "請在電腦上開啟此頁面進行編輯。"
 

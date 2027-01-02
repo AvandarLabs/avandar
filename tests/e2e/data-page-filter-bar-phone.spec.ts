@@ -1,4 +1,10 @@
 /** Filter lists remain reachable and dismissible in the editor and reader. */
+import {
+  checkClearControlTouchTarget,
+  checkFourFiltersWithReset,
+  checkOrderAndFocusAfterClearing,
+  countPhoneFilterRows,
+} from "./dataPageFilterBarPhoneScenarios";
 import { expect, test } from "./fixtures/e2e.fixture";
 import {
   countHeldData,
@@ -197,9 +203,9 @@ test.describe("page filter lists", () => {
             return (await bar.boundingBox())!.height;
           })
           .toBeLessThanOrEqual(initialHeight + 1);
-        await expect(bar.locator("[data-filter-chip]").first()).toHaveAccessibleName(
-          `${label}, Kern`,
-        );
+        await expect(
+          bar.locator("[data-filter-chip]").first(),
+        ).toHaveAccessibleName(`${label}, Kern`);
       },
     });
   });
@@ -218,7 +224,9 @@ test.describe("page filter lists", () => {
       emptyDefaults: true,
       run: async (page) => {
         await page.setViewportSize({ width: 599, height: 800 });
-        await page.getByRole("button", { name: `${PHONE_LONG_NAME}, All` }).tap();
+        await page
+          .getByRole("button", { name: `${PHONE_LONG_NAME}, All` })
+          .tap();
         const list = page.getByRole("dialog", { name: PHONE_LONG_NAME });
         await expect(async () => {
           const box = (await list.boundingBox())!;
@@ -324,28 +332,7 @@ test.describe("page filter lists", () => {
         const reset = bar.getByRole("button", { name: "Reset" });
         await expect(reset).toBeVisible();
         await expect(bar.getByRole("button", { name: /more/ })).toBeVisible();
-        const rows = await bar.evaluate((element) => {
-          const boxes = Array.from(element.children)
-            .filter((child) => {
-              return child.matches("[data-choosable-filter-chip], button");
-            })
-            .map((child) => {
-              return child.getBoundingClientRect();
-            });
-          const centers: number[] = [];
-          boxes.forEach((box) => {
-            const center = box.top + box.height / 2;
-            if (
-              !centers.some((row) => {
-                return Math.abs(row - center) < 10;
-              })
-            ) {
-              centers.push(center);
-            }
-          });
-          return centers;
-        });
-        expect(rows.length).toBeLessThanOrEqual(2);
+        expect(await countPhoneFilterRows(bar)).toBeLessThanOrEqual(2);
       },
     });
   });
@@ -361,36 +348,7 @@ test.describe("page filter lists", () => {
       baseURL,
       e2eWorkerDb,
       count: 4,
-      run: async (page) => {
-        const bar = page.getByRole("group", { name: "Page filters" });
-        await bar
-          .getByRole("button", { name: `Clear ${PHONE_LONG_NAME}` })
-          .tap();
-        const reset = bar.getByRole("button", { name: "Reset" });
-        await expect(reset).toBeVisible();
-        const rows = await bar.evaluate((element) => {
-          const boxes = Array.from(element.children)
-            .filter((child) => {
-              return child.matches("[data-choosable-filter-chip], button");
-            })
-            .map((child) => {
-              return child.getBoundingClientRect();
-            });
-          const centers: number[] = [];
-          boxes.forEach((box) => {
-            const center = box.top + box.height / 2;
-            if (
-              !centers.some((row) => {
-                return Math.abs(row - center) < 10;
-              })
-            ) {
-              centers.push(center);
-            }
-          });
-          return centers;
-        });
-        expect(rows.length).toBeLessThanOrEqual(2);
-      },
+      run: checkFourFiltersWithReset,
     });
   });
 
@@ -404,21 +362,7 @@ test.describe("page filter lists", () => {
       browser,
       baseURL,
       e2eWorkerDb,
-      run: async (page) => {
-        const bar = page.getByRole("group", { name: "Page filters" });
-        const clear = bar.getByRole("button", {
-          name: `Clear ${PHONE_LONG_NAME}`,
-        });
-        const box = (await clear.boundingBox())!;
-        expect(box.height).toBeGreaterThanOrEqual(40);
-        await page.touchscreen.tap(box.x + box.width / 2, box.y + 2);
-        await expect(
-          bar.getByRole("button", { name: `${PHONE_LONG_NAME}, All` }),
-        ).toBeFocused();
-        await expect(
-          page.getByRole("dialog", { name: PHONE_LONG_NAME }),
-        ).toBeHidden();
-      },
+      run: checkClearControlTouchTarget,
     });
   });
 
@@ -432,45 +376,7 @@ test.describe("page filter lists", () => {
       browser,
       baseURL,
       e2eWorkerDb,
-      run: async (page) => {
-        const bar = page.getByRole("group", { name: "Page filters" });
-        await bar
-          .getByRole("button", { name: `Clear ${PHONE_LONG_NAME}` })
-          .tap();
-        const reset = bar.getByRole("button", { name: "Reset" });
-        await expect(reset).toBeVisible();
-        await expect(bar.getByRole("button", { name: /more/ })).toBeVisible();
-        const shownBefore = await bar
-          .locator("[data-filter-chip]")
-          .evaluateAll((chips) => {
-            return chips.map((chip) => {
-              return chip.getAttribute("data-filter-chip");
-            });
-          });
-        const chip = bar.locator("[data-filter-chip]").last();
-        const label = (await chip.getAttribute("aria-label"))!.replace(
-          /, Kern$/,
-          "",
-        );
-        await chip.tap();
-        const list = page.getByRole("dialog", { name: label, exact: true });
-        await expect(list).toBeVisible();
-        await list.getByRole("combobox", { name: `Search ${label}` }).tap();
-        await page.keyboard.press("Escape");
-        await bar.getByRole("button", { name: `Clear ${label}` }).tap();
-        await expect(
-          bar.getByRole("button", { name: `${label}, All` }),
-        ).toBeFocused();
-        await expect
-          .poll(async () => {
-            return bar.locator("[data-filter-chip]").evaluateAll((chips) => {
-              return chips.map((item) => {
-                return item.getAttribute("data-filter-chip");
-              });
-            });
-          })
-          .toEqual(shownBefore);
-      },
+      run: checkOrderAndFocusAfterClearing,
     });
   });
 });

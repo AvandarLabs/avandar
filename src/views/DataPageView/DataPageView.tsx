@@ -184,8 +184,7 @@ function useDraftPictureSource(
 export function DataPageView(props: Readonly<Props>): ReactNode {
   const { store, page, onReady, onOpenCopy, onCopiesSaved, startInTitle } =
     props;
-  const user = useCurrentUser();
-  const [accountId] = useState(user?.id);
+  const [accountId] = useState(useCurrentUser()?.id);
   const [isPhoneReader] = useState(isPhone);
   const dataPageId = page?.dataPageId;
   const source = useDraftPictureSource({ dataPageId, accountId });

@@ -84,9 +84,13 @@ it("keeps filters in use on screen when the bar may show only two lines", async 
 it("folds expanded filters after a press outside the bar", () => {
   renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
   fireEvent.click(screen.getByRole("button", { name: "6 more" }));
-  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(9);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    9,
+  );
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(3);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    3,
+  );
 });
 
 it("shows a hidden choice first after a press outside without focus moving", async () => {
@@ -98,7 +102,9 @@ it("shows a hidden choice first after a press outside without focus moving", asy
   fireEvent.click(screen.getByRole("button", { name: "7 more" }));
   fireEvent.click(screen.getByRole("button", { name: "Filter 7, All" }));
   const list = await screen.findByRole("dialog", { name: "Filter 7" });
-  const search = within(list).getByRole("combobox", { name: "Search Filter 7" });
+  const search = within(list).getByRole("combobox", {
+    name: "Search Filter 7",
+  });
   act(() => {
     search.focus();
   });
@@ -106,8 +112,9 @@ it("shows a hidden choice first after a press outside without focus moving", asy
   expect(search).toHaveFocus();
   fireEvent.pointerDown(document.body);
   fireEvent.click(document.body);
-  expect(screen.getAllByRole("button", { name: /^Filter \d, / })[0])
-    .toHaveAccessibleName("Filter 7, Kern");
+  expect(
+    screen.getAllByRole("button", { name: /^Filter \d, / })[0],
+  ).toHaveAccessibleName("Filter 7, Kern");
 });
 
 it("folds expanded filters when keyboard focus leaves the bar", () => {
@@ -116,7 +123,9 @@ it("folds expanded filters when keyboard focus leaves the bar", () => {
   act(() => {
     screen.getByRole("button", { name: "Undo" }).focus();
   });
-  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(3);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(
+    3,
+  );
 });
 
 it("keeps the cleared late filter in place while focus is in the bar", () => {

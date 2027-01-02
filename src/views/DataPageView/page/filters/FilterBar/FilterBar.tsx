@@ -1,9 +1,54 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FilterBarFrame } from "./FilterBarFrame";
 import { FilterBarItems } from "./FilterBarItems";
 import { useAnnouncement } from "./useAnnouncement";
 import type { FilterBarProps } from "./FilterBar.types";
 import type { ReactNode } from "react";
+
+function _isOutside(event: Event): boolean {
+  return (
+    event.target instanceof Node &&
+    event.target.isConnected &&
+    !event.composedPath().some((target) => {
+      return (
+        target instanceof Element &&
+        target.matches("[data-page-filter-bar], [data-filter-popover]")
+      );
+    })
+  );
+}
+
+function useFoldOnLeave(onLeave: (() => void) | undefined): void {
+  useEffect(() => {
+    if (!onLeave) {
+      return;
+    }
+    let keyboard = true;
+    const onPointerDown = () => {
+      keyboard = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        keyboard = true;
+      }
+    };
+    const onLeaveEvent = (event: Event) => {
+      if ((event.type === "click" || keyboard) && _isOutside(event)) {
+        onLeave();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onLeaveEvent, true);
+    document.addEventListener("click", onLeaveEvent);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onLeaveEvent, true);
+      document.removeEventListener("click", onLeaveEvent);
+    };
+  }, [onLeave]);
+}
 
 /**
  * The filters under a page's title, which stay in sight while it scrolls. The
@@ -23,6 +68,7 @@ export function FilterBar({
     setIsFocused(false);
     setIsExpanded(false);
   }, []);
+  useFoldOnLeave(isExpanded ? onLeave : undefined);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
     filters,
     choices,
@@ -39,7 +85,6 @@ export function FilterBar({
       isLimited={!!maxLines && !isExpanded}
       announcement={announcement}
       onFocusChange={maxLines ? setIsFocused : undefined}
-      onLeave={isExpanded ? onLeave : undefined}
     >
       <FilterBarItems
         {...itemsProps}
@@ -47,9 +92,7 @@ export function FilterBar({
         canAdd={canAdd}
         isExpanded={isExpanded}
         isFocused={isFocused}
-        onExpand={() => {
-          setIsExpanded(true);
-        }}
+        onExpand={setIsExpanded.bind(null, true)}
         announceChoice={announceChoice}
         announceReset={announceReset}
       />

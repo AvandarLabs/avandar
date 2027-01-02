@@ -19,11 +19,18 @@ import {
   USER_ID,
 } from "../SavedDataPageView/__tests__/savedPageOpeningFixture";
 import * as saving from "../storage/useDataPageSaving/useDataPageSaving";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const WORKSPACE_ID = "workspace" as Workspace.Id;
 
-function _setTouchScreen(width: number, height: number): void {
+function _setTouchScreen({
+  width,
+  height,
+}: {
+  width: number;
+  height: number;
+}): void {
   vi.spyOn(window.screen, "width", "get").mockReturnValue(width);
   vi.spyOn(window.screen, "height", "get").mockReturnValue(height);
   const matchMedia = window.matchMedia.bind(window);
@@ -36,7 +43,7 @@ function _setTouchScreen(width: number, height: number): void {
 }
 
 beforeEach(() => {
-  const user = { id: USER_ID, email: "test@example.test" };
+  const user = { id: USER_ID as User.Id, email: "test@example.test" };
   mock.user = user;
 });
 
@@ -50,7 +57,7 @@ it.each([
 ])(
   "opens the phone reader without a saving session at %i by %i",
   async (width, height) => {
-    _setTouchScreen(width, height);
+    _setTouchScreen({ width, height });
     const openSaver = vi.spyOn(saving, "useDataPageSaving");
     await openSavedPage();
 
@@ -59,18 +66,22 @@ it.each([
       screen.getByText("Open this page on a computer to edit it."),
     ).toBeVisible();
     expect(screen.queryByRole("radio", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Back to editing" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Back to editing" }),
+    ).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
-    expect.soft(screen.queryByRole("button", { name: "Page setup" })).toBeNull();
-    expect.soft(
-      document.querySelectorAll('[contenteditable="true"]'),
-    ).toHaveLength(0);
+    expect
+      .soft(screen.queryByRole("button", { name: "Page setup" }))
+      .toBeNull();
+    expect
+      .soft(document.querySelectorAll('[contenteditable="true"]'))
+      .toHaveLength(0);
     expect(openSaver).not.toHaveBeenCalled();
   },
 );
 
 it("keeps the editor on a touch tablet", async () => {
-  _setTouchScreen(768, 1024);
+  _setTouchScreen({ width: 768, height: 1024 });
   await openSavedPage();
 
   expect(
@@ -80,7 +91,7 @@ it("keeps the editor on a touch tablet", async () => {
 });
 
 it("shows readable newer content with its reload notice on a phone", async () => {
-  _setTouchScreen(375, 812);
+  _setTouchScreen({ width: 375, height: 812 });
   const openSaver = vi.spyOn(saving, "useDataPageSaving");
   draftFixtureState.documentJson = {
     ...DataPageDocument.makeEmpty(),
@@ -149,7 +160,7 @@ it.each([
 ] as const)(
   "a reader's map is drawn only after every dataset in it has been checked ($source)",
   async ({ includeNestedLayer, expectedStarts }) => {
-    _setTouchScreen(375, 812);
+    _setTouchScreen({ width: 375, height: 812 });
     await mockWithRealMapRendering();
     _setMap(includeNestedLayer);
     const runLayer = vi.spyOn(layerQuery, "runMapLayerQuery");
@@ -171,7 +182,9 @@ it.each([
         expect(getDataSql().length).toBeGreaterThanOrEqual(1);
       });
     } else {
-      expect(await within(article).findByRole("region", { name: "Not available" })).toBeVisible();
+      expect(
+        await within(article).findByRole("region", { name: "Not available" }),
+      ).toBeVisible();
     }
     expect.soft(mock.getMap).toHaveBeenCalledOnce();
     expect.soft(runLayer).toHaveBeenCalledTimes(expectedStarts);

@@ -2565,6 +2565,7 @@ msgstr "Copy link to comment"
 msgid "Measure distance and area"
 msgstr "Measure distance and area"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5771,7 +5772,7 @@ msgstr "These datasets were not deleted because you can't delete them, and they 
 msgid "to"
 msgstr "to"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "Open this page on a computer to edit it."
 

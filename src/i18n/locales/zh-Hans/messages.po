@@ -2485,6 +2485,7 @@ msgstr "复制评论链接"
 msgid "Measure distance and area"
 msgstr "测量距离和面积"
 
+#: src/views/DataPageView/DataPageEditorContent.tsx
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
 #: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
@@ -5607,7 +5608,7 @@ msgstr "这些数据集未被删除，因为您无权删除它们，它们仍在
 msgid "to"
 msgstr "到"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/DataPageEditorContent.tsx
 msgid "Open this page on a computer to edit it."
 msgstr "请在电脑上打开此页面进行编辑。"
 

@@ -1,5 +1,6 @@
 import { Popover } from "@mantine/core";
 import css from "./FilterPopoverShell.module.css";
+import type { PopoverProps } from "@mantine/core";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 
 type Props = {
@@ -46,6 +47,25 @@ const FILTER_POPOVER_MIDDLEWARES = {
   size: { padding: 16 },
 };
 
+function _getMiddlewares(
+  boundary: Props["boundary"],
+): PopoverProps["middlewares"] {
+  if (!boundary) {
+    return FILTER_POPOVER_MIDDLEWARES;
+  }
+  const options = { boundary, padding: 16 };
+  return {
+    flip: options,
+    shift: options,
+    size: {
+      ...options,
+      apply: ({ availableHeight, elements }) => {
+        elements.floating.style.maxHeight = `${availableHeight}px`;
+      },
+    },
+  };
+}
+
 /** The popover that a filter's chip and "Add page filter" open. */
 export function FilterPopoverShell({
   isOpen,
@@ -67,21 +87,7 @@ export function FilterPopoverShell({
       onChange={onOpenChange}
       position={position}
       width={width ? `calc(${width}px)` : "var(--filter-popover-width)"}
-      middlewares={
-        boundary
-          ? {
-              flip: { boundary, padding: 16 },
-              shift: { boundary, padding: 16 },
-              size: {
-                boundary,
-                padding: 16,
-                apply: ({ availableHeight, elements }) => {
-                  elements.floating.style.maxHeight = `${availableHeight}px`;
-                },
-              },
-            }
-          : FILTER_POPOVER_MIDDLEWARES
-      }
+      middlewares={_getMiddlewares(boundary)}
       preventPositionChangeWhenVisible={false}
       trapFocus
       dismissMode="legacy"

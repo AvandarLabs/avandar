@@ -18,7 +18,7 @@ import { ROWS } from "./readerScenarioFixtures";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { DevDataPage } from "./helpers/openDevDataPage";
 import type { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 
 function _total(county: string): string {
   return String(
@@ -122,6 +122,15 @@ export async function verifyReaderFilterDefaults(
   });
 }
 
+async function _countChipRows(bar: Locator): Promise<number> {
+  return bar.locator("[data-filter-chip]").evaluateAll((chips) => {
+    const tops = chips.map((chip) => {
+      return chip.getBoundingClientRect().top;
+    });
+    return new Set(tops).size;
+  });
+}
+
 async function _checkLinkedChart({
   editor,
   path,
@@ -148,15 +157,13 @@ async function _checkLinkedChart({
   });
   await expect(chart).toBeFocused();
   const bar = page.getByRole("group", { name: "Page filters" });
-  const rows = await bar.locator("[data-filter-chip]").evaluateAll((chips) => {
-    return new Set(chips.map((chip) => chip.getBoundingClientRect().top)).size;
-  });
-  expect(rows).toBe(2);
+  expect(await _countChipRows(bar)).toBe(2);
   await expect(async () => {
     const chartBox = (await chart.boundingBox())!;
     const barBox = (await bar.boundingBox())!;
-    expect(Math.abs(chartBox.y - barBox.y - barBox.height - 16))
-      .toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(chartBox.y - barBox.y - barBox.height - 16),
+    ).toBeLessThanOrEqual(1);
   }).toPass({ timeout: MEDIUM_WAIT });
   const other = await editor.context().newPage();
   await other.goto(`${path}?tile=missing-block`);
@@ -165,18 +172,9 @@ async function _checkLinkedChart({
   ).toBeInViewport({ timeout: MEDIUM_WAIT });
 }
 
-async function _testChartLink({
-  editor,
-  devPage,
-  e2eWorkerDb,
-}: Readonly<{
-  editor: Page;
-  devPage: DevDataPage;
-  e2eWorkerDb: E2EWorkerDb;
-}>): Promise<void> {
-  await addCountyFilter(editor);
-  await chooseCounty({ page: editor, county: "Kern" });
-  const document = await devPage.read();
+function _prepareChartLinkDocument(
+  document: Awaited<ReturnType<DevDataPage["read"]>>,
+): void {
   const county = document.filters[0]!;
   document.filters = Array.from({ length: 4 }, (_, index) => {
     return {
@@ -191,6 +189,21 @@ async function _testChartLink({
     picture: { url: "https://example.org/image.png" },
     alt: "A picture",
   });
+}
+
+async function _testChartLink({
+  editor,
+  devPage,
+  e2eWorkerDb,
+}: Readonly<{
+  editor: Page;
+  devPage: DevDataPage;
+  e2eWorkerDb: E2EWorkerDb;
+}>): Promise<void> {
+  await addCountyFilter(editor);
+  await chooseCounty({ page: editor, county: "Kern" });
+  const document = await devPage.read();
+  _prepareChartLinkDocument(document);
   const admin = createSupabaseAdminClient();
   const workspaceId = await getWorkspaceIdBySlug({
     supabaseAdminClient: admin,
