@@ -219,6 +219,11 @@ describe("rereading location data the server has changed", () => {
     },
     { change: "added row", after: [row, secondRow] },
     { change: "removed row", before: [row, secondRow], after: [row] },
+    {
+      change: "order of rows",
+      before: [row, secondRow],
+      after: [secondRow, row],
+    },
     { change: "last row removed", after: [] },
     { change: "first row", before: [], after: [row] },
   ])(
@@ -375,6 +380,9 @@ describe("a found-locations request that answers after its replacement", () => {
 
     const live = _getLiveFound();
     expect(live.proof).toBe(winner.proof);
+    expect(LocationSnapshots.isConsumptionProofCurrent(winner.proof)).toBe(
+      true,
+    );
     expect(live.query.state.data).toBe(winner.proof.snapshotValue);
     expect(live.query.state.status).toBe("success");
     expect(observer.getCurrentResult().data).toEqual([

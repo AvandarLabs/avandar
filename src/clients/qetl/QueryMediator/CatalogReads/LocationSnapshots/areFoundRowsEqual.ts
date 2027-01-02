@@ -1,12 +1,6 @@
-import { objectKeys } from "@avandar/utils";
+import { isArray, objectKeys } from "@avandar/utils";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { LocationSnapshotValue } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
-
-function _isFoundRows(
-  value: LocationSnapshotValue,
-): value is readonly GeocodedAddress.T[] {
-  return Array.isArray(value);
-}
 
 function _hasEqualFields(
   options: Readonly<{ priorRow: GeocodedAddress.T; row: GeocodedAddress.T }>,
@@ -39,8 +33,8 @@ export function areFoundRowsEqual(
 ): boolean {
   const { priorValue, value } = options;
   return (
-    _isFoundRows(priorValue) &&
-    _isFoundRows(value) &&
+    isArray(priorValue) &&
+    isArray(value) &&
     priorValue.length === value.length &&
     value.every((row, index) => {
       return _hasEqualFields({ priorRow: priorValue[index]!, row });
