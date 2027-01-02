@@ -10,14 +10,7 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@/test-utils";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@/test-utils";
 import {
   chooseMenuItem,
   createFakeQueryServer,

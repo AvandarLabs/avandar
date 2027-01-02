@@ -117,18 +117,16 @@ function _parseAggregationsParam(
   return aggEntries.length > 0 ? makeObjectFromEntries(aggEntries) : undefined;
 }
 
+/** The open dataset as the `od` param holds it. */
+type OpenDatasetParam = Record<"did" | "name", string> &
+  Partial<Record<"st" | "vid" | "vt", string>>;
+
 function _parseOpenDatasetParam({
   od = "",
   sql = "",
 }: DataExplorerUrlSearch): OpenDatasetInfo | undefined {
   try {
-    const raw = JSON.parse(od) as {
-      did: string;
-      name: string;
-      st?: string;
-      vid?: string;
-      vt?: string;
-    };
+    const raw = JSON.parse(od) as OpenDatasetParam;
     if (!raw.did || !raw.name) {
       return undefined;
     }
