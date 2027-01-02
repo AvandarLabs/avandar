@@ -27,7 +27,7 @@ export function CurrentDatasetLocations({
     useLocationCount(datasetId);
   const isOnline = !useOfflineGate().isBlocked;
   const sectionRef = useRef<HTMLDivElement>(null);
-  const { isElementKept, onFocus, onLaunch, onLaunchFailed } =
+  const { isElementKept, onClickCapture, onFocus, onLaunch, onLaunchFailed } =
     useSectionFocus(sectionRef);
   const { canLaunch, isRunFollowed, launch } = useFindLocationsLauncher({
     datasetId,
@@ -49,6 +49,7 @@ export function CurrentDatasetLocations({
       tabIndex={-1}
       // Out of the flow, an empty element adds no gap between its neighbors.
       pos={isHidden ? "absolute" : undefined}
+      onClickCapture={onClickCapture}
       onFocus={onFocus}
     >
       <DatasetLocationsContent

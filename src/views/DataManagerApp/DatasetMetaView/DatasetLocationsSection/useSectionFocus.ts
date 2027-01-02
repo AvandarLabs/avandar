@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { FocusEvent, RefObject } from "react";
+import type { FocusEvent, MouseEvent, RefObject } from "react";
 
 /**
  * Keeps the focus in the Locations section when Find locations closes.
@@ -22,10 +22,14 @@ export function useSectionFocus(
   onLaunch: () => void;
   /** Call this when Find locations could not be opened after all. */
   onLaunchFailed: () => void;
+  /** For the section's element: notes which button is being pressed. */
+  onClickCapture: (event: MouseEvent<HTMLElement>) => void;
   /** For the section's element. */
   onFocus: (event: FocusEvent<HTMLElement>) => void;
 } {
   const pressedButtonRef = useRef<Element | null>(null);
+  // Not every press focuses its button, so the focus does not tell which.
+  const clickedButtonRef = useRef<Element | null>(null);
   const [isElementKept, setIsElementKept] = useState(false);
   const passFocusOn = () => {
     const pressedButton = pressedButtonRef.current;
@@ -37,7 +41,7 @@ export function useSectionFocus(
   return {
     isElementKept,
     onLaunch: () => {
-      const pressedButton = document.activeElement;
+      const pressedButton = clickedButtonRef.current;
       // Forgets the last one first, or it would get the focus right away.
       pressedButtonRef.current = null;
       sectionRef.current?.focus({ preventScroll: true });
@@ -50,6 +54,10 @@ export function useSectionFocus(
         passFocusOn();
       }
       pressedButtonRef.current = null;
+    },
+    onClickCapture: ({ target }) => {
+      clickedButtonRef.current =
+        target instanceof Element ? target.closest("button") : null;
     },
     onFocus: (event) => {
       if (event.target === event.currentTarget) {

@@ -6,6 +6,8 @@ import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogR
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   DATASET_ID,
+  mocks,
+  OUTPUT_COLUMNS,
   settle,
 } from "@/hooks/datasets/useMissingLocationCount/__tests__/useMissingLocationCount.fixtures";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
@@ -13,6 +15,7 @@ import { createGeocodingBindingFixture } from "@/test-utils/createGeocodingBindi
 import {
   FIND_BUTTON,
   renderKnownSection,
+  renderSection,
   REVIEW_BUTTON,
   sectionMocks,
   setUpSectionTest,
@@ -205,6 +208,48 @@ describe("the focus when Find locations cannot be opened", () => {
     const section = _getSectionElement();
     section.focus();
     expect(section).toHaveFocus();
+  });
+
+  it.each(OPENERS)(
+    "returns to the button $name pressed while the focus was elsewhere",
+    async (button) => {
+      await renderKnownSection();
+      const opener = screen.getByRole("button", button);
+      _focusButton(REVIEW_BUTTON);
+
+      fireEvent.click(opener);
+      await settleModalImport();
+
+      expect(opener).toHaveFocus();
+    },
+  );
+
+  it("returns to the repair button pressed while the focus was elsewhere", async () => {
+    mocks.getColumns.mockResolvedValue(OUTPUT_COLUMNS);
+    renderSection({
+      reviewAction: <button type="button">Review locations</button>,
+    });
+    await screen.findByText(/columns used to find locations are no longer/);
+    await settle();
+    const opener = screen.getByRole("button", SETTINGS_BUTTON);
+    _focusButton(REVIEW_BUTTON);
+
+    fireEvent.click(opener);
+    await settleModalImport();
+
+    expect(opener).toHaveFocus();
+  });
+
+  it("stays in the section when the button is gone by then", async () => {
+    await renderKnownSection();
+    const opener = screen.getByRole("button", SETTINGS_BUTTON);
+    _focusButton(REVIEW_BUTTON);
+    fireEvent.click(opener);
+    opener.remove();
+
+    await settleModalImport();
+
+    _expectFocusInSection();
   });
 
   it("stays where the person moved it meanwhile", async () => {
