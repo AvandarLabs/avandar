@@ -15,11 +15,17 @@ function _getReactHook({ sourceCode, call }) {
     return undefined;
   }
   if (callee.type === "Identifier") {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: callee,
+    });
     return binding?.source === "react" && DEPENDENCY_HOOKS.has(binding.imported) ? binding.imported : undefined;
   }
   if (callee.type === "MemberExpression" && !callee.computed && !callee.optional && callee.object.type === "Identifier" && callee.property.type === "Identifier") {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee.object });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: callee.object,
+    });
     return binding?.source === "react" && ["default", "*"].includes(binding.imported) && DEPENDENCY_HOOKS.has(callee.property.name) ? callee.property.name : undefined;
   }
   return undefined;

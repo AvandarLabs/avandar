@@ -8,7 +8,10 @@ const TRANSLATION_ELEMENTS = new Set([
 function _getTranslationElementName({ sourceCode, openingElement }) {
   const name = openingElement.name;
   if (name.type === "JSXIdentifier" && !/^[a-z]/.test(name.name)) {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: name });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: name,
+    });
     return binding?.source === "@lingui/react/macro" &&
       TRANSLATION_ELEMENTS.has(binding.imported)
       ? binding.imported
@@ -19,7 +22,10 @@ function _getTranslationElementName({ sourceCode, openingElement }) {
     name.object.type === "JSXIdentifier" &&
     name.property.type === "JSXIdentifier"
   ) {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: name.object });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: name.object,
+    });
     return binding?.source === "@lingui/react/macro" &&
       binding.imported === "*" && TRANSLATION_ELEMENTS.has(name.property.name)
       ? name.property.name
@@ -62,7 +68,10 @@ function _isMacroHookCall({ sourceCode, node }) {
   ) {
     return false;
   }
-  const binding = getValueImportFromIdentifier({ sourceCode, identifier: node.callee });
+  const binding = getValueImportFromIdentifier({
+    sourceCode,
+    identifier: node.callee,
+  });
   return binding?.source === "@lingui/react/macro" &&
     binding.imported === "useLingui";
 }

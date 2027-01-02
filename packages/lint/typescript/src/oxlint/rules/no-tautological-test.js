@@ -22,7 +22,8 @@ function _isSamePrimitiveConst({ sourceCode, left, right }) {
   }
   const definition = variable.defs[0];
   return definition.type === "Variable" && definition.parent.kind === "const" &&
-    _isPrimitiveLiteral(definition.node.init) && definition.node.range[1] < left.range[0] &&
+    _isPrimitiveLiteral(definition.node.init) &&
+    definition.node.range[1] < left.range[0] &&
     definition.node.range[1] < right.range[0] &&
     !variable.references.some((reference) => {
       return reference.isWrite() && !reference.init;
@@ -35,7 +36,10 @@ function _isInsideTest({ sourceCode, node }) {
   if (!current || current.type === "FunctionDeclaration") {return false;}
   const call = current.parent;
   if (call?.type !== "CallExpression" || call.optional || call.arguments[1] !== current || call.callee.type !== "Identifier") {return false;}
-  const binding = getValueImportFromIdentifier({ sourceCode, identifier: call.callee });
+  const binding = getValueImportFromIdentifier({
+    sourceCode,
+    identifier: call.callee,
+  });
   return binding?.source === "vitest" && ["it", "test"].includes(binding.imported);
 }
 

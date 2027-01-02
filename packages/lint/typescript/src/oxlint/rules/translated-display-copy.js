@@ -130,11 +130,17 @@ function _getNotificationApi({ sourceCode, call }) {
   }
   const callee = call.callee;
   if (callee.type === "Identifier") {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: callee,
+    });
     return binding?.source === "@/utils/notifications/notify" && NOTIFY_APIS.has(binding.imported) ? binding.imported : undefined;
   }
   if (callee.type === "MemberExpression" && !callee.optional && !callee.computed && callee.object.type === "Identifier" && callee.property.type === "Identifier" && ["show", "update"].includes(callee.property.name)) {
-    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee.object });
+    const binding = getValueImportFromIdentifier({
+      sourceCode,
+      identifier: callee.object,
+    });
     return binding?.source === "@mantine/notifications" && binding.imported === "notifications" ? "notifications" : undefined;
   }
   return undefined;

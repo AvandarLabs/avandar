@@ -11,12 +11,12 @@ function _fixture({
 }: {
   path: string;
   source: string;
-  targets?: readonly Readonly<{
+  targets?: ReadonlyArray<Readonly<{
     line: number;
     text: string;
     last?: boolean;
     column?: number;
-  }>[];
+  }>>;
 }) {
   return {
     path,

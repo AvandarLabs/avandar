@@ -138,7 +138,8 @@ const RESERVED_NAMES = new Set([
 
 /**
  * Finds runner import candidates for createNativeSeedFromSource and
- * makeUiWitnessesFromSource. The engine must still resolve an original Vitest binding
+ * makeUiWitnessesFromSource.
+ * The engine must still resolve an original Vitest binding
  * to credit an assertion witness.
  */
 export function getTestWitnessContextFromSource(source: string): {

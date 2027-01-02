@@ -89,12 +89,12 @@ const PRODUCT_EXCLUSIONS = [
 ];
 
 /** Files and expected diagnostic codes for root UI rule coverage. */
-export const FIXTURES: readonly Readonly<{
+export const FIXTURES: ReadonlyArray<Readonly<{
   path: string;
   source: string;
   codes: readonly string[];
   ignored?: boolean;
-}>[] = [
+}>> = [
   { path: "src/Row.tsx", source: ROW_TS, codes: [RENDER] },
   { path: "src/StyledRow.jsx", source: STYLED_ROW_JS, codes: [RENDER, STYLE, STYLE] },
   { path: "src/StyledRow.js", source: STYLED_ROW_JS, codes: [JSX_EXTENSION] },

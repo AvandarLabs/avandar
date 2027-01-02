@@ -48,7 +48,10 @@ function _getBuilderReturn(builder) {
   })) {
     return undefined;
   }
-  return { result: unwrapTransparentExpression(returned.argument), declarations };
+  return {
+    result: unwrapTransparentExpression(returned.argument),
+    declarations,
+  };
 }
 
 /**
@@ -344,7 +347,9 @@ export function isStatelessBuilder({ sourceCode, builder }) {
     proved: new Map(),
     provedFunctions: new Map(),
   };
-  const { declarations } = _getBuilderReturn(unwrapTransparentExpression(builder));
+  const { declarations } = _getBuilderReturn(
+    unwrapTransparentExpression(builder),
+  );
   return declarations.every((statement) => {
     return statement.declarations.every((entry) => {
       const variables = sourceCode.getDeclaredVariables(statement);

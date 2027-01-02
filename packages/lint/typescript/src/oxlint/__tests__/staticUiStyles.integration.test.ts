@@ -19,13 +19,14 @@ const negativeAttributes = [
   "className={`w-full ${value}`}", 'className="w&#45;full"',
   "className={\"w-\\u0066ull\"}", 'p="md"',
 ];
-const fixtures: Array<{
+type StyleFixture = {
   path: string;
   source: string;
   reports: string[];
   targets: string[];
   last?: boolean;
-}> = [
+};
+const fixtures: StyleFixture[] = [
   { path: "style.tsx", source: 'const view = <Box style={{ flex: 1 }} styles={{ root: { width: -2, color: `red` } }} />;\n', reports: [`1: ${styleMessage}`, `1: ${styleMessage}`], targets: ["style", "styles"] },
   { path: "tokens.tsx", source: `const view = <Box className="${tokens.join(" \t")}" />;\n`, reports: tokens.map(() => {return `1: ${classMessage}`}), targets: tokens },
   { path: "mixed.tsx", source: 'const view = <Box style={{ flex: 1 }} className="logo w-full text-left" />;\n', reports: [`1: ${styleMessage}`, `1: ${classMessage}`, `1: ${classMessage}`], targets: ["style", "w-full", "text-left"] },

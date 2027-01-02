@@ -8,7 +8,7 @@ type Props = LayoutStubRowOptions & {
   virtualizer: Virtualizer<HTMLDivElement, Element> | undefined;
 };
 
-/** Renders LayoutStubList's options directly or inside its virtualized window. */
+/** Renders LayoutStubList options directly or inside its virtualized window. */
 export function LayoutStubRows({
   virtualizer,
   ...rowOptions
