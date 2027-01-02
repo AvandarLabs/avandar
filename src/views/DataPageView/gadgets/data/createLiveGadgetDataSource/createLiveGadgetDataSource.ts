@@ -149,8 +149,7 @@ async function _loadGadget({
     }
     const loadRequest = request.loadRequest;
     if (_usesReaderMapAccess(request) && loadRequest.type === "map") {
-      // The viewer subscribes to access for the actual live configuration.
-      // This result only hands off to that boundary.
+      // ReaderMapViewerAccess handles drawing the live configuration.
       return _loadedMapResult();
     }
     const reason = await _getUnavailableReason({

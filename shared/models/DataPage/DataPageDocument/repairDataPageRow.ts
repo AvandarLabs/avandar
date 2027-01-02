@@ -1,11 +1,11 @@
 import { prop, propNotEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid.ts";
 import { DATA_PAGE_WIDTH_UNITS } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
+import { makeBlankDataPageParagraph } from "$/models/DataPage/DataPageDocument/makeBlankDataPageParagraph.ts";
 import type {
   DataPageBlock,
   DataPageColumn,
   DataPageRowBlock,
-  DataPageTextBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 
 function _makeFullRowWidths(widths: readonly number[]): number[] {
@@ -26,11 +26,6 @@ function _makeFullRowWidths(widths: readonly number[]): number[] {
     scaledEnd = nextEnd;
     return result;
   });
-}
-
-/** Makes the empty paragraph used to keep a page or column editable. */
-export function makeBlankDataPageParagraph(): DataPageTextBlock {
-  return { type: "paragraph", id: uuid(), content: [] };
 }
 
 function _keepRowWithBlankColumn(options: {

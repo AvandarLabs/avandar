@@ -88,7 +88,7 @@ export function PageTitle({ input, onEnterBody }: Props): ReactNode {
   if (saving?.status === "stale" || saving?.status === "refused") {
     return (
       <div className={css.pageTitle}>
-        <h1 className={`${css.pageTitleInput} ${css.lockedTitle}`}>
+        <h1 className={`${css.pageTitleInput} ${css.pageTitleLocked}`}>
           {title.trim() ? title : t`Untitled page`}
         </h1>
       </div>

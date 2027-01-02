@@ -3,7 +3,7 @@ import { isDesktop } from "$/platform/isDesktop";
 import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
-import { isPhone } from "@/views/DataPageView/page/PageView/isPhone";
+import { isPhone } from "@/views/DataPageView/page/PageView/isPhone/isPhone";
 import { DataPagePictureSourceContext } from "@/views/DataPageView/pictures/DataPagePictureSourceContext";
 import { useHeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import { LeavePageDialog } from "@/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog";

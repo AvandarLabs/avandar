@@ -1,12 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { VisuallyHidden } from "@mantine/core";
-import cx from "clsx";
 import { PageByline } from "../blocks/PageByline/PageByline";
 import { PageCoverPicture } from "../blocks/PageCoverPicture/PageCoverPicture";
 import { PageLogoPicture } from "../blocks/PageLogoPicture/PageLogoPicture";
-import headerClasses from "../page/PageHeader/PageHeader.module.css";
-import titleClasses from "../page/PageHeader/PageTitle/PageTitle.module.css";
-import classes from "./Reader.module.css";
+import classes from "./ReaderHeader.module.css";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
 
@@ -22,7 +19,8 @@ export function ReaderHeader({ header, titleId }: Readonly<Props>): ReactNode {
   const title = header.title.trim() ? header.title : t`Untitled page`;
   return (
     <header
-      className={cx(headerClasses.pageHeader, classes.part)}
+      className={classes.readerHeader}
+      data-reader-part=""
       data-page-header=""
     >
       {cover ? <PageCoverPicture picture={cover} /> : null}
@@ -32,17 +30,14 @@ export function ReaderHeader({ header, titleId }: Readonly<Props>): ReactNode {
           {title}
         </VisuallyHidden>
       ) : (
-        <div className={titleClasses.pageTitle}>
-          <h1
-            id={titleId}
-            className={cx(titleClasses.pageTitleInput, classes.title)}
-          >
+        <div className={classes.readerHeaderTitle}>
+          <h1 id={titleId} className={classes.readerHeaderHeading}>
             {title}
           </h1>
         </div>
       )}
       <PageByline header={header} />
-      <div aria-hidden className={headerClasses.pageHeaderSpace} />
+      <div aria-hidden className={classes.readerHeaderSpace} />
     </header>
   );
 }

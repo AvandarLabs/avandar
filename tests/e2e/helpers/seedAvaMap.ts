@@ -82,7 +82,7 @@ function _buildSeededLayer(sourceDataset: SeededMapDataset) {
  * Inserts a map owned by the given user and returns its id.
  *
  * Source datasets create Dataset-backed V1 layers, for example to exercise
- * map access across several sources. Without sources the map is empty.
+ * maps with several sources. With no sources the map is empty.
  *
  * This seeds a test precondition before a page loads, so the application's
  * React Query cache cannot become stale from a direct database write.

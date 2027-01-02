@@ -22,6 +22,6 @@
   color: var(--page-quiet-color, var(--mantine-color-dimmed));
 }
 
-.lockedTitle {
+.pageTitleLocked {
   margin-block: 0;
 }

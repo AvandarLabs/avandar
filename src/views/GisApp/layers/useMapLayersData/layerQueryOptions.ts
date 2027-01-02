@@ -18,7 +18,7 @@ import type { UseQueryOptions } from "@tanstack/react-query";
 
 /** The render inputs every layer's query reads, including its last data. */
 export type LayerQueryContext = {
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   onGrantDenied?: (grantId: string) => void;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;

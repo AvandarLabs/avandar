@@ -16,17 +16,24 @@ import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { E2EGlobalViewerMembership } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import type { Browser, BrowserContext } from "@playwright/test";
 
-type AuthorAccessOptions = Readonly<{
+type AuthorAccessOptions = {
   browser: Browser;
   baseURL: string | undefined;
   e2eWorkerDb: E2EWorkerDb;
   e2eViewerMembership: E2EGlobalViewerMembership;
-}>;
+};
 
-async function _seedSharedAuthorDraft({
-  e2eWorkerDb,
-  e2eViewerMembership,
-}: AuthorAccessOptions): Promise<{ id: string; secret: string }> {
+type SeedAuthorDraftOptions = Pick<
+  AuthorAccessOptions,
+  "e2eWorkerDb" | "e2eViewerMembership"
+> & {
+  resources: { id?: string };
+};
+
+async function _seedSharedAuthorDraft(
+  options: Readonly<SeedAuthorDraftOptions>,
+): Promise<{ id: string; secret: string }> {
+  const { e2eWorkerDb, e2eViewerMembership, resources } = options;
   const { admin, workspaceId, viewerUserId } = e2eViewerMembership;
   const document = makeEmptyDraftDocument();
   const secret = "Private paragraph visible only to the author";
@@ -43,6 +50,7 @@ async function _seedSharedAuthorDraft({
     visibility: "workspace",
     snapshotRevision: crypto.randomUUID(),
   });
+  resources.id = id;
   await admin
     .from("data_pages")
     .update({ config: {} })
@@ -117,36 +125,71 @@ async function _checkDraftAccess({
 
 /** Checks that only the author can read a shared page draft. */
 export async function verifyDraftAuthorAccess(
-  options: AuthorAccessOptions,
+  options: Readonly<AuthorAccessOptions>,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, e2eViewerMembership } = options;
   const { admin, viewerUserId } = e2eViewerMembership;
-  const { id, secret } = await _seedSharedAuthorDraft(options);
-  const author = await browser.newContext({ baseURL });
-  const viewer = await browser.newContext({ baseURL });
+  const resources: { id?: string } = {};
+  let author: BrowserContext | undefined;
+  let viewer: BrowserContext | undefined;
   try {
+    const { id, secret } = await _seedSharedAuthorDraft({
+      ...options,
+      resources,
+    });
+    author = await browser.newContext({ baseURL });
+    viewer = await browser.newContext({ baseURL });
     const path = `/${e2eWorkerDb.workspaceSlug}/dashboards/preview/${id}`;
     await _checkDraftAccess({ author, viewer, path, secret, e2eWorkerDb });
   } finally {
-    await author.close();
-    await viewer.close();
-    await admin
-      .from("resource_shares")
-      .delete()
-      .eq("resource_type", "data_page")
-      .eq("resource_id", id)
-      .eq("principal_id", viewerUserId);
-    await deleteDataPagesByIds({ admin, dataPageIds: [id] });
+    try {
+      await author?.close();
+    } finally {
+      try {
+        await viewer?.close();
+      } finally {
+        const { id } = resources;
+        if (id) {
+          try {
+            await admin
+              .from("resource_shares")
+              .delete()
+              .eq("resource_type", "data_page")
+              .eq("resource_id", id)
+              .eq("principal_id", viewerUserId);
+          } finally {
+            await deleteDataPagesByIds({ admin, dataPageIds: [id] });
+          }
+        }
+      }
+    }
   }
 }
 
+async function _expectDraftNotFound({
+  context,
+  path,
+  user,
+}: Readonly<{
+  context: BrowserContext;
+  path: string;
+  user: E2EWorkerDb["secondaryUser"];
+}>): Promise<void> {
+  const page = await context.newPage();
+  await signInAtPath({ page, path, user });
+  await expect(page.getByText("Not Found", { exact: true })).toBeVisible({
+    timeout: MEDIUM_WAIT,
+  });
+}
+
+type CrossWorkspaceOptions = Pick<
+  AuthorAccessOptions,
+  "browser" | "baseURL" | "e2eWorkerDb"
+>;
+
 /** Checks that an unrelated workspace member cannot open a draft. */
 export async function verifyCrossWorkspaceDraftAccess(
-  options: Readonly<{
-    browser: Browser;
-    baseURL: string | undefined;
-    e2eWorkerDb: E2EWorkerDb;
-  }>,
+  options: Readonly<CrossWorkspaceOptions>,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb } = options;
   const admin = createSupabaseAdminClient();
@@ -161,28 +204,31 @@ export async function verifyCrossWorkspaceDraftAccess(
     document: makeEmptyDraftDocument(),
   });
   const otherSlug = `${e2eWorkerDb.workspaceSlug}-reader-other`;
-  const context = await browser.newContext({ baseURL });
+  let context: BrowserContext | undefined;
   try {
+    context = await browser.newContext({ baseURL });
     await provisionFreshE2EWorkspaceForOwner({
       ownerEmail: e2eWorkerDb.secondaryUser.email,
       workspaceSlug: otherSlug,
     });
-    const page = await context.newPage();
-    await signInAtPath({
-      page,
+    await _expectDraftNotFound({
+      context,
       path: `/${otherSlug}/dashboards/preview/${id}`,
       user: e2eWorkerDb.secondaryUser,
     });
-    await expect(page.getByText("Not Found", { exact: true })).toBeVisible({
-      timeout: MEDIUM_WAIT,
-    });
   } finally {
-    await context.close();
-    await deleteDataPagesByIds({ admin, dataPageIds: [id] });
-    await purgeE2EWorkspacesForOwner({
-      supabaseAdminClient: admin,
-      ownerEmail: e2eWorkerDb.secondaryUser.email,
-      workspaceSlug: otherSlug,
-    });
+    try {
+      await context?.close();
+    } finally {
+      try {
+        await deleteDataPagesByIds({ admin, dataPageIds: [id] });
+      } finally {
+        await purgeE2EWorkspacesForOwner({
+          supabaseAdminClient: admin,
+          ownerEmail: e2eWorkerDb.secondaryUser.email,
+          workspaceSlug: otherSlug,
+        });
+      }
+    }
   }
 }

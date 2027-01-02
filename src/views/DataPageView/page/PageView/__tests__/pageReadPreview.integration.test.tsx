@@ -52,7 +52,7 @@ vi.mock("@/views/DataPageView/gadgets/data/useLiveGadgetDataSource", () => {
 
 beforeAll(async () => {
   // Evaluate the reader's modules before starting the DOM assertion timeout.
-  await import("../PageReaderView");
+  await import("../PageReaderView/PageReaderView");
 });
 
 let editor: Editor | undefined;

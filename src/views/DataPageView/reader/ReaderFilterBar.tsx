@@ -1,6 +1,6 @@
 import { hashKey } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { PAGE_STACKING_LIMIT } from "../layout/PageStacking";
+import { PAGE_STACKING_LIMIT } from "../layout/PageStacking/PageStacking";
 import { FilterBar } from "../page/filters/FilterBar/FilterBar";
 import { getPageSources } from "../page/filters/getPageSources/getPageSources";
 import { useCountUnfollowed } from "../page/filters/useCountUnfollowed/useCountUnfollowed";

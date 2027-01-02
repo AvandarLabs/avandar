@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { expect } from "./fixtures/e2e.fixture";
 import { seedDataPageWithDraft } from "./helpers/dataPageHelpers";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
@@ -26,19 +27,20 @@ import type { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilter
 import type { Page, Browser, TestInfo } from "@playwright/test";
 
 function _clearFilterDefaults(
-  filter: DataPageDocument.Filter,
+  inputFilter: DataPageDocument.Filter,
 ): DataPageDocument.Filter {
-  switch (filter.mode) {
-    case "select_single":
-    case "select_multi":
+  return match(inputFilter)
+    .with({ mode: "select_single" }, { mode: "select_multi" }, (filter) => {
       return { ...filter, defaults: [] };
-    case "contains":
+    })
+    .with({ mode: "contains" }, (filter) => {
       return { ...filter, default: "" };
-    case "date_range": {
+    })
+    .with({ mode: "date_range" }, (filter) => {
       const { start: _start, end: _end, ...empty } = filter;
       return empty;
-    }
-  }
+    })
+    .exhaustive();
 }
 
 function _clearBlockFilterDefaults(

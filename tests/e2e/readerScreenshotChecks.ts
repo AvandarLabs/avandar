@@ -2,7 +2,7 @@ import { expect } from "./fixtures/e2e.fixture";
 import type { Locator, Page } from "@playwright/test";
 
 type Padding = { value: string; priority: string };
-type Dimensions = Readonly<{ width: number; height: number }>;
+type Dimensions = { width: number; height: number };
 
 async function _extendBlockRoot(block: Locator): Promise<Padding> {
   return await block.evaluate((element) => {
@@ -70,7 +70,7 @@ async function _getBlockCapture({
   page,
   block,
   size,
-}: Readonly<{ page: Page; block: Locator; size: Dimensions }>) {
+}: Readonly<{ page: Page; block: Locator; size: Readonly<Dimensions> }>) {
   await page.evaluate(async () => {
     return new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
@@ -142,7 +142,7 @@ async function _restoreBlockPadding({
 export async function takeBlockPicture(
   page: Page,
   block: Locator,
-  size: Dimensions,
+  size: Readonly<Dimensions>,
 ): Promise<{ image: Buffer; phase: object }> {
   const bottom = await _extendBlockRoot(block);
   let top: Awaited<ReturnType<typeof _alignBlockWithPixelGrid>> | undefined;

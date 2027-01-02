@@ -136,7 +136,7 @@ viewerTest(
 );
 
 viewerTest(
-  "an editor cannot load any layer or its title from a map with private data",
+  "Editor preview. A reader's map is drawn only after every dataset in it has been checked.",
   async ({ browser, baseURL, e2eWorkerDb, e2eViewerMembership }) => {
     await verifyPrivateMapAccess({
       browser,

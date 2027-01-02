@@ -1807,7 +1807,7 @@ msgstr "Karatasi ina safu ya kichwa"
 msgid "Wider than the text"
 msgstr "Pana zaidi ya maandishi"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 msgid "Phone view"
 msgstr "Mwonekano wa simu"
@@ -6569,7 +6569,7 @@ msgid "Columns added"
 msgstr "Safu wima zimeongezwa"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
@@ -9889,7 +9889,7 @@ msgstr "Pakua PDF"
 msgid "Enter a name."
 msgstr "Weka jina."
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "How the page looks on a phone."
 msgstr "Jinsi ukurasa unavyoonekana kwenye simu."
 
@@ -12799,7 +12799,7 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "Malipo yako yalifanikiwa!"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "What readers see."
 msgstr "Wanachoona wasomaji."
 
@@ -13007,7 +13007,7 @@ msgstr "Seti iliyounganishwa ya data inahitaji angalau safu moja, na hakuna "
 msgid "Remove row filter"
 msgstr "Ondoa kichujio cha safu"
 
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
 msgstr "Rasimu. Watu wanaoweza kuhariri ukurasa huu pekee ndio wanaoweza "
 "kuuona."

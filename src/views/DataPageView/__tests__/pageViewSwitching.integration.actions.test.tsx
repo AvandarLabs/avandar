@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
-import { getPagePlace } from "@/views/DataPageView/page/PageView/pagePlace";
+import { PagePlace } from "@/views/DataPageView/page/PageView/PagePlace/PagePlace";
 import { A, COUNTY, makeChart } from "./pageFiltersInEditor.fixtures";
 import { chooseKern, openView } from "./pageViewSwitching.testFixtures";
 import { startPicture } from "./pictureLeavingFixtures";
@@ -197,7 +197,10 @@ it("keeps the same tile under the filter bar when a row reflows in Phone view", 
   expect(outer.scrollTop).toBe(0);
   openView("Edit");
   outer.scrollTop = 505;
-  expect(getPagePlace(outer)).toEqual({ blockId: "anchor", offset: -1 });
+  expect(PagePlace.fromScroller(outer)).toEqual({
+    blockId: "anchor",
+    offset: -1,
+  });
 
   openView("Reader");
 

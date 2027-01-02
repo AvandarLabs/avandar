@@ -19,7 +19,7 @@ import {
   createStoredDraft,
   createDraftDocument,
   renderLoadedRoute,
-} from "./-previewRoute.testFixtures";
+} from "../../../../../views/DataPageView/DraftReaderView/__tests__/previewRoute.testFixtures";
 
 describe("opening a saved draft at the preview address", () => {
   beforeEach(() => {
@@ -232,5 +232,5 @@ describe("opening a saved draft at the preview address", () => {
 });
 
 await vi.hoisted(async () => {
-  await import("./-previewRoute.testFixtures");
+  await import("../../../../../views/DataPageView/DraftReaderView/__tests__/previewRoute.testFixtures");
 });

@@ -43,7 +43,7 @@ export function AppToolbar({
 
   return (
     <Group
-      className={floatingToolbar ? undefined : css.bar}
+      className={floatingToolbar ? undefined : css.appToolbarBar}
       px="xxs"
       py="xxs"
       // A floating toolbar overlays the view rather than banding across it, so

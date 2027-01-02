@@ -1,4 +1,3 @@
-import { Paper } from "@avandar/ui";
 import { notFound } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -7,9 +6,9 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
 import { BrokenPageNotice } from "@/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice";
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
-import { DataPageProblem } from "@/views/DataPageView/page/DataPageProblem/DataPageProblem";
 import { DataPageSkeleton } from "@/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton";
-import { DraftReaderPage } from "./DraftReaderPage";
+import { DraftReaderPage } from "./DraftReaderPage/DraftReaderPage";
+import { DraftReaderProblemPanel } from "./DraftReaderProblemPanel";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
@@ -42,34 +41,13 @@ function useDraftRead({
   return { user, query, preview, read };
 }
 
-function _renderDraftProblem(onRetry: () => void): ReactNode {
-  return (
-    <Paper maw={720} mx="auto" p={0}>
-      <DataPageProblem onRetry={onRetry} />
-    </Paper>
-  );
-}
-
-function _renderBrokenPage(
-  options: Readonly<Pick<Props, "name" | "workspaceSlug">>,
-): ReactNode {
-  return (
-    <Paper maw={720} mx="auto" p={0}>
-      <BrokenPageNotice {...options} />
-    </Paper>
-  );
-}
-
 /**
  * Opens the saved draft for the account that reached the page's view address.
  */
-export function DraftReaderView(options: Readonly<Props>): ReactNode {
-  const { name, renderFallback, ...draftPageProps } = options;
+export function DraftReaderView(props: Readonly<Props>): ReactNode {
+  const { name, renderFallback, ...draftPageProps } = props;
   const { dataPageId, accountId, workspaceSlug } = draftPageProps;
-  const { user, query, preview, read } = useDraftRead({
-    dataPageId,
-    accountId,
-  });
+  const { user, query, preview, read } = useDraftRead(draftPageProps);
   if (user?.id !== accountId) {
     return null;
   }
@@ -77,9 +55,7 @@ export function DraftReaderView(options: Readonly<Props>): ReactNode {
     return <DataPageSkeleton withToolbar={false} />;
   }
   if (query.isError) {
-    return _renderDraftProblem(() => {
-      void query.refetch();
-    });
+    return <DraftReaderProblemPanel refetch={query.refetch} />;
   }
   if (preview?.kind === "not-found") {
     throw notFound();
@@ -94,7 +70,11 @@ export function DraftReaderView(options: Readonly<Props>): ReactNode {
     return <ReloadNotice dataPageId={dataPageId} withPaper />;
   }
   if (read.status === "invalid") {
-    return _renderBrokenPage({ name, workspaceSlug });
+    return (
+      <DraftReaderProblemPanel>
+        <BrokenPageNotice name={name} workspaceSlug={workspaceSlug} />
+      </DraftReaderProblemPanel>
+    );
   }
 
   return (

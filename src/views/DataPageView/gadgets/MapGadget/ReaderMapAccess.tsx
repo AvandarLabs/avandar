@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * Keeps DataFrame and MapGadgetWidget on the same access decision and map
- * configuration when displaying a live map to a reader.
+ * Supplies the same map configuration to DataFrame and MapGadgetWidget.
+ * A reader's map is drawn only after every dataset in it has been checked.
  */
 export function ReaderMapAccess({
   data,

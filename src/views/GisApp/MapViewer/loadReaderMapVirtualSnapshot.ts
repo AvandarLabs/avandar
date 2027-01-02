@@ -2,10 +2,7 @@ import { makeIdLookupMap, promiseReduce } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
-import {
-  getDatasetIdsFromReaderMapConcepts,
-  loadReaderMapConcepts,
-} from "./readerMapDependencyHelpers";
+import { ReaderMapDependencies } from "./ReaderMapDependencies";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -99,8 +96,10 @@ async function _visitDatasetBranch({
   }
   const { datasetIds, conceptIds } = dependencies;
   if (conceptIds.length > 0) {
-    traversal.sources ??= (await loadReaderMapConcepts(workspaceId)).sources;
-    const mapped = getDatasetIdsFromReaderMapConcepts({
+    traversal.sources ??= (
+      await ReaderMapDependencies.loadConcepts(workspaceId)
+    ).sources;
+    const mapped = ReaderMapDependencies.getDatasetIdsFromConcepts({
       conceptIds,
       sources: traversal.sources,
     });
@@ -165,9 +164,8 @@ async function _visitDatasets({
 }
 
 /**
- * Returns the exact records useReaderMapGrant checks for a live reader map.
- * Missing or circular dependencies deny the map. A failed metadata request
- * rejects so the reader can retry the check.
+ * Collects virtual dataset definitions and their dependencies for
+ * useReaderMapGrant. The caller can retry a failed metadata request.
  */
 export async function loadReaderMapVirtualSnapshot({
   userId,

@@ -1,15 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
-import { ReaderMapAccess } from "../MapGadget/ReaderMapAccess";
 import { DataFrameContent } from "./DataFrameContent";
 import { DataFrameFilterLine } from "./DataFrameFilterLine";
+import { DataFrameMap } from "./DataFrameMap";
 import { DataFrameSection } from "./DataFrameSection";
 import { DataFrameTitle } from "./DataFrameTitle";
 import { getAutomaticTitle } from "./getAutomaticTitle";
-import { ResettableGadgetBoundary } from "./ResettableGadgetBoundary";
 import { useDataFrameEditing } from "./useDataFrameEditing";
 import { useDataFrameState } from "./useDataFrameState";
-import type { MapGadgetSettings } from "$/models/DataPage/gadgets/MapGadgetDescriptor/MapGadgetDescriptor";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
@@ -68,46 +66,27 @@ type FrameSectionOptions = {
   unavailableLabel: string;
 };
 
-function _renderGadgetDrawing({
+function _isPrivateUnavailable({
   mode,
-  gadgetProps,
-  frame,
   presented,
-  retry,
-}: Readonly<Omit<FrameSectionOptions, "unavailableLabel">>): ReactNode {
-  const { onChange } = gadgetProps;
-  const { setSettingsOpen } = frame;
+}: Readonly<Pick<FrameSectionOptions, "mode" | "presented">>): boolean {
   return (
-    <DataFrameContent
-      mode={mode}
-      {...gadgetProps}
-      {...frame}
-      state={presented}
-      retry={retry}
-      saveSettings={onChange && frame.saveSettings}
-      chooseSettings={
-        onChange &&
-        (() => {
-          setSettingsOpen(true);
-        })
-      }
-    />
+    mode !== "edit" &&
+    presented.kind === "unavailable" &&
+    presented.reason !== "failed"
   );
 }
 
-function _renderFrameSection({
-  mode,
-  gadgetProps,
-  frame,
-  presented,
-  retry,
-  unavailableLabel,
-}: Readonly<FrameSectionOptions>): ReactNode {
-  const { block } = gadgetProps;
-  const privateUnavailable =
-    mode !== "edit" &&
-    presented.kind === "unavailable" &&
-    presented.reason !== "failed";
+function _renderFrameSection(
+  options: Readonly<FrameSectionOptions>,
+): ReactNode {
+  const { mode, gadgetProps, frame, presented, retry, unavailableLabel } =
+    options;
+  const { block, onChange } = gadgetProps;
+  const chooseSettings = () => {
+    frame.setSettingsOpen(true);
+  };
+  const privateUnavailable = _isPrivateUnavailable({ mode, presented });
   const name = _getDisplayedName({ block, mode, presented });
   return (
     <DataFrameSection
@@ -130,64 +109,16 @@ function _renderFrameSection({
           closeAddedFilter={frame.closeAddedFilter}
         />
       )}
-      {_renderGadgetDrawing({ mode, gadgetProps, frame, presented, retry })}
-    </DataFrameSection>
-  );
-}
-
-type AuthorizedFrameOptions = Pick<
-  GadgetFrameProps,
-  "mode" | "block" | "data"
-> & {
-  frame: ReturnType<typeof useDataFrame>;
-  mapId: Extract<
-    NonNullable<ReturnType<typeof useDataFrame>["shownRequest"]>,
-    { type: "map" }
-  >["mapId"];
-  renderFrame: (
-    options: Readonly<{
-      presented: GadgetFrameState;
-      retry?: ReturnType<typeof useDataFrame>["retry"];
-    }>,
-  ) => ReactNode;
-};
-
-function _renderAuthorizedMapFrame({
-  mode,
-  block,
-  data,
-  frame,
-  mapId,
-  renderFrame,
-}: Readonly<AuthorizedFrameOptions>): ReactNode {
-  const { state } = frame;
-  // The map descriptor validated the settings of the block being drawn.
-  const { view: camera } = frame.shown.block.settings as MapGadgetSettings;
-  return (
-    <ResettableGadgetBoundary kind={block.kind} mode={mode} retry={frame.retry}>
-      <ReaderMapAccess
-        key={camera.type === "bookmark" ? camera.bookmarkId : camera.type}
-        data={data}
-        mapId={mapId}
-        renderFrame={(access, retry) => {
-          switch (access) {
-            case "ready":
-              return renderFrame({ presented: state });
-            case "loading":
-              return renderFrame({ presented: { kind: "loading" } });
-            case "noAccess":
-              return renderFrame({
-                presented: { kind: "unavailable", reason: "restricted" },
-              });
-            case "failed":
-              return renderFrame({
-                presented: { kind: "unavailable", reason: "failed" },
-                retry,
-              });
-          }
-        }}
+      <DataFrameContent
+        mode={mode}
+        {...gadgetProps}
+        {...frame}
+        state={presented}
+        retry={retry}
+        saveSettings={onChange && frame.saveSettings}
+        chooseSettings={onChange && chooseSettings}
       />
-    </ResettableGadgetBoundary>
+    </DataFrameSection>
   );
 }
 
@@ -227,12 +158,10 @@ export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
   ) {
     return renderFrame({ presented: state });
   }
-  return _renderAuthorizedMapFrame({
-    mode,
-    block,
-    data,
-    frame,
-    mapId: shownRequest.mapId,
-    renderFrame,
-  });
+  return (
+    <DataFrameMap
+      {...{ mode, block, data, frame, renderFrame }}
+      mapId={shownRequest.mapId}
+    />
+  );
 }

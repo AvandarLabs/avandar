@@ -215,7 +215,7 @@ export type RelationFetchedListener = (datasetId: Dataset.Id) => void;
  * nested reads. The opaque grant ID scopes results without exposing SQL.
  * Session membership and workspace relation checks still apply.
  */
-export type VirtualDatasetSnapshot = Readonly<{
+export type VirtualDatasetSnapshot = {
   grantId: string;
   /** A denial cancels all outstanding queries for this grant alone. */
   revocation: AbortController;
@@ -223,11 +223,11 @@ export type VirtualDatasetSnapshot = Readonly<{
   workspaceId: Workspace.Id;
   datasetsById: ReadonlyMap<Dataset.Id, Dataset.T>;
   definitionsById: ReadonlyMap<Dataset.Id, VirtualDataset.T>;
-}>;
+};
 
 /** Options for one Qetl query. */
 export type RunQetlQueryOptions = {
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   rawSql: string;
   returnType?: "parquet" | "js";
   datasetDuckDbLease?: DatasetDuckDbLease;
@@ -282,7 +282,7 @@ export type QetlRunQuery = {
 
 /** Options for the part of a Qetl query that runs under a held lease. */
 export type RunLeasedQueryOptions = {
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   freshColumnCatalog?: FreshColumnCatalog;
   /** Current SQL records shared by every nested rebuild in this execution. */
   freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;

@@ -3,7 +3,7 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageAccessDenials } from "./DataPageAccessDenials/DataPageAccessDenials";
 import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
-import { hasLiveDataPageDraftGrant } from "./hasLiveDataPageDraftGrant";
+import { LiveDataPageDraftGrant } from "./LiveDataPageDraftGrant";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { Session } from "@supabase/supabase-js";
@@ -51,7 +51,7 @@ async function _readLivePermission(
       minRole: "editor",
     });
     if (allowed && mirroredDraft) {
-      allowed = await hasLiveDataPageDraftGrant(dataPageId);
+      allowed = await LiveDataPageDraftGrant.hasDraftGrant(dataPageId);
     }
     return { kind: "checked", allowed };
   } catch (error) {

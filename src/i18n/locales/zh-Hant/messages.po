@@ -1726,7 +1726,7 @@ msgstr "該工作表有一個標題列"
 msgid "Wider than the text"
 msgstr "寬於文字內容"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 msgid "Phone view"
 msgstr "手機檢視"
@@ -6283,7 +6283,7 @@ msgid "Columns added"
 msgstr "已新增欄位"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
@@ -9479,7 +9479,7 @@ msgstr "下載 PDF"
 msgid "Enter a name."
 msgstr "輸入名稱。"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "How the page looks on a phone."
 msgstr "頁面在手機上的顯示效果。"
 
@@ -12278,7 +12278,7 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "您的結帳成功！"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "What readers see."
 msgstr "讀者看到的內容。"
 
@@ -12474,7 +12474,7 @@ msgstr "合併的資料集至少需要一個欄，且任何兩個欄的名稱都
 msgid "Remove row filter"
 msgstr "移除行篩選"
 
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
 msgstr "草稿。只有可以編輯此頁面的人才能檢視。"
 

@@ -277,7 +277,7 @@ it("keeps a chart's title, axis and series with its rows", async ({
   expect(screen.getByTestId("chart")).not.toHaveTextContent("cases");
 });
 
-it("keeps the previous map while checking access to the next map", async () => {
+it("Map and title pairing. A reader's map is drawn only after every dataset in it has been checked.", async () => {
   const ready: GadgetLoad = { status: "ready", result: { type: "map" } };
   const test = _setup({ block: _map(MAP_A), first: ready });
   await screen.findByText(MAP_A);

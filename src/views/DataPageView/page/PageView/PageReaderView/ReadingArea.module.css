@@ -1,0 +1,35 @@
+.readingAreaLayout {
+  display: contents;
+}
+
+.readingAreaPhoneBackground {
+  background: var(--ava-surface-body);
+  container: phone-preview / inline-size;
+  display: flex;
+  justify-content: center;
+  padding-block: var(--mantine-spacing-md);
+}
+
+.readingAreaPhone {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-default);
+  border-radius: 12px;
+  box-shadow: var(--mantine-shadow-md);
+  inline-size: min(390px, 100%);
+  max-block-size: 800px;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.readingAreaPhone:focus-visible {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: -2px;
+}
+
+@container phone-preview (width < 390px) {
+  .readingAreaPhone {
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

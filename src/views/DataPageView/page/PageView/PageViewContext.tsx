@@ -7,8 +7,7 @@ import {
   useState,
 } from "react";
 import { useDataPageEditorSession } from "../DataPageEditorSession";
-import { getPagePlace, getViewScroller } from "./pagePlace";
-import type { PagePlace } from "./pagePlace";
+import { PagePlace } from "./PagePlace/PagePlace";
 import type { ReactNode, RefObject } from "react";
 
 /** Available views in the data page editor. */
@@ -36,8 +35,9 @@ const DEFAULT_VIEW: PageViewState = {
 };
 
 /**
- * Keeps PageViewSwitch and PageViewArea in sync without redrawing editor
- * gadgets.
+ * Supplies view and scroll state to PageViewArea, PageReaderView and
+ * PageViewSwitch. DataPageEditor mounts it so PageSetupButton and
+ * UndoRedoButtons can follow the selected view.
  */
 export function PageViewProvider({
   children,
@@ -52,11 +52,16 @@ export function PageViewProvider({
       if (nextView === view) {
         return;
       }
-      const scroller = getViewScroller(area.current, view === "phone");
+      const scroller = PagePlace.getScrollerFromArea(
+        area.current ?? undefined,
+        view === "phone",
+      );
       // Keep the header and preview line in sight when the page is at its
       // start.
       place.current =
-        scroller && scroller.scrollTop > 0 ? getPagePlace(scroller) : undefined;
+        scroller && scroller.scrollTop > 0
+          ? PagePlace.fromScroller(scroller)
+          : undefined;
       selectedBlock.current = options?.showBlockId;
       if (view === "edit") {
         editor.commands.blur();
@@ -89,7 +94,8 @@ export function usePageView(): PageViewState {
 }
 
 /**
- * Coordinates view switching and scroll between the page toolbar and preview.
+ * Gives PageViewArea, PageReaderView and PageViewSwitch the selected view,
+ * scroll position and view-switch controls.
  */
 export function usePageViewArea(): Context {
   const value = useContext(PageViewContext);

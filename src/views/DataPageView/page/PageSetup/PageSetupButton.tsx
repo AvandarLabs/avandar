@@ -24,38 +24,33 @@ function useCloseSetupForPreview(isReadingOnly: boolean) {
   return [opened, setOpened] as const;
 }
 
-type TriggerOptions = {
-  label: string;
-  isReadingOnly: boolean;
-  opened: boolean;
-  canChange: () => boolean;
-  setOpened: (opened: boolean) => void;
-};
-
-function _renderSetupTrigger({
-  label,
+function usePageSetupPanel({
+  session,
   isReadingOnly,
-  opened,
-  canChange,
-  setOpened,
-}: Readonly<TriggerOptions>): ReactNode {
-  return (
-    <Button
-      variant="subtle"
-      color="neutral"
-      size="compact-sm"
-      leftSection={<IconSettings size={16} />}
-      data-page-setup-trigger=""
-      disabled={isReadingOnly}
-      onClick={() => {
-        if (opened || canChange()) {
-          setOpened(!opened);
-        }
-      }}
-    >
-      {label}
-    </Button>
-  );
+}: Readonly<{
+  session: ReturnType<typeof useDataPageEditorSession>;
+  isReadingOnly: boolean;
+}>) {
+  const header = useDataPageAttribute("header");
+  const style = useDataPageAttribute("style");
+  const [opened, setOpened] = useCloseSetupForPreview(isReadingOnly);
+  const { canChange, ...edits } = usePageSetupEdits(session);
+  function toggleSetup() {
+    if (opened || canChange()) {
+      setOpened(!opened);
+    }
+  }
+  return {
+    opened,
+    setOpened,
+    toggleSetup,
+    panelProps: {
+      header,
+      style,
+      showTitle: Boolean(header.hideTitle),
+      ...edits,
+    },
+  };
 }
 
 /** Opens the controls for a page's appearance and header. */
@@ -63,10 +58,10 @@ export function PageSetupButton(): ReactNode {
   const { t } = useLingui();
   const session = useDataPageEditorSession();
   const { isReadingOnly } = usePageView();
-  const header = useDataPageAttribute("header");
-  const style = useDataPageAttribute("style");
-  const [opened, setOpened] = useCloseSetupForPreview(isReadingOnly);
-  const { canChange, ...edits } = usePageSetupEdits(session);
+  const { opened, setOpened, panelProps, toggleSetup } = usePageSetupPanel({
+    session,
+    isReadingOnly,
+  });
   if (session.isReadOnly) {
     return null;
   }
@@ -81,21 +76,20 @@ export function PageSetupButton(): ReactNode {
       returnFocus={!isReadingOnly}
     >
       <Popover.Target>
-        {_renderSetupTrigger({
-          label: t`Page setup`,
-          isReadingOnly,
-          opened,
-          canChange,
-          setOpened,
-        })}
+        <Button
+          variant="subtle"
+          color="neutral"
+          size="compact-sm"
+          leftSection={<IconSettings size={16} />}
+          data-page-setup-trigger=""
+          disabled={isReadingOnly}
+          onClick={toggleSetup}
+        >
+          {t`Page setup`}
+        </Button>
       </Popover.Target>
       <Popover.Dropdown>
-        <PageSetupPanel
-          header={header}
-          style={style}
-          showTitle={Boolean(header.hideTitle)}
-          {...edits}
-        />
+        <PageSetupPanel {...panelProps} />
       </Popover.Dropdown>
     </Popover>
   );

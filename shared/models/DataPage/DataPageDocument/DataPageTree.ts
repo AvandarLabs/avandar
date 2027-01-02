@@ -7,10 +7,8 @@ import {
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
-import {
-  makeBlankDataPageParagraph,
-  repairDataPageRow,
-} from "$/models/DataPage/DataPageDocument/repairDataPageRow.ts";
+import { makeBlankDataPageParagraph } from "$/models/DataPage/DataPageDocument/makeBlankDataPageParagraph.ts";
+import { repairDataPageRow } from "$/models/DataPage/DataPageDocument/repairDataPageRow.ts";
 import { getCanvasItemStackOrder } from "$/models/DataPage/getCanvasItemStackOrder.ts";
 import type {
   DataPageBlock,

@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
 import { IconDeviceMobile, IconEye, IconPencil } from "@tabler/icons-react";
-import classes from "./PageView.module.css";
 import { usePageViewArea } from "./PageViewContext";
+import classes from "./PageViewSwitch.module.css";
 import type { PageView } from "./PageViewContext";
 import type { ReactNode } from "react";
 
@@ -56,9 +56,9 @@ export function PageViewSwitch(): ReactNode {
             value,
             label: (
               <Tooltip label={name}>
-                <span className={classes.switchLabel}>
+                <span className={classes.pageViewSwitchLabel}>
                   <Icon size={16} aria-hidden />
-                  <span className={classes.switchName}>{name}</span>
+                  <span className={classes.pageViewSwitchName}>{name}</span>
                 </span>
               </Tooltip>
             ),

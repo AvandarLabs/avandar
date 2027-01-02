@@ -2,7 +2,7 @@ import { createContext } from "react";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapViewerPopup } from "./getMapViewerPopupFromClick/getMapViewerPopupFromClick";
 
-/** Local reader choices that can outlive a canvas during an access check. */
+/** Camera, popup and legend choices for the reader's map. */
 export type ReaderMapInteraction = {
   view?: AvaMapConfig.ViewState;
   popup?: MapViewerPopup;
@@ -10,9 +10,8 @@ export type ReaderMapInteraction = {
 };
 
 /**
- * ReaderMapViewerAccess keeps the camera, popup and legend in memory while
- * access is rechecked. useLiveMapViewerState, MapViewerFrame and
- * MapViewerLegend use local state outside a data page reader.
+ * Shares ReaderMapViewerAccess's interaction state with
+ * useLiveMapViewerState, MapViewerFrame and MapViewerLegend.
  */
 export const ReaderMapInteractionContext = createContext<
   | {

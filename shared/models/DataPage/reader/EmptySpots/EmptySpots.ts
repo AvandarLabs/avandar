@@ -1,3 +1,4 @@
+import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors.ts";
 
@@ -47,37 +48,50 @@ function _getListForReaders(list: Readonly<DataPageDocument.List>): {
   };
 }
 
+const ALWAYS_FILLED_BLOCK_TYPE = P.union(
+  "code",
+  "divider",
+  "row",
+  "canvas",
+  "container",
+  "unknown",
+);
+
 function _getBlockOmission(
-  block: Readonly<DataPageDocument.Block>,
+  inputBlock: Readonly<DataPageDocument.Block>,
 ): BlockOmission {
-  switch (block.type) {
-    case "paragraph":
-    case "heading":
+  return match(inputBlock)
+    .with({ type: P.union("paragraph", "heading") }, (block) => {
       return block.hint !== undefined && _isBlankLine(block.content)
         ? "emptySpot"
         : undefined;
-    case "quote":
+    })
+    .with({ type: "quote" }, (block) => {
       return block.hint !== undefined &&
         _isBlankLine(block.content) &&
         !block.cite?.trim()
         ? "emptySpot"
         : undefined;
-    case "list": {
+    })
+    .with({ type: "list" }, (block) => {
       const result = _getListForReaders(block.list);
       if (result.list === undefined) {
         return "emptySpot";
       }
       return result.hasOmittedEntries ? "listEntries" : undefined;
-    }
-    case "image":
+    })
+    .with({ type: "image" }, (block) => {
       return block.picture === null ? "emptySpot" : undefined;
-    case "gadget":
+    })
+    .with({ type: "gadget" }, (block) => {
       return GadgetDescriptors.openBlock(block)?.isReady === false
         ? "emptySpot"
         : undefined;
-    default:
+    })
+    .with({ type: ALWAYS_FILLED_BLOCK_TYPE }, () => {
       return undefined;
-  }
+    })
+    .exhaustive();
 }
 
 function _isEmptySpot(block: Readonly<DataPageDocument.Block>): boolean {

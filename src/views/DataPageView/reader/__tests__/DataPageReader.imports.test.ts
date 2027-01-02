@@ -28,7 +28,7 @@ it(
   "has no static imports of editor packages or modules",
   () => {
     const { files, packages } = getStaticImports(
-      "src/views/DataPageView/reader/DataPageReader.tsx",
+      "src/views/DataPageView/reader/DataPageReader/DataPageReader.tsx",
     );
     const editorPackages = [...packages]
       .filter(([name]) => {

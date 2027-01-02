@@ -52,17 +52,32 @@ export function usePageReload(dataPageId: DataPage.Id | undefined): {
   return { alreadyTried, isReloading, isOffline, onReload };
 }
 
-function _renderReloadBand({
+function _renderReloadEmptyState({
+  title,
   message,
+  withPaper,
   action,
-}: Readonly<{ message: string; action: ReactNode }>): ReactNode {
-  return (
-    <Box className={css.reloadNoticeBand} px="lg" py="sm">
-      <Group justify="space-between" gap="sm">
-        <Text size="sm">{message}</Text>
-        {action}
-      </Group>
-    </Box>
+}: Readonly<{
+  title: string;
+  message: string;
+  withPaper: boolean;
+  action: ReactNode;
+}>): ReactNode {
+  const notice = (
+    <AppSlateEmptyState
+      className={css.reloadNotice}
+      title={title}
+      message={message}
+      messageColor={withPaper ? "neutral.7" : undefined}
+      action={action}
+    />
+  );
+  return withPaper ? (
+    <Paper maw={720} mx="auto" p={0}>
+      {notice}
+    </Paper>
+  ) : (
+    notice
   );
 }
 
@@ -91,26 +106,21 @@ export function ReloadNotice({
     />
   );
   if (canRead) {
-    return _renderReloadBand({ message, action });
+    return (
+      <Box className={css.reloadNoticeBand} px="lg" py="sm">
+        <Group justify="space-between" gap="sm">
+          <Text size="sm">{message}</Text>
+          {action}
+        </Group>
+      </Box>
+    );
   }
-  const notice = (
-    <AppSlateEmptyState
-      className={css.reloadNotice}
-      title={alreadyTried ? message : t`Reload to open this page`}
-      message={
-        alreadyTried
-          ? t`This page was made with a newer version of Avandar.`
-          : message
-      }
-      messageColor={withPaper ? "neutral.7" : undefined}
-      action={action}
-    />
-  );
-  return withPaper ? (
-    <Paper maw={720} mx="auto" p={0}>
-      {notice}
-    </Paper>
-  ) : (
-    notice
-  );
+  return _renderReloadEmptyState({
+    title: alreadyTried ? message : t`Reload to open this page`,
+    message: alreadyTried
+      ? t`This page was made with a newer version of Avandar.`
+      : message,
+    withPaper,
+    action,
+  });
 }

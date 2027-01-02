@@ -4,8 +4,8 @@ import type { ReaderLiveMapViewerResult } from "@/views/GisApp/MapViewer/MapView
 type DrawMap = Extract<ReaderLiveMapViewerResult, { kind: "ready" }>["draw"];
 
 /**
- * Shares the drawing from ReaderMapAccess with MapGadgetWidget. A live drawing
- * and the surrounding frame use the same map configuration and access check.
+ * Shares the drawing from ReaderMapAccess with MapGadgetWidget so the
+ * canvas and surrounding frame use the same map configuration.
  */
 export const MapGadgetDrawingContext = createContext<DrawMap | undefined>(
   undefined,

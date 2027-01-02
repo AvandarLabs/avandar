@@ -3,13 +3,10 @@ import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
-import {
-  createNestedQueryContext,
-  getNestedRebuildKey,
-  toNestedQueryOptions,
-} from "@/clients/qetl/QueryMediator/createNestedQueryContext";
+import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/createNestedQueryContext";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
+import { NestedQueryOptions } from "./NestedQueryOptions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -297,7 +294,10 @@ function _runNestedQuery(
   if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
     throw new CircularVirtualDatasetDependencyError(datasetId);
   }
-  const rebuildKey = getNestedRebuildKey({ queryOptions, nestedOptions });
+  const rebuildKey = NestedQueryOptions.getRebuildKeyFromQueryOptions({
+    queryOptions,
+    nestedOptions,
+  });
   const cached =
     rebuildKey === undefined ? undefined : context.rebuiltBlobs.get(rebuildKey);
   if (cached !== undefined) {
@@ -310,7 +310,10 @@ function _runNestedQuery(
       datasetId === undefined
         ? activeDatasetIds
         : [...activeDatasetIds, datasetId],
-    queryOptions: toNestedQueryOptions({ queryOptions, nestedOptions }),
+    queryOptions: NestedQueryOptions.makeFromQueryOptions({
+      queryOptions,
+      nestedOptions,
+    }),
   });
   if (rebuildKey !== undefined) {
     context.rebuiltBlobs.set(rebuildKey, running);

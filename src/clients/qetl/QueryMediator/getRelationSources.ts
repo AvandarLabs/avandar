@@ -287,7 +287,10 @@ async function _getExtractorsForSourceType(
 function _getSnapshotDataset({
   snapshot,
   id,
-}: Readonly<{ snapshot: VirtualDatasetSnapshot; id: Dataset.Id }>): Dataset.T {
+}: Readonly<{
+  snapshot: Readonly<VirtualDatasetSnapshot>;
+  id: Dataset.Id;
+}>): Dataset.T {
   const dataset = snapshot.datasetsById.get(id);
   if (
     !dataset ||
@@ -304,7 +307,7 @@ export async function getRelationSources(
   relation: readonly Dataset.Id[],
   options: Readonly<{
     freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
-    virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+    virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   }> = {},
 ): Promise<RelationSource[]> {
   const snapshot = options.virtualDatasetSnapshot;

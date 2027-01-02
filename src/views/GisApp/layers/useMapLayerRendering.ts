@@ -37,7 +37,7 @@ function _getSpatialFeatureCollections(
 
 /** Workspace metadata already checked for the map being drawn. */
 export type MapLayerMetadata = {
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   onGrantDenied?: (grantId: string) => void;
   datasets: readonly Dataset.T[];
   datasetColumns?: DatasetColumn.T[];

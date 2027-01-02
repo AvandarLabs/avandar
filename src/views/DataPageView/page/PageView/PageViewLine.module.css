@@ -1,0 +1,48 @@
+.pageViewLine {
+  align-items: center;
+  background: var(--mantine-color-neutral-0);
+  border-block-end: 1px solid var(--ava-border-default);
+  color: var(--mantine-color-neutral-8);
+  display: flex;
+  font-size: 13px;
+  gap: var(--mantine-spacing-xs);
+  justify-content: space-between;
+  min-block-size: 36px;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.pageViewLine[data-variant="draft"] {
+  background: var(--mantine-color-blue-0);
+  color: var(--mantine-color-neutral-palette-8);
+  padding-block: var(--mantine-spacing-xxs);
+}
+
+.pageViewLine[data-variant="draft"] > span {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+
+.pageViewLine[data-variant="draft"] svg {
+  color: var(--mantine-color-blue-7);
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .pageViewLine[data-variant="draft"] > a {
+    min-block-size: 40px;
+  }
+}
+
+.pageViewLineBack {
+  flex-shrink: 1;
+  height: auto;
+  min-block-size: 30px;
+  padding-block: var(--mantine-spacing-xxs);
+  white-space: normal;
+}
+
+.pageViewLineBackLabel {
+  overflow: visible;
+  white-space: normal;
+}

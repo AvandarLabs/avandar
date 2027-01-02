@@ -1,8 +1,9 @@
+import { match, P } from "ts-pattern";
 import { ImageBlock } from "../../blocks/ImageBlock/ImageBlock";
 import { getReaderBlockProps } from "./getReaderBlockProps";
 import { ReaderCanvas } from "./ReaderCanvas";
 import { ReaderContainer } from "./ReaderContainer";
-import { ReaderGadget } from "./ReaderGadget";
+import { ReaderGadget } from "./ReaderGadget/ReaderGadget";
 import { ReaderRow } from "./ReaderRow";
 import { ReaderText } from "./ReaderText/ReaderText";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -15,20 +16,32 @@ type Props = {
   numberPlace?: NumberPlace;
 };
 
+const TEXT_BLOCK_TYPE = P.union(
+  "paragraph",
+  "heading",
+  "quote",
+  "list",
+  "code",
+  "divider",
+);
+
 /** Dispatches each readable block from ReaderBlocks to its renderer. */
 export function ReaderBlock({
-  block,
+  block: inputBlock,
   isOnPage,
   numberPlace,
 }: Readonly<Props>): ReactNode {
-  switch (block.type) {
-    case "row":
+  return match(inputBlock)
+    .with({ type: "row" }, (block) => {
       return <ReaderRow row={block} isOnPage={isOnPage} />;
-    case "canvas":
+    })
+    .with({ type: "canvas" }, (block) => {
       return <ReaderCanvas canvas={block} isOnPage={isOnPage} />;
-    case "container":
+    })
+    .with({ type: "container" }, (block) => {
       return <ReaderContainer container={block} />;
-    case "gadget":
+    })
+    .with({ type: "gadget" }, (block) => {
       return (
         <ReaderGadget
           block={block}
@@ -36,13 +49,16 @@ export function ReaderBlock({
           numberPlace={numberPlace}
         />
       );
-    case "image":
+    })
+    .with({ type: "image" }, (block) => {
       return (
         <div {...getReaderBlockProps({ block, isOnPage })}>
           <ImageBlock block={block} />
         </div>
       );
-    default:
+    })
+    .with({ type: TEXT_BLOCK_TYPE }, (block) => {
       return <ReaderText block={block} />;
-  }
+    })
+    .exhaustive();
 }

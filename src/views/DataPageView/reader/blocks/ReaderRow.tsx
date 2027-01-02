@@ -1,8 +1,6 @@
-import cx from "clsx";
 import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots";
 import { getNumberPlaces } from "$/models/DataPage/reader/getNumberPlaces/getNumberPlaces";
 import rowClasses from "../../blocks/RowBlock.module.css";
-import classes from "../Reader.module.css";
 import { getReaderBlockProps } from "./getReaderBlockProps";
 import { ReaderBlocks } from "./ReaderBlocks";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -59,7 +57,7 @@ export function ReaderRow({ row, isOnPage }: Readonly<Props>): ReactNode {
       {...getReaderBlockProps({
         block: row,
         isOnPage,
-        className: cx(rowClasses.rowBlock, classes.row),
+        className: rowClasses.rowBlock,
       })}
       data-page-row=""
     >
@@ -67,12 +65,16 @@ export function ReaderRow({ row, isOnPage }: Readonly<Props>): ReactNode {
         return (
           <div
             key={id}
-            className={cx(rowClasses.rowBlockColumn, classes.column)}
+            className={rowClasses.rowBlockColumn}
+            data-reader-column=""
             style={{ "--column-width": width } as CSSProperties}
             data-tile-id={id}
             data-blank={isBlank ? "" : undefined}
           >
-            <div className={cx(rowClasses.rowBlockStack, classes.columnStack)}>
+            <div
+              className={rowClasses.rowBlockStack}
+              data-reader-column-stack=""
+            >
               <ReaderBlocks blocks={blocks} numberPlaces={numberPlaces} />
             </div>
           </div>

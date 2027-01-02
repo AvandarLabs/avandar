@@ -45,7 +45,7 @@ export type MapLayerQueryContext = {
    * for a publish, so the snapshot shows what the datasets define now.
    */
   rebuildVirtualDatasets?: boolean;
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   /** Publication checks on the exact concept plans used by every query. */
   assertQueryRelations?: QueryRelationAssertion;
 };
@@ -81,7 +81,7 @@ type LayerCompileOptions = SpatialFilterCompileOptions & {
   workspaceId: Workspace.Id;
   signal: AbortSignal | undefined;
   rebuildVirtualDatasets?: boolean;
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   assertQueryRelations?: QueryRelationAssertion;
 };
 

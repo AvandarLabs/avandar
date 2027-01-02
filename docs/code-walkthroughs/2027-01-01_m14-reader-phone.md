@@ -10,7 +10,7 @@ section has content, and a peer heading still ends the preceding section
 when that peer's section is empty. The projection leaves the saved document
 intact, so these rules apply consistently every time a page opens.
 
-[DataPageReader](../../src/views/DataPageView/reader/DataPageReader.tsx)
+[DataPageReader](../../src/views/DataPageView/reader/DataPageReader/DataPageReader.tsx)
 renders that projection as an article with a heading, filters and blocks.
 Its block renderer uses the same typography, picture and box styles as the
 editor. The subtle box uses the lighter surface and the neutral box carries
@@ -19,7 +19,7 @@ Tiptap, Puck and the editor session outside this entry point.
 
 ## Layout at narrow widths
 
-[Reader.module.css](../../src/views/DataPageView/reader/Reader.module.css)
+[DataPageReader.module.css](../../src/views/DataPageView/reader/DataPageReader/DataPageReader.module.css)
 uses the width of the page frame to stack columns below 600 CSS pixels. A
 page can reach that width through its own size setting, the Phone frame,
 a narrower browser window or zoom. The canvas projection reads items from

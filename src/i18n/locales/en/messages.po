@@ -1780,7 +1780,7 @@ msgstr "The sheet has a header row"
 msgid "Wider than the text"
 msgstr "Wider than the text"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 msgid "Phone view"
 msgstr "Phone view"
@@ -6477,7 +6477,7 @@ msgid "Columns added"
 msgstr "Columns added"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
@@ -9767,7 +9767,7 @@ msgstr "Download PDF"
 msgid "Enter a name."
 msgstr "Enter a name."
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "How the page looks on a phone."
 msgstr "How the page looks on a phone."
 
@@ -12647,7 +12647,7 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "Your checkout was successful!"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "What readers see."
 msgstr "What readers see."
 
@@ -12855,7 +12855,7 @@ msgstr "The combined dataset needs at least one column, and no two columns can "
 msgid "Remove row filter"
 msgstr "Remove row filter"
 
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
 msgstr "Draft. Only people who can edit this page can see it."
 

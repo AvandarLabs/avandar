@@ -1,3 +1,4 @@
+import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots.ts";
 
@@ -7,20 +8,37 @@ type Block = DataPageDocument.Block;
 type Findings = { hasContent: boolean; hasLeftOut: boolean };
 
 /** Whether a block only makes room, so nothing would be missed without it. */
-function _isSpacing(block: Readonly<Block>): boolean {
-  switch (block.type) {
-    case "divider":
+function _isSpacing(inputBlock: Readonly<Block>): boolean {
+  return match(inputBlock)
+    .with({ type: "divider" }, () => {
       return true;
-    case "paragraph":
-    case "heading":
+    })
+    .with({ type: P.union("paragraph", "heading") }, (block) => {
       return EmptySpots.isBlankLine(block.content);
-    case "quote":
+    })
+    .with({ type: "quote" }, (block) => {
       return EmptySpots.isBlankLine(block.content) && !block.cite?.trim();
-    case "list":
+    })
+    .with({ type: "list" }, (block) => {
       return EmptySpots.isBlankList(block.list);
-    default:
-      return false;
-  }
+    })
+    .with(
+      {
+        type: P.union(
+          "image",
+          "gadget",
+          "code",
+          "row",
+          "canvas",
+          "container",
+          "unknown",
+        ),
+      },
+      () => {
+        return false;
+      },
+    )
+    .exhaustive();
 }
 
 /**

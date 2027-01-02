@@ -69,7 +69,7 @@ function _scrollToTile({
       tile.setAttribute("tabindex", "-1");
     }
     tile.focus({ preventScroll: true });
-    tile.classList.add(classes.top!);
+    tile.classList.add(classes.highlightTileTop!);
   }
 }
 
@@ -85,35 +85,41 @@ export function useHighlightTile(
   options?: { place?: "center" | "top"; root?: RefObject<HTMLElement | null> },
 ): void {
   const { place = "center", root } = options ?? {};
-  useEffect(() => {
-    if (!tileId) {
-      return undefined;
-    }
-    const highlightedClass = classes.highlighted!;
-    let highlightedTile: HTMLElement | undefined;
-    let timerId = 0;
-    const stopWaiting = _waitForElement({
-      selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
-      maxWaitMs: MAX_WAIT_MS,
-      root,
-      isReady: () => {
-        return place !== "top" || _hasMeasuredFilterBar(root?.current);
-      },
-      onFound: (tile) => {
-        _scrollToTile({ tile, place });
-        // The CSS fades the highlight out. This drops it afterwards, which
-        // is all that happens under reduced motion.
-        tile.classList.add(highlightedClass);
-        highlightedTile = tile;
-        timerId = window.setTimeout(() => {
-          tile.classList.remove(highlightedClass, classes.top!);
-        }, HIGHLIGHT_DURATION_MS);
-      },
-    });
-    return () => {
-      stopWaiting();
-      window.clearTimeout(timerId);
-      highlightedTile?.classList.remove(highlightedClass, classes.top!);
-    };
-  }, [tileId, place, root]);
+  useEffect(
+    function highlightLinkedTile() {
+      if (!tileId) {
+        return undefined;
+      }
+      const highlightedClass = classes.highlighted!;
+      let highlightedTile: HTMLElement | undefined;
+      let timerId = 0;
+      const stopWaiting = _waitForElement({
+        selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
+        maxWaitMs: MAX_WAIT_MS,
+        root,
+        isReady: () => {
+          return place !== "top" || _hasMeasuredFilterBar(root?.current);
+        },
+        onFound: (tile) => {
+          _scrollToTile({ tile, place });
+          // The CSS fades the highlight out. This drops it afterwards, which
+          // is all that happens under reduced motion.
+          tile.classList.add(highlightedClass);
+          highlightedTile = tile;
+          timerId = window.setTimeout(() => {
+            tile.classList.remove(highlightedClass, classes.highlightTileTop!);
+          }, HIGHLIGHT_DURATION_MS);
+        },
+      });
+      return () => {
+        stopWaiting();
+        window.clearTimeout(timerId);
+        highlightedTile?.classList.remove(
+          highlightedClass,
+          classes.highlightTileTop!,
+        );
+      };
+    },
+    [tileId, place, root],
+  );
 }

@@ -113,7 +113,7 @@ async function _clearCancelledCsvFiles({
   }
 >): Promise<void> {
   if (signal?.aborted) {
-    // A cancelled parse can leave either staging file behind.
+    // Remove both staging files during cleanup.
     await Promise.allSettled([
       db.dropFile(csvStagingFile),
       db.dropFile(parquetStagingFile),

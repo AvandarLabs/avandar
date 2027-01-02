@@ -11,8 +11,8 @@ import {
   makeDefinition,
   mockWithRealMapRendering,
   serveDefinitions,
-} from "../reader/blocks/readerGadget.testFixtures";
-import { mock } from "../reader/blocks/readerGadget.testMocks";
+} from "../reader/blocks/ReaderGadget/__tests__/readerGadget.testFixtures";
+import { mock } from "../reader/blocks/ReaderGadget/__tests__/readerGadget.testMocks";
 import {
   draftFixtureState,
   openSavedPage,
@@ -196,5 +196,5 @@ it.each([
 );
 
 await vi.hoisted(async () => {
-  await import("../reader/blocks/readerGadget.testMocks");
+  await import("../reader/blocks/ReaderGadget/__tests__/readerGadget.testMocks");
 });

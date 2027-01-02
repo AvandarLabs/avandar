@@ -19,48 +19,55 @@ function _isOutside(event: Event): boolean {
 }
 
 function useFoldOnLeave(onLeave: (() => void) | undefined): void {
-  useEffect(() => {
-    if (!onLeave) {
-      return;
+  useEffect(
+    function foldOnLeave() {
+      if (!onLeave) {
+        return;
+      }
+      return _listenForFoldOnLeave(onLeave);
+    },
+    [onLeave],
+  );
+}
+
+function _listenForFoldOnLeave(onLeave: () => void): () => void {
+  let keyboard = true;
+  let pendingTab = false;
+  const onPointerDown = () => {
+    keyboard = false;
+    pendingTab = false;
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    pendingTab = event.key === "Tab";
+    if (event.key === "Tab") {
+      keyboard = true;
     }
-    let keyboard = true;
-    let pendingTab = false;
-    const onPointerDown = () => {
-      keyboard = false;
+  };
+  const onLeaveEvent = (event: Event) => {
+    if ((event.type === "click" || keyboard) && _isOutside(event)) {
+      onLeave();
+    }
+    if (event.type === "focusin") {
       pendingTab = false;
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      pendingTab = event.key === "Tab";
-      if (event.key === "Tab") {
-        keyboard = true;
-      }
-    };
-    const onLeaveEvent = (event: Event) => {
-      if ((event.type === "click" || keyboard) && _isOutside(event)) {
-        onLeave();
-      }
-      if (event.type === "focusin") {
-        pendingTab = false;
-      }
-    };
-    const onWindowBlur = () => {
-      if (pendingTab) {
-        onLeave();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown, true);
-    document.addEventListener("focusin", onLeaveEvent, true);
-    document.addEventListener("click", onLeaveEvent);
-    window.addEventListener("blur", onWindowBlur);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown, true);
-      document.removeEventListener("focusin", onLeaveEvent, true);
-      document.removeEventListener("click", onLeaveEvent);
-      window.removeEventListener("blur", onWindowBlur);
-    };
-  }, [onLeave]);
+    }
+  };
+  const onWindowBlur = () => {
+    if (pendingTab) {
+      onLeave();
+    }
+  };
+  document.addEventListener("pointerdown", onPointerDown, true);
+  document.addEventListener("keydown", onKeyDown, true);
+  document.addEventListener("focusin", onLeaveEvent, true);
+  document.addEventListener("click", onLeaveEvent);
+  window.addEventListener("blur", onWindowBlur);
+  return () => {
+    document.removeEventListener("pointerdown", onPointerDown, true);
+    document.removeEventListener("keydown", onKeyDown, true);
+    document.removeEventListener("focusin", onLeaveEvent, true);
+    document.removeEventListener("click", onLeaveEvent);
+    window.removeEventListener("blur", onWindowBlur);
+  };
 }
 
 /**

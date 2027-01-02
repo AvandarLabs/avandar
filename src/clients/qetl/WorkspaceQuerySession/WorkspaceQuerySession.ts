@@ -51,7 +51,7 @@ export type IWorkspaceQetlClient = Module<
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           rebuildVirtualDatasets?: boolean;
-          virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+          virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
@@ -141,7 +141,7 @@ function _verifyReaderDatasets({
   workspaceId,
 }: Readonly<{
   datasets: Dataset.T[];
-  snapshot: VirtualDatasetSnapshot;
+  snapshot: Readonly<VirtualDatasetSnapshot>;
   workspaceId: Workspace.Id;
 }>): Dataset.T[] {
   // A layer may use only one source, but the reader grant covers
@@ -175,7 +175,7 @@ function _createRebuildingCatalogReaders({
   snapshot,
 }: Readonly<{
   workspaceId: Workspace.Id;
-  snapshot?: VirtualDatasetSnapshot;
+  snapshot?: Readonly<VirtualDatasetSnapshot>;
 }>): WorkspaceCatalogReaders {
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   let datasetsPromise: Promise<Dataset.T[]> | undefined;
@@ -328,7 +328,7 @@ type RunQueryOptions = {
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   rebuildVirtualDatasets?: boolean;
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;

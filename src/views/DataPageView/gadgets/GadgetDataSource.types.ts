@@ -33,7 +33,9 @@ export type GadgetDataRequest = Pick<
   OpenedGadgetDescriptor,
   "kind" | "isReady" | "sources" | "loadRequest"
 > & {
-  /** The live reader's viewer checks access to the map and every layer. */
+  /**
+   * A reader's map is drawn only after every dataset in it has been checked.
+   */
   checkMapAccessInViewer?: true;
 };
 

@@ -1,13 +1,13 @@
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { useDataPageEditorSession } from "../DataPageEditorSession";
-import { getViewScroller, showPagePlace } from "./pagePlace";
-import classes from "./PageView.module.css";
+import { PagePlace } from "./PagePlace/PagePlace";
+import classes from "./PageViewArea.module.css";
 import { usePageViewArea } from "./PageViewContext";
 import { selectBlockById } from "./selectBlockById";
 import type { ReactNode } from "react";
 
 const PageReaderView = lazy(async () => {
-  const module = await import("./PageReaderView");
+  const module = await import("./PageReaderView/PageReaderView");
   return { default: module.PageReaderView };
 });
 
@@ -28,17 +28,20 @@ export function PageViewArea({
         return;
       }
 
-      const scroller = getViewScroller(area.current, false);
+      const scroller = PagePlace.getScrollerFromArea(
+        area.current ?? undefined,
+        false,
+      );
       if (scroller) {
-        showPagePlace(scroller, place.current);
+        PagePlace.restoreInScroller(scroller, place.current);
       }
     },
     [view, area, editor, place, selectedBlock],
   );
 
   return (
-    <div ref={area} className={classes.area}>
-      <div className={classes.editArea} hidden={view !== "edit"}>
+    <div ref={area} className={classes.pageViewArea}>
+      <div className={classes.pageViewAreaEditor} hidden={view !== "edit"}>
         {children}
       </div>
       {view === "edit" ? null : (

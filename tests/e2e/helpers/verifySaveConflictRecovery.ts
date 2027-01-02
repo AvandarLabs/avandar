@@ -152,14 +152,11 @@ type Options = {
 };
 
 /** Checks editor locks during a save conflict and unlocks after recovery. */
-export async function verifySaveConflictRecovery({
-  browser,
-  baseURL,
-  e2eWorkerDb,
-  fixturePage,
-  devPage,
-  choice,
-}: Readonly<Options>): Promise<void> {
+export async function verifySaveConflictRecovery(
+  options: Readonly<Options>,
+): Promise<void> {
+  const { browser, baseURL, e2eWorkerDb, fixturePage, devPage, choice } =
+    options;
   const admin = createSupabaseAdminClient();
   const workspaceId = await getWorkspaceIdBySlug({
     supabaseAdminClient: admin,
@@ -172,11 +169,12 @@ export async function verifySaveConflictRecovery({
     document: await devPage.read(),
   });
   const ids = [original];
-  const storageState = await fixturePage.context().storageState();
-  const other = await browser.newContext({ baseURL, storageState });
+  let other: BrowserContext | undefined;
   const { promise: saveHeld, resolve: releaseSave } =
     Promise.withResolvers<void>();
   try {
+    const storageState = await fixturePage.context().storageState();
+    other = await browser.newContext({ baseURL, storageState });
     const { first, second, total } = await _triggerSaveConflict({
       fixturePage,
       other,
@@ -192,7 +190,10 @@ export async function verifySaveConflictRecovery({
     await _checkEditablePage({ second, total });
   } finally {
     releaseSave();
-    await other.close();
-    await deleteDataPagesByIds({ admin, dataPageIds: ids });
+    try {
+      await other?.close();
+    } finally {
+      await deleteDataPagesByIds({ admin, dataPageIds: ids });
+    }
   }
 }

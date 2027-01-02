@@ -10,7 +10,7 @@ import {
   getLoader,
   createLoaderArgs,
   renderPreviewComponent,
-} from "./-previewRoute.testFixtures";
+} from "../../../../../views/DataPageView/DraftReaderView/__tests__/previewRoute.testFixtures";
 
 describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
   it("provides viewer edit access to the preview component", async () => {
@@ -116,5 +116,5 @@ describe("/$workspaceSlug/dashboards/preview/$dataPageId", () => {
 });
 
 await vi.hoisted(async () => {
-  await import("./-previewRoute.testFixtures");
+  await import("../../../../../views/DataPageView/DraftReaderView/__tests__/previewRoute.testFixtures");
 });

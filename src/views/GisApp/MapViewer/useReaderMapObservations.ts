@@ -9,11 +9,7 @@ import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClien
 import { resolveRenderJitterSalt } from "@/views/GisApp/layers/resolveRenderJitterSalt/resolveRenderJitterSalt";
 import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
 import { getReaderMapSnapshotQuery } from "./getReaderMapSnapshotQuery";
-import {
-  getDatasetIdsFromReaderMapConcepts,
-  getReaderMapDependenciesFromConfig,
-  loadReaderMapConcepts,
-} from "./readerMapDependencyHelpers";
+import { ReaderMapDependencies } from "./ReaderMapDependencies";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { User } from "$/models/User/User";
 import type { MapViewerSource } from "@/views/GisApp/MapViewer/MapViewer.types";
@@ -28,7 +24,7 @@ const ACCESS_QUERY_OPTIONS = {
   meta: { persist: false },
 } as const;
 
-/** Checks that an access observation completed after mount. */
+/** Tells reader map components whether an observation has settled. */
 export function isReaderObservationSettled(query: UseQueryResult): boolean {
   return query.isFetchedAfterMount && !query.isFetching && !query.isPaused;
 }
@@ -36,7 +32,7 @@ export function isReaderObservationSettled(query: UseQueryResult): boolean {
 type LiveSource = Extract<MapViewerSource, { type: "live" }>;
 type Scope = readonly [string, string, User.Id, LiveSource["workspaceId"]];
 type Observation = Pick<LiveSource, "mapId" | "workspaceId"> & { scope: Scope };
-type Dependencies = ReturnType<typeof getReaderMapDependenciesFromConfig>;
+type Dependencies = ReturnType<typeof ReaderMapDependencies.fromConfig>;
 
 function useReaderMapObservation({
   mapId,
@@ -46,8 +42,7 @@ function useReaderMapObservation({
 }: Readonly<Observation & { checkingRoles: boolean }>) {
   const [, , mapQuery] = useQuery({
     ...ACCESS_QUERY_OPTIONS,
-    // Leave the active key while roles refresh. Returning to it starts a
-    // fresh map check while preserving this reader's interaction state.
+    // A reader's map is drawn only after every dataset in it has been checked.
     queryKey: [
       ...AvaMapClient.QueryKeys.getById({ id: mapId }),
       ...scope,
@@ -66,7 +61,7 @@ function useReaderMapObservation({
     map?.id === mapId && map.workspaceId === workspaceId ? map : undefined;
   const dependencies = useMemo(() => {
     return readableMap
-      ? getReaderMapDependenciesFromConfig(readableMap.config)
+      ? ReaderMapDependencies.fromConfig(readableMap.config)
       : undefined;
   }, [readableMap]);
   return { mapQuery, readableMap, dependencies };
@@ -77,12 +72,14 @@ function _getMappedDatasetIds({
   concepts,
 }: Readonly<{
   conceptIds: NonNullable<Dependencies>["conceptIds"];
-  concepts: Awaited<ReturnType<typeof loadReaderMapConcepts>> | undefined;
+  concepts:
+    | Awaited<ReturnType<typeof ReaderMapDependencies.loadConcepts>>
+    | undefined;
 }>) {
   return conceptIds.length === 0
     ? []
     : concepts &&
-        getDatasetIdsFromReaderMapConcepts({
+        ReaderMapDependencies.getDatasetIdsFromConcepts({
           conceptIds,
           sources: concepts.sources,
         });
@@ -114,7 +111,8 @@ function useReaderConceptObservation({
     ],
     enabled: conceptIds.length > 0,
     queryFn: async () => {
-      const { attributes, sources } = await loadReaderMapConcepts(workspaceId);
+      const { attributes, sources } =
+        await ReaderMapDependencies.loadConcepts(workspaceId);
       return {
         attributes: attributes.filter((field) => {
           return conceptIds.includes(field.conceptId);
@@ -292,7 +290,7 @@ type ReaderMapObservations = {
   queryClient: ReturnType<typeof useQueryClient>;
 };
 
-/** Starts the map's access observations in dependency order. */
+/** Provides the observations that useReaderMapGrant combines. */
 export function useReaderMapObservations({
   source,
   userId,

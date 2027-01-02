@@ -1828,7 +1828,7 @@ msgstr "La feuille a une ligne d'en-tête"
 msgid "Wider than the text"
 msgstr "Plus large que le texte"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 msgid "Phone view"
 msgstr "Vue sur téléphone"
@@ -6652,7 +6652,7 @@ msgid "Columns added"
 msgstr "Colonnes ajoutées"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
@@ -10018,7 +10018,7 @@ msgstr "Télécharger le PDF"
 msgid "Enter a name."
 msgstr "Saisissez un nom."
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "How the page looks on a phone."
 msgstr "Aperçu de la page sur un téléphone."
 
@@ -12963,7 +12963,7 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "Votre commande a été réussie !"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "What readers see."
 msgstr "Ce que voient les lecteurs."
 
@@ -13177,7 +13177,7 @@ msgstr "Le jeu de données combiné doit comporter au moins une colonne, et deux
 msgid "Remove row filter"
 msgstr "Supprimer le filtre de ligne"
 
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
 msgstr "Brouillon. Seules les personnes autorisées à modifier cette page "
 "peuvent la voir."

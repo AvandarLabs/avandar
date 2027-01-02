@@ -162,7 +162,7 @@ async function _queryArrowTable(
   return new Table(batches);
 }
 
-async function _readJSResult<RowObject extends UnknownRow>({
+async function _readJsResult<RowObject extends UnknownRow>({
   conn,
   queryStringToUse,
   options,
@@ -247,7 +247,7 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
     });
     client.logger.log("Executing query", { query: queryStringToUse });
     if ((options.returnType ?? "js") === "js") {
-      return await _readJSResult<RowObject>({ ...input, conn });
+      return await _readJsResult<RowObject>({ ...input, conn });
     }
     const tempViewName = await _createExportView({ conn, queryStringToUse });
     // COPY is a separate statement on the same connection. Settle the
@@ -343,7 +343,7 @@ async function _copyParquet(
     signal?.throwIfAborted();
     return new Blob([parquetBuffer], { type: MIMEType.APPLICATION_PARQUET });
   } finally {
-    // Cancellation can leave a partial file even if COPY rejects.
+    // Remove the export file during cleanup.
     if (copied || signal?.aborted) {
       await db.dropFile(tempParquetFileName);
     }

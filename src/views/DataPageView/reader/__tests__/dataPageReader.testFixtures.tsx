@@ -5,7 +5,7 @@ import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { render } from "@/test-utils";
 import { makeStubDataSource } from "../../gadgets/data/makeStubDataSource.testUtils";
-import { DataPageReader } from "../DataPageReader";
+import { DataPageReader } from "../DataPageReader/DataPageReader";
 import { useFilterChoices } from "../useFilterChoices/useFilterChoices";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type {

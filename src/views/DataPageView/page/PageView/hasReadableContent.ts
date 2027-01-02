@@ -1,3 +1,4 @@
+import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots";
 import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/makeReaderDocument";
@@ -20,29 +21,34 @@ export function hasReadableContent(
     return true;
   }
 
-  return DataPageDocument.getBlocksInReadingOrder(readable).some((block) => {
-    switch (block.type) {
-      case "paragraph":
-      case "heading":
-        return !EmptySpots.isBlankLine(block.content);
-      case "quote":
-        return (
-          !EmptySpots.isBlankLine(block.content) || Boolean(block.cite?.trim())
-        );
-      case "list":
-        return _hasListText(block.list);
-      case "code":
-        return Boolean(block.code.trim());
-      case "container":
-        return Boolean(block.title?.trim());
-      case "image":
-      case "gadget":
-        return true;
-      case "divider":
-      case "row":
-      case "canvas":
-      case "unknown":
-        return false;
-    }
-  });
+  return DataPageDocument.getBlocksInReadingOrder(readable).some(
+    (inputBlock) => {
+      return match(inputBlock)
+        .with({ type: P.union("paragraph", "heading") }, (block) => {
+          return !EmptySpots.isBlankLine(block.content);
+        })
+        .with({ type: "quote" }, (block) => {
+          return (
+            !EmptySpots.isBlankLine(block.content) ||
+            Boolean(block.cite?.trim())
+          );
+        })
+        .with({ type: "list" }, (block) => {
+          return _hasListText(block.list);
+        })
+        .with({ type: "code" }, (block) => {
+          return Boolean(block.code.trim());
+        })
+        .with({ type: "container" }, (block) => {
+          return Boolean(block.title?.trim());
+        })
+        .with({ type: P.union("image", "gadget") }, () => {
+          return true;
+        })
+        .with({ type: P.union("divider", "row", "canvas", "unknown") }, () => {
+          return false;
+        })
+        .exhaustive();
+    },
+  );
 }

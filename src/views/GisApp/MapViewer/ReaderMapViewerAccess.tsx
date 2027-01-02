@@ -23,8 +23,8 @@ function _hasSameSources({
   previous,
   current,
 }: Readonly<{
-  previous: VirtualDatasetSnapshot;
-  current: VirtualDatasetSnapshot;
+  previous: Readonly<VirtualDatasetSnapshot>;
+  current: Readonly<VirtualDatasetSnapshot>;
 }>): boolean {
   return (
     previous === current ||
@@ -77,7 +77,7 @@ function useRememberedMapDrawing(grant: ReturnType<typeof useReaderMapGrant>) {
   }, [config]);
   const [saved, setSaved] = useState<{
     configKey: string;
-    snapshot: VirtualDatasetSnapshot;
+    snapshot: Readonly<VirtualDatasetSnapshot>;
     interaction: ReaderMapInteraction;
   }>();
   if (
@@ -118,9 +118,8 @@ function useRememberedMapDrawing(grant: ReturnType<typeof useReaderMapGrant>) {
 }
 
 /**
- * Authorizes ReaderLiveMapViewer's drawing and remembers its interactions
- * while the canvas and its layer queries are unmounted for a recheck.
- * ReaderLiveMapViewer keys this component by account, workspace, map and roles.
+ * Supplies a drawing state and interaction state to ReaderLiveMapViewer.
+ * A reader's map is drawn only after every dataset in it has been checked.
  */
 export function ReaderMapViewerAccess({
   source,

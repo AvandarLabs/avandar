@@ -30,7 +30,7 @@ type RunLatLngLayerOptions = {
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
   rebuildVirtualDatasets?: boolean;
-  virtualDatasetSnapshot?: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   assertQueryRelations?: QueryRelationAssertion;
 };
 

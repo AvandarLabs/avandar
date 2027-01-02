@@ -27,12 +27,12 @@ import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { E2EGlobalViewerMembership } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import type { Browser } from "@playwright/test";
 
-type PrivateMapOptions = Readonly<{
+type PrivateMapOptions = {
   browser: Browser;
   baseURL: string | undefined;
   e2eWorkerDb: E2EWorkerDb;
   e2eViewerMembership: E2EGlobalViewerMembership;
-}>;
+};
 
 type Resources = {
   readableId?: string;
@@ -240,9 +240,9 @@ async function _cleanUpPrivateMap({
   }
 }
 
-/** Checks that a reader cannot load a map with inaccessible data. */
+/** A reader's map is drawn only after every dataset in it has been checked. */
 export async function verifyPrivateMapAccess(
-  options: PrivateMapOptions,
+  options: Readonly<PrivateMapOptions>,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb } = options;
   const admin = createSupabaseAdminClient();

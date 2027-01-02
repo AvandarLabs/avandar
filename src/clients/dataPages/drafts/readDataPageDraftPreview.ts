@@ -2,10 +2,7 @@ import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
-import {
-  canReadLiveDataPage,
-  hasLiveDataPageAuthorGrant,
-} from "./hasLiveDataPageDraftGrant";
+import { LiveDataPageDraftGrant } from "./LiveDataPageDraftGrant";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { DataPageDraft } from "./DataPageDraftClient/DataPageDraftClient";
@@ -45,7 +42,7 @@ async function _readDesktop(
 ): Promise<DataPageDraftPreview> {
   const { dataPageId, expectedAccountId } = options;
   await _assertDesktopAccount(options);
-  const canReadPage = await canReadLiveDataPage(dataPageId);
+  const canReadPage = await LiveDataPageDraftGrant.canReadPage(dataPageId);
   await _assertDesktopAccount(options);
   if (!canReadPage) {
     return { kind: "not-found" };
@@ -53,7 +50,7 @@ async function _readDesktop(
 
   const [canEdit, hasGrant] = await Promise.all([
     _canEdit(dataPageId),
-    hasLiveDataPageAuthorGrant(dataPageId),
+    LiveDataPageDraftGrant.hasAuthorGrant(dataPageId),
   ]);
   await _assertDesktopAccount(options);
   if (!canEdit || !hasGrant) {

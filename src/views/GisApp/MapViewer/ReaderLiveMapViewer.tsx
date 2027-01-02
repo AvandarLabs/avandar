@@ -15,7 +15,7 @@ type Props = {
   render: (result: ReaderLiveMapViewerResult) => ReactNode;
 };
 
-/** Starts a live map access check for the reader's current permission scope. */
+/** Supplies ReaderMapViewerAccess with the map and reader context. */
 export function ReaderLiveMapViewer({
   source,
   render,
@@ -25,8 +25,7 @@ export function ReaderLiveMapViewer({
   const [roles, , rolesQuery] = PermissionsClient.useGetMemberAppRoles({
     workspaceId: source.workspaceId,
     userId,
-    // Observe changes from the workspace role query. The map and dataset
-    // responses, which enforce their own permissions, decide access.
+    // Observe updates to the workspace role query.
     useQueryOptions: { enabled: false },
   });
   if (!userId) {

@@ -1817,7 +1817,7 @@ msgstr "La hoja tiene una fila de encabezado"
 msgid "Wider than the text"
 msgstr "Más ancho que el texto"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 msgid "Phone view"
 msgstr "Vista de teléfono"
@@ -6594,7 +6594,7 @@ msgid "Columns added"
 msgstr "Columnas agregadas"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 #: src/views/DataPageView/page/PageView/PageViewSwitch.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
@@ -9934,7 +9934,7 @@ msgstr "Descargar PDF"
 msgid "Enter a name."
 msgstr "Ingrese un nombre."
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "How the page looks on a phone."
 msgstr "Cómo se ve la página en un teléfono."
 
@@ -12849,7 +12849,7 @@ msgstr "{entryName} · {codeListText}"
 msgid "Your checkout was successful!"
 msgstr "¡Su compra fue exitosa!"
 
-#: src/views/DataPageView/page/PageView/PageReaderView.tsx
+#: src/views/DataPageView/page/PageView/PageReaderView/PageReaderView.tsx
 msgid "What readers see."
 msgstr "Lo que ven los lectores."
 
@@ -13063,7 +13063,7 @@ msgstr "El conjunto de datos combinado necesita al menos una columna y ninguna "
 msgid "Remove row filter"
 msgstr "Eliminar filtro de fila"
 
-#: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
+#: src/views/DataPageView/DraftReaderView/DraftReaderPage/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
 msgstr "Borrador. Solo las personas que pueden editar esta página pueden verla."
 

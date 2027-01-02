@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { FilterChoices } from "$/models/DataPage/filters/FilterChoices/FilterChoices";
 import { usePageReload } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
-import { getViewSpots } from "./getViewSpots";
+import { getViewSpots } from "./getViewSpots/getViewSpots";
 import { hasReadableContent } from "./hasReadableContent";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";

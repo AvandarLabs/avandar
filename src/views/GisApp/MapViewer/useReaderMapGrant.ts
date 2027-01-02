@@ -19,7 +19,7 @@ type ReaderMapGrant =
       avaMap: AvaMap.T;
       jitterSalt: string;
       metadata: MapLayerMetadata & {
-        virtualDatasetSnapshot: VirtualDatasetSnapshot;
+        virtualDatasetSnapshot: Readonly<VirtualDatasetSnapshot>;
       };
     };
 
@@ -131,7 +131,7 @@ type ReadyGrant = Pick<
 > & {
   readableMap: AvaMap.T;
   datasets: NonNullable<ReaderGrantObservation["dataset"]["datasets"]>;
-  virtualDatasetSnapshot: VirtualDatasetSnapshot;
+  virtualDatasetSnapshot: Readonly<VirtualDatasetSnapshot>;
 };
 
 function _createReaderGrant(options: Readonly<ReadyGrant>): ReaderMapGrant {
@@ -149,8 +149,7 @@ function _createReaderGrant(options: Readonly<ReadyGrant>): ReaderMapGrant {
       datasets,
       virtualDatasetSnapshot,
       onGrantDenied: (grantId) => {
-        // A previous zoom can finish after a fresh grant under this key.
-        // Only withdraw the exact snapshot the failing layer used.
+        // Match the failed layer query to its snapshot by grant ID.
         queryClient.setQueryData<VirtualDatasetSnapshot | false>(
           snapshotQuery.queryKey,
           (current) => {
@@ -165,9 +164,8 @@ function _createReaderGrant(options: Readonly<ReadyGrant>): ReaderMapGrant {
 }
 
 /**
- * Checks the map and all its input datasets for ReaderMapViewerAccess.
- * Every observation is private to this reader and retains its client's
- * query key prefix, so workspace invalidation triggers a fresh check.
+ * Returns the drawing state for ReaderMapViewerAccess.
+ * A reader's map is drawn only after every dataset in it has been checked.
  */
 export function useReaderMapGrant(
   options: Readonly<{

@@ -3,7 +3,7 @@
   outline: 6px solid var(--mantine-color-primary-0);
 }
 
-.top {
+.highlightTileTop {
   outline-offset: 6px;
 }
 

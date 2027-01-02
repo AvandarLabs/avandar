@@ -1,24 +1,41 @@
+import { match, P } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots.ts";
 import { getLeftOutBlocks } from "$/models/DataPage/reader/getLeftOutBlocks/getLeftOutBlocks.ts";
 
 /** A block without the notes to its author. */
-function _withoutHints(block: DataPageDocument.Block): DataPageDocument.Block {
-  switch (block.type) {
-    case "paragraph":
-    case "heading":
-    case "quote": {
+function _withoutHints(
+  inputBlock: DataPageDocument.Block,
+): DataPageDocument.Block {
+  return match(inputBlock)
+    .with({ type: P.union("paragraph", "heading", "quote") }, (block) => {
       const { hint: _hint, ...blockWithoutHint } = block;
       return blockWithoutHint;
-    }
-    case "list":
+    })
+    .with({ type: "list" }, (block) => {
       return {
         ...block,
         list: EmptySpots.getListForReaders(block.list).list ?? block.list,
       };
-    default:
-      return block;
-  }
+    })
+    .with(
+      {
+        type: P.union(
+          "image",
+          "gadget",
+          "code",
+          "divider",
+          "row",
+          "canvas",
+          "container",
+          "unknown",
+        ),
+      },
+      (block) => {
+        return block;
+      },
+    )
+    .exhaustive();
 }
 
 /** The top of a page without the parts that are turned on but still empty. */

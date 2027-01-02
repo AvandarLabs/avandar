@@ -14,7 +14,7 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
-import { createNumberPlacesPlugin } from "@/views/DataPageView/editor/numberPlaces/createNumberPlacesPlugin";
+import { createNumberPlacesPlugin } from "@/views/DataPageView/editor/numberPlaces/createNumberPlacesPlugin/createNumberPlacesPlugin";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import { PictureFilesExtension } from "@/views/DataPageView/pictures/PictureFilesExtension/PictureFilesExtension";

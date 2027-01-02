@@ -124,7 +124,7 @@ type ReaderCheck = {
   datasetIds: readonly string[];
   id: string;
 };
-/** Checks that the draft reader withholds a map that has a private layer. */
+/** A reader's map is drawn only after every dataset in it has been checked. */
 export async function checkPrivateDraftMap({
   context,
   e2eWorkerDb,
@@ -148,7 +148,7 @@ export async function checkPrivateDraftMap({
   await _expectNoMapRows({ page, requests: draftRequests });
 }
 
-/** Checks that the editor and its reader view withhold a restricted map. */
+/** A reader's map is drawn only after every dataset in it has been checked. */
 export async function checkPrivateEditorMap({
   context,
   e2eWorkerDb,
