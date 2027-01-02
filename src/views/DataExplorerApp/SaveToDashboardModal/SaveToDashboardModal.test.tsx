@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -34,9 +35,7 @@ const {
       update(args);
       const dashboards: Dashboard.T[] =
         getAll.mock.results[0]?.value?.[0] ?? [];
-      const matched = dashboards.find((dashboard) => {
-        return dashboard.id === args.from.id;
-      });
+      const matched = dashboards.find(propEq("id", args.from.id));
       if (matched && onSuccess) {
         onSuccess({ ...matched, ...args.data });
       }

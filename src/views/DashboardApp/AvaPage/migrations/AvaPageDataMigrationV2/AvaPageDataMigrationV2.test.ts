@@ -4,6 +4,7 @@ import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { AvaPageDataMigrationV2 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV2/AvaPageDataMigrationV2";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   V1_AvaPageData,
   V2_AvaPageData,
@@ -95,10 +96,6 @@ const v2Data: V2_AvaPageData = {
   ],
 };
 
-type StoredConfig = Parameters<
-  typeof DashboardParsers.fromModelUpdateToDBUpdate
->[0]["config"];
-
 describe("AvaPageConfigMigration - v2", () => {
   beforeAll(() => {
     AvaPageDataMigrator.registerMigrations([AvaPageDataMigrationV2]);
@@ -167,7 +164,7 @@ describe("AvaPageConfigMigration - v2", () => {
   it("is stored under the app's own names in snake case", () => {
     [v1Data, v2Data].forEach((page) => {
       const stored = DashboardParsers.fromModelUpdateToDBUpdate({
-        config: page as StoredConfig,
+        config: page as Dashboard.T["config"],
       });
       expect(stored.config).toEqual(snakeCaseKeysDeep(page));
     });

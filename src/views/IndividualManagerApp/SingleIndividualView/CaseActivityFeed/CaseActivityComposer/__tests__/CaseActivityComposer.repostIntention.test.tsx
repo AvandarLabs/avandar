@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@/test-utils";
-import { notifyError } from "@/utils/notifications/notify";
 import {
   wrapper,
   getEditor,
@@ -8,49 +7,11 @@ import {
   spyOnInsert,
   postAndSettle,
   COMPOSER,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.repost.fixtures";
 import { CaseActivityComposer } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityComposer";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
-
-const { isOnline, signedInUser } = vi.hoisted(() => {
-  return {
-    isOnline: { value: true },
-    signedInUser: { id: "u1" as string | undefined },
-  };
-});
-
-vi.mock("@/lib/hooks/browser/useIsOnline/useIsOnline", () => {
-  return {
-    useIsOnline: () => {
-      return isOnline.value;
-    },
-  };
-});
-
-vi.mock("@/hooks/users/useCurrentUser", () => {
-  return {
-    useCurrentUser: () => {
-      return signedInUser.id === undefined
-        ? undefined
-        : { id: signedInUser.id };
-    },
-  };
-});
-
-// A Mantine toast leaves a timer that can outlive this file.
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: vi.fn() };
-});
-
-afterEach(() => {
-  isOnline.value = true;
-  signedInUser.id = "u1";
-  vi.restoreAllMocks();
-  vi.mocked(notifyError).mockClear();
-  window.localStorage.clear();
-});
 
 describe("CaseActivityComposer when an update is posted again", () => {
   it("gives changed text a new intention", async () => {

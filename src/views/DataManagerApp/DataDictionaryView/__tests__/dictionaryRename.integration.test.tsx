@@ -14,11 +14,11 @@ import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/Da
 import type { ReactNode } from "react";
 
 type DictionaryRow = DataDictionary.T<"DBRead">;
-type SentChange = Readonly<{
+type SentChange = {
   kind: "update" | "delete";
   data?: Partial<DictionaryRow>;
   from: Partial<DictionaryRow>;
-}>;
+};
 
 /** The parts of a database query that the client calls to read rows. */
 type FakeQuery = {
@@ -45,7 +45,7 @@ const mocks = vi.hoisted(() => {
 });
 
 /** Saves one change the way the server function does, and answers it. */
-function _applyChange(change: SentChange): unknown {
+function _applyChange(change: Readonly<SentChange>): unknown {
   if (server.isRefusing) {
     return { status: "refused", reason: "forbidden" };
   }
@@ -277,9 +277,11 @@ describe("a renamed dictionary", () => {
     await _openPage();
     server.isRefusing = true;
     await _rename("Refused name");
-    expect(mocks.notifyError).toHaveBeenCalledWith(
-      "The name could not be saved. Please try again or reach out to support.",
-    );
+    expect(mocks.notifyError).toHaveBeenCalledWith({
+      title: "The name was not saved",
+      message:
+        "You do not have permission to make this change. Ask a workspace admin for access.",
+    });
     expect(
       screen.getByRole("button", { name: /Edit dictionary name/ }),
     ).toHaveTextContent("First name");

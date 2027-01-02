@@ -2,6 +2,7 @@ import { camelCaseKeysIfReversible, snakeCaseKeysDeep } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { V5_AvaPageData } from "./AvaPageDataMigrationV5.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
@@ -17,10 +18,6 @@ function _asV5Data(data: AvaPageData): V5_AvaPageData {
 /**
  * Registered migrations preserve legacy targets without allocating bindings.
  */
-type StoredConfig = Parameters<
-  typeof DashboardParsers.fromModelUpdateToDBUpdate
->[0]["config"];
-
 describe("AvaPage v5 bindings", () => {
   it("marks nested legacy charts unresolved while preserving their names and filter values", () => {
     const chart = {
@@ -236,7 +233,7 @@ it("downgrades bound chart and local targets using only persisted names", async 
   // The app's own names are stored in snake case.
   const stored = DashboardParsers.fromModelUpdateToDBUpdate({
     // A page of this version is stored the same way as the latest one.
-    config: bound as StoredConfig,
+    config: bound as Dashboard.T["config"],
   });
   expect(stored.config).toEqual(snakeCaseKeysDeep(bound));
 

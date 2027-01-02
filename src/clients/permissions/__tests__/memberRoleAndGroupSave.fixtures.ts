@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { SupabaseFixtures } from "@/test-utils/__tests__/SupabaseFixtures";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
@@ -52,12 +53,12 @@ export function makeTimestamp(): string {
 
 /** Adds the parents that a select may embed or filter by. */
 function _withParents(row: Row): Row {
-  const roleGroup = database.tables.role_groups?.find(({ id }) => {
-    return id === row.role_group_id;
-  });
-  const userGroup = database.tables.user_groups?.find(({ id }) => {
-    return id === row.user_group_id;
-  });
+  const roleGroup = database.tables.role_groups?.find(
+    propEq("id", row.role_group_id),
+  );
+  const userGroup = database.tables.user_groups?.find(
+    propEq("id", row.user_group_id),
+  );
   return {
     ...row,
     ...("role_group_id" in row ? { role_groups: roleGroup ?? null } : {}),
@@ -68,7 +69,7 @@ function _withParents(row: Row): Row {
 function _isMatch({
   row,
   condition: [path, filter],
-}: Readonly<{ row: Row; condition: readonly [string, string] }>) {
+}: Readonly<{ row: Row; condition: readonly [string, string] }>): boolean {
   const value = path.split(".").reduce<unknown>((parent, key) => {
     return (parent as Row | null)?.[key];
   }, _withParents(row));
@@ -80,9 +81,9 @@ function _isMatch({
 
 /** Gets a person's membership of the workspace. */
 export function getMembership(userId = MEMBER_ID): Row | undefined {
-  return database.tables.workspace_memberships?.find((row) => {
-    return row.user_id === userId;
-  });
+  return database.tables.workspace_memberships?.find(
+    propEq("user_id", userId),
+  );
 }
 
 /** Gets a person's entry for one user group. */
@@ -97,9 +98,9 @@ export function getGroupEntry(
 
 /** Whether the signed-in person may change access, by the stored rows. */
 function _isSignedInSettingsAdmin(): boolean {
-  const roleGroup = database.tables.role_groups?.find(({ id }) => {
-    return id === getMembership(database.signedInUserId)?.role_group_id;
-  });
+  const roleGroup = database.tables.role_groups?.find(
+    propEq("id", getMembership(database.signedInUserId)?.role_group_id),
+  );
   return ((roleGroup?.role_group_app_roles ?? []) as Row[]).some((right) => {
     return right.app === "settings" && right.role === "admin";
   });
@@ -215,9 +216,9 @@ export const dbClient = SupabaseFixtures.createClient(_fetchFromTables);
 
 /** Stores which rights a role group gives. */
 export function storeRoleGroup(id: string, rights: UserAppRolesMatrix): void {
-  const others = (database.tables.role_groups ?? []).filter((row) => {
-    return row.id !== id;
-  });
+  const others = (database.tables.role_groups ?? []).filter(
+    propNotEq("id", id),
+  );
   database.tables.role_groups = [
     ...others,
     {
@@ -236,9 +237,9 @@ export function storeMembership(
   roleGroupId: string | null,
   userId = MEMBER_ID,
 ): void {
-  const others = (database.tables.workspace_memberships ?? []).filter((row) => {
-    return row.user_id !== userId;
-  });
+  const others = (database.tables.workspace_memberships ?? []).filter(
+    propNotEq("user_id", userId),
+  );
   database.tables.workspace_memberships = [
     ...others,
     {
@@ -254,9 +255,9 @@ export function storeMembership(
 /** Ends the member's membership and, like the database, their groups here. */
 export function removeMember(): void {
   const { tables } = database;
-  tables.workspace_memberships = tables.workspace_memberships!.filter((row) => {
-    return row.user_id !== MEMBER_ID;
-  });
+  tables.workspace_memberships = tables.workspace_memberships!.filter(
+    propNotEq("user_id", MEMBER_ID),
+  );
   tables.user_group_memberships = tables.user_group_memberships!.filter(
     (row) => {
       return row.user_id !== MEMBER_ID || row.user_group_id === "elsewhere";

@@ -1,9 +1,9 @@
 import { SyncBindError } from "@avandar/sync";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import { notifyError } from "@/utils/notifications/notify";
 import {
+  notifyError,
   wrapper,
   storeDraft,
   readDraftText,
@@ -18,7 +18,7 @@ import {
   OTHER_CASE_COMPOSER,
   DELETED_COMMENT,
   REFUSAL,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.repost.fixtures";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
@@ -27,44 +27,6 @@ const NOT_POSTED_MESSAGE =
   "Your update was not posted. It is still in the box, so you can try again.";
 const UNCONFIRMED_MESSAGE =
   "We could not confirm that your update was posted. It is still in the box. Check your internet connection, then post it again. If you do not change it, it is posted only once.";
-
-const { isOnline, signedInUser } = vi.hoisted(() => {
-  return {
-    isOnline: { value: true },
-    signedInUser: { id: "u1" as string | undefined },
-  };
-});
-
-vi.mock("@/lib/hooks/browser/useIsOnline/useIsOnline", () => {
-  return {
-    useIsOnline: () => {
-      return isOnline.value;
-    },
-  };
-});
-
-vi.mock("@/hooks/users/useCurrentUser", () => {
-  return {
-    useCurrentUser: () => {
-      return signedInUser.id === undefined
-        ? undefined
-        : { id: signedInUser.id };
-    },
-  };
-});
-
-// A Mantine toast leaves a timer that can outlive this file.
-vi.mock("@/utils/notifications/notify", () => {
-  return { notifyError: vi.fn() };
-});
-
-afterEach(() => {
-  isOnline.value = true;
-  signedInUser.id = "u1";
-  vi.restoreAllMocks();
-  vi.mocked(notifyError).mockClear();
-  window.localStorage.clear();
-});
 
 describe("CaseActivityComposer when an update is posted again", () => {
   it("sends the same IDs and values after a lost answer and a reload", async () => {
@@ -273,7 +235,6 @@ describe("CaseActivityComposer when an update is posted again", () => {
     {
       what: "the connection dropped",
       error: new TypeError("Failed to fetch"),
-      message: UNCONFIRMED_MESSAGE,
     },
     {
       what: "the answer did not hold the comment",
@@ -281,21 +242,18 @@ describe("CaseActivityComposer when an update is posted again", () => {
         code: "host_protocol_error",
         message: "No record",
       }),
-      message: UNCONFIRMED_MESSAGE,
     },
     {
       what: "the database cancelled the save",
       error: Object.assign(new Error("Cancelled"), { code: "40001" }),
-      message: UNCONFIRMED_MESSAGE,
     },
     {
       what: "the same IDs were used for another text",
       error: new SyncBindError({ code: "invalid_input", message: "Reused" }),
-      message: UNCONFIRMED_MESSAGE,
     },
   ])(
-    "says only what is known about the update when $what",
-    async ({ error, message }) => {
+    "says that the update could not be confirmed when $what",
+    async ({ error }) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const insert = spyOnInsert().mockRejectedValue(error);
       render(COMPOSER, { wrapper: wrapper });
@@ -303,7 +261,9 @@ describe("CaseActivityComposer when an update is posted again", () => {
       await postAndSettle(insert);
 
       await waitFor(() => {
-        expect(notifyError).toHaveBeenCalledExactlyOnceWith(message);
+        expect(notifyError).toHaveBeenCalledExactlyOnceWith(
+          UNCONFIRMED_MESSAGE,
+        );
       });
       expect(screen.getByRole("textbox")).toHaveTextContent(
         "Called the clinic",

@@ -44,7 +44,7 @@ export function createFakeQueryServer(): {
   let stored = VIRTUAL_DATASET;
   let saveCount = 0;
   const keptQueries: string[] = [];
-  function save(options: { from: VirtualDataset.T; rawSql: string }): void {
+  const save = (options: { from: VirtualDataset.T; rawSql: string }): void => {
     const { from, rawSql } = options;
     if (stored.rawSql !== rawSql && stored.rawSql !== from.rawSql) {
       keptQueries.push(stored.rawSql);
@@ -55,7 +55,7 @@ export function createFakeQueryServer(): {
       rawSql,
       updatedAt: `2027-01-01T00:00:0${saveCount}.123456+00:00`,
     };
-  }
+  };
   return {
     getStored: () => {
       return stored;

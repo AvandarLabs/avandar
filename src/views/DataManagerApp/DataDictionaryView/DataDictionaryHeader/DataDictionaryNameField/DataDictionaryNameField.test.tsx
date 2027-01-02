@@ -87,12 +87,12 @@ describe("DataDictionaryNameField", () => {
   });
 
   /** Fails the rename as the save hook reports it. */
-  function _failRename(error: Error): void {
+  const _failRename = (error: Error): void => {
     _renderNameField();
     act(() => {
       mocks.useUpdate.mock.lastCall?.[0].onError(error);
     });
-  }
+  };
 
   it("logs a failed rename and says that the name was not saved", () => {
     const error = new Error("TypeError: Failed to fetch");

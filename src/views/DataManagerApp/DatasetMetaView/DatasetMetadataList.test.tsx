@@ -203,23 +203,23 @@ describe("DatasetMetadataList", () => {
 });
 
 describe("DatasetMetadataList edits", () => {
-  function _list(columns: DatasetColumn.T[]): JSX.Element {
+  const _list = (columns: DatasetColumn.T[]): JSX.Element => {
     return (
       <DatasetMetadataList
         dataset={{ ...DATASET, columns }}
         columnCodesByName={new Map()}
       />
     );
-  }
+  };
 
   /** Opens the row of SEX_AT_BIRTH and types another description. */
-  function _editDescription(description: string): void {
+  const _editDescription = (description: string): void => {
     const row = screen.getByRole("row", { name: /SEX_AT_BIRTH/ });
     fireEvent.click(within(row).getByRole("button", { name: /Edit/ }));
     fireEvent.change(screen.getByDisplayValue("Sex assigned at birth."), {
       target: { value: description },
     });
-  }
+  };
 
   afterEach(() => {
     vi.restoreAllMocks();

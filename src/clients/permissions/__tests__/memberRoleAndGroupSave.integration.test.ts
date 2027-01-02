@@ -1,3 +1,4 @@
+import { prop, propNotEq } from "@avandar/utils";
 import { createWebLogger } from "@avandar/logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
@@ -87,9 +88,7 @@ describe("saving a member's role and groups", () => {
   it("removes every group of this workspace when none is chosen", async () => {
     await _save({ userGroupIds: [] });
     expect(
-      database.tables.user_group_memberships!.map(({ id }) => {
-        return id;
-      }),
+      database.tables.user_group_memberships!.map(prop("id")),
     ).toEqual([`elsewhere-${MEMBER_ID}`, "north-someone-else"]);
   });
 
@@ -227,9 +226,9 @@ describe("a save of a member's role and groups that cannot complete", () => {
   });
 
   it("fails as a conflict when a chosen group was deleted", async () => {
-    database.tables.user_groups = database.tables.user_groups!.filter((row) => {
-      return row.id !== "west";
-    });
+    database.tables.user_groups = database.tables.user_groups!.filter(
+      propNotEq("id", "west"),
+    );
     await expect(
       _save({ userGroupIds: ["north", "south", "west"] }),
     ).rejects.toBeInstanceOf(MemberAccessConflictError);
@@ -263,10 +262,8 @@ describe("a save of a member's role and groups that cannot complete", () => {
   it("fails as a conflict when the chosen role group is deleted before the role is saved", async () => {
     database.interruptions["PATCH workspace_memberships"] = () => {
       database.tables.role_groups = database.tables.role_groups!.filter(
-        (row) => {
-          return row.id !== "editors";
-        },
-      );
+      propNotEq("id", "editors"),
+    );
       return undefined;
     };
     await expect(_save({ targetMatrix: GlobalEditor })).rejects.toBeInstanceOf(

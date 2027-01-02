@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SyncBindError } from "@avandar/sync";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -210,9 +211,7 @@ describe("CommentReactions", () => {
     vi.spyOn(CommentReactionClient, "bulkDelete").mockImplementation(
       async ({ from }) => {
         serverReactions = serverReactions.filter((reaction) => {
-          return !from.some((deleted) => {
-            return deleted.id === reaction.id;
-          });
+          return !from.some(propEq("id", reaction.id));
         });
       },
     );

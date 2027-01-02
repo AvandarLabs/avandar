@@ -21,26 +21,22 @@ import {
 import { WorkspaceUserPermissionsDrawer } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceUserPermissionsDrawer";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { User } from "$/models/User/User";
-import type {
-  MembershipId,
-  UserProfileId,
-  WorkspaceMemberProfile,
-} from "$/models/User/UserProfile.types";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
-type SaveParams = Readonly<{
+type SaveParams = {
   targetMatrix: UserAppRolesMatrix;
   userGroupIds: readonly string[];
-}>;
+};
 
 const mocks = vi.hoisted(() => {
   return {
-    readMembers: vi.fn<() => Promise<WorkspaceMemberProfile[]>>(),
+    readMembers: vi.fn<() => Promise<UserProfile.WorkspaceMember[]>>(),
     readRole: vi.fn<() => Promise<UserAppRolesMatrix>>(),
     readGroupIds: vi.fn<() => Promise<readonly string[]>>(),
     readGroups: vi.fn<() => Promise<unknown[]>>(),
-    save: vi.fn<(params: SaveParams) => Promise<void>>(),
+    save: vi.fn<(params: Readonly<SaveParams>) => Promise<void>>(),
     getCurrentUser: vi.fn<() => { id: string }>(),
     notifyError: vi.fn<(options: { title: string; message: string }) => void>(),
   };
@@ -60,7 +56,7 @@ vi.mock(
         typeof import("@/clients/permissions/PermissionsClientOperations")
       >()),
       getMemberAppRoles: mocks.readRole,
-      saveMemberWorkspaceRoles: (_deps: unknown, params: SaveParams) => {
+      saveMemberWorkspaceRoles: (_deps: unknown, params: Readonly<SaveParams>) => {
         return mocks.save(params);
       },
     };
@@ -112,9 +108,9 @@ vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: mocks.notifyError, notifySuccess: vi.fn() };
 });
 
-const AMARA: WorkspaceMemberProfile = {
-  profileId: "profile" as UserProfileId,
-  membershipId: "membership" as MembershipId,
+const AMARA: UserProfile.WorkspaceMember = {
+  profileId: "profile" as UserProfile.Id,
+  membershipId: "membership" as UserProfile.MembershipId,
   userId: "member" as User.Id,
   workspaceId: "workspace" as Workspace.Id,
   email: "amara@example.test",
@@ -150,7 +146,7 @@ function MemberList(): JSX.Element {
   const [members = []] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId: AMARA.workspaceId,
   });
-  const [member, setMember] = useState<WorkspaceMemberProfile | null>(null);
+  const [member, setMember] = useState<UserProfile.WorkspaceMember | null>(null);
   return (
     <>
       {members.map((listed) => {

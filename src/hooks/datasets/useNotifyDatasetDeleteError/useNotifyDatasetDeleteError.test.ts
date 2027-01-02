@@ -24,16 +24,16 @@ vi.mock("@/utils/Logger", () => {
 
 // The hook resolves its copy through `useLingui`, which throws without a
 // provider above it.
-const _wrapper = ({ children }: { children: ReactNode }): ReactNode => {
+function _wrapper({ children }: { children: ReactNode }): ReactNode {
   return createElement(I18nProvider, { i18n }, children);
-};
+}
 
-const _renderNotifier = (): ReturnType<typeof useNotifyDatasetDeleteError> => {
+function _renderNotifier(): ReturnType<typeof useNotifyDatasetDeleteError> {
   const { result } = renderHook(useNotifyDatasetDeleteError, {
     wrapper: _wrapper,
   });
   return result.current;
-};
+}
 
 const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 

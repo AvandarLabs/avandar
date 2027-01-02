@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { propEq, where } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PluginInstallationClient } from "@/clients/plugins/PluginInstallationClient/PluginInstallationClient";
@@ -19,18 +19,18 @@ const fakeDatabase = vi.hoisted(() => {
   };
 });
 
-type SentChange = Readonly<{
+type SentChange = {
   key: string;
   kind: "insert" | "update" | "delete";
   data?: DatabaseRow;
-}>;
+};
 
 /** Saves changes the way the server function does, and returns its answer. */
-function _applyChanges(changes: readonly SentChange[]): unknown {
+function _applyChanges(
+  changes: ReadonlyArray<Readonly<SentChange>>,
+): unknown {
   const savedRows = changes.flatMap(({ key, kind, data }) => {
-    const row = fakeDatabase.rows.find(({ id }) => {
-      return id === key;
-    });
+    const row = fakeDatabase.rows.find(propEq("id", key));
     if (!row) {
       throw new Error(`The fake database has no row ${key}`);
     }

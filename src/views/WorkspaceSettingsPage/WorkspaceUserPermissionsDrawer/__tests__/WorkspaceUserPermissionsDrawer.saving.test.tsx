@@ -1,3 +1,4 @@
+import { sleep } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { MemberAccessConflictError } from "@/clients/permissions/MemberAccessConflictError";
@@ -51,9 +52,7 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
     await openDrawer();
     await addGroupWest();
     drawerMocks.readGroupIds.mockImplementation(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 200);
-      });
+      await sleep(200);
       return readStoredGroupIds();
     });
     await saveAndClose();
@@ -197,9 +196,7 @@ describe("WorkspaceUserPermissionsDrawer saving", () => {
     await addGroupWest();
     // The drawer hides the form while it waits for a read of the role.
     drawerMocks.readRole.mockImplementation(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
+      await sleep(50);
       return storedAccess.roleMatrix;
     });
     drawerMocks.readMembers.mockResolvedValue([]);
