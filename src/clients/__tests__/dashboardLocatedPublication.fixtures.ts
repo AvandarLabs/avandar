@@ -311,19 +311,25 @@ export async function _withNativeDuckDb(
   });
 }
 
-/** The rows of the parquet last uploaded for `datasetId`. */
+/**
+ * The rows of the parquet last uploaded for `datasetId`. DuckDB reuses what it
+ * read from a path, so a test that reads two uploads names a file for each.
+ */
 export async function _readUploadedRows({
   datasetId,
+  fileName = "uploaded.parquet",
   orderBy = "row_id",
-}: Readonly<{ datasetId: Dataset.Id; orderBy?: string }>): Promise<
-  Array<Record<string, unknown>>
-> {
+}: Readonly<{
+  datasetId: Dataset.Id;
+  fileName?: string;
+  orderBy?: string;
+}>): Promise<Array<Record<string, unknown>>> {
   const upload = mocks.uploadDataset.mock.calls.findLast(([options]) => {
     return options.datasetId === datasetId;
   });
   expect(upload).toBeDefined();
   const blob: Blob = upload![0].parquetBlob;
-  const filePath = path.join(harness.dir, "uploaded.parquet");
+  const filePath = path.join(harness.dir, fileName);
   writeFileSync(filePath, Buffer.from(await blob.arrayBuffer()));
   return await harness.readRows(
     `SELECT * FROM read_parquet('${filePath}') ORDER BY ${orderBy}`,

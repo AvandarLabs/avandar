@@ -17,6 +17,7 @@ import "fake-indexeddb/auto";
 import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
   foundLocationsGetAllByDatasetIdMock,
+  loadParquetMock,
   locationSettingsGetByDatasetIdMock,
   runRawQueryMock,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
@@ -34,7 +35,9 @@ import {
   seedPriorPayload,
   readStoredText,
   getWrittenTexts,
+  rereadSourceAtExpiry,
   runQuery,
+  serveMatch,
   setUpSavedQueryRun,
   tearDownSavedQueryRun,
   savedQueryRun,
@@ -147,6 +150,109 @@ describe("a nested source that changes after its rows were accepted", () => {
     await runQuery();
     expect(await readStoredText(OUTER_ID)).toBe("source version 2");
   });
+});
+
+describe("a nested source read again once its rows expire during a query", () => {
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(
+      Date.parse("2026-12-20T12:00:00.000Z"),
+    );
+    serveMatch();
+  });
+
+  /** Changes the match, and checks that rows read before it no longer hold. */
+  async function _rereadChangedMatch(): Promise<void> {
+    savedQueryRun.sourceVersion += 1;
+    serveMatch({ latitude: 42 });
+    expect(await rereadSourceAtExpiry()).toBe(false);
+  }
+
+  it.each(CASES)(
+    "runs the $returnType query and saves its rows once under $guardName when nothing changed by the $pause",
+    async ({ guard, pause, returnType }) => {
+      const write = vi.spyOn(savedQueryRun.relationCache, "write");
+      const checks: Array<() => void> = [];
+      let isPriorReadCurrent: boolean | undefined;
+      savedQueryRun.onPause = {
+        at: pause,
+        run: async () => {
+          isPriorReadCurrent = await rereadSourceAtExpiry();
+        },
+      };
+
+      await runQuery({
+        ...guard,
+        returnType,
+        onLocationSourcesRead: (assertSourcesCurrent) => {
+          checks.push(assertSourcesCurrent);
+        },
+      });
+
+      const outerLoads = loadParquetMock.mock.calls.filter(([options]) => {
+        return options.tableName === OUTER_ID;
+      });
+      const finalRuns = runRawQueryMock.mock.calls.filter(([sql]) => {
+        return sql.includes(SIBLING_ID);
+      });
+      expect(outerLoads).toHaveLength(1);
+      expect(finalRuns).toHaveLength(1);
+      expect(isPriorReadCurrent).toBe(true);
+      expect(foundLocationsGetAllByDatasetIdMock).toHaveBeenCalledTimes(2);
+      expect(await getWrittenTexts(write)).toEqual([
+        "source version 1",
+        "source version 1",
+      ]);
+      expect(checks).toHaveLength(1);
+      expect(checks[0]).not.toThrow();
+    },
+  );
+
+  it.each(GUARDS)(
+    "saves only the retry's rows under %s when a match changed",
+    async (_guardName, guard) => {
+      const write = vi.spyOn(savedQueryRun.relationCache, "write");
+      savedQueryRun.onPause = { at: "final SQL", run: _rereadChangedMatch };
+
+      await runQuery(guard);
+
+      expect(await getWrittenTexts(write)).toEqual([
+        "source version 2",
+        "source version 2",
+      ]);
+    },
+  );
+
+  it.each(GUARDS)(
+    "keeps the prior rows under %s when a match changed and the retry is interrupted",
+    async (_guardName, guard) => {
+      const write = vi.spyOn(savedQueryRun.relationCache, "write");
+      const onLocationSourcesRead = vi.fn();
+      const controller = new AbortController();
+      const interrupt = async () => {
+        controller.abort(new Error("The reader left"));
+      };
+      savedQueryRun.onPause = {
+        at: "final SQL",
+        run: async () => {
+          await _rereadChangedMatch();
+          savedQueryRun.onPause = { at: "final SQL", run: interrupt };
+        },
+      };
+
+      await expect(
+        runQuery({
+          ...guard,
+          onLocationSourcesRead,
+          signal: controller.signal,
+        }),
+      ).rejects.toThrow("The reader left");
+
+      expect(await getWrittenTexts(write)).toEqual([]);
+      expect(onLocationSourcesRead).not.toHaveBeenCalled();
+      expect(await readStoredText(INNER_ID)).toBe("prior rows");
+      expect(await readStoredText(OUTER_ID)).toBe("prior rows");
+    },
+  );
 });
 
 describe("a nested source the server refuses while the outer query runs", () => {

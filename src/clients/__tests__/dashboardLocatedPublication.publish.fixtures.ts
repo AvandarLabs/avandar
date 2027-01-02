@@ -10,6 +10,7 @@ import { locatedPublicationMocks as mocks } from "@/clients/__tests__/dashboardL
 import {
   DASHBOARD,
   DASHBOARD_ID,
+  PREVIOUS_REVISION,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import {
@@ -34,16 +35,24 @@ type PublishOptions = Readonly<{
   mapIds?: readonly AvaMap.Id[];
 }>;
 
-/** A dashboard with one chart over each dataset, and each map. */
+/**
+ * A dashboard with one chart over each dataset, and each map. One that is being
+ * republished is already public.
+ */
 function _makeDashboard({
   datasetIds,
+  isRepublish,
   mapIds,
 }: Readonly<{
   datasetIds: readonly Dataset.Id[];
+  isRepublish: boolean;
   mapIds: readonly AvaMap.Id[];
 }>): Dashboard.T {
   return {
     ...DASHBOARD,
+    ...(isRepublish
+      ? { visibility: "public", snapshotRevision: PREVIOUS_REVISION }
+      : {}),
     workspaceId: LOCATED_WORKSPACE_ID,
     config: {
       root: {},
@@ -101,6 +110,7 @@ function _makePublishContext({
 export async function _publish(options: PublishOptions): Promise<Dashboard.T> {
   const dashboard = _makeDashboard({
     datasetIds: options.datasetIds ?? [OUTER_ID, SIBLING_ID],
+    isRepublish: options.isRepublish ?? false,
     mapIds: options.mapIds ?? [],
   });
   return await publishDashboard({
