@@ -65,9 +65,12 @@ The Data Sources dataset actions menu saves location settings, collects
 address chains and starts a batch lookup (see
 [The Find locations flow](#the-find-locations-flow)).
 
-Not yet wired: a Locations section on the dataset page, manual placement
-review, and a map layer entry point. Deployment orchestration lives outside
-this layer.
+The dataset page shows a located dataset's match counts and settings, and
+offers to locate addresses it has no answer for (see
+[Status on the dataset page](#status-on-the-dataset-page)).
+
+Not yet wired: manual placement review and a map layer entry point.
+Deployment orchestration lives outside this layer.
 
 `rpc_datasets__save_geocoding_binding` and
 `rpc_background_jobs__start_geocode_dataset` are granted to
@@ -207,10 +210,11 @@ precision, matched level, or confidence. `matched_level` is 0 to 2 and
 
 `openFindLocationsModal({ datasetId, initialStep?, onRunStarted? })` in
 `src/views/DataManagerApp/FindLocationsModal/openFindLocationsModal.tsx`
-opens a four-page modal. The one place that opens it is the dataset actions
-menu in Data Sources, for people who can edit the dataset. The menu entry is
-disabled while offline and for a virtual dataset. The desktop app has no
-entry, and the opener does nothing there. `initialStep: "confirm"` opens on
+opens a four-page modal. The dataset actions menu in Data Sources and the
+[Locations section](#status-on-the-dataset-page) of a dataset's page open it,
+for people who can edit the dataset. Both are disabled while offline. The menu
+entry is also disabled for a virtual dataset, which has no Locations section.
+The desktop app has neither entry, and the opener does nothing there. `initialStep: "confirm"` opens on
 the second page when the saved settings name only columns the dataset still
 has.
 
@@ -260,9 +264,13 @@ has.
   locations". A run the server accepted but whose reply was lost has no entry,
   and neither does one whose entry could not be written.
 - **Refresh.** Saving the settings refreshes the dataset's views. The dataset
-  page remembers a run started from its menu, per person and for the life of
-  the tab, and renders `FindLocationsRunWatcher`, which calls
-  `invalidateLocatedDatasetQueries` when the run ends.
+  page remembers a run started from its menu or its Locations section in
+  `StartedLocationsRunStore`, and its header renders one
+  `FindLocationsRunWatcher`, which calls `invalidateLocatedDatasetQueries` when
+  the run ends. The store keeps the newest run of each dataset until the page
+  shows its locations or the tab closes. It hands the run back only to the
+  session and dataset access that started it, so signing in again or losing the
+  dataset ends the watch. Leaving the page or dropping the connection does not.
 - **After a reload.** The browser saves query results and restores them, and
   rows saved during a run have blank locations. `expireRestoredRows` marks the
   restored rows, summaries and map rows as out of date, so the next view that
@@ -883,3 +891,60 @@ without verified proof stays protected as an active hold: it blocks fresh
 batch lookup runs on that dataset (`geocoding_reconciliation_required`)
 and continues consuming workspace monthly allowance and global daily
 capacity until reconciled.
+
+## Status on the dataset page
+
+A dataset with location settings shows a **Locations** section on its
+Metadata tab, between Columns and the data preview. `DatasetMetadataTabPanel`
+leaves it out for a virtual dataset.
+
+| Piece | Location | What it does |
+| --- | --- | --- |
+| `DatasetLocationsSection` | `src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/` | The entry. Starts over for another person, workspace or dataset. Takes an optional `reviewAction`, shown beside "Change settings". |
+| `CurrentDatasetLocations` | same folder | Picks what to draw from the state below. |
+| `useDatasetLocationsData` | same folder | Reads the settings, found locations, columns and members, and returns the state. |
+| `useFindLocationsLauncher` | same folder | Opens Find locations at `"setup"` or `"confirm"` for someone who can edit, and registers the run that starts. |
+| `DatasetLocationsSectionBody` | same folder | Draws the `ready` state from props. |
+| `IncompleteDatasetLocations` | same folder | Draws the `loading`, `unavailable` and `repair` states. |
+| `createDatasetLocationsSummary` | same folder | Counts found-location rows by `LocationLookup.toLocationMatch`, the function that fills `location_match`, and resolves the column names, the country, and who set it up. |
+| `useDatasetGeocodingBinding` | `src/hooks/datasets/` | Reads the settings through `CatalogReads.getGeocodingBindingQuery`, the cache entry the query engine reads. |
+| `useMissingLocationCount` | `src/hooks/datasets/` | Runs the collecting read with `onlyMissing: true` on this device and keeps only the count. |
+| `MissingLocationsPrompt` | `src/components/locations/` | "37 addresses are not located yet" and "Find 37 new locations". |
+
+`useDatasetLocationsData` returns one of these states:
+
+| State | When | What the section shows |
+| --- | --- | --- |
+| `hidden` | The dataset was never set up, the person may not read it, or the settings are still being read | Nothing |
+| `loading` | It was set up, and the columns or found locations are being read | A loader |
+| `unavailable` | A read failed or is paused offline with no answer | "The locations of this dataset could not be read" and "Try again". Never zero counts. |
+| `repair` | Address columns are gone, and the found locations are not known | The missing-column warning and "Change settings" |
+| `ready` | Everything is known | Total addresses, counts by match quality (the `location_match` words), address columns, country, "Set up", and the review action |
+
+On top of `ready`:
+
+| Condition | What changes |
+| --- | --- |
+| Addresses with no answer yet | The prompt. Its button opens the flow at "Check and agree". |
+| An address column is gone | The warning with the number of missing columns, and no prompt. The column's name cannot be shown: its catalog row is gone and the settings keep only IDs. A list of columns that may be outdated is read again before any column is called gone. |
+| Offline | Counts and settings stay. "Change settings" and "Find" stay visible but disabled, with "Finding locations needs an internet connection." |
+| Cannot edit, or the desktop app | Counts, settings, the new-address count and the review action. No "Change settings" or "Find". |
+| Members could not be read | "Set up" shows the date without a name |
+
+- **Access.** Results are shown only while the cache vouches that they were
+  read for this dataset, workspace and settings. Losing access hides the
+  section at once, with its review action. Nothing read before the loss is
+  shown again: a new session reads everything itself.
+- **Freshness.** The section and the query engine share cache entries, so
+  `invalidateLocatedDatasetQueries` refreshes both when a run ends. The
+  new-address count is keyed under `DatasetQueryClient`, so
+  `invalidateDatasetRowQueries` recounts it after the dataset's rows are
+  refreshed. While the settings are read again the section, including the
+  review action, is briefly withdrawn. When other settings come back, the
+  found locations are read again once for them.
+- **Identical answers.** Reading the same found locations again under the same
+  settings updates the fetch time without ending a publication that is already
+  reading them. Changed answers and explicit invalidations still end it.
+- **Counts.** They come from stored rows, one per distinct address, so an
+  address that a refresh removed still counts until it is cleaned up. When the
+  new-address count fails, the prompt is hidden and nothing says so.
