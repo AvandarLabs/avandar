@@ -36,12 +36,16 @@ const entityCases = [
     "Save", "caf&eacute;", "Terms &amp; conditions", "AT&T", "R&D; more",
     "5&nbsp;km", "保存", "&eacute;", "&Alpha;", "&#65;", "&#x41;",
     "&#x1D400;", "&D;", "&unknown;", "&nbsp", "&amp;nbsp;", "&#X41;",
+    "&circ;", "&image;", "https://example.com&nbsp;Save",
+    "user&thinsp;name@example.com",
   ].map((text) => { return { text, reports: true }; }),
   ...[
     "&nbsp;", "&middot;", "&times;", "&#215;", "&#xB7;", "&ldquo;",
     "&hellip;", "&mdash;", "&copy; 2020", "5&nbsp;%", "&nbsp;/&nbsp;",
     "&#183;", "·", "&#138;", "&apos;", "&lt;&gt;",
     "https&#58;//example.com", "user&#64;example.com",
+    "&weierp;", "&Prime;", "&Dagger;", "&zwnj;", "&thinsp;",
+    "&nbsp;https://example.com&nbsp;", "&ensp;user@example.com&emsp;",
   ].map((text) => { return { text, reports: false }; }),
 ];
 

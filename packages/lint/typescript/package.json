@@ -22,7 +22,6 @@
   "dependencies": {
     "@avandar/lint": "workspace:*",
     "@oxlint/plugins": "1.93.0",
-    "html-entities": "2.6.0",
     "oxlint-plugin-eslint": "1.93.0"
   },
   "devDependencies": {

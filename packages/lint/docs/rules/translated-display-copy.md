@@ -5,9 +5,9 @@ children and the `label`, `placeholder`, `title`, `aria-label`,
 `aria-description` and `alt` props. It also reports literal notification titles
 and messages passed to the known notification APIs, including in plain modules.
 The rule requires a Unicode letter and points to the text or string literal.
-JSX text and directly quoted JSX attributes are checked after decoding character
-entities, with diagnostics pointing to the original source. JavaScript string
-and template literals retain their literal contents.
+JSX text and directly quoted JSX attributes account for the letters, spaces and
+symbols represented by character entities. Diagnostics point to the original
+source. JavaScript string and template literals retain their literal contents.
 
 ## Examples
 

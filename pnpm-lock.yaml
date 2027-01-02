@@ -1028,9 +1028,6 @@ importers:
       '@oxlint/plugins':
         specifier: 1.93.0
         version: 1.93.0
-      html-entities:
-        specifier: 2.6.0
-        version: 2.6.0
       oxlint:
         specifier: 1.93.0
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
