@@ -16,8 +16,14 @@ import type { FindLocationsInitialStep } from "@/views/DataManagerApp/FindLocati
  * Opening sends no address. The dataset page follows the run only once the
  * window reports that one started. A press while the window still loads does
  * nothing, since each would open a window of its own.
+ *
+ * @param datasetId - The dataset to find locations for.
+ * @param onLaunch - Called just before a press starts to open the window.
  */
-export function useFindLocationsLauncher(datasetId: Dataset.Id): {
+export function useFindLocationsLauncher(
+  datasetId: Dataset.Id,
+  onLaunch?: () => void,
+): {
   canLaunch: boolean;
   launch: (initialStep: FindLocationsInitialStep) => void;
 } {
@@ -37,6 +43,7 @@ export function useFindLocationsLauncher(datasetId: Dataset.Id): {
         return;
       }
       isOpeningRef.current = true;
+      onLaunch?.();
       void openFindLocations({ datasetId, initialStep, onRunStarted }).finally(
         () => {
           isOpeningRef.current = false;

@@ -5,6 +5,7 @@ import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaV
 import { IncompleteDatasetLocations } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/IncompleteDatasetLocations";
 import { useDatasetLocationsData } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useDatasetLocationsData";
 import { useFindLocationsLauncher } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useFindLocationsLauncher";
+import { useSectionFocus } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useSectionFocus";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
@@ -24,17 +25,18 @@ export function CurrentDatasetLocations({
   const locations = useDatasetLocationsData(datasetId);
   const { missingAddressCount } = useMissingLocationCount(datasetId);
   const isOnline = !useOfflineGate().isBlocked;
-  const { canLaunch, launch } = useFindLocationsLauncher(datasetId);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const { isElementKept, onFocus, onLaunch } = useSectionFocus(sectionRef);
+  const { canLaunch, launch } = useFindLocationsLauncher(datasetId, onLaunch);
   const onChangeSettings = () => {
     launch("setup");
   };
-  if (locations.status === "hidden") {
+  if (locations.status === "hidden" && !isElementKept) {
     return null;
   }
   return (
-    <div ref={sectionRef} tabIndex={-1}>
-      {locations.status === "ready" ? (
+    <div ref={sectionRef} tabIndex={-1} onFocus={onFocus}>
+      {locations.status === "hidden" ? null : locations.status === "ready" ? (
         <DatasetLocationsSectionBody
           summary={locations.summary}
           missingAddressCount={missingAddressCount}
