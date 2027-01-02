@@ -119,7 +119,7 @@ function _isRoleAsChosen({
 }>): boolean {
   return (
     role !== undefined &&
-    role.roleGroupId !== null &&
+    role.roleGroupId !== undefined &&
     Permissions.RolesMatrix.areRoleMatricesEqual(role.roleMatrix, targetMatrix)
   );
 }

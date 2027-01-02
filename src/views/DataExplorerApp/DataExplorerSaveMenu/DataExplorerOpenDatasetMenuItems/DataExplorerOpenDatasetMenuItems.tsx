@@ -18,16 +18,16 @@ import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateM
 import type { ReactNode } from "react";
 
 /** The SQL to save over the query of a virtual dataset. */
-type SaveOverOptions = Readonly<{
+type SaveOverOptions = {
   virtualDatasetId: VirtualDataset.Id;
   openDataset: OpenDatasetInfo;
   rawSql: string;
-}>;
+};
 
 type DeleteOptions = Pick<OpenDatasetInfo, "datasetId" | "seenDataset">;
 
 type OpenDatasetMenuActions = {
-  saveOverDataset: (options: SaveOverOptions) => void;
+  saveOverDataset: (options: Readonly<SaveOverOptions>) => void;
   isSavingOver: boolean;
   deleteDataset: (options: DeleteOptions) => void;
   isDeletingDataset: boolean;
@@ -48,12 +48,12 @@ function _getSeenVirtualDataset({
   openDataset: OpenDatasetInfo;
   storedVirtualDataset: VirtualDataset.T;
 }>): VirtualDataset.T {
-  if (seenVirtualDataset) {
-    return seenVirtualDataset;
-  }
-  return restoredFromUrl?.seenUpdatedAt === storedVirtualDataset.updatedAt
-    ? storedVirtualDataset
-    : { ...storedVirtualDataset, rawSql: restoredFromUrl?.rawSql ?? "" };
+  return (
+    seenVirtualDataset ??
+    (restoredFromUrl?.seenUpdatedAt === storedVirtualDataset.updatedAt
+      ? storedVirtualDataset
+      : { ...storedVirtualDataset, rawSql: restoredFromUrl?.rawSql ?? "" })
+  );
 }
 
 /**
@@ -64,7 +64,7 @@ async function _saveOverVirtualDataset({
   virtualDatasetId,
   openDataset,
   rawSql,
-}: SaveOverOptions): Promise<VirtualDataset.T | undefined> {
+}: Readonly<SaveOverOptions>): Promise<VirtualDataset.T | undefined> {
   const storedVirtualDataset = await VirtualDatasetClient.getById({
     id: virtualDatasetId,
   });

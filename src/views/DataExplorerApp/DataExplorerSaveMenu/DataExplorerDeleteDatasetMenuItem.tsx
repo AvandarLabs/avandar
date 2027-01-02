@@ -57,7 +57,7 @@ function useConfirmDelete(
           </Text>
         ),
         labels: { confirm: t`Delete`, cancel: t`Cancel` },
-        confirmProps: { color: "red" },
+        confirmProps: { color: "danger" },
         onConfirm: () => {
           onDelete(openDataset);
         },
@@ -77,7 +77,7 @@ export function DataExplorerDeleteDatasetMenuItem({
   const [confirmDelete, isReadingDataset] = useConfirmDelete(onDelete);
   return (
     <Menu.Item
-      color="red"
+      color="danger"
       disabled={isDeletingDataset || isReadingDataset}
       onClick={() => {
         if (!openDataset) {

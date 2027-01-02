@@ -59,7 +59,7 @@ async function _insertUnlessPresent(
  */
 async function _writeDraft(options: WriteOptions) {
   const { draft } = options;
-  const inserted = draft.isSaved
+  const insertedCrosswalk = draft.isSaved
     ? undefined
     : await _insertUnlessPresent(options);
   try {
@@ -67,8 +67,8 @@ async function _writeDraft(options: WriteOptions) {
       CrosswalkDraft.toSavePayload(draft),
     );
   } catch (error) {
-    if (inserted) {
-      await CrosswalkClient.delete({ from: inserted }).catch(
+    if (insertedCrosswalk) {
+      await CrosswalkClient.delete({ from: insertedCrosswalk }).catch(
         (deleteError: unknown) => {
           Logger.error(deleteError, {
             devMsg: "Removing an unsaved crosswalk failed",

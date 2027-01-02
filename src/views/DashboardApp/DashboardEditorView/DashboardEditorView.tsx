@@ -167,8 +167,16 @@ function useSeenDashboard(dashboard: Dashboard.T): RefObject<SeenDashboard> {
   return seenDashboardRef;
 }
 
+type OrderedDashboardSave = {
+  saveDashboard: ReturnType<typeof useDashboardSaveMutation>[0];
+  pendingSavesRef: RefObject<WeakMap<object, PendingSaveSnapshot>>;
+  saveOrderRef: RefObject<ReturnType<typeof createDashboardSaveOrderState>>;
+};
+
 /** The save mutation, with what keeps overlapping saves in order. */
-function useOrderedDashboardSave(options: Readonly<UseSaveDashboardOptions>) {
+function useOrderedDashboardSave(
+  options: Readonly<UseSaveDashboardOptions>,
+): OrderedDashboardSave {
   const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
   const saveOrderRef = useRef(createDashboardSaveOrderState());
   const appliedSaveSequenceRef = useRef(0);

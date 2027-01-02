@@ -2,10 +2,10 @@ import { Center, Loader } from "@mantine/core";
 import { MemberAccessLoadError } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError";
 import { useMemberAccess } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/useMemberAccess";
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
-import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
+import type { UserProfile } from "$/models/User/UserProfile";
 
 type Props = {
-  member: WorkspaceMemberProfile;
+  member: UserProfile.WorkspaceMember;
   onClose: () => void;
 };
 
@@ -16,7 +16,7 @@ type Props = {
 export function WorkspaceMemberPermissions({
   member,
   onClose,
-}: Props): JSX.Element {
+}: Readonly<Props>): JSX.Element {
   const { workspaceId, displayName } = member;
   const access = useMemberAccess(member);
 

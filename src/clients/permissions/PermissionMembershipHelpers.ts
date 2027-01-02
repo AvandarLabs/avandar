@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Permissions } from "$/models/Permissions/Permissions";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { User } from "$/models/User/User";
@@ -82,7 +83,7 @@ export async function getRoleGroupIdFromMatrix({
 
 /** The role group that a member has, and the rights that it gives now. */
 export type StoredMemberRole = {
-  roleGroupId: string | null;
+  roleGroupId: string | undefined;
   roleMatrix: UserAppRolesMatrix;
 };
 
@@ -116,7 +117,7 @@ export async function getStoredMemberRole({
     .throwOnError();
   return membership
     ? {
-        roleGroupId: membership.role_group_id,
+        roleGroupId: membership.role_group_id ?? undefined,
         roleMatrix: Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
           membership.role_groups?.role_group_app_roles ?? [],
         ),
@@ -162,9 +163,7 @@ export async function getMemberUserGroupIds(
   }>,
 ): Promise<string[]> {
   const memberships = await getUserGroupMembershipsFromWorkspace(options);
-  return memberships.map((membership) => {
-    return membership.user_groups.id;
-  });
+  return memberships.map(prop("user_groups.id"));
 }
 
 /** What a person can reach in one workspace, as the database holds it. */

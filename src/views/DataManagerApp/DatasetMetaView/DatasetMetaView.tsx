@@ -76,7 +76,10 @@ function useEditableDescription({
 }
 
 /** Loads the page's data for the record that the person last saw. */
-function useSeenDatasetMetaData(loadedDataset: Dataset.T) {
+function useSeenDatasetMetaData(loadedDataset: Dataset.T): {
+  dataset: Dataset.T;
+  data: DatasetMetaData;
+} {
   const { seenDataset: dataset, onDatasetSaved } =
     useSeenDataset(loadedDataset);
   const data = useDatasetMetaData({ dataset, onDatasetSaved });

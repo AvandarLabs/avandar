@@ -2,7 +2,7 @@
  * Thrown when the access that is stored after a save is not the access that was
  * chosen, because someone else changed it, a group, or the rights of the person
  * saving at the same time. Part of the save may be stored. A component checks
- * `instanceof` and shows its own copy; the message is for logs only.
+ * `instanceof` and shows its own copy. The message is for logs only.
  */
 export class MemberAccessConflictError extends Error {
   /**

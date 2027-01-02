@@ -17,21 +17,21 @@ import type {
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
 import type { User } from "$/models/User/User";
-import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
-import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 import type { QueryKey } from "@tanstack/react-query";
 import type { Dispatch, SetStateAction } from "react";
 
 type Props = {
-  member: WorkspaceMemberProfile;
+  member: UserProfile.WorkspaceMember;
   initialMatrix: UserAppRolesMatrix;
   initialTagIds: readonly string[];
   userGroups: readonly UserGroupRow[];
 
   /** True while the user-group list is loading *or* refetching. */
   userGroupsFetching: boolean;
-  workspaceId: WorkspaceId;
+  workspaceId: Workspace.Id;
   onClose: () => void;
 };
 
@@ -48,16 +48,16 @@ type EditorState = {
 
 /** The cached reads that a save can make out of date, even one that fails. */
 function _getSavedQueryKeys({ workspaceId, member }: Props): {
-  ofLists: QueryKey[];
-  ofForm: QueryKey[];
+  listQueryKeys: QueryKey[];
+  formQueryKeys: QueryKey[];
 } {
   const { userId } = member;
   return {
-    ofLists: [
+    listQueryKeys: [
       WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
       PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
     ],
-    ofForm: [
+    formQueryKeys: [
       PermissionsClient.QueryKeys.getMemberAppRoles({ workspaceId, userId }),
       PermissionsClient.QueryKeys.getMemberUserGroupIds({
         workspaceId,
@@ -71,13 +71,13 @@ function _getSavedQueryKeys({ workspaceId, member }: Props): {
 function useInvalidateAfterFailedSave(props: Props): () => void {
   const queryClient = useQueryClient();
   return () => {
-    const { ofLists, ofForm } = _getSavedQueryKeys(props);
-    ofLists.forEach((queryKey) => {
+    const { listQueryKeys, formQueryKeys } = _getSavedQueryKeys(props);
+    listQueryKeys.forEach((queryKey) => {
       void queryClient.invalidateQueries({ queryKey });
     });
     // A read of these replaces the form, which would lose the choices that the
     // person is asked to save again. They are read the next time it opens.
-    ofForm.forEach((queryKey) => {
+    formQueryKeys.forEach((queryKey) => {
       void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
     });
   };
@@ -125,7 +125,7 @@ function useSaveMemberPermissionsMutation(
         message: t`Some changes may be missing. Check your internet connection, then select Save changes again.`,
       });
     },
-    queriesToInvalidate: [...savedQueryKeys.ofLists, ...savedQueryKeys.ofForm],
+    queriesToInvalidate: [...savedQueryKeys.listQueryKeys, ...savedQueryKeys.formQueryKeys],
   });
 }
 

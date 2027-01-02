@@ -6,6 +6,7 @@ import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
+import type { SyncBindError } from "@avandar/sync";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -50,7 +51,7 @@ type PostCaseComment = {
 };
 
 /** Whether the server refused the comment, which is true of every send. */
-function _isRefused(error: unknown): boolean {
+function _isRefused(error: unknown): error is SyncBindError {
   return isSyncBindError(error) && error.code === "operation_refused";
 }
 
@@ -69,7 +70,7 @@ async function _insertComment(
       : new Error("The comment was deleted after an earlier send");
   } catch (error) {
     if (_isRefused(error)) {
-      return error as Error;
+      return error;
     }
     throw error;
   }

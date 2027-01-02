@@ -46,12 +46,10 @@ type DatasetResult =
   | "unread";
 
 /**
- * Deletes the install and proves it is gone, or throws an
- * `UninstallPluginError`. An install that cannot be found first is already
- * gone. An error of that first read is thrown as it is, and then nothing was
- * touched. A delete that the server refuses is `still_installed`. After any
- * other delete the install is read back. A read that throws is `not_confirmed`
- * since the install may be gone. An install still there is `still_installed`.
+ * Deletes the install and proves it is gone. Resolves when it is already
+ * gone. Throws an `UninstallPluginError` (`still_installed` or
+ * `not_confirmed`), or the error of the first read, and then nothing was
+ * touched.
  *
  * On the web the read-back runs against Supabase under the user's own access,
  * so it shows whether the server removed the row. On desktop it does not
@@ -64,6 +62,7 @@ type DatasetResult =
 async function _deleteInstallationOrThrow(
   installationId: PluginInstallation.Id,
 ): Promise<void> {
+  // An error of this read is thrown as it is: nothing was touched yet.
   const installation = await PluginInstallationClient.getById({
     id: installationId,
   });
@@ -81,10 +80,12 @@ async function _deleteInstallationOrThrow(
         })
       : cause;
   }
+  // A delete that did not throw is proven by reading the install back.
   let remaining: PluginInstallation.T | undefined;
   try {
     remaining = await PluginInstallationClient.getById({ id: installationId });
   } catch (cause) {
+    // The install may be gone, so neither outcome can be claimed.
     throw new UninstallPluginError({
       installationId,
       reason: "not_confirmed",

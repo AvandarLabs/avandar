@@ -13,7 +13,7 @@ type Props = {
 export function WorkspaceGeneralTab({
   workspace,
   isWorkspaceOwner,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   return (
     <Stack gap="xl">
       <WorkspaceNameForm key={workspace.id} workspace={workspace} />

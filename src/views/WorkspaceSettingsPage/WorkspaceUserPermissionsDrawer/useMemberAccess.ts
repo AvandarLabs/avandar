@@ -2,7 +2,7 @@ import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
-import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
+import type { UserProfile } from "$/models/User/UserProfile";
 
 type UserGroups = NonNullable<
   ReturnType<typeof PermissionsClient.useGetUserGroups>[0]
@@ -27,7 +27,7 @@ type MemberAccess =
  * It also waits for the groups of the workspace, which give each of the
  * member's groups its name.
  */
-export function useMemberAccess(member: WorkspaceMemberProfile): MemberAccess {
+export function useMemberAccess(member: UserProfile.WorkspaceMember): MemberAccess {
   const { workspaceId, userId } = member;
   const isOnline = useIsOnline();
   const [roleMatrix, , roleQuery] = PermissionsClient.useGetMemberAppRoles({
@@ -64,14 +64,13 @@ export function useMemberAccess(member: WorkspaceMemberProfile): MemberAccess {
     };
     return { status: "failed", error, onRetry };
   }
-  if (!roleMatrix || !userGroupIds || !userGroups) {
-    return { status: "loading" };
-  }
-  return {
-    status: "ready",
-    roleMatrix,
-    userGroupIds,
-    userGroups,
-    isFetchingUserGroups: userGroupsQuery.isFetching,
-  };
+  return roleMatrix && userGroupIds && userGroups
+    ? {
+        status: "ready",
+        roleMatrix,
+        userGroupIds,
+        userGroups,
+        isFetchingUserGroups: userGroupsQuery.isFetching,
+      }
+    : { status: "loading" };
 }

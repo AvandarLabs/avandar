@@ -194,14 +194,13 @@ export const DataExplorerStateManager = createAppStateManager({
       state: DataExplorerAppState,
       datasetId: OpenDatasetInfo["datasetId"],
     ): DataExplorerAppState => {
-      if (state.openDataset?.datasetId !== datasetId) {
-        return state;
-      }
-      return {
-        ..._clearRawSql(state),
-        queryTrigger: "structured_change",
-        openDataset: undefined,
-      };
+      return state.openDataset?.datasetId === datasetId
+        ? {
+            ..._clearRawSql(state),
+            queryTrigger: "structured_change",
+            openDataset: undefined,
+          }
+        : state;
     },
 
     /**

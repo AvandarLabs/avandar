@@ -146,6 +146,11 @@ function useUpdateDatasetMutation(
   });
 }
 
+type OrderedDatasetColumns = Pick<
+  DatasetMetaData,
+  "datasetColumns" | "columnCodes" | "dateColumnNames"
+>;
+
 /** Puts the columns of a dataset in table order and numbers them. */
 function useOrderedDatasetColumns({
   datasetId,
@@ -155,7 +160,7 @@ function useOrderedDatasetColumns({
   unorderedColumns: ReturnType<
     typeof useDatasetMetaQueries
   >["unorderedDatasetColumns"];
-}>) {
+}>): OrderedDatasetColumns {
   const datasetColumns = useMemo(() => {
     return toColumnsInTableOrder(unorderedColumns);
   }, [unorderedColumns]);
