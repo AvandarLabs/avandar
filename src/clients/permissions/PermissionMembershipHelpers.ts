@@ -196,26 +196,10 @@ export function hasDatabaseErrorCode(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
 }
 
-/** Adds a member to each of these user groups. */
-async function _addUserGroupMemberships({
-  dbClient,
-  userId,
-  userGroupIds,
-}: Readonly<{
-  dbClient: AvaSupabaseDBClient;
-  userId: User.Id;
-  userGroupIds: readonly string[];
-}>): Promise<void> {
-  // One request per group, so that a group the member already got from someone
-  // else does not stop the others from being added.
-  const results = await Promise.allSettled(
-    userGroupIds.map(async (userGroupId) => {
-      await dbClient
-        .from("user_group_memberships")
-        .insert({ user_group_id: userGroupId, user_id: userId })
-        .throwOnError();
-    }),
-  );
+/** Throws the first failed add, unless the group was already there. */
+function _requireAdded(
+  results: ReadonlyArray<PromiseSettledResult<void>>,
+): void {
   results.forEach((result) => {
     if (
       result.status === "rejected" &&
@@ -262,11 +246,17 @@ export async function saveUserGroupMemberships({
       .in("user_group_id", removedGroupIds)
       .throwOnError();
   }
-  await _addUserGroupMemberships({
-    dbClient,
-    userId,
-    userGroupIds: addedGroupIds,
-  });
+  // One request per group, so that a group the member already got from someone
+  // else does not stop the others from being added.
+  const results = await Promise.allSettled(
+    addedGroupIds.map(async (userGroupId) => {
+      await dbClient
+        .from("user_group_memberships")
+        .insert({ user_group_id: userGroupId, user_id: userId })
+        .throwOnError();
+    }),
+  );
+  _requireAdded(results);
 }
 
 /**
