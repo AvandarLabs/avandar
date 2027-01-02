@@ -12,6 +12,10 @@ import {
   searchCountyText,
 } from "./helpers/pageFilters/pageFilterControlsHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
+import {
+  PHONE_LONG_NAME,
+  withPhoneFilters,
+} from "./helpers/pageFilters/withPhoneFilters";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 import { choosePageView } from "./readerScenarioFixtures";
 
@@ -44,6 +48,51 @@ test.describe("page filter layout", () => {
           const box = (await list.boundingBox())!;
           expect(Math.abs(box.width - 356)).toBeLessThanOrEqual(1);
           expect(Math.abs(box.x - frameBox.x - 17)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
+
+  test("a short saved phone page leaves room for filter values", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      count: 2,
+      emptyDefaults: true,
+      numberOnly: true,
+      shortPage: true,
+      run: async (page) => {
+        await page
+          .getByRole("button", { name: `${PHONE_LONG_NAME}, All` })
+          .tap();
+        const list = page.getByRole("dialog", {
+          name: PHONE_LONG_NAME,
+          exact: true,
+        });
+        const values = ["Alameda", "Kern"].map((name) => {
+          return list.getByRole("option", { name, exact: true });
+        });
+        for (const value of values) {
+          await expect(value).toBeVisible({ timeout: MEDIUM_WAIT });
+          await expect(value).toBeInViewport({ ratio: 0.99 });
+        }
+        await expect(async () => {
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 343)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
+          for (const value of values) {
+            const valueBox = (await value.boundingBox())!;
+            expect(valueBox.y).toBeGreaterThanOrEqual(box.y - 1);
+            expect(valueBox.y + valueBox.height).toBeLessThanOrEqual(
+              box.y + box.height + 1,
+            );
+          }
         }).toPass({ timeout: MEDIUM_WAIT });
       },
     });

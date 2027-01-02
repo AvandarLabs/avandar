@@ -20,6 +20,7 @@ type PhoneOptions = Omit<Parameters<WithPage>[0], "run" | "hasTouch"> & {
   withPage: WithPage;
   count?: number;
   emptyDefaults?: boolean;
+  shortPage?: boolean;
   run: (page: Page) => Promise<void>;
 };
 
@@ -45,6 +46,15 @@ async function _seedPhoneFilters({
           : [],
     };
   });
+  if (options.shortPage) {
+    document.blocks = [
+      {
+        type: "paragraph",
+        id: "intro",
+        content: [{ type: "text", text: "A short page." }],
+      },
+    ];
+  }
   const admin = createSupabaseAdminClient();
   const workspaceId = await getWorkspaceIdBySlug({
     supabaseAdminClient: admin,

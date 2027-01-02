@@ -24,7 +24,8 @@ function _getReaderPlacement(button: HTMLButtonElement | null) {
     return {};
   }
   return {
-    boundary: page.closest<HTMLElement>("[data-phone-view-scroll]") ?? page,
+    boundary:
+      page.closest<HTMLElement>("[data-phone-view-scroll]") ?? undefined,
     width: pageWidth - 32,
   };
 }
