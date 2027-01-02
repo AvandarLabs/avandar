@@ -136,7 +136,12 @@ export function DataPageReader(options: Readonly<Props>): ReactNode {
   return (
     <ReaderContext.Provider value={reader}>
       {notice}
-      <article ref={article} className={classes.page} aria-labelledby={titleId}>
+      <article
+        ref={article}
+        className={classes.page}
+        aria-labelledby={titleId}
+        data-reader-page
+      >
         {_renderReaderPage({
           reader,
           titleId,

@@ -30,7 +30,15 @@ export function FilterChipPopover({
   const { id, label } = popoverProps.filter;
   const button = useRef<HTMLButtonElement>(null);
   const buttonRef = useMergedRef(chipRef, button);
-  const side = useRoomierSide({ target: button, isOpen });
+  const page = isOpen
+    ? button.current?.closest<HTMLElement>("[data-reader-page]")
+    : null;
+  const pageWidth = page?.getBoundingClientRect().width;
+  const boundary =
+    pageWidth && pageWidth < 600
+      ? page?.closest<HTMLElement>("[data-phone-view-scroll]") ?? page
+      : undefined;
+  const side = useRoomierSide({ target: button, isOpen, boundary });
   return (
     <FilterPopoverShell
       isOpen={isOpen}
@@ -38,6 +46,8 @@ export function FilterChipPopover({
       onEscape={popoverProps.onDone}
       label={label}
       position={`${side}-start`}
+      boundary={boundary}
+      width={boundary && pageWidth ? pageWidth - 32 : undefined}
       target={
         <FilterChipButton
           ref={buttonRef}

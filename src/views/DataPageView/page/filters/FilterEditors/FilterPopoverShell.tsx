@@ -20,6 +20,8 @@ type Props = {
   withinPortal?: boolean;
   /** The side of the button it opens on, unless that one has no room. */
   position?: "bottom-start" | "top-start";
+  boundary?: HTMLElement | null;
+  width?: number;
   children: ReactNode;
 };
 
@@ -53,6 +55,8 @@ export function FilterPopoverShell({
   target,
   withinPortal = true,
   position = "bottom-start",
+  boundary,
+  width,
   children,
 }: Readonly<Props>): ReactNode {
   return (
@@ -62,8 +66,22 @@ export function FilterPopoverShell({
       floatingStrategy={withinPortal ? "absolute" : "fixed"}
       onChange={onOpenChange}
       position={position}
-      width="var(--filter-popover-width)"
-      middlewares={FILTER_POPOVER_MIDDLEWARES}
+      width={width ? `calc(${width}px)` : "var(--filter-popover-width)"}
+      middlewares={
+        boundary
+          ? {
+              flip: { boundary, padding: 16 },
+              shift: { boundary, padding: 16 },
+              size: {
+                boundary,
+                padding: 16,
+                apply: ({ availableHeight, elements }) => {
+                  elements.floating.style.maxHeight = `${availableHeight}px`;
+                },
+              },
+            }
+          : FILTER_POPOVER_MIDDLEWARES
+      }
       preventPositionChangeWhenVisible={false}
       trapFocus
       dismissMode="legacy"

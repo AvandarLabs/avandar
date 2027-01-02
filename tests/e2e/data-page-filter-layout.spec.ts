@@ -13,9 +13,50 @@ import {
 } from "./helpers/pageFilters/pageFilterControlsHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
+import { choosePageView } from "./readerScenarioFixtures";
 
 test.describe("page filter layout", () => {
   const { withPage } = setUpPageFilterSuite();
+
+  test("reader filter lists fit the phone frame and a 599 px page", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await addCountyFilter(page);
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Add page filter" }).click();
+        await page.getByRole("option", { name: /^date/i }).first().click();
+        await page.keyboard.press("Escape");
+        await choosePageView(page, "phone");
+        const frame = page.getByRole("region", { name: "Phone view" });
+        await frame.getByRole("button", { name: /^date, /i }).click();
+        const list = page.getByRole("dialog", { name: "date", exact: true });
+        await expect(list).toBeVisible();
+        await expect(async () => {
+          const frameBox = (await frame.boundingBox())!;
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 356)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - frameBox.x - 17)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: MEDIUM_WAIT });
+        await page.keyboard.press("Escape");
+        await choosePageView(page, "reader");
+        await page.setViewportSize({ width: 599, height: 800 });
+        await page.getByRole("button", { name: /^date, /i }).click();
+        await expect(async () => {
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 567)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
 
   test("the bar stays in reach and covers no block scrolled into view", async ({
     browser,
