@@ -8,3 +8,9 @@
   margin-block: auto;
   position: absolute;
 }
+
+@media (pointer: coarse) {
+  .clearFilterButton {
+    min-block-size: 40px;
+  }
+}

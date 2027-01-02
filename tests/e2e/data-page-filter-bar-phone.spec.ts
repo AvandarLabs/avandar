@@ -369,6 +369,34 @@ test.describe("page filter lists", () => {
     });
   });
 
+  test("the clear control accepts a touch near its top edge", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        const bar = page.getByRole("group", { name: "Page filters" });
+        const clear = bar.getByRole("button", {
+          name: `Clear ${PHONE_LONG_NAME}`,
+        });
+        const box = (await clear.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(40);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + 2);
+        await expect(
+          bar.getByRole("button", { name: `${PHONE_LONG_NAME}, All` }),
+        ).toBeFocused();
+        await expect(
+          page.getByRole("dialog", { name: PHONE_LONG_NAME }),
+        ).toBeHidden();
+      },
+    });
+  });
+
   test("the phone reader keeps chip order and focus after clearing", async ({
     browser,
     baseURL,
