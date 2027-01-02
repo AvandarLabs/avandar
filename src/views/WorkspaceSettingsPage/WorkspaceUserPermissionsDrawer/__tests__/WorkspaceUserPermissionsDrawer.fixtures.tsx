@@ -41,8 +41,7 @@ const mocks = vi.hoisted(() => {
     readGroupIds: vi.fn<() => Promise<readonly string[]>>(),
     save: vi.fn<(params: SaveParams) => Promise<void>>(),
     getCurrentUser: vi.fn<() => { id: string }>(),
-    notifyError:
-      vi.fn<(options: { title: string; message: string }) => void>(),
+    notifyError: vi.fn<(options: { title: string; message: string }) => void>(),
   };
 });
 

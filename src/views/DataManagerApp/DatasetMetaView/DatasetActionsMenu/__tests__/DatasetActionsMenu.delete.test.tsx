@@ -13,38 +13,34 @@ import type { RoleLevel } from "$/models/Permissions/Permissions";
 const deleteDatasetMock = vi.hoisted(() => {
   return vi.fn();
 });
-const {
-  navigateMock,
-  notifyErrorMock,
-  notifySuccessMock,
-  permissionState,
-} = vi.hoisted(() => {
-  return {
-    navigateMock: vi.fn(),
-    notifyErrorMock: vi.fn(),
-    notifySuccessMock: vi.fn(),
-    permissionState: {
-      resourceRole: "admin" as RoleLevel | undefined,
-      isLoadingResourceRole: false,
-      canEditDictionaries: true,
-      canViewDictionaries: true,
-      canEditDataset: true,
-      hasBindings: false,
-      hasBindingsError: false,
-      hasDictionaries: true,
-      isLoadingDictionaries: false,
-      hasDictionariesError: false,
-      isLoadingLinkedDatasets: false,
-      combiningCrosswalk: undefined as unknown,
-      isLoadingCombiningCrosswalk: false,
-      hasCombiningCrosswalkError: false,
-      combiningCrosswalkOptions: undefined as unknown,
-      deleteOptions: undefined as
-        | { onError?: (error: Error) => void }
-        | undefined,
-    },
-  };
-});
+const { navigateMock, notifyErrorMock, notifySuccessMock, permissionState } =
+  vi.hoisted(() => {
+    return {
+      navigateMock: vi.fn(),
+      notifyErrorMock: vi.fn(),
+      notifySuccessMock: vi.fn(),
+      permissionState: {
+        resourceRole: "admin" as RoleLevel | undefined,
+        isLoadingResourceRole: false,
+        canEditDictionaries: true,
+        canViewDictionaries: true,
+        canEditDataset: true,
+        hasBindings: false,
+        hasBindingsError: false,
+        hasDictionaries: true,
+        isLoadingDictionaries: false,
+        hasDictionariesError: false,
+        isLoadingLinkedDatasets: false,
+        combiningCrosswalk: undefined as unknown,
+        isLoadingCombiningCrosswalk: false,
+        hasCombiningCrosswalkError: false,
+        combiningCrosswalkOptions: undefined as unknown,
+        deleteOptions: undefined as
+          | { onError?: (error: Error) => void }
+          | undefined,
+      },
+    };
+  });
 
 vi.mock("@/hooks/permissions/useResourceRole/useResourceRole", () => {
   return {

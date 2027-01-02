@@ -236,11 +236,7 @@ describe("a save of a member's role and groups that cannot complete", () => {
   });
 
   it.each([
-    [
-      "the role",
-      "PATCH workspace_memberships",
-      { targetMatrix: GlobalEditor },
-    ],
+    ["the role", "PATCH workspace_memberships", { targetMatrix: GlobalEditor }],
     [
       "a removed group",
       "DELETE user_group_memberships",
@@ -273,9 +269,9 @@ describe("a save of a member's role and groups that cannot complete", () => {
       );
       return undefined;
     };
-    await expect(
-      _save({ targetMatrix: GlobalEditor }),
-    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+    await expect(_save({ targetMatrix: GlobalEditor })).rejects.toBeInstanceOf(
+      MemberAccessConflictError,
+    );
   });
 
   it("fails as a conflict when the rights of the role group change during the save", async () => {
@@ -283,9 +279,9 @@ describe("a save of a member's role and groups that cannot complete", () => {
       storeRoleGroup("editors", EmptyMatrix);
       return undefined;
     };
-    await expect(
-      _save({ targetMatrix: GlobalEditor }),
-    ).rejects.toBeInstanceOf(MemberAccessConflictError);
+    await expect(_save({ targetMatrix: GlobalEditor })).rejects.toBeInstanceOf(
+      MemberAccessConflictError,
+    );
   });
 
   it("leaves no group entry when the member is removed during the save", async () => {

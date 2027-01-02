@@ -1,6 +1,6 @@
 import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { beforeAll, describe, expect, it } from "vitest";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { AvaPageDataMigrationV3 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV3/AvaPageDataMigrationV3";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
@@ -318,10 +318,10 @@ describe("AvaPageDataMigration - v3", () => {
         return [page, AvaPageDataMigrationV3.upgrade(page)];
       })
       .forEach((page) => {
-      const stored = DashboardParsers.fromModelUpdateToDBUpdate({
-        config: page as StoredConfig,
+        const stored = DashboardParsers.fromModelUpdateToDBUpdate({
+          config: page as StoredConfig,
+        });
+        expect(stored.config).toEqual(snakeCaseKeysDeep(page));
       });
-      expect(stored.config).toEqual(snakeCaseKeysDeep(page));
-    });
   });
 });

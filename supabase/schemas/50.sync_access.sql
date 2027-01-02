@@ -482,7 +482,11 @@ set
 $$;
 
 revoke
-execute on function private.sync_deletion_evidence__followed (private.sync_deletion_evidence, text, uuid)
+execute on function private.sync_deletion_evidence__followed (
+  private.sync_deletion_evidence,
+  text,
+  uuid
+)
 from
   public,
   anon,
@@ -967,7 +971,11 @@ execute on function private.sync_before_delete (text, uuid) to authenticated;
  *   Once its key is used again, nobody can say which record an edit meant, so
  *   only the person who deleted the first one is still told.
  */
-create or replace function private.sync_missing_reason (workspace_id uuid, table_id text, row_id uuid) returns text language plpgsql stable security definer
+create or replace function private.sync_missing_reason (
+  workspace_id uuid,
+  table_id text,
+  row_id uuid
+) returns text language plpgsql stable security definer
 set
   search_path = '' as $$
 declare
@@ -1040,7 +1048,12 @@ execute on function private.sync_missing_reason (uuid, text, uuid) to authentica
  *   was deleted, and `reader` for anybody else the proof allows. Otherwise
  *   null.
  */
-create or replace function private.sync_version_access (workspace_id uuid, table_id text, row_id uuid, deletion_id uuid) returns text language plpgsql stable security definer
+create or replace function private.sync_version_access (
+  workspace_id uuid,
+  table_id text,
+  row_id uuid,
+  deletion_id uuid
+) returns text language plpgsql stable security definer
 set
   search_path = '' as $$
 declare
@@ -1163,7 +1176,8 @@ from
   service_role;
 
 create trigger tr__comments__erase_replaced_versions
-after update on public.comments for each row when (
+after
+update on public.comments for each row when (
   old.deleted_at is null and
   new.deleted_at is not null
 )

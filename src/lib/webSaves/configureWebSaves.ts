@@ -4,10 +4,10 @@ import { configureApplyOnServer } from "$/RdbCrudClient/applyOnServer/applyOnSer
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 /**
- * Returns why a save did not go through and what to do next, for the `reason`
- * of a `SyncApplyError`.
+ * Returns the message for a save that was refused because of the item that it
+ * changes. Returns `undefined` for every other reason.
  */
-function _getWebSaveErrorMessage(reason: string): string {
+function _getItemRefusalMessage(reason: string): string | undefined {
   switch (reason) {
     case "unavailable":
       return i18n._(
@@ -16,11 +16,6 @@ function _getWebSaveErrorMessage(reason: string): string {
     case "deleted":
       return i18n._(
         msg`Your change was not saved, because this item was deleted. Reload the page to see what is there now.`,
-      );
-    case "forbidden":
-    case "table_not_writable":
-      return i18n._(
-        msg`You do not have permission to make this change. Ask a workspace admin for access.`,
       );
     case "changed":
       return i18n._(
@@ -33,6 +28,22 @@ function _getWebSaveErrorMessage(reason: string): string {
     case "invalid_reference":
       return i18n._(
         msg`Your change was not saved, because something that it uses was deleted or is no longer available. Reload the page, then try again.`,
+      );
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Returns why a save did not go through and what to do next, for the `reason`
+ * of a `SyncApplyError`.
+ */
+function _getWebSaveErrorMessage(reason: string): string {
+  switch (reason) {
+    case "forbidden":
+    case "table_not_writable":
+      return i18n._(
+        msg`You do not have permission to make this change. Ask a workspace admin for access.`,
       );
     case "oversized_input":
       return i18n._(
@@ -50,8 +61,9 @@ function _getWebSaveErrorMessage(reason: string): string {
         msg`We could not confirm that your change was saved. Reload the page and check it before you try again.`,
       );
     default:
-      return i18n._(
-        msg`Your change was not saved. Reload the page, then try again.`,
+      return (
+        _getItemRefusalMessage(reason) ??
+        i18n._(msg`Your change was not saved. Reload the page, then try again.`)
       );
   }
 }

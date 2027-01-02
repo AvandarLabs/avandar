@@ -1,6 +1,6 @@
 import { propEq, snakeCaseKeysDeep } from "@avandar/utils";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { beforeAll, describe, expect, it } from "vitest";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { AvaPageDataMigrationV2 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV2/AvaPageDataMigrationV2";
 import { AvaPageDataMigrator } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";

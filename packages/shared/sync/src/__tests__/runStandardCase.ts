@@ -128,9 +128,7 @@ async function _runConflict({
   expect(retry.requests[0]!.bytes).toEqual(lost.requests[0]!.bytes);
 
   const later = { ...row, [field]: "East" };
-  expect(
-    (await controls.snapshot({ [table.name]: [later] })).error,
-  ).toBeNull();
+  expect((await controls.snapshot({ [table.name]: [later] })).error).toBeNull();
   expect(await api.getById({ id })).toEqual(later);
 
   // The server kept what the later save replaced, and the pull brings it.

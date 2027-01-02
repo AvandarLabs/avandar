@@ -226,11 +226,11 @@ function _applyEdit({ from, data }: UpdateParams): Dataset.T {
 
 function _renderPage(): ReturnType<typeof render> {
   const queryClient = new QueryClient();
-  const Wrapper = ({ children }: { children: ReactNode }): JSX.Element => {
+  function Wrapper({ children }: { children: ReactNode }): JSX.Element {
     return (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
-  };
+  }
   return render(<DatasetMetaView dataset={LOADED_DATASET} />, {
     wrapper: Wrapper,
   });

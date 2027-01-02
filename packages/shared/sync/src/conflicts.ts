@@ -299,9 +299,7 @@ async function _getRecord(
   );
   const record =
     table &&
-    (await config
-      .getRows(table.name)
-      .getById({ id: String(version.row_id) }));
+    (await config.getRows(table.name).getById({ id: String(version.row_id) }));
   return record ?? undefined;
 }
 

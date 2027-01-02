@@ -1,10 +1,6 @@
 import { makeObjectFromEntries, omit } from "@avandar/utils";
 import type { ILogger } from "@avandar/logger";
-import type {
-  FiltersByColumn,
-  Intention,
-  UnknownObject,
-} from "@avandar/utils";
+import type { FiltersByColumn, Intention, UnknownObject } from "@avandar/utils";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
 import type {
   BaseLocalModelCrudClient,

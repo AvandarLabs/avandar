@@ -135,7 +135,8 @@ test("assembled kit installs without app tables or deletion hooks and replays as
       await clean`select count(*)::int as settled from private.sync_receipts
       where user_id=${caller} and operation_id=${operationId} and status='accepted'`;
     assert.equal(receipt.settled, 1);
-    const kept = await clean`select field_name from public.sync_replaced_versions
+    const kept =
+      await clean`select field_name from public.sync_replaced_versions
       order by field_name collate "C"`;
     assert.deepEqual(
       kept.map(({ field_name }) => field_name),

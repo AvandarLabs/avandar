@@ -231,7 +231,9 @@ function _loadWireValuesFixture(): WireValuesFixture {
   return JSON.parse(readFileSync(fixturePath, "utf8")) as WireValuesFixture;
 }
 
-function _makeNoteRow(overrides: Readonly<Partial<NoteDbRead>> = {}): NoteDbRead {
+function _makeNoteRow(
+  overrides: Readonly<Partial<NoteDbRead>> = {},
+): NoteDbRead {
   return {
     id: TEST_COMMENT_ID,
     workspace_id: TEST_WORKSPACE_ID,

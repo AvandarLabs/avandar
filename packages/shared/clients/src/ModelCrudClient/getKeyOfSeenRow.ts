@@ -24,9 +24,7 @@ export function getKeyOfSeenRow({
   }
   const key = from[primaryKey];
   if (key === undefined || key === null) {
-    throw new Error(
-      `The record has no value in its key column ${primaryKey}.`,
-    );
+    throw new Error(`The record has no value in its key column ${primaryKey}.`);
   }
   return key;
 }

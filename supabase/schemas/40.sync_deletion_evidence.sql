@@ -42,7 +42,12 @@ create table private.sync_deletion_evidence (
   -- The order of deletions. Transactions can end in another order than they
   -- began, so `deleted_at` does not show it
   position bigint generated always as identity,
-  constraint sync_deletion_evidence__deletion unique nulls not distinct (table_id, row_id, workspace_id, deleted_at)
+  constraint sync_deletion_evidence__deletion unique nulls not distinct (
+    table_id,
+    row_id,
+    workspace_id,
+    deleted_at
+  )
 );
 
 alter table private.sync_deletion_evidence enable row level security;

@@ -49,8 +49,7 @@ type SavePlaceVariables = {
 
 /**
  * What one places edit did. `isMapStale` is true when the write succeeded but
- * dropping the cached copies of the dataset failed, so the map may still show
- * the old places until it is reloaded.
+ * the cached copies could not be dropped, so the map may show old places.
  */
 type PlacesEditOutcome = {
   result: PlaceEditResult["type"];

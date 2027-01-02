@@ -47,17 +47,19 @@ export type SavePreparedDashboardOptions = {
   saveOrder: DashboardSaveOrderState;
 };
 
+type RunSaveMutationOptions = {
+  dashboardId: Dashboard.Id;
+  saveDashboard: DashboardUpdateMutationResult[0];
+  saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
+  seenDashboard: SeenDashboard;
+  variables: {
+    from: Dashboard.T;
+    data: { name: string; config: Dashboard.T["config"] };
+  };
+};
+
 async function _runSaveMutation(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    saveDashboard: DashboardUpdateMutationResult[0];
-    saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
-    seenDashboard: SeenDashboard;
-    variables: {
-      from: Dashboard.T;
-      data: { name: string; config: Dashboard.T["config"] };
-    };
-  }>,
+  options: Readonly<RunSaveMutationOptions>,
 ): Promise<void> {
   const {
     dashboardId,

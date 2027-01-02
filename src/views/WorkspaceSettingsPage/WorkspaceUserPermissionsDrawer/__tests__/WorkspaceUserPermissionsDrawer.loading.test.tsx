@@ -45,7 +45,9 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
     await openAndCloseDrawer();
     setOnline(false);
     drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
-    drawerMocks.readGroupIds.mockRejectedValue(new TypeError("Failed to fetch"));
+    drawerMocks.readGroupIds.mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
     await openDrawer();
 
     expect(
@@ -57,7 +59,9 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
     await openAndCloseDrawer();
     setBrowserOnline(false);
     drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
-    drawerMocks.readGroupIds.mockRejectedValue(new TypeError("Failed to fetch"));
+    drawerMocks.readGroupIds.mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
     await openDrawer();
     await getSaveButton();
 

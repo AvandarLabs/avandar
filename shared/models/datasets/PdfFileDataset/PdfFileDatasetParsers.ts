@@ -104,7 +104,9 @@ function _writeJson(value: unknown): unknown {
 
 /** Converts the columns, and the contents of the JSON columns apart. */
 function _toDBWrite(
-  model: Readonly<PdfFileDatasetModel["Insert"] | PdfFileDatasetModel["Update"]>,
+  model: Readonly<
+    PdfFileDatasetModel["Insert"] | PdfFileDatasetModel["Update"]
+  >,
 ): Record<string, unknown> {
   const { regions, fingerprint, ...columns } = model;
   return {

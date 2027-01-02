@@ -392,7 +392,11 @@ execute on function private.sync_replaced_versions__record_children (uuid, text,
  * Removes what one save kept of a record, only for the active apply caller. The
  * save then compares the record again and keeps what is true by then.
  */
-create or replace function private.sync_replaced_versions__discard (p_table_id text, p_row_id uuid, p_operation_id uuid) returns boolean language plpgsql security definer
+create or replace function private.sync_replaced_versions__discard (
+  p_table_id text,
+  p_row_id uuid,
+  p_operation_id uuid
+) returns boolean language plpgsql security definer
 set
   search_path = '' as $$
 declare v_stack text;

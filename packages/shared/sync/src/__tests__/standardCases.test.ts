@@ -146,7 +146,8 @@ it("one edited row remains after replay", async () => {
 const runnable = {
   create: "keeps the inserted row and sends its change",
   edit: "keeps the edited row and sends its update",
-  delete: "hides the deleted row, sends its delete once and shows it if refused",
+  delete:
+    "hides the deleted row, sends its delete once and shows it if refused",
   restart: "restores the edited row and queue after restart",
   repeat: "retries identical bytes and retains one edited row",
   refuse: "shows and sends the later edit of a refused row before other work",

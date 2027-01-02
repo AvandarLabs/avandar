@@ -16,9 +16,10 @@ type SentRequest = Readonly<{
 }>;
 
 /** Blocks a page, lets it send one request, and returns what was seen. */
-async function _sendWhileBlocked(
-  request: SentRequest,
-): Promise<{ gate: OfflineSupabaseGate; abort: OfflineGateRouteLike["abort"] }> {
+async function _sendWhileBlocked(request: SentRequest): Promise<{
+  gate: OfflineSupabaseGate;
+  abort: OfflineGateRouteLike["abort"];
+}> {
   const handlers: Array<(route: OfflineGateRouteLike) => Promise<void>> = [];
   const gate = await installOfflineSupabaseGate({
     supabaseOrigin: SUPABASE_ORIGIN,

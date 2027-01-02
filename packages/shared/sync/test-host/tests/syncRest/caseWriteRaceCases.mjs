@@ -307,8 +307,7 @@ for (const event of ["edited", "added"]) {
     ]);
     const { body } = await RestClient.applyUntilSettled("admin", operation);
     assert.equal(body.status, "accepted");
-    const [kept] =
-      await db`select jsonb_agg(comment->>'body_text') as texts
+    const [kept] = await db`select jsonb_agg(comment->>'body_text') as texts
       from public.sync_replaced_versions, jsonb_array_elements(value) comment
       where operation_id=${operation.operationId} and field_name like 'children:comments:%'`;
     assert.ok(

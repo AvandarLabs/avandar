@@ -281,9 +281,8 @@ it("marks a column that can be changed but not set on a new row", () => {
 
 it("syncs rows with an optional workspace only when the client says so", () => {
   const optional = structuredClone(facts);
-  optional.tables[0]!.columns.find(
-    propEq("name", "workspace_id"),
-  )!.nullable = true;
+  optional.tables[0]!.columns.find(propEq("name", "workspace_id"))!.nullable =
+    true;
   register(spec);
   expect(() => {
     return collect(optional);

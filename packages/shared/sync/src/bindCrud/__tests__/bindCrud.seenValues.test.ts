@@ -27,9 +27,7 @@ function _getLastChange(harness: Readonly<FakeHostHarness>): SyncChange {
   return changes[0]!;
 }
 
-async function _openNote(
-  overrides: Readonly<Partial<NoteRead>> = {},
-): Promise<{
+async function _openNote(overrides: Readonly<Partial<NoteRead>> = {}): Promise<{
   harness: FakeHostHarness;
   client: ReturnType<typeof BindCrudWireFixture.createNoteClient>;
   seen: NoteRead;

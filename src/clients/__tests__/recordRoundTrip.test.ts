@@ -13,20 +13,20 @@ import {
   propEq,
 } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
-import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
+import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import {
   createEmptyVersion7Json,
   createVersion1Json,
   createVersion2Json,
   createVersion3Json,
   createVersion4JsonWithLayer,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures.ts";
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures";
 import {
   createVersion5JsonWithGraduatedLayer,
   createVersion6BufferJson,
   createVersion8FeatureListJson,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures.ts";
-import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures";
+import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import catalogJson from "$/sync/catalog.gen.json";
 import type { ModelCrudParserRegistry, CrudModelSpec } from "@avandar/clients";
 import type {
@@ -116,9 +116,12 @@ const MAP_CONFIGS: ReadonlyArray<Readonly<{ version: number }>> = [
 
 const PARSERS_BY_MODEL_NAME = new Map(
   objectValues(
-    import.meta.glob<Record<string, unknown>>("../../../shared/models/**/*Parsers.ts", {
-      eager: true,
-    }),
+    import.meta.glob<Record<string, unknown>>(
+      "../../../shared/models/**/*Parsers.ts",
+      {
+        eager: true,
+      },
+    ),
   )
     .flatMap((module) => {
       return objectValues(module);

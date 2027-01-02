@@ -25,10 +25,7 @@ import {
 } from "vitest";
 import type { StandardHostControls } from "@sync/src/__tests__/StandardCasesHost.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
-import type {
-  RefusedAction,
-  RefusedDraft,
-} from "@sync/src/conflicts.ts";
+import type { RefusedAction, RefusedDraft } from "@sync/src/conflicts.ts";
 import type { Catalog } from "@sync/src/register/register.types.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
@@ -183,7 +180,9 @@ describe("a refused edit", () => {
     expect(drafts).toMatchObject([
       { kind: "insert", key: row.id, data: { text: "North" } },
     ]);
-    expect(drafts.flatMap(host.conflicts.getRefusedActions)).toEqual(["correct"]);
+    expect(drafts.flatMap(host.conflicts.getRefusedActions)).toEqual([
+      "correct",
+    ]);
   });
 
   it("offers a copy when the server proved the deletion", async () => {
@@ -444,9 +443,7 @@ describe("restore", () => {
   });
 
   it("shows no record for a version that is not there or names a deletion", async () => {
-    expect(
-      await host.conflicts.getRecord(crypto.randomUUID()),
-    ).toBeUndefined();
+    expect(await host.conflicts.getRecord(crypto.randomUUID())).toBeUndefined();
     const { versionId } = await _keep({ deletion_id: DELETION_ID });
     expect(await host.conflicts.getRecord(versionId)).toBeUndefined();
   });

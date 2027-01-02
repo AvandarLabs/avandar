@@ -287,7 +287,8 @@ function _makeTable(context: TableContext): CatalogTable {
     writable: columns.some(propNotEq("writePolicy", "read_only")),
     deletable: relation.grants.delete,
     changeTimeColumn:
-      changeTimeColumn !== null && spec.parsers.dbKeys.includes(changeTimeColumn)
+      changeTimeColumn !== null &&
+      spec.parsers.dbKeys.includes(changeTimeColumn)
         ? changeTimeColumn
         : null,
     standard: spec.queries === undefined && spec.mutations === undefined,

@@ -83,9 +83,7 @@ function _makeRows<
   DBRead extends SyncRow,
   DBInsert extends SyncRow,
   DBUpdate extends SyncRow,
->(
-  client: StoredRowClient<Id, DBRead, DBInsert, DBUpdate>,
-): ConflictRows {
+>(client: StoredRowClient<Id, DBRead, DBInsert, DBUpdate>): ConflictRows {
   return {
     getById: ({ id }) => {
       return client.crudFunctions.getById({ id: id as Id, logger });
