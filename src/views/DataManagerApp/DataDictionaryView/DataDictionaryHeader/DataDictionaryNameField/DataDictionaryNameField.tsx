@@ -11,7 +11,7 @@ type Props = {
   dictionary: DataDictionary.T;
 };
 
-/** Saves a new name, and gives the page the saved record for its next save. */
+/** Saves a new name, and gives the page that name for its next save. */
 function useRenameDictionary(): ReturnType<
   typeof DataDictionaryClient.useUpdate
 > {
@@ -20,9 +20,13 @@ function useRenameDictionary(): ReturnType<
   return DataDictionaryClient.useUpdate({
     queryToInvalidate: DataDictionaryClient.QueryKeys.getAll(),
     onSuccess: (savedDictionary) => {
-      queryClient.setQueryData(
+      // Only the name. The page does not reload the entries and code lists, so
+      // its record keeps the version whose contents it shows.
+      queryClient.setQueryData<DataDictionary.T>(
         DataDictionaryClient.QueryKeys.getById({ id: savedDictionary.id }),
-        savedDictionary,
+        (shown) => {
+          return shown && { ...shown, name: savedDictionary.name };
+        },
       );
     },
     onError: () => {

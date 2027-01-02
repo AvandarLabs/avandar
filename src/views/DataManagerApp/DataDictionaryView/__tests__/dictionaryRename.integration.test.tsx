@@ -178,6 +178,14 @@ async function _delete(): Promise<void> {
   });
 }
 
+/** Changes the stored dictionary as a colleague's save of contents does. */
+function _saveContentsAsColleague(): void {
+  const row = server.rows[0] as DictionaryRow;
+  server.rows = [
+    { ...row, version: row.version + 1, description: "From a colleague" },
+  ];
+}
+
 describe("a renamed dictionary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -220,6 +228,29 @@ describe("a renamed dictionary", () => {
       kind: "delete",
       from: { name: "Second name" },
     });
+  });
+
+  it("is deleted as the page shows it when a colleague saved contents before the rename", async () => {
+    await _openPage();
+    _saveContentsAsColleague();
+    await _rename("Second name");
+    await _delete();
+    expect(server.sentChanges.at(-1)).toMatchObject({
+      kind: "delete",
+      from: { name: "Second name", version: 1, description: null },
+    });
+  });
+
+  it("is renamed and deleted as the page shows it when a colleague saved contents after the rename", async () => {
+    await _openPage();
+    await _rename("Second name");
+    _saveContentsAsColleague();
+    await _rename("Third name");
+    await _delete();
+    expect(server.sentChanges.slice(1)).toMatchObject([
+      { kind: "update", from: { name: "Second name" } },
+      { kind: "delete", from: { name: "Third name", version: 1 } },
+    ]);
   });
 
   it("is renamed from its own save when a colleague set the first name again", async () => {
