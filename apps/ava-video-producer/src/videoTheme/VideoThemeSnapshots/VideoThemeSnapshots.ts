@@ -1,8 +1,5 @@
 import { makeResolvedVideoThemeFromSource } from "../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import {
-  BUILT_IN_VIDEO_THEMES,
-  makeVideoThemeLibraryFromDocuments,
-} from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { BUILT_IN_VIDEO_THEMES } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getExtendsChainFromThemeId } from "../mergeVideoThemeLayers/getExtendsChainFromThemeId/getExtendsChainFromThemeId";
 import type {
   ResolvedVideoTheme,
@@ -13,8 +10,8 @@ import type {
 } from "../videoTheme.types";
 /**
  * Everything a render needs to resolve a theme without reading `themes/`:
- * the theme id, the custom documents it depends on (its `extends` chain
- * without built-ins, which every bundle carries), and unsaved draft patches,
+ * the theme id, the authored documents it depends on (its `extends` chain
+ * without canonical bundled documents), and unsaved draft patches,
  * lowest precedence first (the theme-scope draft, then the item override
  * draft). Frozen into a `Film` and posted to the live player.
  */
@@ -33,6 +30,20 @@ export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
   patches: [],
 };
 
+// Older snapshots may embed authored documents under these bundled IDs.
+const PROMOTED_ATLAS_IDS = new Set([
+  "avandar-daylight",
+  "avandar-night",
+  "folio",
+  "soundings",
+  "meridian",
+]);
+
+const EMBEDDED_DOCUMENTS = new WeakMap<
+  VideoThemeLibrary,
+  ReadonlySet<VideoThemeDocument>
+>();
+
 function _fromLibrary({
   library,
   themeId,
@@ -46,7 +57,10 @@ function _fromLibrary({
     library,
     themeId,
   }).filter((document) => {
-    return !BUILT_IN_VIDEO_THEMES.has(document.id);
+    return (
+      !BUILT_IN_VIDEO_THEMES.has(document.id) ||
+      EMBEDDED_DOCUMENTS.get(library)?.has(document) === true
+    );
   });
   return { themeId, documents, patches };
 }
@@ -88,11 +102,34 @@ function _toSource({
   if (cached) {
     return cached;
   }
+  const acceptedDocuments = value.documents.filter((document) => {
+    return (
+      !BUILT_IN_VIDEO_THEMES.has(document.id) ||
+      PROMOTED_ATLAS_IDS.has(document.id)
+    );
+  });
   const source: VideoThemeSource = {
-    library: makeVideoThemeLibraryFromDocuments(value.documents),
+    // Embedded documents are authored render inputs, even under a bundled id.
+    library: new Map([
+      ...BUILT_IN_VIDEO_THEMES,
+      ...acceptedDocuments.map((document) => {
+        return [document.id, document] as const;
+      }),
+    ]),
     themeId: value.themeId,
     scope: { overrideIds: [...overrideIds], patches: value.patches },
   };
+  EMBEDDED_DOCUMENTS.set(
+    source.library,
+    new Set(
+      acceptedDocuments.filter((document) => {
+        return (
+          PROMOTED_ATLAS_IDS.has(document.id) &&
+          BUILT_IN_VIDEO_THEMES.get(document.id) !== document
+        );
+      }),
+    ),
+  );
   byIds.set(key, source);
   return source;
 }

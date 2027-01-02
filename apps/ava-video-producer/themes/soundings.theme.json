@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "id": "soundings",
+  "label": "Charcoal",
+  "extends": "avandar",
+  "fontFamily": "'Avandar Screen'",
+  "fontFamilyMonospace": "'Avandar Circuit'",
+  "headings": {
+    "fontFamily": "'Avandar Screen'"
+  },
+  "other": {
+    "video": {
+      "atomic": {
+        "fontFamily": {
+          "primary": "inter",
+          "code": "jetbrainsMono",
+          "compact": "figtreeStudio"
+        },
+        "letterSpacing": {
+          "wordReveal": -0.045,
+          "wide": 0.12
+        },
+        "swatch": {
+          "ground": "#25272c",
+          "surface": "#2d3138",
+          "elevated": "#383c47",
+          "line": "#5e6675",
+          "muted": "#b1b9cb",
+          "mint": "#9ad7b0",
+          "cyan": "#88bef9",
+          "orange": "#d1a9f8",
+          "rose": "#e9bb94",
+          "lavender": "#b6b0f5",
+          "sand": "#e1cead",
+          "teal": "#8dd8ce",
+          "olive": "#d7d98a",
+          "pink": "#e5b8e2",
+          "text": "#e3e7ef",
+          "textDark": "#25272c",
+          "shadow": "#00000000",
+          "scrim": "#25272cb8",
+          "productBackdrop": "#25272c",
+          "starterBackground": "#25272c",
+          "starterGround": "#25272c",
+          "starterCard": "#2d3138",
+          "starterMuted": "#383c47",
+          "starterMutedForeground": "#b1b9cb",
+          "starterForeground": "#e3e7ef",
+          "starterBorder": "#5e6675",
+          "starterBrand": "#afdb9a",
+          "starterBrandStrong": "#afdb9a",
+          "starterBrandSoft": "#434e49",
+          "slate50": "#e3e7ef",
+          "slate300": "#b4b7be",
+          "slate400": "#979aa1",
+          "slate500": "#474a4f",
+          "slate700": "#5e6675",
+          "slate800": "#383c47",
+          "slate900": "#25272c",
+          "slateInk": "#25272c",
+          "barNeutral": "#82858c"
+        },
+        "multiplier": {
+          "corners": 0.15,
+          "rule": 1.15,
+          "wash": 0.8,
+          "off": 0
+        },
+        "strokeWidth": {
+          "3xs": 1,
+          "xs": 1.5,
+          "xl": 3.4
+        },
+        "glow": {
+          "halo": {
+            "blur": 0,
+            "spread": 0,
+            "opacity": 0
+          }
+        }
+      },
+      "semantic": {
+        "text": {
+          "graphic": {
+            "eyebrow": {
+              "family": "$atomic.fontFamily.code",
+              "weight": "$atomic.fontWeight.medium",
+              "size": "$fontSizes.sm",
+              "lineHeight": "$lineHeights.lg",
+              "letterSpacing": "$atomic.letterSpacing.slight"
+            },
+            "heading": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "body": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "label": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "detail": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg",
+              "weight": "$atomic.fontWeight.medium",
+              "size": "$fontSizes.2xs"
+            },
+            "caption": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "pill": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg",
+              "numeric": "tabular-nums"
+            },
+            "display": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium",
+              "letterSpacing": "$atomic.letterSpacing.headline"
+            },
+            "title": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium",
+              "letterSpacing": "$atomic.letterSpacing.headline"
+            },
+            "panelTitle": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "cardTitle": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "itemLabel": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "choice": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "question": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122"
+            },
+            "secondary": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "note": {
+              "family": "$atomic.fontFamily.primary",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "meta": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg"
+            },
+            "footnote": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg",
+              "numeric": "tabular-nums"
+            },
+            "field": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "lineNumber": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg",
+              "numeric": "tabular-nums"
+            },
+            "code": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg"
+            },
+            "data": {
+              "family": "$atomic.fontFamily.primary",
+              "numeric": "tabular-nums",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "figure": {
+              "family": "$atomic.fontFamily.code",
+              "numeric": "tabular-nums",
+              "weight": "$atomic.fontWeight.medium",
+              "letterSpacing": "$atomic.letterSpacing.tight",
+              "lineHeight": "$lineHeights.lg"
+            },
+            "value": {
+              "family": "$atomic.fontFamily.primary",
+              "numeric": "tabular-nums",
+              "weight": "$atomic.fontWeight.semibold"
+            },
+            "smallCaption": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "mark": {
+              "family": "$atomic.fontFamily.primary"
+            }
+          },
+          "stage": {
+            "heading": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "subtitle": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "evidence": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "sharedObject": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "thesis": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "thesisEmphasis": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "floatingLabel": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "title": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122",
+              "weight": "$atomic.fontWeight.medium",
+              "color": "$color.scene.foreground"
+            },
+            "kicker": {
+              "family": "$atomic.fontFamily.primary",
+              "color": "$color.scene.mutedForeground",
+              "alpha": "$atomic.opacity.100"
+            },
+            "caption": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "sceneHeading": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "sceneBody": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "cardTitle": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "figure": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.sm",
+              "numeric": "tabular-nums",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "windowHeadline": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "barLabel": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "badge": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.122"
+            },
+            "appTitle": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "appBody": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "heroFigure": {
+              "family": "$atomic.fontFamily.primary",
+              "lineHeight": "$lineHeights.sm",
+              "numeric": "tabular-nums",
+              "weight": "$atomic.fontWeight.medium"
+            },
+            "wordmark": {
+              "family": "$atomic.fontFamily.primary"
+            },
+            "command": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg"
+            },
+            "windowSubtitle": {
+              "family": "$atomic.fontFamily.code",
+              "lineHeight": "$lineHeights.lg"
+            }
+          }
+        },
+        "color": {
+          "textMuted": {
+            "onDark": "$atomic.swatch.muted",
+            "onLight": "$atomic.swatch.muted"
+          },
+          "onAccent": {
+            "onDark": "$atomic.swatch.text",
+            "onLight": "$atomic.swatch.ground"
+          }
+        },
+        "corner": {
+          "scale": "$atomic.multiplier.corners"
+        },
+        "stroke": {
+          "scale": "$atomic.multiplier.rule"
+        },
+        "alpha": {
+          "washScale": "$atomic.multiplier.wash"
+        },
+        "elevation": {
+          "strength": "$atomic.multiplier.off"
+        }
+      }
+    }
+  },
+  "components": {
+    "DecisionFork": {
+      "defaultProps": {
+        "lineGap": 6
+      }
+    },
+    "Edge": {
+      "defaultProps": {
+        "cap": "butt"
+      }
+    },
+    "Route": {
+      "defaultProps": {
+        "cap": "butt"
+      }
+    },
+    "Check": {
+      "defaultProps": {
+        "cap": "butt",
+        "join": "miter"
+      }
+    },
+    "Pill": {
+      "defaultProps": {
+        "strokeAlpha": 0,
+        "fillAlpha": 0
+      }
+    },
+    "Card": {
+      "defaultProps": {
+        "strokeAlpha": 0,
+        "fillAlpha": 0.08
+      }
+    },
+    "Particle": {
+      "defaultProps": {
+        "haloAlpha": 0
+      }
+    },
+    "RadialNetwork": {
+      "defaultProps": {
+        "hubGlowAlpha": 0
+      }
+    },
+    "DataPipeline": {
+      "defaultProps": {
+        "activeTintAlpha": 0.06,
+        "activeStrokeAlpha": 0.4,
+        "iconFillAlpha": 0.02,
+        "iconStrokeAlpha": 0.55
+      }
+    },
+    "CodeFocus": {
+      "defaultProps": {
+        "highlightRadius": 0,
+        "highlightAlpha": 0.11,
+        "markerWidth": 4
+      }
+    },
+    "Panel": {
+      "defaultProps": {
+        "strokeWidth": 0
+      }
+    },
+    "SourceMerge": {
+      "defaultProps": {
+        "chipStrokeAlpha": 0,
+        "chipFillAlpha": 0.12,
+        "edgeAlpha": 0.75
+      }
+    },
+    "SchemaMapping": {
+      "defaultProps": {
+        "edgeAlpha": 0.9,
+        "fieldRadius": 0,
+        "ringAlpha": 0.75
+      }
+    }
+  },
+  "overrides": {
+    "word-reveal": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "title": {
+                  "letterSpacing": "$atomic.letterSpacing.wordReveal",
+                  "weight": "$atomic.fontWeight.medium"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "status-cycle": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "secondary": {
+                  "letterSpacing": "$atomic.letterSpacing.slight"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sealed-handoff": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "data": {
+                  "letterSpacing": "$atomic.letterSpacing.headline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "publication-snapshot-slice": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "data": {
+                  "family": "$atomic.fontFamily.compact"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "line-trace": {
+      "other": {
+        "video": {
+          "semantic": {
+            "alpha": {
+              "washScale": "$atomic.multiplier.off"
+            }
+          }
+        }
+      }
+    },
+    "heading-wipe": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "brand": "$atomic.swatch.ground"
+              }
+            }
+          }
+        }
+      },
+      "white": "#f2f3f7"
+    },
+    "graph-packets": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "brand": "$atomic.swatch.ground"
+              }
+            }
+          }
+        }
+      },
+      "white": "#f2f3f7"
+    },
+    "bar-comparison": {
+      "other": {
+        "video": {
+          "semantic": {
+            "color": {
+              "scene": {
+                "muted": "$atomic.swatch.barNeutral"
+              }
+            }
+          }
+        }
+      }
+    },
+    "field-colour-cut": {
+      "white": "#f2f3f7"
+    },
+    "schema-mapping": {
+      "components": {
+        "Edge": {
+          "defaultProps": {
+            "strokeWidth": 3
+          }
+        },
+        "SchemaMapping": {
+          "defaultProps": {
+            "edgeAlpha": 1,
+            "dividerWidth": 1.6,
+            "checkSize": 11,
+            "ringAlpha": 0.8,
+            "ringStrokeWidth": 1.5
+          }
+        }
+      }
+    }
+  },
+  "colors": {
+    "primary": [
+      "#fafdf9",
+      "#e1f2d9",
+      "#c8e6ba",
+      "#afdb9a",
+      "#9ec68b",
+      "#8eb17d",
+      "#596b56",
+      "#6d885f",
+      "#5c7351",
+      "#4b5e42"
+    ],
+    "neutral": [
+      "#fafbfc",
+      "#e8eaf0",
+      "#d6dae3",
+      "#c3c9d7",
+      "#b1b9cb",
+      "#9da4b4",
+      "#898f9d",
+      "#747a86",
+      "#60656e",
+      "#4c5057"
+    ]
+  },
+  "primaryShade": {
+    "light": 3,
+    "dark": 3
+  },
+  "radius": {
+    "full": "4px"
+  }
+}
