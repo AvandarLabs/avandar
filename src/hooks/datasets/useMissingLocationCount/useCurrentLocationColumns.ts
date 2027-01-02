@@ -4,13 +4,22 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { DatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import type { QueryKey } from "@tanstack/react-query";
 
-/** The columns a dataset's location settings name, as far as they are known. */
+/** A dataset's columns, as far as they are known to be current. */
 export type CurrentLocationColumns = {
-  /** Undefined unless the dataset's current columns include all of them. */
+  /**
+   * Every column of the dataset. Undefined while they are read and when they
+   * could not be, so a column the settings name but this list lacks is gone.
+   */
+  columns: DatasetColumn.T[] | undefined;
+  /**
+   * The ones the location settings name. Undefined unless the dataset's
+   * current columns include all of them.
+   */
   locationColumns: DatasetLocationColumns | undefined;
   /** Whether the columns are being read, or are about to be. */
   isLoading: boolean;
@@ -84,8 +93,10 @@ export function useCurrentLocationColumns(
   }, [isReadDue, refetch, settingsVersion]);
   // A paused read has not answered yet either, and goes on by itself.
   const isLoading = fetchStatus !== "idle" || isReadDue;
+  const areColumnsCurrent = !isLoading && !isError;
   return {
-    locationColumns: isLoading || isError ? undefined : locationColumns,
+    columns: areColumnsCurrent ? columns : undefined,
+    locationColumns: areColumnsCurrent ? locationColumns : undefined,
     isLoading,
   };
 }

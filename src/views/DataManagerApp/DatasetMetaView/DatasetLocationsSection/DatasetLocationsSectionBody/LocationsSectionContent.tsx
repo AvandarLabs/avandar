@@ -1,9 +1,9 @@
-import { Trans } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { Stack } from "@mantine/core";
 import { MissingLocationsPrompt } from "@/components/locations/MissingLocationsPrompt/MissingLocationsPrompt";
 import { LocationMatchCountList } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList";
 import { LocationSettingsFacts } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts";
 import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout";
+import { OfflineReason } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/OfflineReason";
 import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
 import type { ReactNode } from "react";
 
@@ -44,11 +44,7 @@ export function LocationsSectionContent(props: Readonly<Props>): ReactNode {
           onFindLocations={props.onFindMissingLocations}
         />
       )}
-      {canEdit && !isOnline ? (
-        <Text size="sm" c="dimmed">
-          <Trans>Finding locations needs an internet connection.</Trans>
-        </Text>
-      ) : null}
+      {canEdit && !isOnline ? <OfflineReason /> : null}
     </Stack>
   );
 }

@@ -1,9 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
-import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
-import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
-import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
@@ -13,6 +10,7 @@ import { useDatasetGeocodingBinding } from "@/hooks/datasets/useDatasetGeocoding
 import { useLocationScopeToken } from "@/hooks/datasets/useLocationScopeToken/useLocationScopeToken";
 import { useCurrentLocationColumns } from "@/hooks/datasets/useMissingLocationCount/useCurrentLocationColumns";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { isLocationAccessRefusal } from "@/lib/datasetLocations/isLocationAccessRefusal/isLocationAccessRefusal";
 import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import { LOCATION_COUNTS_QUERY_KEY } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { getCountryNameFromCodeAndLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
@@ -86,15 +84,6 @@ function _getBindingProof(
     : LocationSnapshots.makeConsumptionProofFromSnapshotProof(proof);
 }
 
-/** Whether the person was told no, which asking again does not change. */
-function _isAccessRefusal(error: unknown): boolean {
-  return (
-    error instanceof WorkspaceMembershipDeniedError ||
-    error instanceof WorkspaceRelationsDeniedError ||
-    getRefusedReadStatusFromError(error) !== undefined
-  );
-}
-
 /**
  * Counts through the query engine, which fails with an ordinary error when the
  * settings or found locations it read are replaced meanwhile. That failure is
@@ -120,7 +109,7 @@ async function _collectMissingAddressCount(
     const didLocationsChange =
       !LocationSnapshots.isConsumptionProofCurrent(bindingProof) ||
       getDatasetFoundEpoch(addresses.datasetId) !== foundEpoch;
-    if (didLocationsChange && !_isAccessRefusal(error)) {
+    if (didLocationsChange && !isLocationAccessRefusal(error)) {
       throw new LocationReadScopeError("dataset-epoch-mismatch");
     }
     throw error;

@@ -172,7 +172,7 @@ vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
         return useQuery({
           queryKey: getAllKey(params),
           queryFn: () => {
-            return mocks.getColumns();
+            return mocks.getColumns(params);
           },
         });
       },
