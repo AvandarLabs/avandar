@@ -43,9 +43,7 @@ export type CopyDraft = Pick<RefusedDraft, "table" | "deletedRecord"> &
 
 /** Reads and saves the stored rows of one table. */
 export type ConflictRows = Readonly<{
-  getById: (
-    options: Readonly<{ id: string }>,
-  ) => Promise<SyncRow | undefined>;
+  getById: (options: Readonly<{ id: string }>) => Promise<SyncRow | undefined>;
   insert: (
     options: Readonly<{ data: SyncRow; intention: Intention }>,
   ) => Promise<SyncRow>;

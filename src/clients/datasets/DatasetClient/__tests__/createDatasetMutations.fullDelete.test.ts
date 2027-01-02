@@ -250,7 +250,9 @@ describe("fullDelete", () => {
 
   it("still deletes the row when the retained original cannot be removed", async () => {
     _stubRowReads({ sourceType: "pdf_file" });
-    datasetMocks.deleteOriginalFileMock.mockRejectedValue(new Error("storage down"));
+    datasetMocks.deleteOriginalFileMock.mockRejectedValue(
+      new Error("storage down"),
+    );
 
     await _fullDelete();
 

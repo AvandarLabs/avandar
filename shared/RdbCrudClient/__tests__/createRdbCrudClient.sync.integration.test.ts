@@ -1,12 +1,6 @@
 import { createModelCrudClient } from "@avandar/clients";
-import {
-  bindCrud,
-  type SyncHost,
-  type SyncPendingOutcome,
-} from "@avandar/sync";
-import {
-  BindCrudTestHarness,
-} from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
+import { type SyncPendingOutcome } from "@avandar/sync";
+import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 /**
  * Verifies `createRdbCrudClient` test-only `SyncHost` injection, REST fallback
  * for unbound tables, PROD/dev guards, and `CommentParsers` round-trip parity

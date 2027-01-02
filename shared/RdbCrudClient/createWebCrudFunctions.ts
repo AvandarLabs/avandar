@@ -72,9 +72,7 @@ async function _updateRow(
     dbClient: ctx.dbClient,
     tableName: ctx.tableName,
     workspaceId: _getWorkspaceId([from]),
-    changes: [
-      SeenRowChange.makeUpdate({ ctx, from, data, onlyIfUnchanged }),
-    ],
+    changes: [SeenRowChange.makeUpdate({ ctx, from, data, onlyIfUnchanged })],
   });
   return row!;
 }
@@ -134,9 +132,7 @@ function _createInsertFunctions<M extends AnySupabaseCrudModelSpec>({
  * the person saw. A `bulkInsert` with `upsert` still goes to REST, because the
  * server function cannot find a record by anything but its key.
  */
-export function createWebCrudFunctions<
-  M extends AnySupabaseCrudModelSpec,
->(
+export function createWebCrudFunctions<M extends AnySupabaseCrudModelSpec>(
   options: Readonly<{
     tableName: M["tableName"];
     dbTablePrimaryKey: M["dbTablePrimaryKey"];

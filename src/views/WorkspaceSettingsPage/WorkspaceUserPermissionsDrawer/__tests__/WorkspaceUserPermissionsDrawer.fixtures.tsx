@@ -56,7 +56,10 @@ vi.mock(
         typeof import("@/clients/permissions/PermissionsClientOperations")
       >()),
       getMemberAppRoles: mocks.readRole,
-      saveMemberWorkspaceRoles: (_deps: unknown, params: Readonly<SaveParams>) => {
+      saveMemberWorkspaceRoles: (
+        _deps: unknown,
+        params: Readonly<SaveParams>,
+      ) => {
         return mocks.save(params);
       },
     };
@@ -146,7 +149,9 @@ function MemberList(): JSX.Element {
   const [members = []] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId: AMARA.workspaceId,
   });
-  const [member, setMember] = useState<UserProfile.WorkspaceMember | null>(null);
+  const [member, setMember] = useState<UserProfile.WorkspaceMember | null>(
+    null,
+  );
   return (
     <>
       {members.map((listed) => {

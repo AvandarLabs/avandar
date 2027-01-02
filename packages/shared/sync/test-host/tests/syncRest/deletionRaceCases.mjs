@@ -62,11 +62,7 @@ function _makeColumnRaceOperations({ dataset, column }) {
 }
 
 /** Deletes the column while the delete of its dataset holds its write. */
-function _deleteDatasetWhileColumnGoes({
-  owner,
-  removeColumn,
-  removeDataset,
-}) {
+function _deleteDatasetWhileColumnGoes({ owner, removeColumn, removeDataset }) {
   return applyDuringWrite({
     writeAs: "admin",
     // The proof of the dataset refers to its owner. Holding that account stops

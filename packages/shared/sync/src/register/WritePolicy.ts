@@ -16,6 +16,8 @@ function _isUpdatable({
 
 /** What a person can write in a column, by its write policy. */
 export const WritePolicy = {
+  /** Whether a new record can set a column. */
   isInsertable: _isInsertable,
+  /** Whether an edit can change a column. */
   isUpdatable: _isUpdatable,
 };

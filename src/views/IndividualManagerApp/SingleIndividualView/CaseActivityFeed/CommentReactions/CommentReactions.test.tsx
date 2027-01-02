@@ -1,5 +1,5 @@
-import { propEq } from "@avandar/utils";
 import { SyncBindError } from "@avandar/sync";
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommentReactionClient } from "@/clients/comments/CommentReactionClient";

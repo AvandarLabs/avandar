@@ -21,7 +21,9 @@ type Props = {
 function useNotifyConfirmError(): (error: Error) => void {
   const { t } = useLingui();
   return (error) => {
-    Logger.error(error, { devMsg: "Reading a dataset before its delete failed" });
+    Logger.error(error, {
+      devMsg: "Reading a dataset before its delete failed",
+    });
     notifyError({
       title: t`Could not open the delete confirmation`,
       message: t`Nothing was deleted. Check your internet connection, then select Delete again.`,

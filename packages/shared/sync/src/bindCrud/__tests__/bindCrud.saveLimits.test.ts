@@ -63,7 +63,6 @@ describe("bindCrud", () => {
         afterFailedRestart.host,
       ).getCount({}),
     ).toBe(0);
-
   });
 
   it("keeps an unconfirmed send through restart and replays its bytes", async () => {

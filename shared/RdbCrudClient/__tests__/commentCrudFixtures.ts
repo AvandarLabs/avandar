@@ -17,6 +17,7 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { SyncCrudFunctions, SyncHost } from "@avandar/sync";
 
+/** The types of the comment client under test. */
 export type CommentCrudTypes = {
   modelName: "Comment";
   tableName: "comments";
@@ -30,11 +31,16 @@ export type CommentCrudTypes = {
   Update: Comment.T<"Update">;
 };
 
+/** The workspace of the comment. */
 export const WORKSPACE_ID = TEST_WORKSPACE_ID as Workspace.Id;
+/** The case that the comment is on. */
 export const INDIVIDUAL_ID = TEST_INDIVIDUAL_ID as Individual.Id;
+/** The author of the comment. */
 export const AUTHOR_ID = TEST_AUTHOR_ID as User.Id;
+/** The ID of the comment. */
 export const COMMENT_ID = TEST_COMMENT_ID as Comment.Id;
 
+/** Builds the stored row of a comment. */
 export function buildDbCommentRow(
   overrides: Partial<Comment.T<"DBRead">> = {},
 ): Comment.T<"DBRead"> {
@@ -68,6 +74,7 @@ export function setGlobalTestHost(
   vi.stubGlobal(SYNC_TEST_HOST_GLOBAL_KEY, registry);
 }
 
+/** Binds the comment model to a sync host. */
 export function bindCommentCrud(
   host: SyncHost,
 ): SyncCrudFunctions<CommentCrudTypes> {

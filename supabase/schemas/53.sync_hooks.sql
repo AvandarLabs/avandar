@@ -62,10 +62,7 @@ set
 $$;
 
 revoke
-execute on function private.sync_deletion_evidence__answerable (
-  uuid,
-  private.sync_deletion_evidence
-)
+execute on function private.sync_deletion_evidence__answerable (uuid, private.sync_deletion_evidence)
 from
   public,
   anon,

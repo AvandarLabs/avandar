@@ -6,11 +6,11 @@ import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { PostedCaseActivity } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/PostedCaseActivity/PostedCaseActivity";
 import { buildCaseActivityFeedQueryKey } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
-import type { SyncBindError } from "@avandar/sync";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CaseActivityAttempt } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/CaseActivityDraftStorage/CaseActivityDraftStorage";
+import type { SyncBindError } from "@avandar/sync";
 
 type PostCaseCommentOptions = {
   workspaceId: Workspace.Id;

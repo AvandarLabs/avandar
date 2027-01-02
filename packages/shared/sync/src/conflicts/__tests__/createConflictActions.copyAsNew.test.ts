@@ -15,7 +15,6 @@ import {
 } from "@sync/src/conflicts/__tests__/createConflictActions.fixtures.ts";
 import { getCopyDraftFromKeptVersion } from "@sync/src/conflicts/getCopyDraftFromKeptVersion.ts";
 import { describe, expect, it, vi } from "vitest";
-import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
@@ -41,9 +40,15 @@ describe("copyAsNew", () => {
   it("saves the whole deleted record under a new ID, without its link and author", async () => {
     const label = makeLabel();
     const [draft] = await refuseEdit({
-      host: test.host, labels: [label], reply: deletedReply });
+      host: test.host,
+      labels: [label],
+      reply: deletedReply,
+    });
     const intention = beginIntention();
-    const copyId = await test.host.conflicts.copyAsNew({ ...draft!, intention });
+    const copyId = await test.host.conflicts.copyAsNew({
+      ...draft!,
+      intention,
+    });
 
     expect(copyId).toBe(intention.recordId);
     expect(copyId).toMatch(UUID_PATTERN);
@@ -113,7 +118,9 @@ describe("copyAsNew", () => {
       reply: deletedReply,
     });
     expect(draft!.deletedRecord).not.toBeNull();
-    const conflicts = test.host.makeConflicts({ copyableTables: ["chart_folders"] });
+    const conflicts = test.host.makeConflicts({
+      copyableTables: ["chart_folders"],
+    });
     expect(conflicts.getRefusedActions(draft!)).toEqual([]);
     await expect(
       conflicts.copyAsNew({ ...draft!, intention: beginIntention() }),
@@ -137,7 +144,9 @@ describe("copyAsNew", () => {
       intention: beginIntention(),
     });
     expect(copyId).not.toBe(label.id);
-    expect(await readLabel({ host: test.host, id: copyId })).toMatchObject({ text: "North" });
+    expect(await readLabel({ host: test.host, id: copyId })).toMatchObject({
+      text: "North",
+    });
 
     expect(getCopyDraftFromKeptVersion({ ...kept, deletion_id: null })).toBe(
       undefined,

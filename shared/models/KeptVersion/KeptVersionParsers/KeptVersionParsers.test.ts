@@ -49,11 +49,14 @@ describe("KeptVersionParsers", () => {
     });
   });
 
-  it.each([null, "", 0, false])("keeps the replaced value %j unchanged", (value) => {
-    expect(
-      KeptVersionParsers.fromDBReadToModelRead(_dbRow({ value })).value,
-    ).toBe(value);
-  });
+  it.each([null, "", 0, false])(
+    "keeps the replaced value %j unchanged",
+    (value) => {
+      expect(
+        KeptVersionParsers.fromDBReadToModelRead(_dbRow({ value })).value,
+      ).toBe(value);
+    },
+  );
 
   it("leaves the author and workspace undefined when a version has none", () => {
     const version = KeptVersionParsers.fromDBReadToModelRead(

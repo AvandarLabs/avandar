@@ -107,8 +107,12 @@ function _makeConflictRowsFromClient<
 }
 
 const ROWS_BY_TABLE: Readonly<Partial<Record<string, ConflictRows>>> = {
-  attribute_mappings__dataset_column: _makeConflictRowsFromClient(DatasetColumnMappingClient),
-  attribute_mappings__manual_entry: _makeConflictRowsFromClient(ManualEntryMappingClient),
+  attribute_mappings__dataset_column: _makeConflictRowsFromClient(
+    DatasetColumnMappingClient,
+  ),
+  attribute_mappings__manual_entry: _makeConflictRowsFromClient(
+    ManualEntryMappingClient,
+  ),
   comment_reactions: _makeConflictRowsFromClient(CommentReactionClient),
   comments: _makeConflictRowsFromClient(CommentClient),
   concept_attributes: _makeConflictRowsFromClient(ConceptAttributeClient),
@@ -120,16 +124,24 @@ const ROWS_BY_TABLE: Readonly<Partial<Record<string, ConflictRows>>> = {
   dataset_columns: _makeConflictRowsFromClient(DatasetColumnClient),
   datasets: _makeConflictRowsFromClient(DatasetClient),
   datasets__csv_file: _makeConflictRowsFromClient(CsvFileDatasetClient),
-  datasets__google_sheets: _makeConflictRowsFromClient(GoogleSheetsDatasetClient),
+  datasets__google_sheets: _makeConflictRowsFromClient(
+    GoogleSheetsDatasetClient,
+  ),
   datasets__open_data: _makeConflictRowsFromClient(OpenDataDatasetClient),
   datasets__pdf_file: _makeConflictRowsFromClient(PdfFileDatasetClient),
-  datasets__postgres_table: _makeConflictRowsFromClient(PostgresTableDatasetClient),
+  datasets__postgres_table: _makeConflictRowsFromClient(
+    PostgresTableDatasetClient,
+  ),
   datasets__virtual: _makeConflictRowsFromClient(VirtualDatasetClient),
   datasets__xlsx_file: _makeConflictRowsFromClient(XlsxFileDatasetClient),
   individuals: _makeConflictRowsFromClient(IndividualClient),
   maps: _makeConflictRowsFromClient(AvaMapClient),
-  plugin_content_imports: _makeConflictRowsFromClient(PluginContentImportClient),
-  plugin_data_slot_bindings: _makeConflictRowsFromClient(PluginDataSlotBindingClient),
+  plugin_content_imports: _makeConflictRowsFromClient(
+    PluginContentImportClient,
+  ),
+  plugin_data_slot_bindings: _makeConflictRowsFromClient(
+    PluginDataSlotBindingClient,
+  ),
   plugin_installations: _makeConflictRowsFromClient(PluginInstallationClient),
   sync_replaced_versions: _makeConflictRowsFromClient(KeptVersionClient),
   workspaces: _makeConflictRowsFromClient(WorkspaceClient),

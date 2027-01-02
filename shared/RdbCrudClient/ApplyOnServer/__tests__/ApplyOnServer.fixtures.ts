@@ -7,8 +7,10 @@ import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdb
 import type { Widget } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import type { WebSaveRequest } from "@avandar/sync";
 
+/** Says what the server replies to one request. */
 export const answer = vi.fn<(request: unknown) => unknown>();
 
+/** Stands in for the database function call. */
 export const rpc = vi.fn((_name: string, args: { p_request: unknown }) => {
   return {
     throwOnError: async () => {
@@ -17,17 +19,21 @@ export const rpc = vi.fn((_name: string, args: { p_request: unknown }) => {
   };
 });
 
+/** Stands in for the translated message of a reason. */
 export const getMessage = vi.fn((reason: string) => {
   return `Sentence for ${reason}`;
 });
 
+/** Records requests to check for a newer app. */
 export const checkForUpdate = vi.fn();
 
+/** The stored record that the tests edit. */
 export const WIDGET: Widget = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "Old name",
 };
 
+/** Returns the requests that were sent. */
 export function getSentRequests(): WebSaveRequest[] {
   return answer.mock.calls.map(([request]) => {
     return request as WebSaveRequest;
@@ -48,6 +54,7 @@ export function accept(request: unknown): unknown {
   };
 }
 
+/** Saves a new name for the widget. */
 export function renameWidget(): Promise<Widget> {
   return createWidgetRdbClient().update({
     from: WIDGET,

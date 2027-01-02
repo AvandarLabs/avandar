@@ -83,12 +83,44 @@ function useInvalidateAfterFailedSave(props: Props): () => void {
   };
 }
 
+/** Says why the access of a member was not saved, and what to do next. */
+function useNotifyFailedSave(displayName: string): (error: Error) => void {
+  const { t } = useLingui();
+  return (error) => {
+    if (error instanceof WorkspaceMembershipNotFoundError) {
+      notifyError({
+        title: t`Permissions not saved`,
+        message: t`${displayName} is no longer a member of this workspace. To give them access, invite them again.`,
+      });
+      return;
+    }
+    if (error instanceof MemberAccessPermissionError) {
+      notifyError({
+        title: t`Permissions not saved`,
+        message: t`You do not have permission to change access for ${displayName}. Ask a workspace settings administrator to make this change.`,
+      });
+      return;
+    }
+    if (error instanceof MemberAccessConflictError) {
+      notifyError({
+        title: t`We could not confirm that the permissions were saved`,
+        message: t`Someone may have changed access for ${displayName} or deleted a group at the same time. Close this panel, then open it again to see what was saved.`,
+      });
+      return;
+    }
+    notifyError({
+      title: t`We could not confirm that the permissions were saved`,
+      message: t`Some changes may be missing. Check your internet connection, then select Save changes again.`,
+    });
+  };
+}
+
 function useSaveMemberPermissionsMutation(
   props: Props,
 ): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
   const { t } = useLingui();
   const { onClose } = props;
-  const { displayName } = props.member;
+  const notifyFailedSave = useNotifyFailedSave(props.member.displayName);
   const invalidateAfterFailedSave = useInvalidateAfterFailedSave(props);
   const savedQueryKeys = _getSavedQueryKeys(props);
   return PermissionsClient.useSaveMemberWorkspaceRoles({
@@ -99,33 +131,12 @@ function useSaveMemberPermissionsMutation(
     onError: (error: Error) => {
       Logger.error(error, { devMsg: "Saving member permissions failed" });
       invalidateAfterFailedSave();
-      if (error instanceof WorkspaceMembershipNotFoundError) {
-        notifyError({
-          title: t`Permissions not saved`,
-          message: t`${displayName} is no longer a member of this workspace. To give them access, invite them again.`,
-        });
-        return;
-      }
-      if (error instanceof MemberAccessPermissionError) {
-        notifyError({
-          title: t`Permissions not saved`,
-          message: t`You do not have permission to change access for ${displayName}. Ask a workspace settings administrator to make this change.`,
-        });
-        return;
-      }
-      if (error instanceof MemberAccessConflictError) {
-        notifyError({
-          title: t`We could not confirm that the permissions were saved`,
-          message: t`Someone may have changed access for ${displayName} or deleted a group at the same time. Close this panel, then open it again to see what was saved.`,
-        });
-        return;
-      }
-      notifyError({
-        title: t`We could not confirm that the permissions were saved`,
-        message: t`Some changes may be missing. Check your internet connection, then select Save changes again.`,
-      });
+      notifyFailedSave(error);
     },
-    queriesToInvalidate: [...savedQueryKeys.listQueryKeys, ...savedQueryKeys.formQueryKeys],
+    queriesToInvalidate: [
+      ...savedQueryKeys.listQueryKeys,
+      ...savedQueryKeys.formQueryKeys,
+    ],
   });
 }
 

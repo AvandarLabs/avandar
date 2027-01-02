@@ -37,6 +37,7 @@ vi.mock("@/utils/notifications/notify", () => {
 
 // Loaded here, after the mocks, so that the composer gets the mocked modules
 // whatever order a test file imports in.
+/** Records the error notices that the composer shows. */
 const { notifyError } = await import("@/utils/notifications/notify");
 const composerFixtures =
   await import("@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/__tests__/CaseActivityComposer.fixtures");

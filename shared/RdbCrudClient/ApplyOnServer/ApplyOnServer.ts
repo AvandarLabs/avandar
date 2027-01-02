@@ -240,9 +240,7 @@ async function _applyRequest(
  * It cuts the changes into requests that the server accepts, sends them in
  * order, and stops at the first one that fails. Earlier ones stay saved.
  */
-async function _apply(
-  options: ApplyOnServerOptions,
-): Promise<SyncRow[]> {
+async function _apply(options: ApplyOnServerOptions): Promise<SyncRow[]> {
   const { dbClient, tableName, workspaceId, changes, operationId } = options;
   const rowsByRequest = await promiseMapSequential(
     splitIntoChunks(changes, MAX_CHANGES_PER_OPERATION),
@@ -264,6 +262,8 @@ async function _apply(
 
 /** Saves the changes of a web page through `sync_apply`. */
 export const ApplyOnServer = {
+  /** Sets the messages and the update check of web saves. */
   configure: _configure,
+  /** Saves changes through the server function. */
   apply: _apply,
 };

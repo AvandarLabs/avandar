@@ -39,9 +39,7 @@ function _getRestorableField(
   }>,
 ): string {
   const { config, table, version } = options;
-  const column = table.columns.find(
-    propEq("name", String(version.field_name)),
-  );
+  const column = table.columns.find(propEq("name", String(version.field_name)));
   // Without a deletion the record still exists, and a new record with the same
   // ID is another one.
   if (column === undefined || version.deletion_id !== null) {
@@ -55,7 +53,10 @@ function _getRestorableField(
     ...config.getPublicationColumns(table.name),
     ...config.getAccessColumns(table.name),
   ];
-  if (!WritePolicy.isUpdatable(column) || protectedColumns.includes(column.name)) {
+  if (
+    !WritePolicy.isUpdatable(column) ||
+    protectedColumns.includes(column.name)
+  ) {
     return failSyncBind({
       code: "unsupported_operation",
       message: `${column.name} cannot be restored.`,

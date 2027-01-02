@@ -5,7 +5,15 @@
  */
 import { createModelCrudClient } from "@avandar/clients";
 import { bindCrud, WritePolicy } from "@avandar/sync";
-import { isPlainObject, makeArrayWithLength, makeObjectFromEntries, objectValues, objectValuesMap, prop, propEq } from "@avandar/utils";
+import {
+  isPlainObject,
+  makeArrayWithLength,
+  makeObjectFromEntries,
+  objectValues,
+  objectValuesMap,
+  prop,
+  propEq,
+} from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import {
@@ -180,7 +188,9 @@ function _makeStoredRow({
 
 /** Nothing is ever compared with a record that nobody can edit or delete. */
 function _canBeChanged(table: CatalogTable): boolean {
-  return table.deletable === true || table.columns.some(WritePolicy.isUpdatable);
+  return (
+    table.deletable === true || table.columns.some(WritePolicy.isUpdatable)
+  );
 }
 
 /** Drops empty names, because the server takes them for missing ones. */

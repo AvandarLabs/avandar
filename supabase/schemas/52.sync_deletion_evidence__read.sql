@@ -111,10 +111,7 @@ end;
 $$;
 
 revoke
-execute on function private.sync_deletion_evidence__live_layout_datasets (
-  private.sync_deletion_evidence,
-  uuid
-)
+execute on function private.sync_deletion_evidence__live_layout_datasets (private.sync_deletion_evidence, uuid)
 from
   public,
   anon,

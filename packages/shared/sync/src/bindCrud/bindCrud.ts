@@ -13,8 +13,8 @@ import {
   isSyncBindError,
   SYNC_OPERATION_OUTCOME_BY_STATE,
 } from "@sync/src/bindCrud/BindCrudHelpers.ts";
-import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import { SeenRowChange } from "@sync/src/bindCrud/SeenRowChange.ts";
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type { Intention } from "@avandar/utils";
 import type {
   Operation,

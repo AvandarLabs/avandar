@@ -11,10 +11,7 @@ import {
 } from "@sync/src/conflicts/__tests__/createConflictActions.fixtures.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
-import type {
-  RefusedAction,
-  RefusedDraft,
-} from "@sync/src/conflicts/conflicts.types.ts";
+import type { RefusedAction } from "@sync/src/conflicts/conflicts.types.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
@@ -33,7 +30,10 @@ describe("a refused edit", () => {
     reply: Readonly<Record<string, unknown>> = { reason: "forbidden" },
   ): Promise<RefusedAction[]> => {
     const drafts = await refuseEdit({
-      host: test.host, labels: [makeLabel()], reply });
+      host: test.host,
+      labels: [makeLabel()],
+      reply,
+    });
     expect(drafts.map(prop("data"))).toEqual([{ text: "Mine 0" }]);
     return drafts.flatMap(test.host.conflicts.getRefusedActions);
   };
@@ -54,7 +54,11 @@ describe("a refused edit", () => {
       test.catalog.tables.find(propEq("name", "chart_labels"))!,
     );
     const { operationId } = (await test.host.operations())[0]!;
-    await test.host.send({ operationId, status: "refused", reason: "conflict" });
+    await test.host.send({
+      operationId,
+      status: "refused",
+      reason: "conflict",
+    });
     const drafts = await test.host.refusedDrafts(operationId);
     expect(drafts).toMatchObject([
       { kind: "insert", key: row.id, data: { text: "North" } },
@@ -150,7 +154,10 @@ describe("restore", () => {
 
     await test.host.conflicts.restore({ versionId, from: shown });
 
-    expect(await readLabel({ host: test.host, id: label.id })).toEqual({ ...later, text: "Kept" });
+    expect(await readLabel({ host: test.host, id: label.id })).toEqual({
+      ...later,
+      text: "Kept",
+    });
     expect(await getWaitingChanges(test.host)).toEqual([
       {
         table: "chart_labels",
@@ -217,7 +224,9 @@ describe("restore", () => {
   });
 
   it("shows no record for a version that is not there or names a deletion", async () => {
-    expect(await test.host.conflicts.getRecord(crypto.randomUUID())).toBeUndefined();
+    expect(
+      await test.host.conflicts.getRecord(crypto.randomUUID()),
+    ).toBeUndefined();
     const { versionId } = await _keep({
       overrides: { deletion_id: DELETION_ID },
     });

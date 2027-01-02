@@ -72,6 +72,8 @@ function _makeDelete(options: SeenRowChangeOptions): SyncChange {
 
 /** Builds the changes of a row as a person saw it. */
 export const SeenRowChange = {
+  /** Builds the change of an edit from the record that was seen. */
   makeUpdate: _makeUpdate,
+  /** Builds the change of a delete from the record that was seen. */
   makeDelete: _makeDelete,
 };

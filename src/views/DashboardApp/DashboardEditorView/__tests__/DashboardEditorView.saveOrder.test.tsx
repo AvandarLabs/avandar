@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { act, screen, waitFor } from "@/test-utils";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
-import { addBlock, clickSave, saveControl } from "./DashboardEditorView.save.fixtures";
+import {
+  addBlock,
+  clickSave,
+  saveControl,
+} from "./DashboardEditorView.save.fixtures";
 
 const { DashboardEditorView } =
   await import("@/views/DashboardApp/DashboardEditorView/DashboardEditorView");

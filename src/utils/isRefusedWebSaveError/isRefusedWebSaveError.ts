@@ -12,6 +12,7 @@ const UNKNOWN_OUTCOME_REASONS: ReadonlySet<string> = new Set([
  */
 export function isRefusedWebSaveError(error: unknown): error is SyncApplyError {
   return (
-    error instanceof SyncApplyError && !UNKNOWN_OUTCOME_REASONS.has(error.reason)
+    error instanceof SyncApplyError &&
+    !UNKNOWN_OUTCOME_REASONS.has(error.reason)
   );
 }

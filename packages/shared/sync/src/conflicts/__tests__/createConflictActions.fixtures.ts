@@ -11,6 +11,7 @@ import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 import type { RefusedDraft } from "@sync/src/conflicts/conflicts.types.ts";
 import type { Catalog } from "@sync/src/register/register.types.ts";
 
+/** The ID of a proven deletion. */
 export const DELETION_ID = "7e1e7ed0-0000-4000-8000-000000000001";
 
 type Host = StandardHostControls & { close: () => Promise<void> };
@@ -46,6 +47,7 @@ export function setUpConflictTest(): ConflictTest {
   };
 }
 
+/** Makes a stored label. */
 export function makeLabel(overrides: SyncRow = {}): SyncRow {
   return {
     id: crypto.randomUUID(),
@@ -59,6 +61,7 @@ export function makeLabel(overrides: SyncRow = {}): SyncRow {
   };
 }
 
+/** Makes a kept version of a label. */
 export function makeVersion({
   label,
   overrides = {},
@@ -129,6 +132,7 @@ export async function refuseEdit(
   return host.refusedDrafts(operationId);
 }
 
+/** Reads a label from the local store. */
 export async function readLabel({
   host,
   id,

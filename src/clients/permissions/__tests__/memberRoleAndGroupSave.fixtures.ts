@@ -81,9 +81,7 @@ function _isMatch({
 
 /** Gets a person's membership of the workspace. */
 export function getMembership(userId = MEMBER_ID): Row | undefined {
-  return database.tables.workspace_memberships?.find(
-    propEq("user_id", userId),
-  );
+  return database.tables.workspace_memberships?.find(propEq("user_id", userId));
 }
 
 /** Gets a person's entry for one user group. */

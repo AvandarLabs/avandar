@@ -3,10 +3,7 @@ import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { UserProfile } from "$/models/User/UserProfile";
-
-type UserGroups = NonNullable<
-  ReturnType<typeof PermissionsClient.useGetUserGroups>[0]
->;
+import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 
 type MemberAccess =
   | { status: "loading" }
@@ -15,9 +12,29 @@ type MemberAccess =
       status: "ready";
       roleMatrix: UserAppRolesMatrix;
       userGroupIds: readonly string[];
-      userGroups: UserGroups;
+      userGroups: readonly UserGroupRow[];
       isFetchingUserGroups: boolean;
     };
+
+/** Returns the error that keeps the form from being filled in, if any. */
+function _getReadError({
+  accessError,
+  isAccessUsable,
+  userGroupsError,
+}: Readonly<{
+  accessError: Error | null;
+  isAccessUsable: boolean;
+  userGroupsError: Error | null;
+}>): Error | null {
+  return (isAccessUsable ? null : accessError) ?? userGroupsError;
+}
+
+/** Reads again everything that the form is filled from. */
+function _refetchAll(queries: ReadonlyArray<{ refetch: () => unknown }>): void {
+  queries.forEach((query) => {
+    void query.refetch();
+  });
+}
 
 /**
  * Reads a member's role and groups again on every mount. The form saves both,
@@ -27,7 +44,9 @@ type MemberAccess =
  * It also waits for the groups of the workspace, which give each of the
  * member's groups its name.
  */
-export function useMemberAccess(member: UserProfile.WorkspaceMember): MemberAccess {
+export function useMemberAccess(
+  member: UserProfile.WorkspaceMember,
+): MemberAccess {
   const { workspaceId, userId } = member;
   const isOnline = useIsOnline();
   const [roleMatrix, , roleQuery] = PermissionsClient.useGetMemberAppRoles({
@@ -51,16 +70,14 @@ export function useMemberAccess(member: UserProfile.WorkspaceMember): MemberAcce
   if (roleQuery.isFetching || groupIdsQuery.isFetching) {
     return { status: "loading" };
   }
-  const accessError = roleQuery.error ?? groupIdsQuery.error;
-  const isAccessUsable = !isOnline && !!roleMatrix && !!userGroupIds;
-  const error =
-    (isAccessUsable ? null : accessError) ??
-    (userGroups ? null : userGroupsQuery.error);
+  const error = _getReadError({
+    accessError: roleQuery.error ?? groupIdsQuery.error,
+    isAccessUsable: !isOnline && !!roleMatrix && !!userGroupIds,
+    userGroupsError: userGroups ? null : userGroupsQuery.error,
+  });
   if (error) {
     const onRetry = (): void => {
-      void roleQuery.refetch();
-      void groupIdsQuery.refetch();
-      void userGroupsQuery.refetch();
+      _refetchAll([roleQuery, groupIdsQuery, userGroupsQuery]);
     };
     return { status: "failed", error, onRetry };
   }

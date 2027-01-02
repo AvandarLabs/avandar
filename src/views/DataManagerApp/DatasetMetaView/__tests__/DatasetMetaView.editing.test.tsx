@@ -122,7 +122,9 @@ describe("DatasetMetaView", () => {
   );
 
   it("shows no unsaved description after a save that failed", async () => {
-    datasetViewMocks.updateDataset.mockRejectedValueOnce(new Error("Failed to fetch"));
+    datasetViewMocks.updateDataset.mockRejectedValueOnce(
+      new Error("Failed to fetch"),
+    );
     renderPage();
 
     await saveField({ field: "description", value: "My draft" });

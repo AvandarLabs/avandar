@@ -105,8 +105,7 @@ function useNotifySaveOverError(): (error: Error) => void {
       });
       return;
     }
-    const isGone =
-      error.reason === "unavailable" || error.reason === "deleted";
+    const isGone = error.reason === "unavailable" || error.reason === "deleted";
     notifyError({
       title: t`Your dataset was not saved`,
       message: isGone

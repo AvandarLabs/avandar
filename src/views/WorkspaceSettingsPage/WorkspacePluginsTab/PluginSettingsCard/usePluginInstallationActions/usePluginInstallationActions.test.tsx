@@ -26,9 +26,7 @@ type SentChange = {
 };
 
 /** Saves changes the way the server function does, and returns its answer. */
-function _applyChanges(
-  changes: ReadonlyArray<Readonly<SentChange>>,
-): unknown {
+function _applyChanges(changes: ReadonlyArray<Readonly<SentChange>>): unknown {
   const savedRows = changes.flatMap(({ key, kind, data }) => {
     const row = fakeDatabase.rows.find(propEq("id", key));
     if (!row) {
