@@ -1,128 +1,28 @@
-import {
-  isPlainObject,
-  makeObjectFromEntries,
-  pick,
-  prop,
-  propEq,
-} from "@avandar/utils";
-import {
-  BindCrudHelpers,
-  failSyncBind,
-} from "@sync/src/bindCrud/BindCrudHelpers.ts";
-import { isInsertable, isUpdatable } from "@sync/src/register/writePolicy.ts";
+import { pick, prop, propEq } from "@avandar/utils";
+import { failSyncBind } from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { WritePolicy } from "@sync/src/register/WritePolicy.ts";
+import type { SyncRow } from "@sync/src/bindCrud/bindCrud.types.ts";
 import type {
-  SyncBindingContext,
-  SyncChange,
-  SyncRow,
-} from "@sync/src/bindCrud/bindCrud.types.ts";
-import type {
+  ConflictActions,
+  ConflictActionsConfig,
+  CopyDraft,
   RefusedAction,
   RefusedDraft,
-  CopyDraft,
-  ConflictActionsConfig,
-  ConflictActions,
-} from "@sync/src/conflicts.types.ts";
+} from "@sync/src/conflicts/conflicts.types.ts";
 import type {
   CatalogColumn,
   CatalogTable,
 } from "@sync/src/register/register.types.ts";
 
-/** A change of a row, with the row as the person saw it. */
-type SeenRowChangeOptions = Readonly<{
-  ctx: Readonly<Pick<SyncBindingContext, "primaryKey" | "tableName">>;
-  from: SyncRow;
-  onlyIfUnchanged?: boolean;
-}>;
-
-function _getKey({ ctx, from }: SeenRowChangeOptions): string {
-  return BindCrudHelpers.assertSyncUuid({
-    value: from[ctx.primaryKey],
-    label: ctx.primaryKey,
-    table: ctx.tableName,
-  });
-}
-
-/** Picks the seen values of some columns. An empty column is null. */
-function _pickSeenValues({
-  from,
-  columns,
-}: Readonly<{ from: SyncRow; columns: readonly string[] }>): SyncRow {
-  return makeObjectFromEntries(
-    columns.map((column) => {
-      const value = Object.hasOwn(from, column) ? from[column] : null;
-      return [column, value ?? null] as const;
-    }),
-  );
-}
-
-/**
- * Builds the update of a row that a person saw as `from`. It names the seen
- * values of the columns in `data`, so that the server can notice a change by
- * somebody else and keep what it replaces. With `onlyIfUnchanged` it names
- * every column, and the server refuses the update if one is different now.
- */
-export function makeUpdateChange(
-  options: SeenRowChangeOptions & Readonly<{ data: SyncRow }>,
-): SyncChange {
-  const { ctx, from, data, onlyIfUnchanged } = options;
-  const columns = Object.keys(onlyIfUnchanged ? from : data);
-  return {
-    table: ctx.tableName,
-    key: _getKey(options),
-    kind: "update",
-    data,
-    from: _pickSeenValues({ from, columns }),
-    ...(onlyIfUnchanged ? { onlyIfUnchanged } : {}),
-  };
-}
-
-/**
- * Builds the delete of a row that a person saw as `from`. It names the seen
- * value of every column, so that a change by somebody else is not lost.
- */
-export function makeDeleteChange(options: SeenRowChangeOptions): SyncChange {
-  const { ctx, from, onlyIfUnchanged } = options;
-  return {
-    table: ctx.tableName,
-    key: _getKey(options),
-    kind: "delete",
-    from: _pickSeenValues({ from, columns: Object.keys(from) }),
-    ...(onlyIfUnchanged ? { onlyIfUnchanged } : {}),
-  };
-}
-
 /** The table in which the server keeps the values that a save replaced. */
 const KEPT_VERSIONS_TABLE = "sync_replaced_versions";
-
-/** The name under which the server keeps a whole deleted record. */
-const WHOLE_RECORD = "$row";
-
-/**
- * Turns a kept version of a whole deleted record into a draft to copy. Returns
- * undefined for every other version, such as one field or a list of records
- * that were deleted with their parent.
- *
- * @param version A stored row of `sync_replaced_versions`. Its `deletion_id` is
- *   the proof of the deletion.
- */
-export function getDraftFromKeptRecord(
-  version: SyncRow,
-): Omit<CopyDraft, "intention"> | undefined {
-  const { table_id: table, value } = version;
-  return version.field_name === WHOLE_RECORD &&
-    typeof version.deletion_id === "string" &&
-    typeof table === "string" &&
-    isPlainObject(value)
-    ? { table, deletedRecord: value }
-    : undefined;
-}
 
 function _findTable(
   options: Readonly<{ tables: readonly CatalogTable[]; name: unknown }>,
 ): CatalogTable {
   const { tables, name } = options;
   return (
-    tables.find(propEq("name", name as string)) ??
+    tables.find(propEq("name", String(name))) ??
     failSyncBind({
       code: "unsupported_operation",
       message: "The table of this record is not known.",
@@ -140,7 +40,7 @@ function _getRestorableField(
 ): string {
   const { config, table, version } = options;
   const column = table.columns.find(
-    propEq("name", version.field_name as string),
+    propEq("name", String(version.field_name)),
   );
   // Without a deletion the record still exists, and a new record with the same
   // ID is another one.
@@ -155,7 +55,7 @@ function _getRestorableField(
     ...config.getPublicationColumns(table.name),
     ...config.getAccessColumns(table.name),
   ];
-  if (!isUpdatable(column) || protectedColumns.includes(column.name)) {
+  if (!WritePolicy.isUpdatable(column) || protectedColumns.includes(column.name)) {
     return failSyncBind({
       code: "unsupported_operation",
       message: `${column.name} cannot be restored.`,
@@ -187,12 +87,12 @@ async function _getRecord(
     return undefined;
   }
   const table = (await config.getTables()).find(
-    propEq("name", version.table_id as string),
+    propEq("name", String(version.table_id)),
   );
   const record =
     table &&
     (await config.getRows(table.name).getById({ id: String(version.row_id) }));
-  return record ?? undefined;
+  return record;
 }
 
 async function _restore(
@@ -263,7 +163,7 @@ async function _copyAsNew(
   const copied = table.columns
     .filter((column) => {
       return (
-        isInsertable(column) &&
+        WritePolicy.isInsertable(column) &&
         column.name !== table.primaryKey &&
         !publicationColumns.includes(column.name) &&
         !_isSetForNewRecord(column) &&

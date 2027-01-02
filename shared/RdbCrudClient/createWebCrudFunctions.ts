@@ -1,10 +1,6 @@
-import {
-  makeDeleteChange,
-  makeUpdateChange,
-  SyncBindError,
-} from "@avandar/sync";
+import { SeenRowChange, SyncBindError } from "@avandar/sync";
 import { excludeUndefinedShallow, omit } from "@avandar/utils";
-import { applyOnServer } from "$/RdbCrudClient/applyOnServer/applyOnServer.ts";
+import { ApplyOnServer } from "$/RdbCrudClient/ApplyOnServer/ApplyOnServer.ts";
 import type { RdbCrudFunctions } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 import type { AnySupabaseCrudModelSpec } from "@avandar/clients";
@@ -23,9 +19,9 @@ type WebSaveContext = Readonly<{
 }>;
 
 /** Returns the workspace of rows that are saved together, if they have one. */
-function _getWorkspaceId(rows: readonly SyncRow[]): string | null {
+function _getWorkspaceId(rows: readonly SyncRow[]): string | undefined {
   const workspaceId = rows[0]?.workspace_id;
-  return typeof workspaceId === "string" ? workspaceId : null;
+  return typeof workspaceId === "string" ? workspaceId : undefined;
 }
 
 /** Inserts rows under their own keys, or under new ones if they have none. */
@@ -46,7 +42,7 @@ function _insertRows(
       data: { ...excludeUndefinedShallow(row), [ctx.primaryKey]: key },
     };
   });
-  return applyOnServer({
+  return ApplyOnServer.apply({
     dbClient: ctx.dbClient,
     tableName: ctx.tableName,
     workspaceId: _getWorkspaceId(rows),
@@ -72,11 +68,13 @@ async function _updateRow(
       table: ctx.tableName,
     });
   }
-  const [row] = await applyOnServer({
+  const [row] = await ApplyOnServer.apply({
     dbClient: ctx.dbClient,
     tableName: ctx.tableName,
     workspaceId: _getWorkspaceId([from]),
-    changes: [makeUpdateChange({ ctx, from, data, onlyIfUnchanged })],
+    changes: [
+      SeenRowChange.makeUpdate({ ctx, from, data, onlyIfUnchanged }),
+    ],
   });
   return row!;
 }
@@ -89,12 +87,12 @@ async function _deleteRows(
   }>,
 ): Promise<void> {
   const { ctx, rows, onlyIfUnchanged } = options;
-  await applyOnServer({
+  await ApplyOnServer.apply({
     dbClient: ctx.dbClient,
     tableName: ctx.tableName,
     workspaceId: _getWorkspaceId(rows),
     changes: rows.map((row) => {
-      return makeDeleteChange({
+      return SeenRowChange.makeDelete({
         ctx,
         from: omit(row, CHANGE_TIME_COLUMN),
         onlyIfUnchanged,
@@ -132,18 +130,20 @@ function _createInsertFunctions<M extends AnySupabaseCrudModelSpec>({
 
 /**
  * Builds the CRUD functions of a web page. They read through Supabase REST and
- * save through `applyOnServer`, so that the server compares a change with what
+ * save through `ApplyOnServer`, so that the server compares a change with what
  * the person saw. A `bulkInsert` with `upsert` still goes to REST, because the
  * server function cannot find a record by anything but its key.
  */
 export function createWebCrudFunctions<
   M extends AnySupabaseCrudModelSpec,
->(options: {
-  tableName: M["tableName"];
-  dbTablePrimaryKey: M["dbTablePrimaryKey"];
-  dbClient: AvaSupabaseDBClient;
-  restFunctions: RdbCrudFunctions<M>;
-}): RdbCrudFunctions<M> {
+>(
+  options: Readonly<{
+    tableName: M["tableName"];
+    dbTablePrimaryKey: M["dbTablePrimaryKey"];
+    dbClient: AvaSupabaseDBClient;
+    restFunctions: RdbCrudFunctions<M>;
+  }>,
+): RdbCrudFunctions<M> {
   const { tableName, dbTablePrimaryKey, dbClient, restFunctions } = options;
   const ctx: WebSaveContext = {
     tableName,

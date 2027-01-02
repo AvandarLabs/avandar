@@ -109,6 +109,10 @@ function _getTestBackendGetter<M extends AnySupabaseCrudModelSpec>(
  * Builds a function that waits for the page's platform and returns the CRUD
  * functions of its backend: a test-only sync host when injected in a test
  * build, SQLite in the desktop shell, or Supabase on web.
+ *
+ * Each call picks its backend when it runs, because the page learns that it
+ * is a desktop page only after it loads. A desktop call waits for the page to
+ * be ready, rejects if it never is, and never falls back to Supabase.
  */
 function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
@@ -211,6 +215,14 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     getPage: async (params) => {
       return (await getBackend()).getPage(params);
     },
+    // An insert with an intention can be repeated with the same data after a
+    // lost answer. It then returns the record that the earlier attempt
+    // created, as it is now. Callers begin a new intention when the data
+    // changes. With the old one the web throws (`id_reused`), but a sync host
+    // does not compare the data of an operation that left its queue, and can
+    // return the earlier record as a success. A repeat of an attempt that the
+    // server refused throws the same refusal, with the code
+    // `operation_refused`, and the same data then needs a new intention.
     insert: async (params) => {
       const backend = await getBackend();
       const recordId = params.intention?.recordId;
@@ -221,6 +233,12 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
     bulkInsert: async (params) => {
       return (await getBackend()).bulkInsert(params);
     },
+    // The web and a sync host let the server compare `from` with the record
+    // that it holds. SQLite uses only its key, and throws if the call has
+    // `onlyIfUnchanged`. When the server refuses a save, the web throws a
+    // `SyncApplyError` whose `reason` and `hint` say why. Its message is a
+    // translated sentence, or the database's own text when a database rule
+    // refused the save. Deleting a record that is already deleted succeeds.
     update: async (params) => {
       return (await getBackend()).update(params);
     },
@@ -256,38 +274,10 @@ function _createCollectionClient<
 }
 
 /**
- * Creates a CRUD client for a table that is served by Supabase on web and by
- * the local SQLite mirror in the desktop shell. Use it, for example, for a
- * client that is built once at module load and shared by the whole app.
- *
- * Each CRUD call picks its backend when it runs, because the page learns that
- * it is a desktop page only after it loads. A call made before the desktop
- * page is ready waits, and rejects if the page never becomes ready. It never
- * falls back to Supabase.
- *
- * An `update` or a delete takes the record that the person saw as `from`, not
- * its ID. Keep that record from the moment the person begins an edit, because
- * a cached copy can be refreshed while they type. Code that holds only an ID
- * reads the record first. The web and a sync host let the server compare
- * `from` with the record that it holds. SQLite uses only its key, and throws if
- * the call has `onlyIfUnchanged`.
- *
- * When the server refuses a save, the web throws a `SyncApplyError`. Its
- * `reason` and `hint` say why. Its message is a translated sentence, except
- * when a database rule refused the save: then it is the database's own text.
- * Deleting a record that is already deleted succeeds.
- *
- * An `insert` with an `intention` can be repeated with the same data after a
- * lost answer. It then returns the record that the earlier attempt created, as
- * it is now. Begin a new intention when the data changes. With the old one the
- * web throws (`id_reused`), but a sync host does not compare the data of an
- * operation that left its queue, and can return the earlier record as a
- * success. A repeat of an attempt that the server refused throws the same
- * refusal, with the code `operation_refused`, and the same data then needs a
- * new intention.
- *
- * Custom `queries` and `mutations` receive the shared Supabase client, so the
- * ones that use it directly reach Supabase REST on both platforms.
+ * Creates a CRUD client for a table that Supabase serves on web and the local
+ * SQLite mirror serves in the desktop shell. An `update` or a delete takes the
+ * record that the person saw as `from`, not its ID. Keep it from the moment
+ * the edit begins, because a cached copy can be refreshed while they type.
  */
 export function createRdbCrudClient<
   M extends AnySupabaseCrudModelSpec,
@@ -304,6 +294,8 @@ export function createRdbCrudClient<
     return _createCollectionClient(modelSpec);
   }
   const { modelName, parsers, queries, mutations } = modelSpec;
+  // Custom queries and mutations get the shared Supabase client, so the ones
+  // that use it directly reach Supabase REST on both platforms.
   const dbClient = AvaSupabase.db();
   const modelClient = createModelCrudClient({
     modelName,

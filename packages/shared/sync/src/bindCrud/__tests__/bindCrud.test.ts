@@ -1,7 +1,6 @@
 /**
- * Verifies `bindCrud` CRUD operations with structural parsers and typed
- * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
- * restart) without importing application modules.
+ * Verifies `bindCrud` CRUD operations with structural parsers, typed pending
+ * outcomes and protocol errors without importing application modules.
  */
 import { matchLiteral, noop } from "@avandar/utils";
 import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
@@ -18,6 +17,49 @@ import {
 } from "@sync/src/bindCrud/bindCrud.ts";
 import { BindCrudHelpers } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { describe, expect, it } from "vitest";
+
+/** One call of each CRUD method that reads the rows of the host. */
+function _makeCalls({
+  crud,
+  id,
+}: Readonly<{
+  crud: ReturnType<typeof BindCrudWireFixture.bindNoteCrud>;
+  id: string;
+}>): Record<
+  "getPage" | "getById" | "getCount" | "insert" | "update",
+  () => Promise<unknown>
+> {
+  return {
+    getPage: () => {
+      return crud.getPage({ pageSize: 10, pageNum: 0 });
+    },
+    getById: () => {
+      return crud.getById({ id });
+    },
+    getCount: () => {
+      return crud.getCount({});
+    },
+    insert: () => {
+      return crud.insert({
+        data: {
+          workspace_id: TEST_WORKSPACE_ID,
+          parent_id: id,
+          author_id: TEST_AUTHOR_ID,
+          body: null,
+          body_text: "ok",
+          body_schema_version: 1,
+          deleted_at: null,
+        },
+      });
+    },
+    update: () => {
+      return crud.update({
+        from: BindCrudWireFixture.makeNoteRow({ id }),
+        data: { body_text: "changed" },
+      });
+    },
+  };
+}
 
 describe("bindCrud", () => {
   const pendingOutcome = {
@@ -104,36 +146,7 @@ describe("bindCrud", () => {
           },
         });
         const id = TEST_INDIVIDUAL_ID;
-        const request = matchLiteral(method, {
-          getPage: () => {
-            return crud.getPage({ pageSize: 10, pageNum: 0 });
-          },
-          getById: () => {
-            return crud.getById({ id });
-          },
-          getCount: () => {
-            return crud.getCount({});
-          },
-          insert: () => {
-            return crud.insert({
-              data: {
-                workspace_id: TEST_WORKSPACE_ID,
-                parent_id: id,
-                author_id: TEST_AUTHOR_ID,
-                body: null,
-                body_text: "ok",
-                body_schema_version: 1,
-                deleted_at: null,
-              },
-            });
-          },
-          update: () => {
-            return crud.update({
-              from: BindCrudWireFixture.makeNoteRow({ id }),
-              data: { body_text: "changed" },
-            });
-          },
-        });
+        const request = matchLiteral(method, _makeCalls({ crud, id }));
 
         // Vitest cannot format an array with a null prototype.
         const result = request.then(noop);

@@ -1,44 +1,26 @@
 // @vitest-environment happy-dom
+import { prop, propIsInArray, propNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CsvFileDatasetParsers } from "$/models/datasets/CsvFileDataset/CsvFileDatasetParsers.ts";
 import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import {
-  configureApplyOnServer,
+  accept,
+  answer,
+  checkForUpdate,
+  getMessage,
+  getSentRequests,
+  renameWidget,
+  rpc,
+  WIDGET,
+} from "$/RdbCrudClient/ApplyOnServer/__tests__/ApplyOnServer.fixtures.ts";
+import {
+  ApplyOnServer,
   NUMBER_COLUMNS_BY_TABLE,
-} from "$/RdbCrudClient/applyOnServer/applyOnServer.ts";
+} from "$/RdbCrudClient/ApplyOnServer/ApplyOnServer.ts";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import catalogJson from "$/sync/catalog.gen.json";
 import type { Widget } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
 import type { Catalog } from "@avandar/sync";
-
-type SentChange = {
-  table: string;
-  key: string;
-  kind: string;
-  data?: Record<string, unknown>;
-  from?: Record<string, unknown>;
-  onlyIfUnchanged?: boolean;
-};
-type SentRequest = {
-  contract: number;
-  operationId: string;
-  workspaceId: string | null;
-  changes: SentChange[];
-};
-
-const { answer, rpc } = vi.hoisted(() => {
-  const answerRequest = vi.fn<(request: unknown) => unknown>();
-  return {
-    answer: answerRequest,
-    rpc: vi.fn((_name: string, args: { p_request: unknown }) => {
-      return {
-        throwOnError: async () => {
-          return { data: await answerRequest(args.p_request) };
-        },
-      };
-    }),
-  };
-});
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
@@ -55,10 +37,6 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   };
 });
 
-const WIDGET: Widget = {
-  id: "11111111-1111-4111-8111-111111111111",
-  name: "Old name",
-};
 const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222";
 const CSV_ROW = {
   id: "33333333-3333-4333-8333-333333333333",
@@ -79,11 +57,6 @@ const CSV_ROW = {
   timestamp_format: null,
 };
 
-const getMessage = vi.fn((reason: string) => {
-  return `Sentence for ${reason}`;
-});
-const checkForUpdate = vi.fn();
-
 function _createCsvClient() {
   return createRdbCrudClient({
     modelName: "CsvFileDataset",
@@ -93,41 +66,14 @@ function _createCsvClient() {
   });
 }
 
-function _getSentRequests(): SentRequest[] {
-  return answer.mock.calls.map(([request]) => {
-    return request as SentRequest;
-  });
-}
-
-/** Accepts a request, and answers with the rows that it describes. */
-function _accept(request: unknown): unknown {
-  const { operationId, changes } = request as SentRequest;
-  const rows = changes.flatMap(({ kind, key, data, from }) => {
-    return kind === "delete" ? [] : [{ ...from, ...data, id: key }];
-  });
-  const table = changes[0]!.table;
-  return {
-    operationId,
-    status: "accepted",
-    rows: rows.length > 0 ? { [table]: rows } : {},
-  };
-}
-
 function _makeDatabaseError(code: string): Error {
   return Object.assign(new Error("The transaction was cancelled"), { code });
 }
 
-function _renameWidget(): Promise<Widget> {
-  return createWidgetRdbClient().update({
-    from: WIDGET,
-    data: { name: "New name" },
-  });
-}
-
-describe("applyOnServer", () => {
+describe("ApplyOnServer", () => {
   beforeEach(() => {
-    answer.mockImplementation(_accept);
-    configureApplyOnServer({ getMessage, checkForUpdate });
+    answer.mockImplementation(accept);
+    ApplyOnServer.configure({ getMessage, checkForUpdate });
   });
 
   afterEach(() => {
@@ -146,7 +92,7 @@ describe("applyOnServer", () => {
       });
 
       expect(rpc).toHaveBeenCalledWith("sync_apply", expect.anything());
-      expect(_getSentRequests()).toEqual([
+      expect(getSentRequests()).toEqual([
         {
           contract: 1,
           operationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -164,12 +110,12 @@ describe("applyOnServer", () => {
     });
 
     it("names the seen values of the columns that an update changes", async () => {
-      await expect(_renameWidget()).resolves.toEqual({
+      await expect(renameWidget()).resolves.toEqual({
         ...WIDGET,
         name: "New name",
       });
 
-      expect(_getSentRequests()[0]?.changes).toEqual([
+      expect(getSentRequests()[0]?.changes).toEqual([
         {
           table: "widgets",
           key: WIDGET.id,
@@ -189,7 +135,7 @@ describe("applyOnServer", () => {
         onlyIfUnchanged: true,
       });
 
-      expect(_getSentRequests()[0]).toMatchObject({
+      expect(getSentRequests()[0]).toMatchObject({
         workspaceId: WORKSPACE_ID,
         changes: [
           {
@@ -207,10 +153,10 @@ describe("applyOnServer", () => {
       });
 
       const { updated_at: _changeTime, ...seenValues } = CSV_ROW;
-      expect(_getSentRequests()[0]).toMatchObject({
+      expect(getSentRequests()[0]).toMatchObject({
         workspaceId: WORKSPACE_ID,
       });
-      expect(_getSentRequests()[0]?.changes).toEqual([
+      expect(getSentRequests()[0]?.changes).toEqual([
         {
           table: "datasets__csv_file",
           key: CSV_ROW.id,
@@ -235,14 +181,14 @@ describe("applyOnServer", () => {
     /** When each request was sent, in ms since the first one. */
     let sendTimes: number[] = [];
 
-    async function _settleAndGetSendTimes(
+    const _settleAndGetSendTimes = async (
       save: Promise<unknown>,
-    ): Promise<number[]> {
+    ): Promise<number[]> => {
       const settled = save.catch(() => {});
       await vi.runAllTimersAsync();
       await settled;
       return sendTimes;
-    }
+    };
 
     beforeEach(() => {
       sendTimes = [];
@@ -258,9 +204,9 @@ describe("applyOnServer", () => {
         if (requestTexts.length < 3) {
           throw _makeDatabaseError("40001");
         }
-        return _accept(request);
+        return accept(request);
       });
-      const save = _renameWidget();
+      const save = renameWidget();
 
       expect(await _settleAndGetSendTimes(save)).toEqual([0, 50, 150]);
       await expect(save).resolves.toMatchObject({ name: "New name" });
@@ -273,7 +219,7 @@ describe("applyOnServer", () => {
         sendTimes.push(Date.now());
         throw error;
       });
-      const save = _renameWidget();
+      const save = renameWidget();
       const rejection = expect(save).rejects.toBe(error);
 
       expect(await _settleAndGetSendTimes(save)).toEqual([
@@ -290,7 +236,7 @@ describe("applyOnServer", () => {
           sendTimes.push(Date.now());
           throw error;
         });
-        const save = _renameWidget();
+        const save = renameWidget();
         const rejection = expect(save).rejects.toBe(error);
 
         expect(await _settleAndGetSendTimes(save)).toEqual([0]);
@@ -304,18 +250,12 @@ describe("applyOnServer", () => {
       const textColumnsByTable = Object.fromEntries(
         (catalogJson as Catalog).tables
           .filter(({ columns }) => {
-            return columns.some(({ writePolicy }) => {
-              return writePolicy !== "read_only";
-            });
+            return columns.some(propNotEq("writePolicy", "read_only"));
           })
           .map(({ name, columns }) => {
             const numberColumns = columns
-              .filter(({ type }) => {
-                return type === "bigint" || type === "numeric";
-              })
-              .map((column) => {
-                return column.name;
-              });
+              .filter(propIsInArray("type", ["bigint", "numeric"]))
+              .map(prop("name"));
             return [name, numberColumns] as const;
           })
           .filter(([, numberColumns]) => {

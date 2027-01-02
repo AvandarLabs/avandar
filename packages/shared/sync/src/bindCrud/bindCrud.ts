@@ -2,6 +2,7 @@ import {
   pickProps,
   promiseMapSequential,
   prop,
+  propNotEq,
   splitIntoChunks,
 } from "@avandar/utils";
 import {
@@ -13,7 +14,7 @@ import {
   SYNC_OPERATION_OUTCOME_BY_STATE,
 } from "@sync/src/bindCrud/BindCrudHelpers.ts";
 import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
-import { makeDeleteChange, makeUpdateChange } from "@sync/src/conflicts.ts";
+import { SeenRowChange } from "@sync/src/bindCrud/SeenRowChange.ts";
 import type { Intention } from "@avandar/utils";
 import type {
   Operation,
@@ -83,13 +84,15 @@ type RunGetPageOptions<M extends SyncCrudSpecTypes> = {
  * Saves changes in order, in operations that the server accepts. Each part is
  * saved on this computer before the next one, and none waits for the server.
  */
-async function _submitInParts<DBRead extends SyncRow>(options: {
-  ctx: Readonly<SyncBindingContext>;
-  changes: readonly SyncChange[];
-  workspaceId?: string;
-  /** Only for one change, because every part needs its own ID. */
-  operationId?: string;
-}): Promise<DBRead[]> {
+async function _submitInParts<DBRead extends SyncRow>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    changes: readonly SyncChange[];
+    workspaceId?: string;
+    /** Only for one change, because every part needs its own ID. */
+    operationId?: string;
+  }>,
+): Promise<DBRead[]> {
   const { ctx, changes, workspaceId, operationId } = options;
   const parts = await promiseMapSequential(
     splitIntoChunks(changes, MAX_CHANGES_PER_OPERATION),
@@ -97,9 +100,7 @@ async function _submitInParts<DBRead extends SyncRow>(options: {
       return BindCrudHelpers.submitSyncOperation<DBRead>({
         ctx,
         // A deleted row has no row to return.
-        expectedCount: part.filter((change) => {
-          return change.kind !== "delete";
-        }).length,
+        expectedCount: part.filter(propNotEq("kind", "delete")).length,
         operation: {
           operationId: operationId ?? crypto.randomUUID(),
           ...(workspaceId !== undefined ? { workspaceId } : {}),
@@ -234,12 +235,14 @@ async function _runGetCount<M extends SyncCrudSpecTypes>(options: {
   }).length;
 }
 
-async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
-  ctx: Readonly<SyncBindingContext>;
-  from: M["DBRead"];
-  data: M["DBUpdate"];
-  onlyIfUnchanged?: boolean;
-}): Promise<M["DBRead"]> {
+async function _runUpdate<M extends SyncCrudSpecTypes>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    from: M["DBRead"];
+    data: M["DBUpdate"];
+    onlyIfUnchanged?: boolean;
+  }>,
+): Promise<M["DBRead"]> {
   const { ctx, from, data, onlyIfUnchanged } = options;
   const patch = BindCrudHelpers.makeCleanSyncRowFromInput({
     row: data,
@@ -257,22 +260,35 @@ async function _runUpdate<M extends SyncCrudSpecTypes>(options: {
     expectedCount: 1,
     operation: {
       operationId: crypto.randomUUID(),
-      changes: [makeUpdateChange({ ctx, from, data: patch, onlyIfUnchanged })],
+      changes: [
+        SeenRowChange.makeUpdate({
+          ctx,
+          from,
+          data: patch,
+          onlyIfUnchanged,
+        }),
+      ],
     },
   });
   return row!;
 }
 
-async function _runBulkDelete<M extends SyncCrudSpecTypes>(options: {
-  ctx: Readonly<SyncBindingContext>;
-  from: ReadonlyArray<M["DBRead"]>;
-  onlyIfUnchanged?: boolean;
-}): Promise<void> {
+async function _runBulkDelete<M extends SyncCrudSpecTypes>(
+  options: Readonly<{
+    ctx: Readonly<SyncBindingContext>;
+    from: ReadonlyArray<M["DBRead"]>;
+    onlyIfUnchanged?: boolean;
+  }>,
+): Promise<void> {
   const { ctx, from, onlyIfUnchanged } = options;
   await _submitInParts({
     ctx,
     changes: from.map((row) => {
-      return makeDeleteChange({ ctx, from: row, onlyIfUnchanged });
+      return SeenRowChange.makeDelete({
+        ctx,
+        from: row,
+        onlyIfUnchanged,
+      });
     }),
   });
 }

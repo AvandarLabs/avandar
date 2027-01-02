@@ -11,7 +11,7 @@ import {
   TEST_INDIVIDUAL_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { bindCrud } from "@sync/src/bindCrud/bindCrud.ts";
-import { createConflictActions } from "@sync/src/conflicts.ts";
+import { createConflictActions } from "@sync/src/conflicts/createConflictActions.ts";
 import { z } from "zod";
 import type { ScriptedServer } from "@sync/src/__tests__/makeScriptedServer.ts";
 import type { HostChild } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
@@ -20,7 +20,7 @@ import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 import type {
   ConflictActions,
   ConflictActionsConfig,
-} from "@sync/src/conflicts.types.ts";
+} from "@sync/src/conflicts/conflicts.types.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -162,10 +162,20 @@ function _makeConflictActions({
   });
 }
 
+/** What a test can read and send of the edits that wait in the store. */
+type QueueControls = Readonly<{
+  /** What the person can still do with the records of a refused edit. */
+  refusedDrafts: (
+    operationId: string,
+  ) => Promise<z.infer<typeof RefusedDrafts>>;
+  operations: () => Promise<z.infer<typeof RecordedOperations>>;
+  send: (reply: unknown) => Promise<z.infer<typeof DispatchReply>>;
+  accept: () => ReturnType<typeof _accept>;
+}>;
+
 /** Reads and sends the edits that wait in the store. */
-function _queueControls(command: Command) {
+function _queueControls(command: Command): QueueControls {
   return {
-    /** What the person can still do with the records of a refused edit. */
     refusedDrafts: async (operationId: string) => {
       return RefusedDrafts.parse(
         await command({ kind: "drafts", operationId }),

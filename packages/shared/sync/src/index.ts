@@ -26,12 +26,9 @@ export type {
   SyncRow,
   SyncWhereFilters,
 } from "@sync/src/bindCrud/bindCrud.ts";
-export {
-  createConflictActions,
-  getDraftFromKeptRecord,
-  makeDeleteChange,
-  makeUpdateChange,
-} from "@sync/src/conflicts.ts";
+export { SeenRowChange } from "@sync/src/bindCrud/SeenRowChange.ts";
+export { createConflictActions } from "@sync/src/conflicts/createConflictActions.ts";
+export { getCopyDraftFromKeptVersion } from "@sync/src/conflicts/getCopyDraftFromKeptVersion.ts";
 export type {
   ConflictActions,
   ConflictActionsConfig,
@@ -39,7 +36,7 @@ export type {
   CopyDraft,
   RefusedAction,
   RefusedDraft,
-} from "@sync/src/conflicts.types.ts";
+} from "@sync/src/conflicts/conflicts.types.ts";
 export { createLocalCrudClient } from "@sync/src/createLocalCrudClient.ts";
 export type {
   LocalCrud,
@@ -69,7 +66,7 @@ export type {
   SchemaForeignKey,
   SchemaRelation,
 } from "@sync/src/register/register.types.ts";
-export { isUpdatable } from "@sync/src/register/writePolicy.ts";
+export { WritePolicy } from "@sync/src/register/WritePolicy.ts";
 export { generateTables } from "@sync/src/generateTables.ts";
 export { standardCases } from "@sync/src/standardCases.ts";
 export type {

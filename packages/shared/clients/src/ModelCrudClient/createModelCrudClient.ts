@@ -61,7 +61,7 @@ function _buildClient<
 >({
   options,
   createChangeMethods,
-}: {
+}: Readonly<{
   options: CreateModelCrudClientOptions<
     M,
     ClientReturningOnlyPromises,
@@ -71,7 +71,7 @@ function _buildClient<
   createChangeMethods: (
     ctx: Readonly<ModelCrudMethodContext<M, CrudFunctions>>,
   ) => object;
-}): Client {
+}>): Client {
   const { modelName, parsers, crudFunctions } = options;
   const baseServiceClient = createServiceClient(`${modelName}Client`);
 

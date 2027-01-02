@@ -201,7 +201,7 @@ type ModelCrudReadMethods<M extends CrudModelSpec> = {
 
 /**
  * Builds the read CRUD methods (`getById`, `getCount`, `getPage`, `getAll`,
- * `getOne`) for `createModelCrudClient`.
+ * `getOne`) for `createModelCrudClient` and `createLocalModelCrudClient`.
  */
 export function createModelCrudReadMethods<M extends CrudModelSpec>(
   ctx: Readonly<ModelCrudMethodContext<M>>,

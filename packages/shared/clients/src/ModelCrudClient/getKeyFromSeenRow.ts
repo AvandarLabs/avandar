@@ -8,7 +8,7 @@ import type { UnknownObject } from "@avandar/utils";
  * it may be written only while it is unchanged, because such a data store
  * would write it anyway.
  */
-export function getKeyOfSeenRow({
+export function getKeyFromSeenRow({
   from,
   primaryKey,
   onlyIfUnchanged,

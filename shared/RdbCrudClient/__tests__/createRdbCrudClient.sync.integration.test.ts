@@ -6,11 +6,6 @@ import {
 } from "@avandar/sync";
 import {
   BindCrudTestHarness,
-  TEST_AUTHOR_ID,
-  TEST_BASE_TIMESTAMP,
-  TEST_COMMENT_ID,
-  TEST_INDIVIDUAL_ID,
-  TEST_WORKSPACE_ID,
 } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 /**
  * Verifies `createRdbCrudClient` test-only `SyncHost` injection, REST fallback
@@ -22,16 +17,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommentParsers } from "$/models/comments/Comment/Comment.ts";
 import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction.ts";
 import {
+  bindCommentCrud,
+  buildDbCommentRow,
+  COMMENT_ID,
+  INDIVIDUAL_ID,
+  setGlobalTestHost,
+  WORKSPACE_ID,
+} from "$/RdbCrudClient/__tests__/commentCrudFixtures.ts";
+import {
   createRdbCrudClient,
   getSyncPendingOutcomesForTable,
-  SYNC_TEST_HOST_GLOBAL_KEY,
 } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { Comment } from "$/models/comments/Comment/Comment.ts";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction.ts";
-import type { Individual } from "$/models/ontology/Individual/Individual.ts";
-import type { User } from "$/models/User/User.ts";
-import type { Workspace } from "$/models/Workspace/Workspace.ts";
-import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient.ts";
 
 const { restFrom, rpc } = vi.hoisted(() => {
   return { restFrom: vi.fn(), rpc: vi.fn() };
@@ -47,55 +45,8 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   };
 });
 
-type CommentCrudTypes = {
-  modelName: "Comment";
-  tableName: "comments";
-  dbTablePrimaryKey: "id";
-  modelPrimaryKeyType: Comment.Id;
-  DBRead: Comment.T<"DBRead">;
-  DBInsert: Comment.T<"DBInsert">;
-  DBUpdate: Comment.T<"DBUpdate">;
-  Read: Comment.T<"Read">;
-  Insert: Comment.T<"Insert">;
-  Update: Comment.T<"Update">;
-};
-
-const WORKSPACE_ID = TEST_WORKSPACE_ID as Workspace.Id;
-const INDIVIDUAL_ID = TEST_INDIVIDUAL_ID as Individual.Id;
-const AUTHOR_ID = TEST_AUTHOR_ID as User.Id;
-const COMMENT_ID = TEST_COMMENT_ID as Comment.Id;
 const REACTION_ID =
   "55555555-5555-4555-8555-555555555551" as CommentReaction.Id;
-
-function _buildDbCommentRow(
-  overrides: Partial<Comment.T<"DBRead">> = {},
-): Comment.T<"DBRead"> {
-  return {
-    id: COMMENT_ID,
-    workspace_id: WORKSPACE_ID,
-    individual_id: INDIVIDUAL_ID,
-    author_user_id: AUTHOR_ID,
-    body: {
-      type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "ok" }] }],
-    },
-    body_text: "ok",
-    body_schema_version: 1,
-    created_at: TEST_BASE_TIMESTAMP,
-    updated_at: TEST_BASE_TIMESTAMP,
-    edited_at: null,
-    deleted_at: null,
-    ...overrides,
-  };
-}
-
-function _setGlobalTestHost(registry: SyncTestHostRegistry | undefined): void {
-  if (registry === undefined) {
-    vi.unstubAllGlobals();
-    return;
-  }
-  vi.stubGlobal(SYNC_TEST_HOST_GLOBAL_KEY, registry);
-}
 
 function _mockRestGetById(row: unknown): void {
   restFrom.mockImplementation(() => {
@@ -119,20 +70,8 @@ function _mockRestGetById(row: unknown): void {
   });
 }
 
-function _bindCommentCrud(host: SyncHost) {
-  return bindCrud<CommentCrudTypes>(
-    {
-      modelName: "Comment",
-      tableName: "comments",
-      dbTablePrimaryKey: "id",
-      parsers: CommentParsers,
-    },
-    host,
-  );
-}
-
 afterEach(() => {
-  _setGlobalTestHost(undefined);
+  setGlobalTestHost(undefined);
   restFrom.mockReset();
   rpc.mockReset();
   vi.unstubAllEnvs();
@@ -146,7 +85,7 @@ describe("createRdbCrudClient sync integration", () => {
       state: "sending",
       outcome: "unconfirmed_send",
     };
-    _setGlobalTestHost({
+    setGlobalTestHost({
       getHostForTable: (tableName) => {
         return tableName === "comments" ? host : undefined;
       },
@@ -173,7 +112,7 @@ describe("createRdbCrudClient sync integration", () => {
   it("routes createRdbCrudClient through an injected test SyncHost and preserves REST for unbound tables", async () => {
     const harness = BindCrudTestHarness.createInMemorySyncHost();
     _mockRestGetById(null);
-    _setGlobalTestHost({
+    setGlobalTestHost({
       host: harness.host,
       getHostForTable: (tableName) => {
         return tableName === "comments" ? harness.host : undefined;
@@ -229,12 +168,12 @@ describe("createRdbCrudClient sync integration", () => {
 
   it("ignores the global SyncHost hook when PROD is true or in ordinary dev mode", async () => {
     const harness = BindCrudTestHarness.createInMemorySyncHost();
-    const restComment = _buildDbCommentRow({
+    const restComment = buildDbCommentRow({
       id: COMMENT_ID,
       body_text: "served from REST",
     });
     _mockRestGetById(restComment);
-    _setGlobalTestHost({
+    setGlobalTestHost({
       host: harness.host,
       getHostForTable: () => {
         return harness.host;
@@ -290,7 +229,7 @@ describe("createRdbCrudClient sync integration", () => {
     const client = createModelCrudClient({
       modelName: "Comment",
       parsers: CommentParsers,
-      crudFunctions: _bindCommentCrud(harness.host),
+      crudFunctions: bindCommentCrud(harness.host),
     });
 
     const created = await client.insert({
@@ -325,7 +264,7 @@ describe("createRdbCrudClient sync integration", () => {
     expect("body" in textOnlyPatch).toBe(false);
     expect("deleted_at" in textOnlyPatch).toBe(false);
 
-    const crudFns = _bindCommentCrud(harness.host);
+    const crudFns = bindCommentCrud(harness.host);
     const softDeletedRow = await crudFns.update({
       from: (await crudFns.getById({ id: created.id }))!,
       data: fixture.nullVsMissing.updateSettingExplicitNull,
@@ -340,19 +279,19 @@ describe("createRdbCrudClient sync integration", () => {
 
     fixture.uuids.valid.forEach((uuid) => {
       const parsed = CommentParsers.fromDBReadToModelRead(
-        _buildDbCommentRow({ id: uuid }),
+        buildDbCommentRow({ id: uuid }),
       );
       expect(parsed.id).toBe(uuid);
     });
     fixture.timestamps.valid.forEach((ts) => {
       const parsed = CommentParsers.fromDBReadToModelRead(
-        _buildDbCommentRow({ created_at: ts, updated_at: ts }),
+        buildDbCommentRow({ created_at: ts, updated_at: ts }),
       );
       expect(parsed.createdAt).toBe(ts);
     });
 
     const emptyTextRow = CommentParsers.fromDBReadToModelRead(
-      _buildDbCommentRow({
+      buildDbCommentRow({
         body_text: fixture.scalars.emptyText,
         body_schema_version: fixture.scalars.zeroInteger,
       }),
@@ -367,7 +306,7 @@ describe("createRdbCrudClient sync integration", () => {
     fixture.uuids.invalid.forEach((badUuid) => {
       expect(() => {
         CommentParsers.fromDBReadToModelRead(
-          _buildDbCommentRow({ id: badUuid }),
+          buildDbCommentRow({ id: badUuid }),
         );
       }).toThrow();
     });
@@ -375,7 +314,7 @@ describe("createRdbCrudClient sync integration", () => {
     fixture.timestamps.invalid.forEach((badTimestamp) => {
       expect(() => {
         CommentParsers.fromDBReadToModelRead(
-          _buildDbCommentRow({ created_at: badTimestamp }),
+          buildDbCommentRow({ created_at: badTimestamp }),
         );
       }).toThrow();
     });

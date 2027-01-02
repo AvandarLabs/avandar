@@ -1,7 +1,7 @@
 /**
- * Verifies `bindCrud` CRUD operations with structural parsers and typed
- * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
- * restart) without importing application modules.
+ * Verifies how `bindCrud` cuts a save with more changes than the server
+ * accepts, and the typed outcomes of a save that fails (`local_commit_failed`,
+ * `unconfirmed_send`) through restart.
  */
 import { readFileSync } from "node:fs";
 import { makeArrayWithLength, prop } from "@avandar/utils";
@@ -26,14 +26,12 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("bindCrud", () => {
-  it("distinguishes failed local commit from unconfirmed send through restart", async () => {
+  it("saves nothing when the local commit fails, also after a restart", async () => {
     const harness = BindCrudTestHarness.createInMemorySyncHost();
     const doc =
       BindCrudWireFixture.loadWireValuesFixture().values.structuredDocument;
     const client = BindCrudWireFixture.createNoteClient(harness.host);
 
-    // 1. Failed local commit raises typed SyncBindError("local_commit_failed")
-    // and leaves nothing saved locally, even after restart.
     harness.setFailNextCommit(true);
     let caughtError: unknown;
     try {
@@ -66,8 +64,13 @@ describe("bindCrud", () => {
       ).getCount({}),
     ).toBe(0);
 
-    // 2. Unconfirmed send stays persisted with stable typed outcome
-    // "unconfirmed_send" through restart and replays exact operationId + bytes.
+  });
+
+  it("keeps an unconfirmed send through restart and replays its bytes", async () => {
+    const harness = BindCrudTestHarness.createInMemorySyncHost();
+    const doc =
+      BindCrudWireFixture.loadWireValuesFixture().values.structuredDocument;
+    const client = BindCrudWireFixture.createNoteClient(harness.host);
     const saved = await client.insert({
       data: {
         workspaceId: TEST_WORKSPACE_ID,
@@ -105,21 +108,21 @@ describe("bindCrud", () => {
 
   describe("when a save has more changes than the server accepts", () => {
     /** Returns notes that only their text tells apart. */
-    function _makeNoteRows(count: number): NoteDbRead[] {
+    const _makeNoteRows = (count: number): NoteDbRead[] => {
       return makeArrayWithLength(count).map((index) => {
         return BindCrudWireFixture.makeNoteRow({
           id: crypto.randomUUID(),
           body_text: `note ${index}`,
         });
       });
-    }
+    };
 
     /** Binds a host and returns the operations that it gets. */
-    function _bindRecordingHost(): {
+    const _bindRecordingHost = (): {
       crud: SyncCrudFunctions<NoteCrudTypes>;
       harness: FakeHostHarness;
       getOperations: () => Operation[];
-    } {
+    } => {
       const harness = BindCrudTestHarness.createInMemorySyncHost();
       return {
         crud: BindCrudWireFixture.bindNoteCrud(harness.host),
@@ -128,16 +131,16 @@ describe("bindCrud", () => {
           return harness.requests.filter(BindCrudTestHarness.isSyncOperation);
         },
       };
-    }
+    };
 
     /** Counts the changes of each operation, in the order they were sent. */
-    function _getChangeCounts(operations: readonly Operation[]): number[] {
+    const _getChangeCounts = (operations: readonly Operation[]): number[] => {
       return operations.map((operation) => {
         return operation.changes.length;
       });
-    }
+    };
 
-    it("cuts at the limit of the server contract", () => {
+    it("uses the change limit of the server contract", () => {
       const contract = JSON.parse(
         readFileSync(
           new URL("../../../sql/contract.json", import.meta.url),

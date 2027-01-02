@@ -2,37 +2,18 @@
 import { makeArrayWithLength } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWidgetRdbClient } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
-import { configureApplyOnServer } from "$/RdbCrudClient/applyOnServer/applyOnServer.ts";
+import {
+  accept,
+  answer,
+  checkForUpdate,
+  getMessage,
+  getSentRequests,
+  renameWidget,
+  rpc,
+  WIDGET,
+} from "$/RdbCrudClient/ApplyOnServer/__tests__/ApplyOnServer.fixtures.ts";
+import { ApplyOnServer } from "$/RdbCrudClient/ApplyOnServer/ApplyOnServer.ts";
 import type { Widget } from "$/RdbCrudClient/__tests__/createWidgetRdbClient.ts";
-
-type SentChange = {
-  table: string;
-  key: string;
-  kind: string;
-  data?: Record<string, unknown>;
-  from?: Record<string, unknown>;
-  onlyIfUnchanged?: boolean;
-};
-type SentRequest = {
-  contract: number;
-  operationId: string;
-  workspaceId: string | null;
-  changes: SentChange[];
-};
-
-const { answer, rpc } = vi.hoisted(() => {
-  const answerRequest = vi.fn<(request: unknown) => unknown>();
-  return {
-    answer: answerRequest,
-    rpc: vi.fn((_name: string, args: { p_request: unknown }) => {
-      return {
-        throwOnError: async () => {
-          return { data: await answerRequest(args.p_request) };
-        },
-      };
-    }),
-  };
-});
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   return {
@@ -49,33 +30,13 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   };
 });
 
-const WIDGET: Widget = {
-  id: "11111111-1111-4111-8111-111111111111",
-  name: "Old name",
-};
-const getMessage = vi.fn((reason: string) => {
-  return `Sentence for ${reason}`;
-});
-const checkForUpdate = vi.fn();
-
-function _getSentRequests(): SentRequest[] {
-  return answer.mock.calls.map(([request]) => {
-    return request as SentRequest;
+/** Counts the changes of each request. */
+function _getChangeCounts(
+  requests: ReturnType<typeof getSentRequests>,
+): number[] {
+  return requests.map(({ changes }) => {
+    return changes.length;
   });
-}
-
-/** Accepts a request, and answers with the rows that it describes. */
-function _accept(request: unknown): unknown {
-  const { operationId, changes } = request as SentRequest;
-  const rows = changes.flatMap(({ kind, key, data, from }) => {
-    return kind === "delete" ? [] : [{ ...from, ...data, id: key }];
-  });
-  const table = changes[0]!.table;
-  return {
-    operationId,
-    status: "accepted",
-    rows: rows.length > 0 ? { [table]: rows } : {},
-  };
 }
 
 function _makeWidgets(count: number): Widget[] {
@@ -87,17 +48,10 @@ function _makeWidgets(count: number): Widget[] {
   });
 }
 
-function _renameWidget(): Promise<Widget> {
-  return createWidgetRdbClient().update({
-    from: WIDGET,
-    data: { name: "New name" },
-  });
-}
-
-describe("applyOnServer", () => {
+describe("ApplyOnServer refusals", () => {
   beforeEach(() => {
-    answer.mockImplementation(_accept);
-    configureApplyOnServer({ getMessage, checkForUpdate });
+    answer.mockImplementation(accept);
+    ApplyOnServer.configure({ getMessage, checkForUpdate });
   });
 
   afterEach(() => {
@@ -115,7 +69,7 @@ describe("applyOnServer", () => {
       async (reason) => {
         answer.mockReturnValue({ status: "refused", reason });
 
-        await expect(_renameWidget()).rejects.toMatchObject({
+        await expect(renameWidget()).rejects.toMatchObject({
           name: "SyncApplyError",
           reason,
           code: "operation_refused",
@@ -130,7 +84,7 @@ describe("applyOnServer", () => {
       async (reason) => {
         answer.mockReturnValue({ status: "refused", reason });
 
-        await expect(_renameWidget()).rejects.toMatchObject({ reason });
+        await expect(renameWidget()).rejects.toMatchObject({ reason });
         expect(checkForUpdate).not.toHaveBeenCalled();
       },
     );
@@ -170,7 +124,7 @@ describe("applyOnServer", () => {
         hint: "shareable_dashboard_limit",
       });
 
-      await expect(_renameWidget()).rejects.toMatchObject({
+      await expect(renameWidget()).rejects.toMatchObject({
         message: "This workspace has reached its limit",
         hint: "shareable_dashboard_limit",
       });
@@ -180,7 +134,7 @@ describe("applyOnServer", () => {
     it("says that the page is too old for the server", async () => {
       answer.mockReturnValue({ status: "update_required" });
 
-      await expect(_renameWidget()).rejects.toMatchObject({
+      await expect(renameWidget()).rejects.toMatchObject({
         reason: "update_required",
         message: "Sentence for update_required",
       });
@@ -192,7 +146,7 @@ describe("applyOnServer", () => {
     ])("does not report success when the answer $what", async ({ reply }) => {
       answer.mockReturnValue(reply);
 
-      await expect(_renameWidget()).rejects.toMatchObject({
+      await expect(renameWidget()).rejects.toMatchObject({
         reason: "unconfirmed",
         code: "host_protocol_error",
         message: "Sentence for unconfirmed",
@@ -207,28 +161,20 @@ describe("applyOnServer", () => {
       await expect(
         createWidgetRdbClient().bulkInsert({ data: widgets }),
       ).resolves.toEqual(widgets);
-      const requests = _getSentRequests();
-      expect(
-        requests.map(({ changes }) => {
-          return changes.length;
-        }),
-      ).toEqual([1_000, 1]);
+      const requests = getSentRequests();
+      expect(_getChangeCounts(requests)).toEqual([1_000, 1]);
       expect(requests[0]?.operationId).not.toBe(requests[1]?.operationId);
     });
 
     it("deletes the rows in two requests", async () => {
       await createWidgetRdbClient().bulkDelete({ from: _makeWidgets(1_001) });
 
-      expect(
-        _getSentRequests().map(({ changes }) => {
-          return changes.length;
-        }),
-      ).toEqual([1_000, 1]);
+      expect(_getChangeCounts(getSentRequests())).toEqual([1_000, 1]);
     });
 
     it("sends nothing after the first refusal", async () => {
       answer
-        .mockImplementationOnce(_accept)
+        .mockImplementationOnce(accept)
         .mockReturnValueOnce({ status: "refused", reason: "forbidden" });
 
       await expect(
@@ -243,6 +189,22 @@ describe("applyOnServer", () => {
       await expect(client.bulkInsert({ data: [] })).resolves.toEqual([]);
       await client.bulkDelete({ from: [] });
       expect(rpc).not.toHaveBeenCalled();
+    });
+  });
+
+  it("names the reason when the page gave no sentences", async () => {
+    vi.resetModules();
+    const { createWidgetRdbClient: createUnconfiguredClient } =
+      await import("$/RdbCrudClient/__tests__/createWidgetRdbClient.ts");
+    answer.mockReturnValue({ status: "refused", reason: "forbidden" });
+
+    await expect(
+      createUnconfiguredClient().update({
+        from: WIDGET,
+        data: { name: "New name" },
+      }),
+    ).rejects.toMatchObject({
+      message: "sync_apply did not save the change: forbidden",
     });
   });
 });

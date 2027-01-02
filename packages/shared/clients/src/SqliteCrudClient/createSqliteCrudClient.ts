@@ -1,7 +1,7 @@
 import { assertIsDefined, objectKeys } from "@avandar/utils";
 import { withSupabaseClient } from "@clients/mixins/withSupabaseClient.ts";
 import { createModelCrudClient } from "@clients/ModelCrudClient/createModelCrudClient.ts";
-import { getKeyOfSeenRow } from "@clients/ModelCrudClient/getKeyOfSeenRow.ts";
+import { getKeyFromSeenRow } from "@clients/ModelCrudClient/getKeyFromSeenRow.ts";
 import {
   buildInsertSqlFromRows,
   buildOrderByClauseFromColumns,
@@ -140,7 +140,7 @@ async function _sqliteUpdate<M extends AnySupabaseCrudModelSpec>({
   params: Parameters<ModelCrudFunctions<M>["update"]>[0];
 }): Promise<M["DBRead"]> {
   const { from, onlyIfUnchanged } = params;
-  const key = getKeyOfSeenRow({ from, primaryKey: ctx.pk, onlyIfUnchanged });
+  const key = getKeyFromSeenRow({ from, primaryKey: ctx.pk, onlyIfUnchanged });
   const row = serializeRowValues(params.data as Record<string, unknown>);
   const cols = objectKeys(row);
   if (cols.length === 0) {
@@ -199,7 +199,7 @@ async function _sqliteBulkDelete<M extends AnySupabaseCrudModelSpec>({
     return;
   }
   const keys = from.map((row) => {
-    return getKeyOfSeenRow({ from: row, primaryKey: ctx.pk });
+    return getKeyFromSeenRow({ from: row, primaryKey: ctx.pk });
   });
   const placeholders = keys
     .map(() => {
@@ -235,7 +235,7 @@ function _buildSqliteCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       return _sqliteUpdate<M>({ ctx, params });
     },
     delete: async ({ from, onlyIfUnchanged }) => {
-      const key = getKeyOfSeenRow({
+      const key = getKeyFromSeenRow({
         from,
         primaryKey: ctx.pk,
         onlyIfUnchanged,

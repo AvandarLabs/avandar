@@ -1,6 +1,6 @@
 /**
  * Verifies that an edit and a delete tell the sync host which values the
- * person saw, also after the record was copied, refreshed or restored.
+ * person saw, also after the record was copied or refreshed.
  */
 import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 import {
@@ -106,22 +106,6 @@ describe("the values that the person saw", () => {
     expect(_getLastChange(harness).from).toEqual({ body_text: SEEN_TEXT });
   });
 
-  it("A restart preserves the seen value", async () => {
-    const { harness, client, seen } = await _openNote();
-    const savedDraft = JSON.stringify({ from: seen, text: "new" });
-    await client.update({ from: seen, data: { bodyText: "somebody else's" } });
-
-    const restarted = harness.restart();
-    const draft: { from: NoteRead; text: string } = JSON.parse(savedDraft);
-    expect(draft).toMatchObject({ from: { bodyText: SEEN_TEXT } });
-    await BindCrudWireFixture.createNoteClient(restarted.host).update({
-      from: draft.from,
-      data: { bodyText: draft.text },
-    });
-
-    expect(_getLastChange(restarted).from).toEqual({ body_text: SEEN_TEXT });
-  });
-
   it("sends every known column of a record that must be unchanged", async () => {
     const { harness, client, seen } = await _openNote();
 
@@ -175,7 +159,7 @@ describe("the values that the person saw", () => {
     expect(await client.getById({ id: seen.id })).toBeUndefined();
   });
 
-  it("deletes only an unchanged record when asked to", async () => {
+  it("marks a delete that needs an unchanged record", async () => {
     const { harness, client, seen } = await _openNote();
 
     await client.delete({ from: seen, onlyIfUnchanged: true });

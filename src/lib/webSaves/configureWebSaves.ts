@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { configureApplyOnServer } from "$/RdbCrudClient/applyOnServer/applyOnServer";
+import { ApplyOnServer } from "$/RdbCrudClient/ApplyOnServer/ApplyOnServer";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 /**
@@ -73,7 +73,7 @@ function _getWebSaveErrorMessage(reason: string): string {
  * of the app. Call it when the page starts, before the first save.
  */
 export function configureWebSaves(): void {
-  configureApplyOnServer({
+  ApplyOnServer.configure({
     getMessage: _getWebSaveErrorMessage,
     checkForUpdate: () => {
       void AppUpdateWait.checkForUpdate();

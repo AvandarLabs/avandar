@@ -2,6 +2,7 @@ import { MAX_CHANGES_PER_OPERATION } from "@avandar/sync";
 import {
   noop,
   promiseMapSequential,
+  propNotEq,
   sleep,
   splitIntoChunks,
 } from "@avandar/utils";
@@ -76,9 +77,11 @@ type ApplyOnServerSupport = Readonly<{
   checkForUpdate: () => void;
 }>;
 
+// A page configures its translated sentences before the first save. This
+// message is for the log of a caller that did not.
 let support: ApplyOnServerSupport = {
-  getMessage: () => {
-    return "The server did not confirm the change. Reload the page and check it before you try again.";
+  getMessage: (reason) => {
+    return `sync_apply did not save the change: ${reason}`;
   },
   checkForUpdate: noop,
 };
@@ -87,15 +90,15 @@ let support: ApplyOnServerSupport = {
  * Hands over what web saves need from the page: translated sentences and the
  * check for a newer version of the app. Call it once, before the first save.
  */
-export function configureApplyOnServer(options: ApplyOnServerSupport): void {
+function _configure(options: ApplyOnServerSupport): void {
   support = options;
 }
 
 type ApplyOnServerOptions = Readonly<{
   dbClient: AvaSupabaseDBClient;
   tableName: string;
-  /** The workspace of every change, or null for a table without workspaces. */
-  workspaceId: string | null;
+  /** The workspace of every change. A table without workspaces has none. */
+  workspaceId?: string;
   changes: readonly SyncChange[];
   /** Only for one change, because every request needs its own ID. */
   operationId?: string;
@@ -115,6 +118,8 @@ const _sendRequest: WebSaveSender<AvaSupabaseDBClient> = async ({
   dbClient,
   request,
 }) => {
+  // `Json` cannot describe the request: its arrays are readonly, and the
+  // values of its rows are typed `unknown`.
   const p_request: unknown = request;
   const { data } = await dbClient
     .rpc("sync_apply", { p_request: p_request as Json })
@@ -213,10 +218,10 @@ async function _applyRequest(
     throw makeError({ reason: "update_required" });
   }
   const rows = answer?.rows[tableName] ?? [];
-  const expectedRowCount = request.changes.filter((change) => {
-    // A deleted row has no row to return.
-    return change.kind !== "delete";
-  }).length;
+  // A deleted row has no row to return.
+  const expectedRowCount = request.changes.filter(
+    propNotEq("kind", "delete"),
+  ).length;
   if (answer === undefined || rows.length !== expectedRowCount) {
     throw makeError({ reason: "unconfirmed" });
   }
@@ -235,7 +240,7 @@ async function _applyRequest(
  * It cuts the changes into requests that the server accepts, sends them in
  * order, and stops at the first one that fails. Earlier ones stay saved.
  */
-export async function applyOnServer(
+async function _apply(
   options: ApplyOnServerOptions,
 ): Promise<SyncRow[]> {
   const { dbClient, tableName, workspaceId, changes, operationId } = options;
@@ -248,7 +253,7 @@ export async function applyOnServer(
         request: {
           contract: CONTRACT_VERSION,
           operationId: operationId ?? crypto.randomUUID(),
-          workspaceId,
+          workspaceId: workspaceId ?? null,
           changes: part,
         },
       });
@@ -256,3 +261,9 @@ export async function applyOnServer(
   );
   return rowsByRequest.flat();
 }
+
+/** Saves the changes of a web page through `sync_apply`. */
+export const ApplyOnServer = {
+  configure: _configure,
+  apply: _apply,
+};

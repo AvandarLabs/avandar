@@ -1,5 +1,5 @@
 import { assertIsDefined, objectEntries } from "@avandar/utils";
-import { getKeyOfSeenRow } from "@clients/ModelCrudClient/getKeyOfSeenRow.ts";
+import { getKeyFromSeenRow } from "@clients/ModelCrudClient/getKeyFromSeenRow.ts";
 import { match } from "ts-pattern";
 import type { ILogger } from "@avandar/logger";
 import type {
@@ -237,7 +237,7 @@ function _getKey<M extends AnySupabaseCrudModelSpec>({
   from: M["DBRead"];
   onlyIfUnchanged?: boolean;
 }): M["modelPrimaryKeyType"] {
-  return getKeyOfSeenRow({
+  return getKeyFromSeenRow({
     from,
     primaryKey: String(ctx.dbTablePrimaryKey),
     onlyIfUnchanged,

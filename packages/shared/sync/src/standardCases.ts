@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { isInsertable, isUpdatable } from "@sync/src/register/writePolicy.ts";
+import { WritePolicy } from "@sync/src/register/WritePolicy.ts";
 import type {
   Catalog,
   CatalogTable,
@@ -39,8 +39,8 @@ const PENDING: Partial<Record<ClientCaseName, string>> = {
 };
 
 function _applicableCases(table: Readonly<CatalogTable>): ClientCaseName[] {
-  const insert = table.writable && table.columns.some(isInsertable);
-  const update = table.writable && table.columns.some(isUpdatable);
+  const insert = table.writable && table.columns.some(WritePolicy.isInsertable);
+  const update = table.writable && table.columns.some(WritePolicy.isUpdatable);
   const applicable: Record<ClientCaseName, boolean> = {
     create: insert,
     edit: update,
