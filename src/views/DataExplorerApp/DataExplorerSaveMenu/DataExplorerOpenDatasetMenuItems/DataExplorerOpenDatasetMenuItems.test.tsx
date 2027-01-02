@@ -195,15 +195,6 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     expect(_getSaveItem()).toBeDisabled();
   });
 
-  it("names the stored query when a reload left only the ID", async () => {
-    _renderMenuItems(RESTORED);
-    await _save();
-    expect(updateSpy).toHaveBeenCalledWith({
-      from: COLLEAGUES_VIRTUAL_DATASET,
-      data: { rawSql: "SELECT 2" },
-    });
-  });
-
   it("says so, and saves nothing, when the dataset is no longer available", async () => {
     getVirtualByIdSpy.mockResolvedValue(undefined);
     _renderMenuItems(OPENED);
@@ -222,12 +213,6 @@ describe("DataExplorerOpenDatasetMenuItems", () => {
     _renderMenuItems(OPENED);
     await _delete();
     expect(fullDeleteSpy).toHaveBeenCalledWith({ from: DATASET });
-  });
-
-  it("deletes the stored dataset when a reload left only the ID", async () => {
-    _renderMenuItems(RESTORED);
-    await _delete();
-    expect(fullDeleteSpy).toHaveBeenCalledWith({ from: RENAMED_DATASET });
   });
 
   it("removes only the local copy when the dataset cannot be read", async () => {

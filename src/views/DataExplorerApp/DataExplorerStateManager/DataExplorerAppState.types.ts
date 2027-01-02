@@ -33,7 +33,8 @@ export type OpenDatasetInfo = {
   /**
    * The dataset as the person saw it when they opened it. A delete is compared
    * with it, so that a change that somebody else made since is noticed. Missing
-   * after a reload, because the URL does not carry it.
+   * after a reload, because the URL does not carry it. A delete then shows and
+   * names the dataset as it is stored at that moment.
    */
   seenDataset?: Dataset.T;
   /**
@@ -41,6 +42,16 @@ export type OpenDatasetInfo = {
    * compared with. After a save it is the record that the save returned.
    */
   seenVirtualDataset?: VirtualDataset.T;
+  /**
+   * What the URL said about the virtual dataset when the page opened. "Save
+   * Over" is compared with it until a save returns a record.
+   */
+  restoredFromUrl?: Readonly<{
+    /** When the seen query was stored. Some links do not hold it. */
+    seenUpdatedAt: string | undefined;
+    /** The query in the URL, or empty text if it held none. */
+    rawSql: string;
+  }>;
 };
 
 /**

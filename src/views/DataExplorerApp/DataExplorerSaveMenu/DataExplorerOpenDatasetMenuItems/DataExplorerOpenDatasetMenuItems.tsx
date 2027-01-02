@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 /** The SQL to save over the query of a virtual dataset. */
 type SaveOverOptions = Readonly<{
   virtualDatasetId: VirtualDataset.Id;
-  seenVirtualDataset: VirtualDataset.T | undefined;
+  openDataset: OpenDatasetInfo;
   rawSql: string;
 }>;
 
@@ -34,13 +34,33 @@ type OpenDatasetMenuActions = {
 const SAVE_OVER_MUTATION_KEY = ["DataExplorer", "saveOverDataset"];
 
 /**
+ * Returns the virtual dataset as the person saw it, for a save to name. After
+ * a reload, the stored one is what they saw if it did not change since. If it
+ * did, or if the URL cannot tell, they had only the query of the URL in front
+ * of them, and the server keeps the stored query for its author.
+ */
+function _getSeenVirtualDataset({
+  openDataset: { seenVirtualDataset, restoredFromUrl },
+  storedVirtualDataset,
+}: Readonly<{
+  openDataset: OpenDatasetInfo;
+  storedVirtualDataset: VirtualDataset.T;
+}>): VirtualDataset.T {
+  if (seenVirtualDataset) {
+    return seenVirtualDataset;
+  }
+  return restoredFromUrl?.seenUpdatedAt === storedVirtualDataset.updatedAt
+    ? storedVirtualDataset
+    : { ...storedVirtualDataset, rawSql: restoredFromUrl?.rawSql ?? "" };
+}
+
+/**
  * Saves over the query of a virtual dataset. Resolves undefined, and saves
- * nothing, when it no longer exists. The save names the record that the person
- * saw, and the stored one only after a reload, which leaves nothing but the ID.
+ * nothing, when it no longer exists.
  */
 async function _saveOverVirtualDataset({
   virtualDatasetId,
-  seenVirtualDataset,
+  openDataset,
   rawSql,
 }: SaveOverOptions): Promise<VirtualDataset.T | undefined> {
   const storedVirtualDataset = await VirtualDatasetClient.getById({
@@ -50,27 +70,25 @@ async function _saveOverVirtualDataset({
     return undefined;
   }
   return await VirtualDatasetClient.update({
-    from: seenVirtualDataset ?? storedVirtualDataset,
+    from: _getSeenVirtualDataset({ openDataset, storedVirtualDataset }),
     data: { rawSql },
   });
 }
 
 /**
- * Deletes the open dataset as the person saw it. After a reload only its ID is
- * known, so the stored record is read just before. If that cannot be read,
- * only the copy on this computer is removed, as `fullDelete` does too.
+ * Deletes the open dataset as the person saw it when they confirmed. Without a
+ * seen record it could not be read, so only the copy on this computer is
+ * removed, as `fullDelete` does too.
  */
 async function _deleteOpenDataset({
   datasetId,
   seenDataset,
 }: DeleteOptions): Promise<{ wasDeleted: boolean }> {
-  const dataset =
-    seenDataset ?? (await DatasetClient.getById({ id: datasetId }));
-  if (!dataset) {
+  if (!seenDataset) {
     await deleteLocalDatasetCopy(datasetId);
     return { wasDeleted: false };
   }
-  return await DatasetClient.fullDelete({ from: dataset });
+  return await DatasetClient.fullDelete({ from: seenDataset });
 }
 
 /** Saves the open query over the dataset that it came from. */
@@ -154,7 +172,7 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
             }
             saveOverDataset({
               virtualDatasetId: openDataset.virtualDatasetId,
-              seenVirtualDataset: openDataset.seenVirtualDataset,
+              openDataset,
               rawSql,
             });
           }}
