@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { useCanEditDataset } from "@/hooks/datasets/useCanEditDataset/useCanEditDataset";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
@@ -13,7 +14,8 @@ import type { FindLocationsInitialStep } from "@/views/DataManagerApp/FindLocati
  * yet.
  *
  * Opening sends no address. The dataset page follows the run only once the
- * window reports that one started.
+ * window reports that one started. A press while the window still loads does
+ * nothing, since each would open a window of its own.
  */
 export function useFindLocationsLauncher(datasetId: Dataset.Id): {
   canLaunch: boolean;
@@ -24,14 +26,22 @@ export function useFindLocationsLauncher(datasetId: Dataset.Id): {
   const openFindLocations = useOpenFindLocations();
   const { onRunStarted } = useStartedLocationsRun(datasetId);
   const canLaunch = canEdit && !isLoading && !isDesktopHost();
+  const isOpeningRef = useRef(false);
   return {
     canLaunch,
     launch: guard((initialStep: FindLocationsInitialStep) => {
       // Asked again here, because the app can learn that it runs on the
       // desktop after the buttons were drawn.
-      if (canLaunch && !isBlocked && !isDesktopHost()) {
-        void openFindLocations({ datasetId, initialStep, onRunStarted });
+      const canOpen = canLaunch && !isBlocked && !isDesktopHost();
+      if (!canOpen || isOpeningRef.current) {
+        return;
       }
+      isOpeningRef.current = true;
+      void openFindLocations({ datasetId, initialStep, onRunStarted }).finally(
+        () => {
+          isOpeningRef.current = false;
+        },
+      );
     }),
   };
 }
