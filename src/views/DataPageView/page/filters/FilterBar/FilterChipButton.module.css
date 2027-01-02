@@ -2,6 +2,12 @@
   max-inline-size: 100%;
 }
 
+@media (pointer: coarse) {
+  .filterChipButton {
+    min-block-size: 40px;
+  }
+}
+
 /* Room for the button that clears the filter. */
 :global([data-choosable-filter-chip][data-in-use]) .filterChipButton {
   padding-inline-end: 34px;
