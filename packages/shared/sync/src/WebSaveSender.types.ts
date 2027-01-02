@@ -15,10 +15,13 @@ export type WebSaveRequest = Readonly<{
  * The function of an app that sends the saves of its web pages to `sync_apply`
  * and returns the server's answer. `Client` is the app's database client.
  *
- * Declare that one function as a constant of this type. The app's check for
- * data calls that bypass the sync layer then accepts its call of `sync_apply`.
- * It still reports every other call inside the function, and a call of
- * `sync_apply` anywhere else.
+ * Declare the function as a constant of this type. The app's check for data
+ * calls that bypass the sync layer then accepts `rpc("sync_apply", ...)` in it,
+ * with the name as a string literal. The check still reports every other data
+ * call in the function, and `sync_apply` outside such a declaration.
+ *
+ * The check accepts every variable that is declared with this type, and does
+ * not look at who calls it. Keep one in the app, and do not export it.
  */
 export type WebSaveSender<Client> = (
   options: Readonly<{ dbClient: Client; request: WebSaveRequest }>,

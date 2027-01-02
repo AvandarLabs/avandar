@@ -14,18 +14,23 @@ function _isInsideSender(node: ts.Node): boolean {
 
 /**
  * Recognizes the declaration of the function that sends the saves of the web
- * app: a constant declared with the `WebSaveSender` type. The type must be
+ * app: a variable declared with the `WebSaveSender` type. The type must be
  * imported from the sync package, so a file cannot register its calls by its
  * name or place.
  */
 export const CoverageWebSave = {
   /**
-   * Tells whether a procedure call is the save that its declared sender
-   * sends. Any other call inside the sender is still reported.
+   * Tells whether a procedure call is a save that a declared sender sends. The
+   * name must be the string literal itself, because a variable can hold the
+   * name of another procedure by the time of the call.
    */
-  isDeclaredSave: (
-    options: Readonly<{ node: ts.CallExpression; procedure: string }>,
-  ): boolean => {
-    return options.procedure === "sync_apply" && _isInsideSender(options.node);
+  isDeclaredSave: (node: ts.CallExpression): boolean => {
+    const [procedure] = node.arguments;
+    return (
+      procedure !== undefined &&
+      ts.isStringLiteral(procedure) &&
+      procedure.text === "sync_apply" &&
+      _isInsideSender(node)
+    );
   },
 };

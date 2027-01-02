@@ -28,7 +28,9 @@ function _getProcedureKind(
   if (options.procedure === "rpc_crosswalks__count_hidden_layouts") {
     return "live";
   }
-  return CoverageWebSave.isDeclaredSave(options) ? "registered" : "procedure";
+  return CoverageWebSave.isDeclaredSave(options.node)
+    ? "registered"
+    : "procedure";
 }
 
 function _rpc(options: {
@@ -131,7 +133,7 @@ export const CoverageScanRoutes = {
   /** Records typed server routes from a source file. */
   routes: _routes,
   /**
-   * Records one RPC call as a procedure, a live site, or the registered save
+   * Records one RPC call as a procedure, a live site, or a registered save
    * of a declared sender.
    */
   rpc: _rpc,

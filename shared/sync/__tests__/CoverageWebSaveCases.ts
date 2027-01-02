@@ -92,7 +92,26 @@ describe("saves that the web app sends", () => {
       ["src/saves/send.ts", "_send", "notes", "mutation"],
       ["src/saves/send.ts", "_send", "rpc_notes__old", "procedure"],
       ["src/saves/send.ts", "_send", "rpc_notes__save", "procedure"],
-      ["src/saves/send.ts", "_send", "sync_apply", "registered"],
+      ["src/saves/send.ts", "_send", "sync_apply", "procedure"],
+    ]);
+  });
+
+  it.each([
+    `let name = "sync_apply";
+      if (request.isOld) { name = "rpc_notes__save"; }`,
+    `const name = "sync_apply" as "sync_apply" | (string & {});`,
+  ])("still reports a save whose name is not a literal: %s", (statement) => {
+    const source = `${SENDER_TYPE}
+      const _send: WebSaveSender<Client> = async ({ dbClient, request }) => {
+        ${statement}
+        return dbClient.rpc(name, { p_request: request });
+      };`;
+    const sites = inventory(
+      CoverageFixtures.create({ "src/saves/send.ts": source }),
+    );
+
+    expect(sites).toEqual([
+      expect.objectContaining({ symbol: "_send", kind: "procedure" }),
     ]);
   });
 });
