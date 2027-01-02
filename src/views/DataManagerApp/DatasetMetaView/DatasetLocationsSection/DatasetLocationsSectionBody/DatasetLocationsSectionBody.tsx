@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 type Props = {
   summary: DatasetLocationsSummary;
   missingAddressCount: number;
+  /** Set while the addresses could not be counted; counts them again. */
+  onCountAgain?: () => void;
   /** Whether the person may change the settings and start a run. */
   canEdit: boolean;
   isOnline: boolean;
@@ -59,6 +61,7 @@ export function DatasetLocationsSectionBody(props: Readonly<Props>): ReactNode {
       <LocationsSectionContent
         summary={summary}
         missingAddressCount={props.missingAddressCount}
+        onCountAgain={props.onCountAgain}
         canEdit={canEdit}
         isOnline={isOnline}
         onChangeSettings={props.onChangeSettings}

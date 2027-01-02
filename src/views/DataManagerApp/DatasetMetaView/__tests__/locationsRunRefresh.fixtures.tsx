@@ -132,8 +132,8 @@ vi.mock(
   "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount",
   () => {
     return {
-      useMissingLocationCount: () => {
-        return { missingAddressCount: 37, isLoading: false };
+      useLocationCount: () => {
+        return { missingAddressCount: 37, isLoading: false, hasFailed: false };
       },
     };
   },

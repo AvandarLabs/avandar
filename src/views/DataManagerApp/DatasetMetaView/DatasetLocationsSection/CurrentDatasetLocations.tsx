@@ -1,6 +1,6 @@
 import { Box } from "@mantine/core";
 import { useRef } from "react";
-import { useMissingLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
+import { useLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
 import { DatasetLocationsContent } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsContent";
 import { useDatasetLocationsData } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useDatasetLocationsData";
@@ -23,7 +23,8 @@ export function CurrentDatasetLocations({
   reviewAction,
 }: Readonly<Props>): ReactNode {
   const locations = useDatasetLocationsData(datasetId);
-  const { missingAddressCount } = useMissingLocationCount(datasetId);
+  const { missingAddressCount, hasFailed, countAgain } =
+    useLocationCount(datasetId);
   const isOnline = !useOfflineGate().isBlocked;
   const sectionRef = useRef<HTMLDivElement>(null);
   const { isElementKept, onFocus, onLaunch, onLaunchFailed } =
@@ -33,6 +34,14 @@ export function CurrentDatasetLocations({
     onLaunch,
     onLaunchFailed,
   });
+  // "Try again" goes away as it is pressed, and its focus with it.
+  const onTryAgain = () => {
+    sectionRef.current?.focus();
+  };
+  const onCountAgain = () => {
+    onTryAgain();
+    countAgain();
+  };
   const isHidden = locations.status === "hidden";
   return isHidden && !isElementKept ? null : (
     <Box
@@ -45,14 +54,12 @@ export function CurrentDatasetLocations({
       <DatasetLocationsContent
         locations={locations}
         missingAddressCount={missingAddressCount}
+        onCountAgain={hasFailed ? onCountAgain : undefined}
         canEdit={canLaunch}
         isOnline={isOnline}
         reviewAction={reviewAction}
         launch={launch}
-        // "Try again" goes away as it is pressed, and its focus with it.
-        onTryAgain={() => {
-          sectionRef.current?.focus();
-        }}
+        onTryAgain={onTryAgain}
       />
     </Box>
   );

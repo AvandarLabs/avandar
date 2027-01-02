@@ -13,6 +13,7 @@ import { useCurrentLocationColumns } from "@/hooks/datasets/useMissingLocationCo
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { isLocationAccessRefusal } from "@/lib/datasetLocations/isLocationAccessRefusal/isLocationAccessRefusal";
 import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
+import { Logger } from "@/utils/Logger";
 import { LOCATION_COUNTS_QUERY_KEY } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { getCountryNameFromCodeAndLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -98,9 +99,9 @@ function _getBindingProof(
  * settings or found locations it read are replaced meanwhile. That failure is
  * told apart from a dataset that cannot be counted by whether either moved.
  *
- * For a dataset that cannot be counted this returns undefined rather than
- * failing. Nobody is told of the failure, and a query on screen that fails
- * during `refreshLocatedDataset` would keep that refresh from finishing.
+ * For a dataset that cannot be counted this returns no number rather than
+ * failing, because a query on screen that fails during `refreshLocatedDataset`
+ * would keep that refresh from finishing.
  */
 async function _collectMissingAddressCount(
   options: Readonly<{
@@ -129,6 +130,10 @@ async function _collectMissingAddressCount(
     if (isRefused || error instanceof LocationReadScopeError) {
       throw error;
     }
+    // The error's text can name an address, so only its class is logged.
+    Logger.warn("Counting missing addresses failed", {
+      errorName: error instanceof Error ? error.name : typeof error,
+    });
     return { missingAddressCount: undefined };
   }
 }
@@ -174,10 +179,14 @@ async function _countMissingAddresses(
  * a count of their own.
  */
 function _shouldCountAgain(failureCount: number, error: Error): boolean {
+  return _didReadsChange(error) && failureCount < 3;
+}
+
+/** Whether a count ended because what it read was replaced meanwhile. */
+function _didReadsChange(error: unknown): boolean {
   return (
     error instanceof LocationReadScopeError &&
-    error.code === "dataset-epoch-mismatch" &&
-    failureCount < 3
+    error.code === "dataset-epoch-mismatch"
   );
 }
 
@@ -300,13 +309,27 @@ function useFoundEpoch(datasetId: Dataset.Id): number | undefined {
 export function useMissingLocationCount(
   datasetId: Dataset.Id,
 ): MissingLocationCount {
+  const { missingAddressCount, isLoading } = useLocationCount(datasetId);
+  return { missingAddressCount, isLoading };
+}
+
+/**
+ * `useMissingLocationCount` for the Locations section, which also says when
+ * the count failed and offers to count again.
+ */
+export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
+  Readonly<{
+    /** Whether the last count of what is current ended without a number. */
+    hasFailed: boolean;
+    countAgain: () => void;
+  }> {
   const workspaceId = useCurrentWorkspace().id;
   const queryClient = useQueryClient();
   const inputs = useCountInputs({ datasetId, workspaceId });
   const scopeToken = useLocationScopeToken({ datasetId, workspaceId });
   const canCount = scopeToken !== undefined && inputs.addresses !== undefined;
   const foundEpoch = useFoundEpoch(datasetId);
-  const [counted, , { fetchStatus, isError, refetch }] = useQuery({
+  const [counted, , { fetchStatus, isError, error, refetch }] = useQuery({
     ..._getCountQuery({
       datasetId,
       inputs,
@@ -337,7 +360,16 @@ export function useMissingLocationCount(
     }
   }, [isOutdated, refetch]);
   const isCountShown = canCount && !isCounting && !isError && !isOutdated;
+  const isUncounted =
+    counted !== undefined && counted.missingAddressCount === undefined;
   return {
+    hasFailed:
+      canCount &&
+      !isCounting &&
+      (isError ? _didReadsChange(error) : isUncounted),
+    countAgain: () => {
+      void refetch();
+    },
     missingAddressCount: isCountShown ? (counted?.missingAddressCount ?? 0) : 0,
     isLoading: inputs.isLoading || isCounting || isOutdated,
   };

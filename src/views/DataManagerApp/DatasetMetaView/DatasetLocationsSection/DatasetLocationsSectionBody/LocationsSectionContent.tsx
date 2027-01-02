@@ -1,5 +1,6 @@
 import { Stack } from "@mantine/core";
 import { MissingLocationsPrompt } from "@/components/locations/MissingLocationsPrompt/MissingLocationsPrompt";
+import { CountFailedCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/CountFailedCallout";
 import { LocationMatchCountList } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList";
 import { LocationSettingsFacts } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts";
 import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout";
@@ -10,6 +11,8 @@ import type { ReactNode } from "react";
 type Props = {
   summary: DatasetLocationsSummary;
   missingAddressCount: number;
+  /** Set while the addresses could not be counted; counts them again. */
+  onCountAgain?: () => void;
   /** Whether the person may change the settings and start a run. */
   canEdit: boolean;
   isOnline: boolean;
@@ -19,7 +22,8 @@ type Props = {
 
 /**
  * The inside of `DatasetLocationsSectionBody`: the missing-column warning,
- * counts, settings, the new-address prompt, and the offline reason.
+ * counts, settings, the new-address prompt or why there is no count, and the
+ * offline reason.
  */
 export function LocationsSectionContent(props: Readonly<Props>): ReactNode {
   const { summary, canEdit, isOnline } = props;
@@ -44,6 +48,9 @@ export function LocationsSectionContent(props: Readonly<Props>): ReactNode {
           onFindLocations={props.onFindMissingLocations}
         />
       )}
+      {!isBroken && props.onCountAgain ? (
+        <CountFailedCallout onRetry={props.onCountAgain} />
+      ) : null}
       {canEdit && !isOnline ? <OfflineReason /> : null}
     </Stack>
   );

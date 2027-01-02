@@ -955,5 +955,7 @@ On top of `ready`:
   settings updates the fetch time without ending a publication that is already
   reading them. Changed answers and explicit invalidations still end it.
 - **Counts.** They come from stored rows, one per distinct address, so an
-  address that a refresh removed still counts until it is cleaned up. When the
-  new-address count fails, the prompt is hidden and nothing says so.
+  address that a refresh removed still counts until it is cleaned up. When a
+  read changes the found locations, the new-address count is made again once.
+  When it fails, the section says "The addresses could not be counted" in place
+  of the prompt and offers "Try again".
