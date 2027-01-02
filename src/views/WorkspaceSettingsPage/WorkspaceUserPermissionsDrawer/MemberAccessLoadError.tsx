@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import { useEffect } from "react";
 import { WorkspaceMembershipNotFoundError } from "@/clients/permissions/WorkspaceMembershipNotFoundError";
+import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { Logger } from "@/utils/Logger";
 
 type Props = {
@@ -21,6 +22,7 @@ export function MemberAccessLoadError({
   onRetry,
 }: Readonly<Props>): JSX.Element {
   const { t } = useLingui();
+  const isOnline = useIsOnline();
   useEffect(() => {
     Logger.error(error, { devMsg: "Loading member permissions failed" });
   }, [error]);
@@ -37,7 +39,11 @@ export function MemberAccessLoadError({
       titleOrder={5}
       messageSize="sm"
       title={t`We could not load access for ${displayName}`}
-      message={t`Try again in a moment, or reach out to support if it keeps happening.`}
+      message={
+        isOnline
+          ? t`Try again in a moment, or reach out to support if it keeps happening.`
+          : t`You're offline. Reconnect, then try again.`
+      }
     >
       <Button
         variant="default"

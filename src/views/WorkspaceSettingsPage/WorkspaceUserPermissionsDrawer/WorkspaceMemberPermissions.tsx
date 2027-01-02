@@ -1,67 +1,13 @@
 import { Center, Loader } from "@mantine/core";
-import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
-import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
-import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { MemberAccessLoadError } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/MemberAccessLoadError";
+import { useMemberAccess } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/useMemberAccess";
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
-import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 
 type Props = {
   member: WorkspaceMemberProfile;
   onClose: () => void;
 };
-
-type MemberAccess =
-  | { status: "loading" }
-  | { status: "failed"; error: Error; onRetry: () => void }
-  | {
-      status: "ready";
-      roleMatrix: UserAppRolesMatrix;
-      userGroupIds: readonly string[];
-    };
-
-/**
- * Reads a member's role and groups again on every mount. The form saves both,
- * so an old copy of either would undo a change made since. Only without a
- * connection does the last known copy count as ready.
- */
-function useMemberAccess(member: WorkspaceMemberProfile): MemberAccess {
-  const { workspaceId, userId } = member;
-  const isOnline = useIsOnline();
-  const [roleMatrix, , roleQuery] = PermissionsClient.useGetMemberAppRoles({
-    workspaceId,
-    userId,
-    useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-  });
-  // The member's `tags` come from one list for the whole workspace, which the
-  // API cuts off at its row limit. Saving would remove a group missing there.
-  const [userGroupIds, , groupsQuery] =
-    PermissionsClient.useGetMemberUserGroupIds({
-      workspaceId,
-      userId,
-      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-    });
-
-  if (roleQuery.isFetching || groupsQuery.isFetching) {
-    return { status: "loading" };
-  }
-  const error = roleQuery.error ?? groupsQuery.error;
-  if (error && (isOnline || !roleMatrix || !userGroupIds)) {
-    return {
-      status: "failed",
-      error,
-      onRetry: () => {
-        void roleQuery.refetch();
-        void groupsQuery.refetch();
-      },
-    };
-  }
-  if (!roleMatrix || !userGroupIds) {
-    return { status: "loading" };
-  }
-  return { status: "ready", roleMatrix, userGroupIds };
-}
 
 /**
  * Loads a member's current access, then shows the form that edits it. Mount it
@@ -73,23 +19,18 @@ export function WorkspaceMemberPermissions({
 }: Props): JSX.Element {
   const { workspaceId, displayName } = member;
   const access = useMemberAccess(member);
-  const [userGroups = [], , userGroupsQuery] =
-    PermissionsClient.useGetUserGroups({
-      workspaceId,
-      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-    });
 
   return access.status === "ready" ? (
     <WorkspaceMemberPermissionsEditor
       member={member}
       initialMatrix={access.roleMatrix}
       initialTagIds={access.userGroupIds}
-      userGroups={userGroups}
+      userGroups={access.userGroups}
       // `isFetching`, not `isLoading`: a restored persisted cache renders
       // immediately while the mount refetch is still in flight, and picking
       // from a list that is about to change would drop groups the member
       // should keep.
-      userGroupsFetching={userGroupsQuery.isFetching}
+      userGroupsFetching={access.isFetchingUserGroups}
       workspaceId={workspaceId}
       onClose={onClose}
     />

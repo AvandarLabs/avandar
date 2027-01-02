@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => {
     readMembers: vi.fn<() => Promise<WorkspaceMemberProfile[]>>(),
     readRole: vi.fn<() => Promise<UserAppRolesMatrix>>(),
     readGroupIds: vi.fn<() => Promise<readonly string[]>>(),
+    readGroups: vi.fn<() => Promise<unknown[]>>(),
     save: vi.fn<(params: SaveParams) => Promise<void>>(),
     getCurrentUser: vi.fn<() => { id: string }>(),
     notifyError: vi.fn<(options: { title: string; message: string }) => void>(),
@@ -74,12 +75,7 @@ vi.mock(
         typeof import("@/clients/permissions/PermissionMembershipHelpers")
       >()),
       getMemberUserGroupIds: mocks.readGroupIds,
-      getUserGroupsFromWorkspace: () => {
-        return Promise.resolve([
-          { id: "north", workspaceId: "workspace", name: "North", color: "" },
-          { id: "west", workspaceId: "workspace", name: "West", color: "" },
-        ]);
-      },
+      getUserGroupsFromWorkspace: mocks.readGroups,
     };
   },
 );
@@ -142,6 +138,12 @@ export const storedAccess: {
   /** The user groups that Amara is in. */
   userGroupIds: ["north"],
 };
+
+/** The user groups of the workspace. */
+export const WORKSPACE_GROUPS = [
+  { id: "north", workspaceId: "workspace", name: "North", color: "" },
+  { id: "west", workspaceId: "workspace", name: "West", color: "" },
+];
 
 /** The list of members next to the drawer. */
 function MemberList(): JSX.Element {
@@ -297,6 +299,7 @@ beforeEach(() => {
   // The list of all members can leave out some of their groups.
   mocks.readMembers.mockResolvedValue([AMARA]);
   mocks.readGroupIds.mockImplementation(readStoredGroupIds);
+  mocks.readGroups.mockResolvedValue(WORKSPACE_GROUPS);
   mocks.readRole.mockImplementation(async () => {
     return storedAccess.roleMatrix;
   });

@@ -12,6 +12,7 @@ import {
   readStoredGroupIds,
   renderMemberList,
   setBrowserOnline,
+  WORKSPACE_GROUPS,
 } from "./WorkspaceUserPermissionsDrawer.fixtures";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 
@@ -99,6 +100,45 @@ describe("WorkspaceUserPermissionsDrawer loading", () => {
       expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     },
   );
+
+  it("says to reconnect when there is no connection and nothing was read before", async () => {
+    renderMemberList();
+    await screen.findByText("Edit Amara");
+    setBrowserOnline(false);
+    drawerMocks.readRole.mockRejectedValue(new TypeError("Failed to fetch"));
+    await openDrawer();
+
+    expect(await findDrawerAlert()).toHaveTextContent(
+      /^We could not load access for AmaraYou're offline\. Reconnect, then try again\.Try again$/,
+    );
+  });
+
+  it("offers no editing until the list of groups is read", async () => {
+    const reading = Promise.withResolvers<unknown[]>();
+    drawerMocks.readGroups.mockReturnValue(reading.promise);
+    renderMemberList();
+    await openDrawer();
+    await waitFor(() => {
+      expect(drawerMocks.readRole).toHaveBeenCalled();
+    });
+    await expect(getSaveButton()).rejects.toThrow();
+
+    reading.resolve(WORKSPACE_GROUPS);
+    expect(await getSaveButton()).toBeEnabled();
+  });
+
+  it("shows an error, and reads the groups again, when the list of groups cannot be read", async () => {
+    drawerMocks.readGroups.mockRejectedValue(new Error("Server error"));
+    renderMemberList();
+    await openDrawer();
+    await findDrawerAlert();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+
+    drawerMocks.readGroups.mockResolvedValue(WORKSPACE_GROUPS);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await getSaveButton()).toBeEnabled();
+  });
 
   it("shows the current role when a second try can read it", async () => {
     await openAndCloseDrawer();
