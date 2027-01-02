@@ -2,7 +2,9 @@ import { expect, it } from "vitest";
 import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelpers";
 
 const message = "avlint-common-010: Test observable behavior. This Vitest assertion has a predetermined result. Assert a result that changes when the behavior breaks. See packages/lint/docs/rules/no-tautological-test.md.";
-const wrap = (body: string) => {return `import { it, expect } from "vitest";\nit("case", () => { ${body} });\n`};
+function _wrap(body: string) {
+  return `import { it, expect } from "vitest";\nit("case", () => { ${body} });\n`;
+}
 const positives = [
   ...["toBe", "toEqual", "toStrictEqual"].flatMap((matcher) => {
     return ['"hello"', '""', "true", "false", "null", "42", "0"].map((value) => {
@@ -26,8 +28,8 @@ const negatives = [
   "const expect = local; expect(true).toBe(true);", "expect[\"toBe\"](true);", "expect(true)?.toBe(true);",
 ];
 const fixtures = [
-  ...positives.map(({ body, matcher }, index) => {return { path: `positive-${index}.test.ts`, source: wrap(body), reports: [`2: ${message}`], target: matcher }}),
-  ...negatives.map((body, index) => {return { path: `negative-${index}.test.ts`, source: wrap(body), reports: [], target: undefined }}),
+  ...positives.map(({ body, matcher }, index) => {return { path: `positive-${index}.test.ts`, source: _wrap(body), reports: [`2: ${message}`], target: matcher }}),
+  ...negatives.map((body, index) => {return { path: `negative-${index}.test.ts`, source: _wrap(body), reports: [], target: undefined }}),
   { path: "alias.test.ts", source: 'import { it as run, expect as expectValue } from "vitest";\nrun("flag", () => { expectValue(true).toBe(true); });\n', reports: [`2: ${message}`], target: "toBe" },
   { path: "check.test.ts", source: 'import { it, expect as check } from "vitest";\nit("flag", () => { check(true).toBe(true); });\n', reports: [], target: undefined },
   { path: "standalone.test.ts", source: 'import { expect } from "vitest";\nexpect(true).toBe(true);\n', reports: [], target: undefined },
@@ -36,10 +38,12 @@ const fixtures = [
   { path: "shadow.test.ts", source: 'import { it, expect } from "vitest";\nfunction run(it: any) { it("flag", () => { expect(true).toBe(true); }); }\n', reports: [], target: undefined },
 ];
 let cached: ReturnType<typeof lintGuidedFixtures> | undefined;
-const passes = () => {return cached ??= lintGuidedFixtures({ ruleName: "no-tautological-test", fixtures })};
-describeRuleFixtures({ ruleName: "no-tautological-test", pageName: "no-tautological-test", fixtures, guidedPasses: passes });
+function _passes() {
+  return cached ??= lintGuidedFixtures({ ruleName: "no-tautological-test", fixtures });
+}
+describeRuleFixtures({ ruleName: "no-tautological-test", pageName: "no-tautological-test", fixtures, guidedPasses: _passes });
 it("reports matcher spans without changing sources in any fix mode", async () => {
-  (await passes()).forEach(({ output, sources }) => {
+  (await _passes()).forEach(({ output, sources }) => {
     fixtures.forEach((fixture) => {
       const reports = output.diagnostics.filter((diagnostic) => {
         return diagnostic.filename === fixture.path;

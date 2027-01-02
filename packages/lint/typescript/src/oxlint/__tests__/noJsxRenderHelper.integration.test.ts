@@ -27,10 +27,12 @@ const fixtures = [
   ].map((source, index) => {return { path: `negative-${index}.tsx`, source, target: undefined, line: 0 }}),
 ].map((fixture) => {return { ...fixture, reports: fixture.target ? [`${fixture.line}: ${message}`] : [] }});
 let cached: ReturnType<typeof lintGuidedFixtures> | undefined;
-const passes = () => {return cached ??= lintGuidedFixtures({ ruleName: "no-jsx-render-helper", fixtures })};
-describeRuleFixtures({ ruleName: "no-jsx-render-helper", pageName: "no-jsx-render-helper", fixtures, guidedPasses: passes });
+function _passes() {
+  return cached ??= lintGuidedFixtures({ ruleName: "no-jsx-render-helper", fixtures });
+}
+describeRuleFixtures({ ruleName: "no-jsx-render-helper", pageName: "no-jsx-render-helper", fixtures, guidedPasses: _passes });
 it("reports exact spans and preserves bytes in every fix mode", async () => {
-  (await passes()).forEach(({ output, sources }) => {
+  (await _passes()).forEach(({ output, sources }) => {
     fixtures.forEach((fixture) => {
       const reports = output.diagnostics.filter((diagnostic) => {
         return diagnostic.filename === fixture.path;

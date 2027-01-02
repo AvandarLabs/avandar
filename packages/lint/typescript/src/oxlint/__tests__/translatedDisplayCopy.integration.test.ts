@@ -4,13 +4,6 @@ import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelper
 const RULE_NAME = "translated-display-copy";
 const MESSAGE = "avlint-ts-035: Translate display copy. This display position contains literal text. Use Trans or an extractable Lingui message. See packages/lint/docs/rules/translated-display-copy.md.";
 
-type Target = Readonly<{
-  line: number;
-  text: string;
-  last?: boolean;
-  column?: number;
-}>;
-
 function _fixture({
   path,
   source,
@@ -18,7 +11,12 @@ function _fixture({
 }: {
   path: string;
   source: string;
-  targets?: readonly Target[];
+  targets?: readonly Readonly<{
+    line: number;
+    text: string;
+    last?: boolean;
+    column?: number;
+  }>[];
 }) {
   return {
     path,
@@ -133,17 +131,17 @@ const fixtures = [
   _fixture({ path: "disable.tsx", source: '// oxlint-disable-next-line avandar/translated-display-copy -- Vendor protocol name\nconst a = <span>Vendor</span>;\nconst b = <span>Vendor</span>;\n', targets: [{ line: 3, text: "Vendor", last: true }] }),
 ];
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
-const getGuidedPasses = () => {
+function _getGuidedPasses() {
   return guidedPasses ??= lintGuidedFixtures({ ruleName: RULE_NAME, fixtures });
-};
+}
 describeRuleFixtures({
   ruleName: RULE_NAME,
   pageName: RULE_NAME,
   fixtures,
-  guidedPasses: getGuidedPasses,
+  guidedPasses: _getGuidedPasses,
 });
 it("reports exact byte spans and preserves sources on all three passes", async () => {
-  const passes = await getGuidedPasses();
+  const passes = await _getGuidedPasses();
   passes.forEach(({ output, sources }) => {
     fixtures.forEach((fixture) => {
       const reports = output.diagnostics

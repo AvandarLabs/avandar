@@ -5,28 +5,28 @@ export function getValueImportFromVariable(variable) {
   if (variable?.defs.length !== 1) {
     return undefined;
   }
-  const def = variable.defs[0];
+  const definition = variable.defs[0];
   if (
-    def.type !== "ImportBinding" ||
-    def.parent.importKind === "type" || def.node.importKind === "type" ||
+    definition.type !== "ImportBinding" ||
+    definition.parent.importKind === "type" || definition.node.importKind === "type" ||
     variable.references.some((reference) => {
       return reference.isWrite();
     })
   ) {
     return undefined;
   }
-  const imported = def.node.type === "ImportDefaultSpecifier"
+  const imported = definition.node.type === "ImportDefaultSpecifier"
     ? "default"
-    : def.node.type === "ImportNamespaceSpecifier"
+    : definition.node.type === "ImportNamespaceSpecifier"
       ? "*"
-      : def.node.imported?.name ?? def.node.imported?.value;
+      : definition.node.imported?.name ?? definition.node.imported?.value;
   return typeof imported === "string"
-    ? { source: def.parent.source.value, imported }
+    ? { source: definition.parent.source.value, imported }
     : undefined;
 }
 
 /** Resolves an identifier to its runtime import for API recognition rules. */
-export function getValueImport({ sourceCode, identifier }) {
+export function getValueImportFromIdentifier({ sourceCode, identifier }) {
   return getValueImportFromVariable(
     findVariableFromIdentifier(sourceCode, identifier),
   );

@@ -3,17 +3,19 @@ import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import {
   getBuilderMembers,
   getModulePropertyName,
-  getOuterModuleExpression,
   isStatelessBuilder,
-  unwrapModuleExpression,
 } from "./moduleBuilderProof.js";
-import { getValueImport } from "./valueImports.js";
+import {
+  getOuterTransparentExpression,
+  unwrapTransparentExpression,
+} from "./transparentWrappers.js";
+import { getValueImportFromIdentifier } from "./valueImports.js";
 
 const RULE_ID = "avlint-ts-036";
 const RULE_PAGE_PATH = "packages/lint/docs/rules/no-stateless-create-module.md";
 
 function _getModuleBinding({ sourceCode, call }) {
-  const wrapped = getOuterModuleExpression(call);
+  const wrapped = getOuterTransparentExpression(call);
   const declarator = wrapped.parent;
   if (declarator?.type !== "VariableDeclarator" || declarator.init !== wrapped || declarator.id.type !== "Identifier") {
     return undefined;
@@ -35,8 +37,8 @@ function _getBuilder(call) {
   if (call.arguments.length !== 2) {
     return undefined;
   }
-  const name = unwrapModuleExpression(call.arguments[0]);
-  const options = unwrapModuleExpression(call.arguments[1]);
+  const name = unwrapTransparentExpression(call.arguments[0]);
+  const options = unwrapTransparentExpression(call.arguments[1]);
   if (name?.type !== "Literal" || typeof name.value !== "string" || options?.type !== "ObjectExpression") {
     return undefined;
   }
@@ -46,7 +48,7 @@ function _getBuilder(call) {
   }
   const state = options.properties.find(property => {return getModulePropertyName(property) === "state"});
   if (state) {
-    const value = unwrapModuleExpression(state.value);
+    const value = unwrapTransparentExpression(state.value);
     if (value?.type !== "ObjectExpression" || value.properties.length !== 0) {
       return undefined;
     }
@@ -55,7 +57,7 @@ function _getBuilder(call) {
 }
 
 function _isMemberRead(member) {
-  let wrapped = getOuterModuleExpression(member);
+  let wrapped = getOuterTransparentExpression(member);
   // A member used as an assignment target can appear inside a pattern.
   while (["Property", "ObjectPattern", "ArrayPattern", "RestElement", "AssignmentPattern"].includes(wrapped.parent?.type)) {
     const parent = wrapped.parent;
@@ -82,7 +84,7 @@ function _hasOnlyDeclaredMemberReads({ variable, builder }) {
     if (!reference.isReadOnly()) {
       return false;
     }
-    const node = getOuterModuleExpression(reference.identifier);
+    const node = getOuterTransparentExpression(reference.identifier);
     const parent = node.parent;
     if (parent?.type === "ExportSpecifier" && parent.local === node) {
       return true;
@@ -114,10 +116,10 @@ export const noStatelessCreateModule = {
   createOnce: (context) => {
     let hasDynamicEvaluation;
     return {
-      Program() {
+      Program: () => {
         hasDynamicEvaluation = undefined;
       },
-      CallExpression(node) {
+      CallExpression: (node) => {
         const { sourceCode } = context;
         if (node.optional || node.callee.type !== "Identifier") {
           return;
@@ -126,7 +128,7 @@ export const noStatelessCreateModule = {
         if (!builder) {
           return;
         }
-        const imported = getValueImport({
+        const imported = getValueImportFromIdentifier({
           sourceCode,
           identifier: node.callee,
         });

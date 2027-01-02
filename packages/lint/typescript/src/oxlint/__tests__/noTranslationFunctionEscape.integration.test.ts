@@ -4,8 +4,6 @@ import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelper
 const RULE_NAME = "no-translation-function-escape";
 const MESSAGE = "avlint-ts-035: Keep the translator in its macro scope. This use passes the translation function as a value. Pass translated text or pass i18n and resolve a msg descriptor. See packages/lint/docs/rules/no-translation-function-escape.md.";
 
-type Target = Readonly<{ line: number; text: string; column?: number }>;
-
 function _fixture({
   path,
   source,
@@ -13,7 +11,7 @@ function _fixture({
 }: {
   path: string;
   source: string;
-  targets?: readonly Target[];
+  targets?: readonly Readonly<{ line: number; text: string; column?: number }>[];
 }) {
   return {
     path,
@@ -60,17 +58,17 @@ const fixtures = [
   _fixture({ path: "disable.ts", source: 'import { t } from "@lingui/core/macro";\n// oxlint-disable-next-line avandar/no-translation-function-escape -- Verified custom macro transform\nconsume(t);\nconsume(t);\n', targets: [{ line: 4, text: "t" }] }),
 ];
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
-const getGuidedPasses = () => {
+function _getGuidedPasses() {
   return guidedPasses ??= lintGuidedFixtures({ ruleName: RULE_NAME, fixtures });
-};
+}
 describeRuleFixtures({
   ruleName: RULE_NAME,
   pageName: RULE_NAME,
   fixtures,
-  guidedPasses: getGuidedPasses,
+  guidedPasses: _getGuidedPasses,
 });
 it("reports the original reference at exact byte spans and preserves sources on all three passes", async () => {
-  const passes = await getGuidedPasses();
+  const passes = await _getGuidedPasses();
   passes.forEach(({ output, sources }) => {
     fixtures.forEach((fixture) => {
       const reports = output.diagnostics

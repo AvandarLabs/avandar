@@ -1,22 +1,13 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isTranslationReference } from "./linguiBindings.js";
-import { getValueImport } from "./valueImports.js";
+import { getOuterTransparentExpression } from "./transparentWrappers.js";
+import { getValueImportFromIdentifier } from "./valueImports.js";
 
 const RULE_ID = "avlint-ts-035";
 const RULE_PAGE_PATH = "packages/lint/docs/rules/no-translation-function-escape.md";
-const TRANSPARENT_WRAPPERS = new Set(["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ParenthesizedExpression"]);
 const DEPENDENCY_HOOKS = new Set(["useEffect", "useLayoutEffect", "useMemo", "useCallback", "useImperativeHandle"]);
 const VALUE_ASSIGNMENTS = new Set(["=", "&&=", "||=", "??="]);
-
-function _getOuterWrappedNode(node) {
-  let current = node;
-  while (TRANSPARENT_WRAPPERS.has(current.parent?.type) &&
-    current.parent.expression === current) {
-    current = current.parent;
-  }
-  return current;
-}
 
 function _getReactHook({ sourceCode, call }) {
   const callee = call.callee;
@@ -24,18 +15,18 @@ function _getReactHook({ sourceCode, call }) {
     return undefined;
   }
   if (callee.type === "Identifier") {
-    const binding = getValueImport({ sourceCode, identifier: callee });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee });
     return binding?.source === "react" && DEPENDENCY_HOOKS.has(binding.imported) ? binding.imported : undefined;
   }
   if (callee.type === "MemberExpression" && !callee.computed && !callee.optional && callee.object.type === "Identifier" && callee.property.type === "Identifier") {
-    const binding = getValueImport({ sourceCode, identifier: callee.object });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee.object });
     return binding?.source === "react" && ["default", "*"].includes(binding.imported) && DEPENDENCY_HOOKS.has(callee.property.name) ? callee.property.name : undefined;
   }
   return undefined;
 }
 
 function _isReactDependencyArray({ sourceCode, array }) {
-  const wrapped = _getOuterWrappedNode(array);
+  const wrapped = getOuterTransparentExpression(array);
   const call = wrapped.parent;
   if (call?.type !== "CallExpression") {
     return false;
@@ -45,7 +36,7 @@ function _isReactDependencyArray({ sourceCode, array }) {
 }
 
 function _isEscapeSite({ context, node }) {
-  const wrapped = _getOuterWrappedNode(node);
+  const wrapped = getOuterTransparentExpression(node);
   const parent = wrapped.parent;
   switch (parent?.type) {
     case "CallExpression":

@@ -8,13 +8,6 @@ const STYLE = "avandar(static-ui-styles)";
 /** Expected root diagnostic code for JSX in a plain source file. */
 export const JSX_EXTENSION = "react(jsx-filename-extension)";
 
-type Fixture = Readonly<{
-  path: string;
-  source: string;
-  codes: readonly string[];
-  ignored?: boolean;
-}>;
-
 const ROW_TS = [
   "function _renderCell(): React.JSX.Element {",
   "  return <span />;",
@@ -96,7 +89,12 @@ const PRODUCT_EXCLUSIONS = [
 ];
 
 /** Files and expected diagnostic codes for root UI rule coverage. */
-export const FIXTURES: readonly Fixture[] = [
+export const FIXTURES: readonly Readonly<{
+  path: string;
+  source: string;
+  codes: readonly string[];
+  ignored?: boolean;
+}>[] = [
   { path: "src/Row.tsx", source: ROW_TS, codes: [RENDER] },
   { path: "src/StyledRow.jsx", source: STYLED_ROW_JS, codes: [RENDER, STYLE, STYLE] },
   { path: "src/StyledRow.js", source: STYLED_ROW_JS, codes: [JSX_EXTENSION] },

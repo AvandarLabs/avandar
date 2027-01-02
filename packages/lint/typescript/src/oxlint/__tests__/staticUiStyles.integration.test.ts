@@ -19,7 +19,13 @@ const negativeAttributes = [
   "className={`w-full ${value}`}", 'className="w&#45;full"',
   "className={\"w-\\u0066ull\"}", 'p="md"',
 ];
-const fixtures = [
+const fixtures: Array<{
+  path: string;
+  source: string;
+  reports: string[];
+  targets: string[];
+  last?: boolean;
+}> = [
   { path: "style.tsx", source: 'const view = <Box style={{ flex: 1 }} styles={{ root: { width: -2, color: `red` } }} />;\n', reports: [`1: ${styleMessage}`, `1: ${styleMessage}`], targets: ["style", "styles"] },
   { path: "tokens.tsx", source: `const view = <Box className="${tokens.join(" \t")}" />;\n`, reports: tokens.map(() => {return `1: ${classMessage}`}), targets: tokens },
   { path: "mixed.tsx", source: 'const view = <Box style={{ flex: 1 }} className="logo w-full text-left" />;\n', reports: [`1: ${styleMessage}`, `1: ${classMessage}`, `1: ${classMessage}`], targets: ["style", "w-full", "text-left"] },
@@ -27,7 +33,7 @@ const fixtures = [
   { path: "whitespace.tsx", source: 'const view = <Box className="w-full\ttext-left\npx-4\fpy-2\rmt-2" />;\n', reports: [`1: ${classMessage}`, `1: ${classMessage}`, `2: ${classMessage}`, `2: ${classMessage}`, `3: ${classMessage}`], targets: ["w-full", "text-left", "px-4", "py-2", "mt-2"] },
   { path: "disable.tsx", source: '// oxlint-disable-next-line avandar/static-ui-styles -- External styling contract\nconst a = <Box style={{ width: 1 }} />;\nconst b = <Box style={{ width: 2 }} />;\n', reports: [`3: ${styleMessage}`], targets: ["style"], last: true },
   { path: "unicode.tsx", source: '// 🐈\r\nconst view = <Box className="w-full\ttext-left" />;\r\n', reports: [`2: ${classMessage}`, `2: ${classMessage}`], targets: ["w-full", "text-left"] },
-  ...negativeAttributes.map((attribute, index) => {return { path: `negative-${index}.tsx`, source: `const view = <Box ${attribute} />;\n`, reports: [], targets: [] as string[] }}),
+  ...negativeAttributes.map((attribute, index) => {return { path: `negative-${index}.tsx`, source: `const view = <Box ${attribute} />;\n`, reports: [], targets: [] }}),
   { path: "negative.tsx", source: 'const view = <Box p="md" styles={{ root: { width, flex: 1 } }} className={css.box} />;\nconst other = <Box style={{ [key]: 1 }} styles={{ ...other }} className="flex logo-w-full w-fullish" />;\nconst x = <Box style={{}} styles={{ root: () => 1 }} className={`w-full ${x}`} />;\n', reports: [], targets: [] },
 ];
 let passes: ReturnType<typeof lintGuidedFixtures> | undefined;

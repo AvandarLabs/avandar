@@ -245,7 +245,11 @@ export function describeRuleFixtures(
   });
 }
 
-/** Runs guided fixtures without fixes and in both fix modes. */
+/**
+ * Runs a guided rule's fixtures without fixes and in both fix modes so
+ * integration tests can assert diagnostics and unchanged source bytes.
+ * Returns one GuidedPass (Oxlint JSON output and post-run file bytes) per pass.
+ */
 export async function lintGuidedFixtures(
   options: Readonly<{ ruleName: string; fixtures: readonly RuleFixture[] }>,
 ): Promise<GuidedPass[]> {

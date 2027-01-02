@@ -20,15 +20,15 @@ const fixtures = [
   { path: "disable.tsx", source: `import { useEffect } from "react";\n// oxlint-disable-next-line avandar/named-effect-callback -- Legacy callback\nuseEffect(${callback}, []);\nuseEffect(${callback}, []);\n`, reports: [`6: ${message}`], target: callback, last: true },
 ];
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
-const getGuidedPasses = () => {
+function _getGuidedPasses() {
   return guidedPasses ??= lintGuidedFixtures({
     ruleName: "named-effect-callback",
     fixtures,
   });
-};
-describeRuleFixtures({ ruleName: "named-effect-callback", pageName: "named-effect-callback", fixtures, guidedPasses: getGuidedPasses });
+}
+describeRuleFixtures({ ruleName: "named-effect-callback", pageName: "named-effect-callback", fixtures, guidedPasses: _getGuidedPasses });
 it("reports exact byte spans and preserves sources through both fix modes", async () => {
-  const passes = await getGuidedPasses();
+  const passes = await _getGuidedPasses();
   passes.forEach(({ output, sources }) => {
     fixtures.forEach((fixture) => {
       const reports = output.diagnostics.filter((diagnostic) => {

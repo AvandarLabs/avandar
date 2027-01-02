@@ -45,12 +45,12 @@ const NON_VITEST_RUNNER_MODULE_PATTERN: RegExp =
   /^(?:@playwright\/test|playwright\/.+|jest(?:\/.+)?|@jest\/globals|node:test)$/;
 const TEST_FUNCTION_NAMES: readonly string[] = ["test", "it"];
 
-type ValueImport = Readonly<{
+type ValueImport = {
   module: string;
   outerNames: string[];
-  namedBindings: Array<Readonly<{ imported: string; local: string }>>;
+  namedBindings: Array<{ imported: string; local: string }>;
   hasUnknownBindings: boolean;
-}>;
+};
 
 function _getValueImport(match: RegExpExecArray): ValueImport {
   const clause = match[2]!.replace(CLAUSE_COMMENT_PATTERN, (text, comment) => {
@@ -82,15 +82,13 @@ function _getValueImport(match: RegExpExecArray): ValueImport {
   return { module, outerNames, namedBindings, hasUnknownBindings };
 }
 
-/**
- * Whether one value import could bind a non-Vitest test function.
- */
+/** Whether one value import could bind a non-Vitest test function. */
 function _bindsNonVitestTest({
   module,
   outerNames,
   namedBindings,
   hasUnknownBindings,
-}: ValueImport): boolean {
+}: Readonly<ValueImport>): boolean {
   if (module === "vitest") {
     return false;
   }
@@ -140,7 +138,7 @@ const RESERVED_NAMES = new Set([
 
 /**
  * Finds runner import candidates for createNativeSeedFromSource and
- * createUiWitnesses. The engine must still resolve an original Vitest binding
+ * makeUiWitnessesFromSource. The engine must still resolve an original Vitest binding
  * to credit an assertion witness.
  */
 export function getTestWitnessContextFromSource(source: string): {

@@ -1,10 +1,7 @@
 import { isPrimitiveConstant } from "./collectionSafety.js";
 import { findVariableFromIdentifier } from "./scopeLookup.js";
+import { unwrapTransparentExpression } from "./transparentWrappers.js";
 
-const TRANSPARENT_WRAPPERS = new Set([
-  "TSAsExpression", "TSTypeAssertion", "TSNonNullExpression",
-  "TSSatisfiesExpression", "ParenthesizedExpression",
-]);
 const FUNCTION_TYPES = new Set([
   "ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration",
 ]);
@@ -15,24 +12,11 @@ const RESERVED_MEMBERS = new Set([
   "__proto__", "getModuleName", "getState", "setState", "set", "mixin",
 ]);
 
-/** Removes wrappers that preserve the runtime module expression. */
-export function unwrapModuleExpression(node) {
-  while (TRANSPARENT_WRAPPERS.has(node?.type)) {
-    node = node.expression;
-  }
-  return node;
-}
-
-/** Returns the outermost transparent wrapper around a module expression. */
-export function getOuterModuleExpression(node) {
-  while (TRANSPARENT_WRAPPERS.has(node.parent?.type) &&
-    node.parent.expression === node) {
-    node = node.parent;
-  }
-  return node;
-}
-
-/** Returns a unique-name candidate for a plain module object property. */
+/**
+ * Extracts a static property name from a plain object property. Used by
+ * noStatelessCreateModule and moduleBuilderProof to validate module options
+ * and builder return keys.
+ */
 export function getModulePropertyName(property) {
   if (property.type !== "Property" || property.computed || property.kind !== "init") {
     return undefined;
@@ -49,7 +33,7 @@ export function getModulePropertyName(property) {
 function _getBuilderReturn(builder) {
   const body = builder.body;
   if (body.type !== "BlockStatement") {
-    return { result: unwrapModuleExpression(body), declarations: [] };
+    return { result: unwrapTransparentExpression(body), declarations: [] };
   }
   const returned = body.body.at(-1);
   if (returned?.type !== "ReturnStatement") {
@@ -64,12 +48,15 @@ function _getBuilderReturn(builder) {
   })) {
     return undefined;
   }
-  return { result: unwrapModuleExpression(returned.argument), declarations };
+  return { result: unwrapTransparentExpression(returned.argument), declarations };
 }
 
-/** Lists a supported builder's explicit return properties. */
+/**
+ * Lists the static return properties of a zero-parameter module builder. Used
+ * by noStatelessCreateModule and isStatelessBuilder to verify declared members.
+ */
 export function getBuilderMembers(builder) {
-  builder = unwrapModuleExpression(builder);
+  builder = unwrapTransparentExpression(builder);
   if (
     !FUNCTION_TYPES.has(builder?.type) || builder.async || builder.generator ||
     builder.params.length !== 0
@@ -111,8 +98,8 @@ function _getStableDefinition({ state, identifier }) {
   const variable = findVariableFromIdentifier(state.sourceCode, identifier);
   if (
     !variable || variable.defs.length !== 1 ||
-    variable.references.some((ref) => {
-      return ref.isWrite() && !ref.init;
+    variable.references.some((reference) => {
+      return reference.isWrite() && !reference.init;
     })
   ) {
     return undefined;
@@ -139,7 +126,7 @@ function _getInvocationDefinition({ state, identifier, root }) {
 // it. Cache successful proofs by binding. Invocation-local closures depend on
 // their enclosing function, so they are proved with that function in scope.
 function _proveValue({ node, state, root }) {
-  node = unwrapModuleExpression(node);
+  node = unwrapTransparentExpression(node);
   if (_isPrimitiveModuleConstant(node)) {
     return "primitive";
   }
@@ -153,16 +140,16 @@ function _proveValue({ node, state, root }) {
   if (!binding || state.visiting.has(binding.variable)) {
     return undefined;
   }
-  const local = _isInside({ node: binding.value, owner: root });
-  if (!local && state.proved.has(binding.variable)) {
+  const isLocal = _isInside({ node: binding.value, owner: root });
+  if (!isLocal && state.proved.has(binding.variable)) {
     return state.proved.get(binding.variable);
   }
   state.visiting.add(binding.variable);
   const kind = _proveValue({
-    node: binding.value, state, root: local ? root : undefined,
+    node: binding.value, state, root: isLocal ? root : undefined,
   });
   state.visiting.delete(binding.variable);
-  if (kind && !local) {
+  if (kind && !isLocal) {
     state.proved.set(binding.variable, kind);
   }
   return kind;
@@ -181,14 +168,14 @@ function _proveFunction({ node, state, root }) {
     return true;
   }
   state.visiting.add(node);
-  const proved = node.params.every((param) => {
+  const isProved = node.params.every((param) => {
     return _provePattern({ node: param, state, root });
   }) && _proveRuntimeNode({ node: node.body, state, root });
   state.visiting.delete(node);
-  if (proved) {
+  if (isProved) {
     provedFunctions.add(node);
   }
-  return proved;
+  return isProved;
 }
 
 function _provePattern({ node, state, root }) {
@@ -302,7 +289,7 @@ function _proveOperator({ node, state, root }) {
 }
 
 function _proveRuntimeNode({ node, state, root }) {
-  node = unwrapModuleExpression(node);
+  node = unwrapTransparentExpression(node);
   if (!node) {
     return false;
   }
@@ -357,7 +344,7 @@ export function isStatelessBuilder({ sourceCode, builder }) {
     proved: new Map(),
     provedFunctions: new Map(),
   };
-  const { declarations } = _getBuilderReturn(unwrapModuleExpression(builder));
+  const { declarations } = _getBuilderReturn(unwrapTransparentExpression(builder));
   return declarations.every((statement) => {
     return statement.declarations.every((entry) => {
       const variables = sourceCode.getDeclaredVariables(statement);
@@ -365,8 +352,8 @@ export function isStatelessBuilder({ sourceCode, builder }) {
         return binding.identifiers.includes(entry.id);
       });
       return variable?.defs.length === 1 &&
-        !variable.references.some((ref) => {
-          return ref.isWrite() && !ref.init;
+        !variable.references.some((reference) => {
+          return reference.isWrite() && !reference.init;
         }) &&
         _proveValue({ node: entry.init, state }) !== undefined;
     });

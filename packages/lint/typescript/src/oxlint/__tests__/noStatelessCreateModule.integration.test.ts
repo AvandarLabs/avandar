@@ -29,7 +29,7 @@ type PositiveFixture = {
 
 const positives: PositiveFixture[] = [
   { path: "alias.ts", source: prefix + construction, line: 2, target: "make" },
-  { path: "direct.ts", source: 'import { createModule } from "@avandar/modules";\n' + construction.replace("make(", "createModule("), line: 2, target: "createModule" },
+  { path: "direct.ts", source: `import { createModule } from "@avandar/modules";\n${construction.replace("make(", "createModule(")}`, line: 2, target: "createModule" },
   { path: "constant.ts", source: _withBuilder({ body: "({ version: 2, label: 'math', active: true, none: null })" }), line: 2, target: "make" },
   { path: "other-primitives.ts", source: _withBuilder({ body: "({ signed: -2, large: 2n, label: `math` })" }), line: 2, target: "make" },
   { path: "empty-state.ts", source: prefix + construction.replace(options, "{ state: {}, builder: () => ({ twice: x => x * 2 }) }"), line: 2, target: "make" },
@@ -45,10 +45,10 @@ const positives: PositiveFixture[] = [
   { path: "wrapped.ts", source: prefix + construction.replace("make(", "(make(").replace(" });", " }) as Api) satisfies Api;"), line: 2, target: "make" },
   { path: "wrapped-builder.ts", source: prefix + construction.replace("() => ({ twice: x => x * 2 })", "((() => ({ twice: x => x * 2 })) as Builder)"), line: 2, target: "make" },
   { path: "static-key.ts", source: _withBuilder({ body: "({ 'twice': x => x * 2 })", declarations: "", consumers: "MathOps.twice(2);\n" }), line: 2, target: "make" },
-  { path: "member-reads.ts", source: prefix + construction + "MathOps.twice(2); const double = MathOps.twice;\n", line: 2, target: "make" },
-  { path: "export-list.ts", source: prefix + construction.replace("export const", "const") + "export { MathOps as Math };\n", line: 2, target: "make" },
-  { path: "unicode-crlf.ts", source: prefix.replace("\n", "\r\n") + "// 🐈\r\n" + construction.replace("\n", "\r\n"), line: 3, target: "make" },
-  { path: "disable.ts", source: prefix + "// oxlint-disable-next-line avandar/no-stateless-create-module -- Published API retains accessors\n" + construction + construction.replaceAll("MathOps", "Other"), line: 4, target: "make", last: true },
+  { path: "member-reads.ts", source: `${prefix}${construction}MathOps.twice(2); const double = MathOps.twice;\n`, line: 2, target: "make" },
+  { path: "export-list.ts", source: `${prefix}${construction.replace("export const", "const")}export { MathOps as Math };\n`, line: 2, target: "make" },
+  { path: "unicode-crlf.ts", source: `${prefix.replace("\n", "\r\n")}// 🐈\r\n${construction.replace("\n", "\r\n")}`, line: 3, target: "make" },
+  { path: "disable.ts", source: `${prefix}// oxlint-disable-next-line avandar/no-stateless-create-module -- Published API retains accessors\n${construction}${construction.replaceAll("MathOps", "Other")}`, line: 4, target: "make", last: true },
 ];
 
 const optionNegatives = [
@@ -128,12 +128,12 @@ const consumerNegatives = [
 const negatives = [
   ...optionNegatives.map((value, index) => {return { path: `option-${index}.ts`, source: prefix + construction.replace(options, value) }}),
   ...builderNegatives.map(({ body, declarations }, index) => {return { path: `builder-${index}.ts`, source: _withBuilder({ body, declarations }) }}),
-  ...consumerNegatives.map((value, index) => {return { path: `consumer-${index}.ts`, source: prefix + construction + value + "\n" }}),
+  ...consumerNegatives.map((value, index) => {return { path: `consumer-${index}.ts`, source: `${prefix}${construction}${value}\n` }}),
   { path: "wrong-module.ts", source: prefix.replace("@avandar/modules", "other") + construction },
   { path: "type-binding.ts", source: prefix.replace("import {", "import type {") + construction },
   { path: "type-specifier.ts", source: prefix.replace("{ createModule", "{ type createModule") + construction },
-  { path: "shadowed.ts", source: prefix + "function local(make) { " + construction.replace("export ", "") + "}\n" },
-  { path: "reassigned-import.ts", source: prefix + "make = other;\n" + construction },
+  { path: "shadowed.ts", source: `${prefix}function local(make) { ${construction.replace("export ", "")}}\n` },
+  { path: "reassigned-import.ts", source: `${prefix}make = other;\n${construction}` },
   { path: "optional-call.ts", source: prefix + construction.replace("make(", "make?.(") },
   { path: "dynamic-name.ts", source: prefix + construction.replace('"MathOps"', "name") },
   { path: "extra-argument.ts", source: prefix + construction.replace(" });", " }, other);") },
@@ -142,7 +142,7 @@ const negatives = [
   { path: "multi-declarator.ts", source: prefix + construction.replace(");", "), other = 1;") },
   { path: "destructured-module.ts", source: prefix + construction.replace("MathOps =", "{ twice } =") },
   { path: "inline-module.ts", source: prefix + construction.replace("export const MathOps = ", "") },
-  { path: "public-query-session.ts", source: prefix + `type ClientCache = Record<string, Client>;
+  { path: "public-query-session.ts", source: `${prefix}type ClientCache = Record<string, Client>;
 export const PublicQuerySession = make("PublicQuerySession", {
   builder: () => {
     const clientCache: ClientCache = {};
@@ -155,7 +155,7 @@ export const PublicQuerySession = make("PublicQuerySession", {
   },
 }) satisfies PublicClient;
 ` },
-  { path: "workspace-query-session.ts", source: prefix + `function createGetWorkspaceQetlClient() {
+  { path: "workspace-query-session.ts", source: `${prefix}function createGetWorkspaceQetlClient() {
   const clientCache: Record<string, Client> = {};
   return async options => {
     const cacheKey = \`\${options.workspaceId}_\${options.userId}\`;
@@ -191,16 +191,16 @@ const fixtures = [
 ];
 
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
-const getGuidedPasses = () => {
+function _getGuidedPasses() {
   return guidedPasses ??= lintGuidedFixtures({ ruleName, fixtures });
-};
+}
 
 describeRuleFixtures({
-  ruleName, pageName: ruleName, fixtures, guidedPasses: getGuidedPasses,
+  ruleName, pageName: ruleName, fixtures, guidedPasses: _getGuidedPasses,
 });
 
 it("reports exact callee spans without changing sources in any fix mode", async () => {
-  (await getGuidedPasses()).forEach(({ output, sources }) => {
+  (await _getGuidedPasses()).forEach(({ output, sources }) => {
     expect(output.diagnostics.filter((diagnostic) => {
       return diagnostic.code !== `avandar(${ruleName})`;
     })).toEqual([]);

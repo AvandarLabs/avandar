@@ -1,7 +1,7 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isTranslationChoiceAttribute, isTranslationElement } from "./linguiBindings.js";
-import { getValueImport } from "./valueImports.js";
+import { getValueImportFromIdentifier } from "./valueImports.js";
 
 const RULE_ID = "avlint-ts-035";
 const RULE_PAGE_PATH = "packages/lint/docs/rules/translated-display-copy.md";
@@ -66,9 +66,9 @@ function _isJsxDisplayText(value) {
         }
         return JSX_NONLETTER_ENTITIES.has(name) ? "·" : entity;
       }
-      const hex = entity.startsWith("&#x");
+      const isHex = entity.startsWith("&#x");
       const codePoint = Number.parseInt(
-        entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10,
+        entity.slice(isHex ? 3 : 2, -1), isHex ? 16 : 10,
       );
       return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
     },
@@ -78,7 +78,7 @@ function _isJsxDisplayText(value) {
 
 function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
   let current = node;
-  let macroChild = true;
+  let isMacroChild = true;
   while (current.parent) {
     const parent = current.parent;
     switch (parent.type) {
@@ -87,7 +87,7 @@ function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
         if (openingElement.name.type === "JSXIdentifier" && TECHNICAL_ELEMENTS.has(openingElement.name.name)) {
           return true;
         }
-        if (macroChild &&
+        if (isMacroChild &&
           isTranslationElement({ sourceCode, openingElement })) {
           return true;
         }
@@ -96,7 +96,7 @@ function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
       case "JSXAttribute":
         // Lingui extracts choice options, but preserves formatting element
         // attributes independently of the surrounding message.
-        return macroChild &&
+        return isMacroChild &&
           isTranslationChoiceAttribute({ sourceCode, attribute: parent });
       case "JSXExpressionContainer":
         break;
@@ -104,7 +104,7 @@ function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
         if (parent.test === current) {
           return false;
         }
-        macroChild = false;
+        isMacroChild = false;
         break;
       case "LogicalExpression":
       case "ArrayExpression":
@@ -114,7 +114,7 @@ function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
       case "TSNonNullExpression":
       case "TSSatisfiesExpression":
       case "ParenthesizedExpression":
-        macroChild = false;
+        isMacroChild = false;
         break;
       default:
         return false;
@@ -130,11 +130,11 @@ function _getNotificationApi({ sourceCode, call }) {
   }
   const callee = call.callee;
   if (callee.type === "Identifier") {
-    const binding = getValueImport({ sourceCode, identifier: callee });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee });
     return binding?.source === "@/utils/notifications/notify" && NOTIFY_APIS.has(binding.imported) ? binding.imported : undefined;
   }
   if (callee.type === "MemberExpression" && !callee.optional && !callee.computed && callee.object.type === "Identifier" && callee.property.type === "Identifier" && ["show", "update"].includes(callee.property.name)) {
-    const binding = getValueImport({ sourceCode, identifier: callee.object });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: callee.object });
     return binding?.source === "@mantine/notifications" && binding.imported === "notifications" ? "notifications" : undefined;
   }
   return undefined;
@@ -225,10 +225,10 @@ export const translatedDisplayCopy = {
       }
     };
     return {
-      JSXText(node) {
+      JSXText: (node) => {
         _reportJsxText({ context, node });
       },
-      JSXAttribute(node) {
+      JSXAttribute: (node) => {
         if (JSX_FILENAME.test(context.filename) && node.name.type === "JSXIdentifier" && DISPLAY_PROPS.has(node.name.name)) {
           if (node.value?.type === "JSXExpressionContainer") {
             reportLiteral(node.value.expression);
@@ -238,7 +238,7 @@ export const translatedDisplayCopy = {
           }
         }
       },
-      JSXExpressionContainer(node) {
+      JSXExpressionContainer: (node) => {
         if (JSX_FILENAME.test(context.filename) &&
           (node.parent.type === "JSXElement" ||
             node.parent.type === "JSXFragment") &&
@@ -249,7 +249,7 @@ export const translatedDisplayCopy = {
           context.report({ node: node.expression, messageId: "copy" });
         }
       },
-      CallExpression(node) {
+      CallExpression: (node) => {
         _reportNotification({ context, node, reportLiteral });
       },
     };

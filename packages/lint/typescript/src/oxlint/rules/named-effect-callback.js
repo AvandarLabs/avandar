@@ -1,62 +1,52 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
-import { getValueImport } from "./valueImports.js";
+import { unwrapTransparentExpression } from "./transparentWrappers.js";
+import { getValueImportFromIdentifier } from "./valueImports.js";
 
-const ruleId = "avlint-ts-034";
-const rulePagePath = "packages/lint/docs/rules/named-effect-callback.md";
+const RULE_ID = "avlint-ts-034";
+const RULE_PAGE_PATH = "packages/lint/docs/rules/named-effect-callback.md";
 
 function _isReactEffect({ sourceCode, node }) {
   if (node.optional) {
     return false;
   }
   const callee = node.callee;
-  let binding;
   if (callee.type === "Identifier") {
-    binding = getValueImport({
+    const binding = getValueImportFromIdentifier({
       sourceCode,
       identifier: callee,
     });
-    if (binding?.imported !== "useEffect") {
-      return false;
-    }
-  } else if (
+    return binding?.source === "react" && binding.imported === "useEffect";
+  }
+  if (
     callee.type === "MemberExpression" &&
     !callee.computed && !callee.optional &&
     callee.object.type === "Identifier" &&
     callee.property.name === "useEffect"
   ) {
-    binding = getValueImport({
+    const binding = getValueImportFromIdentifier({
       sourceCode,
       identifier: callee.object,
     });
-    if (binding?.imported !== "default" && binding?.imported !== "*") {
-      return false;
-    }
-  } else {
-    return false;
+    return binding?.source === "react" &&
+      (binding.imported === "default" || binding.imported === "*");
   }
-  return binding.source === "react";
+  return false;
 }
 
 /** Reports anonymous multiline callbacks passed to React's useEffect. */
 export const namedEffectCallback = {
   meta: {
-    ...getRuleMetadataFromIdentity({ ruleId, documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${rulePagePath}` }),
+    ...getRuleMetadataFromIdentity({ ruleId: RULE_ID, documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}` }),
     type: "suggestion",
     schema: [],
-    messages: { effect: buildDiagnosticMessage({ ruleId, requirement: "Name multiline React effects", fact: "This useEffect callback spans lines and has no name", objective: "Give the callback a descriptive function name", rulePagePath }) },
+    messages: { effect: buildDiagnosticMessage({ ruleId: RULE_ID, requirement: "Name multiline React effects", fact: "This useEffect callback spans lines and has no name", objective: "Give the callback a descriptive function name", rulePagePath: RULE_PAGE_PATH }) },
   },
   /** Creates the visitor for React effect callback diagnostics. */
   createOnce: (context) => {
     return {
-      CallExpression(node) {
-        let callback = node.arguments[0];
-        while (callback && [
-          "TSAsExpression", "TSTypeAssertion", "TSNonNullExpression",
-          "TSSatisfiesExpression", "ParenthesizedExpression",
-        ].includes(callback.type)) {
-          callback = callback.expression;
-        }
+      CallExpression: (node) => {
+        const callback = unwrapTransparentExpression(node.arguments[0]);
         if (!callback || !(
           callback.type === "ArrowFunctionExpression" ||
           (callback.type === "FunctionExpression" && !callback.id)

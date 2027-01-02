@@ -22,11 +22,6 @@ import { writeRootConfigCopy } from "./writeRootConfigCopy";
 import type { OxlintJsonOutput } from "./OxlintRuleTestHelpers";
 
 const ROOT = resolve(import.meta.dirname, "../../../../../..");
-type RootOverride = Readonly<{
-  files: readonly string[];
-  excludeFiles?: readonly string[];
-  rules?: Readonly<Record<string, unknown>>;
-}>;
 
 const selected = FIXTURES.filter(({ ignored }) => {return !ignored});
 
@@ -123,7 +118,13 @@ describe("root guided UI rules", () => {
   ])("selects the exact override for $rule", ({ rule, files, excludeFiles }) => {
     const config = JSON.parse(readFileSync(
       join(fixtureDirectory, ".oxlintrc.json"), "utf8",
-    )) as { overrides: readonly RootOverride[] };
+    )) as {
+      overrides: Array<{
+        files: string[];
+        excludeFiles?: string[];
+        rules?: Record<string, unknown>;
+      }>;
+    };
     const matching = config.overrides.filter(({ rules }) => {
       return Object.hasOwn(rules ?? {}, rule);
     });

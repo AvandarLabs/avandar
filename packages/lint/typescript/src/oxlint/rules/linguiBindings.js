@@ -1,5 +1,5 @@
 import { findVariableFromIdentifier } from "./scopeLookup.js";
-import { getValueImport, getValueImportFromVariable } from "./valueImports.js";
+import { getValueImportFromIdentifier, getValueImportFromVariable } from "./valueImports.js";
 
 const TRANSLATION_ELEMENTS = new Set([
   "Trans", "Plural", "Select", "SelectOrdinal",
@@ -8,7 +8,7 @@ const TRANSLATION_ELEMENTS = new Set([
 function _getTranslationElementName({ sourceCode, openingElement }) {
   const name = openingElement.name;
   if (name.type === "JSXIdentifier" && !/^[a-z]/.test(name.name)) {
-    const binding = getValueImport({ sourceCode, identifier: name });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: name });
     return binding?.source === "@lingui/react/macro" &&
       TRANSLATION_ELEMENTS.has(binding.imported)
       ? binding.imported
@@ -19,7 +19,7 @@ function _getTranslationElementName({ sourceCode, openingElement }) {
     name.object.type === "JSXIdentifier" &&
     name.property.type === "JSXIdentifier"
   ) {
-    const binding = getValueImport({ sourceCode, identifier: name.object });
+    const binding = getValueImportFromIdentifier({ sourceCode, identifier: name.object });
     return binding?.source === "@lingui/react/macro" &&
       binding.imported === "*" && TRANSLATION_ELEMENTS.has(name.property.name)
       ? name.property.name
@@ -28,13 +28,19 @@ function _getTranslationElementName({ sourceCode, openingElement }) {
   return undefined;
 }
 
-/** Recognizes a JSX opening name bound to a Lingui React macro import. */
+/**
+ * Recognizes a JSX opening name bound to a Lingui React macro import. Used by
+ * translatedDisplayCopy to exempt text already owned by a translation macro.
+ */
 export function isTranslationElement({ sourceCode, openingElement }) {
   return _getTranslationElementName({ sourceCode, openingElement }) !==
     undefined;
 }
 
-/** Recognizes a choice macro option whose JSX value is extracted by Lingui. */
+/**
+ * Recognizes a choice macro attribute whose JSX value is extracted by Lingui.
+ * Used by translatedDisplayCopy to exempt plural/select option props.
+ */
 export function isTranslationChoiceAttribute({ sourceCode, attribute }) {
   if (
     attribute.name.type !== "JSXIdentifier" ||
@@ -56,7 +62,7 @@ function _isMacroHookCall({ sourceCode, node }) {
   ) {
     return false;
   }
-  const binding = getValueImport({ sourceCode, identifier: node.callee });
+  const binding = getValueImportFromIdentifier({ sourceCode, identifier: node.callee });
   return binding?.source === "@lingui/react/macro" &&
     binding.imported === "useLingui";
 }

@@ -1,5 +1,5 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
-import { createUiWitnesses } from "./createUiWitnesses.ts";
+import { makeUiWitnessesFromSource } from "./makeUiWitnessesFromSource.ts";
 import { getTestWitnessContextFromSource } from "./getTestWitnessContextFromSource.ts";
 import { makeHeaderWitnessFromSource } from "./makeHeaderWitnessFromSource.ts";
 import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
@@ -304,18 +304,24 @@ function _getWitnessSections({
   source: string;
   markerIndex: number;
   kind: SeedKind;
-}>): Array<readonly [string, string]> {
-  const legacySections = kind === "standard"
-    ? _getSeedSections({ path, source })
-    : [["module-context", MODULE_CONTEXT_SEED] as const];
-  const sections = legacySections.map(([capability, originalText]) => {
-    const text = originalText
-      .replaceAll("avandar", `avandarCoverage${markerIndex}`)
-      .replaceAll("Avandar", `AvandarCoverage${markerIndex}`);
-    return [capability, text] as const;
-  });
-  sections.push(...createUiWitnesses({ path, source, markerIndex, kind }));
-  return sections;
+}>): Array<[string, string]> {
+  const legacySections: Array<[string, string]> = kind === "standard"
+    ? _getSeedSections({ path, source }).map(([capability, text]) => {
+      return [capability, text];
+    })
+    : [["module-context", MODULE_CONTEXT_SEED]];
+  const sections: Array<[string, string]> = legacySections.map(
+    ([capability, originalText]) => {
+      const text = originalText
+        .replaceAll("avandar", `avandarCoverage${markerIndex}`)
+        .replaceAll("Avandar", `AvandarCoverage${markerIndex}`);
+      return [capability, text];
+    },
+  );
+  return [
+    ...sections,
+    ...makeUiWitnessesFromSource({ path, source, markerIndex, kind }),
+  ];
 }
 
 /** Builds isolated, noncolliding native witness ranges for loadNativeProof. */
@@ -338,11 +344,13 @@ export function createNativeSeedFromSource({
   const capabilityRanges: Proof["capabilityRanges"] = {
     "detached-main-export-headers": range,
   };
-  const sections = _getWitnessSections({ path, source, markerIndex, kind });
-  if (kind === "standard") {
-    // Oxlint anchors file-length diagnostics at the end of the file.
-    sections.push(["line-limits", mainExport + LINE_LIMIT_SEED]);
-  }
+  // Oxlint anchors file-length diagnostics at the end of the file.
+  const sections: Array<[string, string]> = [
+    ..._getWitnessSections({ path, source, markerIndex, kind }),
+    ...(kind === "standard"
+      ? [["line-limits", mainExport + LINE_LIMIT_SEED] as [string, string]]
+      : []),
+  ];
   const seed = sections.map(([capability, witness]) => {
     const start = offset;
     offset += Buffer.byteLength(witness);
