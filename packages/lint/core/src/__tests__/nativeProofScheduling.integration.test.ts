@@ -95,7 +95,7 @@ it("reuses one inclusion listing for isolated mixed-language proofs and late req
         return readdirSync(event.cwd);
       }).toThrow();
     });
-}, 15000);
+});
 
 it("keeps cached inclusion listings scoped to each source cwd", async () => {
   const first = _repository();
