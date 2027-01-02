@@ -19,7 +19,7 @@ import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocoding
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { CollectAddressChainsOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 /** How many of a located dataset's addresses have no found location yet. */
 export type MissingLocationCount = {
@@ -56,6 +56,12 @@ type CountInputs = Readonly<{
   isLoading: boolean;
 }>;
 
+/**
+ * What the cache keeps of a count. The number is undefined for a dataset that
+ * could not be counted, such as one whose address column has a new header.
+ */
+type CachedCount = Readonly<{ missingAddressCount: number | undefined }>;
+
 /** What to count, and the means to check that it is still current. */
 type CountMissingAddressesOptions = Readonly<{
   inputs: CountInputs;
@@ -88,13 +94,17 @@ function _getBindingProof(
  * Counts through the query engine, which fails with an ordinary error when the
  * settings or found locations it read are replaced meanwhile. That failure is
  * told apart from a dataset that cannot be counted by whether either moved.
+ *
+ * For a dataset that cannot be counted this returns undefined rather than
+ * failing. Nobody is told of the failure, and a query on screen that fails
+ * during `refreshLocatedDataset` would keep that refresh from finishing.
  */
 async function _collectMissingAddressCount(
   options: Readonly<{
     addresses: CountedAddresses;
     bindingProof: LocationSnapshotConsumptionProof;
   }>,
-): Promise<number> {
+): Promise<number | undefined> {
   const { addresses, bindingProof } = options;
   const foundEpoch = getDatasetFoundEpoch(addresses.datasetId);
   try {
@@ -109,16 +119,20 @@ async function _collectMissingAddressCount(
     const didLocationsChange =
       !LocationSnapshots.isConsumptionProofCurrent(bindingProof) ||
       getDatasetFoundEpoch(addresses.datasetId) !== foundEpoch;
-    if (didLocationsChange && !isLocationAccessRefusal(error)) {
+    const isRefused = isLocationAccessRefusal(error);
+    if (didLocationsChange && !isRefused) {
       throw new LocationReadScopeError("dataset-epoch-mismatch");
     }
-    throw error;
+    if (isRefused || error instanceof LocationReadScopeError) {
+      throw error;
+    }
+    return undefined;
   }
 }
 
 async function _countMissingAddresses(
   options: CountMissingAddressesOptions,
-): Promise<{ missingAddressCount: number }> {
+): Promise<CachedCount> {
   const { inputs, isScopeCurrent, queryClient, signal } = options;
   const { addresses, bindingRevision } = inputs;
   signal.throwIfAborted();
@@ -236,6 +250,12 @@ function _getCountQuery(
     },
     retry: _shouldCountAgain,
     retryDelay: 0,
+    // What kept the dataset from being counted can be gone by the next visit.
+    refetchOnMount: ({
+      state,
+    }: Pick<Query<CachedCount>, "state">): boolean | "always" => {
+      return state.data?.missingAddressCount === undefined ? "always" : true;
+    },
     meta: { persist: false },
   };
 }
