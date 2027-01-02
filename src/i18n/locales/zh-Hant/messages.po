@@ -64,6 +64,10 @@ msgstr "本次執行已取消。請讓執行此伺服器的人員完成設定，
 msgid "ID field is required"
 msgstr "ID 欄位為必填"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "Address columns"
+msgstr "地址欄位"
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbarRows.tsx
 msgid "No records yet"
 msgstr "尚無記錄"
@@ -320,6 +324,10 @@ msgstr "邀請成員"
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopover.tsx
 msgid "Code list for {columnName}"
 msgstr "{columnName} 的代碼清單"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "No locations found yet."
+msgstr "尚未找到任何地點。"
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "JOIN entry at position {index} is not a plain table reference."
@@ -1029,6 +1037,10 @@ msgstr "已保存為 \"{0}\"。"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "These values are fractions, so type a percent such as 95."
 msgstr "這些值是分數，因此請輸入百分比，例如 95。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "{setUpByName} on {setUpDate}"
+msgstr "{setUpByName} 於 {setUpDate}"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
@@ -3195,6 +3207,7 @@ msgstr "{code} - UTM 南部區域 {0}"
 msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "按住 Alt 並按向上或向下箭頭鍵即可移動此圖層。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout.tsx
 msgid "Check your internet connection, then try again."
 msgstr "請檢查您的網路連線，然後再試一次。"
@@ -3946,6 +3959,10 @@ msgid "Your plan does not allow sharing another dashboard. You can upgrade, or "
 "unshare another dashboard, and come back to this."
 msgstr "您的方案不允許分享其他儀表板。您可以升級方案，或取消分享其他儀表板，然後返回此處。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Match quality"
+msgstr "符合程度"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailHeader.tsx
 msgid "Open in full screen"
 msgstr "以全螢幕開啟"
@@ -4489,6 +4506,13 @@ msgstr "{0, plural, other {本次執行會查詢 # 個地址。}}"
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
 msgstr "Avandar 無法讀取此資料集的欄位以進行比對。請稍後再試，或聯絡支援團隊。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout.tsx
+msgid "{missingColumnCount, plural, one {# address column used to find "
+"locations is no longer in this dataset.} other {# address columns used "
+"to find locations are no longer in this dataset.}}"
+msgstr "{missingColumnCount, plural, one {用於尋找地點的 # 個地址欄位已不在此資料集中。} other "
+"{用於尋找地點的 # 個地址欄位已不在此資料集中。}}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
@@ -5046,6 +5070,10 @@ msgstr "套用"
 msgid "{layoutName} (reference)"
 msgstr "{layoutName}（參考）"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "Set up"
+msgstr "設定資訊"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.tsx
 msgid "Enter a name for this dataset"
 msgstr "請輸入此數據集的名稱"
@@ -5428,6 +5456,7 @@ msgstr "已儲存 {slotTitle} 的記錄"
 msgid "Using your custom URL."
 msgstr "使用您的自訂網址。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsStepper.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields.tsx
 msgid "Address"
@@ -5610,6 +5639,10 @@ msgstr "將檔案拖曳至此處，或按一下以瀏覽"
 msgid "Two columns of the combined dataset have the same name, or one is named "
 "{sourceColumnName}. Rename one of them."
 msgstr "合併資料集中的兩個欄具有相同名稱，或其中一個名為 {sourceColumnName}。請重新命名其中一個。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
+msgid "The locations of this dataset could not be read"
+msgstr "無法讀取此資料集的地點"
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Go to Data Explorer"
@@ -6341,6 +6374,7 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 msgstr "{firstName} 會先開啟。請從每個資料集的選單將其套用至其他資料集。"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/FindLocationsMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/OfflineReason.tsx
 msgid "Finding locations needs an internet connection."
 msgstr "尋找地點需要網路連線。"
 
@@ -8476,6 +8510,7 @@ msgid "You chose not to send column details to the AI provider, so suggestions "
 "yourself."
 msgstr "您選擇不將欄位詳細資料傳送給 AI 提供者，因此此字典已關閉建議功能。您仍可自行撰寫描述。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
 #: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryField.tsx
 msgid "Country"
 msgstr "國家/地區"
@@ -8874,6 +8909,7 @@ msgstr "創建工作區"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/ReloadFailureCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8957,6 +8993,11 @@ msgstr "嵌入"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginAdditionsSection.tsx
 msgid "Nothing yet."
 msgstr "目前沒有內容。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationsSectionActions.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout.tsx
+msgid "Change settings"
+msgstr "變更設定"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassList.tsx
 msgid "Class {classNumber}"
@@ -9049,6 +9090,10 @@ msgstr "依 {groupByColumn} 分組，計算 {datasetName} 中的資料列數"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "未套用 SQL。請登入以核准篩選值。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Not found"
+msgstr "找不到"
 
 #. placeholder {0}: props.workspace.name
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
@@ -9355,9 +9400,9 @@ msgid "Please try again. The PDF was not created."
 msgstr "請再試一次。PDF未創建。"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
-msgid "Check your internet connection, then select it in the menu again. If it "
-"keeps failing, reload the page."
-msgstr "請檢查您的網路連線，然後在選單中重新選取它。如果持續失敗，請重新載入頁面。"
+#~ msgid "Check your internet connection, then select it in the menu again. If it "
+#~ "keeps failing, reload the page."
+#~ msgstr "請檢查您的網路連線，然後在選單中重新選取它。如果持續失敗，請重新載入頁面。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
@@ -9399,6 +9444,10 @@ msgstr "不屬於"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Other spellings of value {rowNumber}"
 msgstr "值 {rowNumber} 的其他拼法"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "District"
+msgstr "區"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
@@ -10091,6 +10140,11 @@ msgid "Either way, the code lists and descriptions are attached to "
 "{datasetName} for reference."
 msgstr "無論採用哪種方式，代碼清單和說明都會附加至 {datasetName} 以供參考。"
 
+#: src/components/locations/MissingLocationsPrompt/MissingLocationsPrompt.tsx
+msgid "{missingAddressCount, plural, one {# address is not located yet} other "
+"{# addresses are not located yet}}"
+msgstr "{missingAddressCount, plural, one {還有 # 個地址尚未定位} other {還有 # 個地址尚未定位}}"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/LabelValuesFooter.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Next: describe columns"
@@ -10682,6 +10736,11 @@ msgstr "請再試一次。您的儀表板尚未發布。"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "Encoding"
 msgstr "編碼"
+
+#. placeholder {0}: summary.addressCount
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody.tsx
+msgid "{0, plural, one {# address} other {# addresses}}"
+msgstr "{0, plural, one {# 個地址} other {# 個地址}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -13729,6 +13788,10 @@ msgstr "使用其他帳戶登入"
 msgid "Start"
 msgstr "開始"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Placed by hand"
+msgstr "手動放置"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
@@ -14001,6 +14064,7 @@ msgstr "讀取為日期（{format}）"
 msgid "Loading dataset"
 msgstr "正在載入資料集"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "地區"
@@ -14228,6 +14292,7 @@ msgstr "等待中"
 msgid "This custom URL is already taken"
 msgstr "此自訂 URL 已被使用"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "街道"
@@ -14669,6 +14734,11 @@ msgstr "選取資料集以查看其欄位、來源，以及最近一次變更的
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Source column"
 msgstr "來源欄位"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/IncompleteDatasetLocations.tsx
+msgid "Locations"
+msgstr "地點"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
@@ -15719,6 +15789,11 @@ msgstr "儲存資料集"
 msgid "Sidebar position"
 msgstr "側邊欄位置"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
+msgid "Check your internet connection, then try again. If it keeps failing, "
+"reload the page."
+msgstr "請檢查您的網路連線，然後再試一次。如果持續失敗，請重新載入頁面。"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "You don't have permission to search for an address."
 msgstr "您沒有搜尋地址的權限。"
@@ -16110,6 +16185,11 @@ msgstr "無法使用的資料集"
 msgid "Change URL"
 msgstr "變更網址"
 
+#: src/components/locations/MissingLocationsPrompt/MissingLocationsPrompt.tsx
+msgid "{missingAddressCount, plural, one {Find # new location} other {Find # "
+"new locations}}"
+msgstr "{missingAddressCount, plural, one {尋找 # 個新地點} other {尋找 # 個新地點}}"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
 msgid "Ochre"
 msgstr "赭色"
@@ -16389,6 +16469,7 @@ msgstr "{0}（邊界）"
 msgid "Choose a name column and at least one series to draw it."
 msgstr "選擇名稱欄和至少一個數列以繪製圖表。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/IncompleteDatasetLocations.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsFlow.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsSession/FindLocationsSession.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx

@@ -66,6 +66,10 @@ msgstr "The run was cancelled. Ask the person who runs this server to set it "
 msgid "ID field is required"
 msgstr "ID field is required"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "Address columns"
+msgstr "Address columns"
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbarRows.tsx
 msgid "No records yet"
 msgstr "No records yet"
@@ -333,6 +337,10 @@ msgstr "Invite member"
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopover.tsx
 msgid "Code list for {columnName}"
 msgstr "Code list for {columnName}"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "No locations found yet."
+msgstr "No locations found yet."
 
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "JOIN entry at position {index} is not a plain table reference."
@@ -1063,6 +1071,10 @@ msgstr "Saved as \"{0}\"."
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "These values are fractions, so type a percent such as 95."
 msgstr "These values are fractions, so type a percent such as 95."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "{setUpByName} on {setUpDate}"
+msgstr "{setUpByName} on {setUpDate}"
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
@@ -3307,6 +3319,7 @@ msgstr "{code} - UTM south zone {0}"
 msgid "Hold Alt and press the up or down arrow to move this layer."
 msgstr "Hold Alt and press the up or down arrow to move this layer."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout.tsx
 msgid "Check your internet connection, then try again."
 msgstr "Check your internet connection, then try again."
@@ -4087,6 +4100,10 @@ msgid "Your plan does not allow sharing another dashboard. You can upgrade, or "
 msgstr "Your plan does not allow sharing another dashboard. You can upgrade, or "
 "unshare another dashboard, and come back to this."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Match quality"
+msgstr "Match quality"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailHeader.tsx
 msgid "Open in full screen"
 msgstr "Open in full screen"
@@ -4647,6 +4664,14 @@ msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
 msgstr "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout.tsx
+msgid "{missingColumnCount, plural, one {# address column used to find "
+"locations is no longer in this dataset.} other {# address columns used "
+"to find locations are no longer in this dataset.}}"
+msgstr "{missingColumnCount, plural, one {# address column used to find "
+"locations is no longer in this dataset.} other {# address columns used "
+"to find locations are no longer in this dataset.}}"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
@@ -5223,6 +5248,10 @@ msgstr "Apply"
 msgid "{layoutName} (reference)"
 msgstr "{layoutName} (reference)"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
+msgid "Set up"
+msgstr "Set up"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.tsx
 msgid "Enter a name for this dataset"
 msgstr "Enter a name for this dataset"
@@ -5614,6 +5643,7 @@ msgstr "Saved the records for {slotTitle}"
 msgid "Using your custom URL."
 msgstr "Using your custom URL."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsStepper.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields.tsx
 msgid "Address"
@@ -5808,6 +5838,10 @@ msgid "Two columns of the combined dataset have the same name, or one is named "
 "{sourceColumnName}. Rename one of them."
 msgstr "Two columns of the combined dataset have the same name, or one is named "
 "{sourceColumnName}. Rename one of them."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
+msgid "The locations of this dataset could not be read"
+msgstr "The locations of this dataset could not be read"
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Go to Data Explorer"
@@ -6568,6 +6602,7 @@ msgstr "{firstName} opens first. Apply it to the others from each dataset's "
 "menu."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/FindLocationsMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/OfflineReason.tsx
 msgid "Finding locations needs an internet connection."
 msgstr "Finding locations needs an internet connection."
 
@@ -8785,6 +8820,7 @@ msgstr "You chose not to send column details to the AI provider, so suggestions 
 "are off for this dictionary. You can still write the descriptions "
 "yourself."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationSettingsFacts.tsx
 #: src/views/DataManagerApp/FindLocationsModal/ChooseAddressStep/CountryField.tsx
 msgid "Country"
 msgstr "Country"
@@ -9193,6 +9229,7 @@ msgstr "Create Workspace"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/ReloadFailureCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -9276,6 +9313,11 @@ msgstr "Embed"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginAdditionsSection.tsx
 msgid "Nothing yet."
 msgstr "Nothing yet."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationsSectionActions.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout/MissingAddressColumnsCallout.tsx
+msgid "Change settings"
+msgstr "Change settings"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedClassList/GraduatedClassList.tsx
 msgid "Class {classNumber}"
@@ -9374,6 +9416,10 @@ msgstr "Count rows in {datasetName} by {groupByColumn}"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL was not applied. Sign in to approve filter values."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Not found"
+msgstr "Not found"
 
 #. placeholder {0}: props.workspace.name
 #: src/views/WorkspaceSettingsPage/DeleteWorkspaceModal.tsx
@@ -9692,10 +9738,10 @@ msgid "Please try again. The PDF was not created."
 msgstr "Please try again. The PDF was not created."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
-msgid "Check your internet connection, then select it in the menu again. If it "
-"keeps failing, reload the page."
-msgstr "Check your internet connection, then select it in the menu again. If it "
-"keeps failing, reload the page."
+#~ msgid "Check your internet connection, then select it in the menu again. If it "
+#~ "keeps failing, reload the page."
+#~ msgstr "Check your internet connection, then select it in the menu again. If it "
+#~ "keeps failing, reload the page."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
@@ -9738,6 +9784,10 @@ msgstr "is none of"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Other spellings of value {rowNumber}"
 msgstr "Other spellings of value {rowNumber}"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "District"
+msgstr "District"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/SourceColumnCheckbox.tsx
 msgid "Names the dataset each row came from."
@@ -10449,6 +10499,12 @@ msgid "Either way, the code lists and descriptions are attached to "
 msgstr "Either way, the code lists and descriptions are attached to "
 "{datasetName} for reference."
 
+#: src/components/locations/MissingLocationsPrompt/MissingLocationsPrompt.tsx
+msgid "{missingAddressCount, plural, one {# address is not located yet} other "
+"{# addresses are not located yet}}"
+msgstr "{missingAddressCount, plural, one {# address is not located yet} other "
+"{# addresses are not located yet}}"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/LabelValuesFooter.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 msgid "Next: describe columns"
@@ -11059,6 +11115,11 @@ msgstr "Please try again. Your dashboard has not been published."
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "Encoding"
 msgstr "Encoding"
+
+#. placeholder {0}: summary.addressCount
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody.tsx
+msgid "{0, plural, one {# address} other {# addresses}}"
+msgstr "{0, plural, one {# address} other {# addresses}}"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -14218,6 +14279,10 @@ msgstr "Sign in with a different account"
 msgid "Start"
 msgstr "Start"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
+msgid "Placed by hand"
+msgstr "Placed by hand"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
@@ -14495,6 +14560,7 @@ msgstr "Read as a date ({format})"
 msgid "Loading dataset"
 msgstr "Loading dataset"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Region"
 msgstr "Region"
@@ -14733,6 +14799,7 @@ msgstr "Waiting"
 msgid "This custom URL is already taken"
 msgstr "This custom URL is already taken"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationMatchCountList.tsx
 #: src/views/DataManagerApp/FindLocationsModal/PreviewStep/PreviewResultDetails.tsx
 msgid "Street"
 msgstr "Street"
@@ -15191,6 +15258,11 @@ msgstr "Select a dataset to see its columns, where it comes from, and how "
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Source column"
 msgstr "Source column"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/IncompleteDatasetLocations.tsx
+msgid "Locations"
+msgstr "Locations"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
@@ -16285,6 +16357,12 @@ msgstr "Save Dataset"
 msgid "Sidebar position"
 msgstr "Sidebar position"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/FindLocationsMenuItem/useOpenFindLocations.ts
+msgid "Check your internet connection, then try again. If it keeps failing, "
+"reload the page."
+msgstr "Check your internet connection, then try again. If it keeps failing, "
+"reload the page."
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "You don't have permission to search for an address."
 msgstr "You don't have permission to search for an address."
@@ -16689,6 +16767,12 @@ msgstr "Unavailable dataset"
 msgid "Change URL"
 msgstr "Change URL"
 
+#: src/components/locations/MissingLocationsPrompt/MissingLocationsPrompt.tsx
+msgid "{missingAddressCount, plural, one {Find # new location} other {Find # "
+"new locations}}"
+msgstr "{missingAddressCount, plural, one {Find # new location} other {Find # "
+"new locations}}"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
 msgid "Ochre"
 msgstr "Ochre"
@@ -16981,6 +17065,7 @@ msgstr "{0} (boundary)"
 msgid "Choose a name column and at least one series to draw it."
 msgstr "Choose a name column and at least one series to draw it."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/IncompleteDatasetLocations.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/FindLocationsFlow.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsSession/FindLocationsSession.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
