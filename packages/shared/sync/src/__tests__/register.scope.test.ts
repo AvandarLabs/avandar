@@ -18,6 +18,9 @@ vi.mock("$/db/supabase/AvaSupabase.ts", async (importOriginal) => {
   return { AvaSupabase: { ...actual.AvaSupabase } };
 });
 
+// A stand-in, so that creating a client opens no session.
+vi.spyOn(AvaSupabase, "db").mockReturnValue({ from: vi.fn() } as never);
+
 beforeEach(() => {
   resetRegistrations();
   vi.stubEnv("MODE", "sync-collect");
