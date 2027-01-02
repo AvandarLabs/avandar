@@ -5,15 +5,17 @@ import { FindLocationsFlow } from "@/views/DataManagerApp/FindLocationsModal/Fin
 import { SessionEndedNotice } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsSession/SessionEndedNotice";
 import { useWindowSession } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsSession/useWindowSession";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { FindLocationsInitialStep } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsInitialStep,
+  OnLocationsRunStarted,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 type Props = Readonly<{
   datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
   initialStep: FindLocationsInitialStep | undefined;
-  onRunStarted: ((jobId: BackgroundJob.Id) => void) | undefined;
+  onRunStarted: OnLocationsRunStarted | undefined;
   onClose: () => void;
 
   /** Mounts this component again, which begins a new session. */
@@ -56,7 +58,8 @@ export function FindLocationsSession({
     <FindLocationsFlow
       datasetId={datasetId}
       workspaceId={workspaceId}
-      userId={session.userId}
+      userId={session.owner.ticket.scope.userId}
+      runOwner={session.owner}
       services={session.services}
       initialStep={initialStep}
       onRunStarted={onRunStarted}

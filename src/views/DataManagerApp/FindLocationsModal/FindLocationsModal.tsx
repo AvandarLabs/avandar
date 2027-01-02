@@ -2,16 +2,18 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { FindLocationsSession } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsSession/FindLocationsSession";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { FindLocationsInitialStep } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsInitialStep,
+  OnLocationsRunStarted,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 type Props = Readonly<{
   datasetId: Dataset.Id;
 
   /** "confirm" opens at the agreement when the saved settings allow it. */
   initialStep?: FindLocationsInitialStep;
-  onRunStarted?: (jobId: BackgroundJob.Id) => void;
+  onRunStarted?: OnLocationsRunStarted;
   onClose: () => void;
   modalId: string;
 

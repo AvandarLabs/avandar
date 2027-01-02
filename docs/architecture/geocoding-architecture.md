@@ -268,9 +268,14 @@ only columns the dataset still has.
   `StartedLocationsRunStore`, and its header renders one
   `FindLocationsRunWatcher`, which calls `invalidateLocatedDatasetQueries` when
   the run ends. The store keeps the newest run of each dataset until the page
-  shows its locations or the tab closes. It hands the run back only to the
-  session and dataset access that started it, so signing in again or losing the
-  dataset ends the watch. Leaving the page or dropping the connection does not.
+  shows its locations or the tab closes. A run belongs to the session and
+  dataset access of the window at the time the person agreed to it. After
+  "Start over" those are not the ones the window was first opened with, so the
+  window reports them as a `LocationsRunOwner` with the run's ID. The page
+  follows the run only while that owner is live, so signing in again or losing
+  the dataset ends the watch. A connection lost before the window reports the
+  run also keeps the page from following it. One lost later does not, and
+  neither does leaving the page.
 - **After a reload.** The browser saves query results and restores them, and
   rows saved during a run have blank locations. `expireRestoredRows` marks the
   restored rows, summaries and map rows as out of date, so the next view that

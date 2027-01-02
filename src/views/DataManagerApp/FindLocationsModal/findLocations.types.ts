@@ -3,6 +3,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type { GeocodeChainsRefusal } from "$/utils/geocoding/getRefusalFromGeocodeChains/getRefusalFromGeocodeChains";
 import type {
@@ -53,6 +54,31 @@ export type AgreedRunSummary = RunSummary & {
    */
   services: FindLocationsServices;
 };
+
+/**
+ * The session and the access to the dataset that a window opened with, which
+ * every agreement made in it belongs to. Both can end while a run is being
+ * started, so compare it with what is live before acting on that run. It
+ * stays in memory only.
+ */
+export type LocationsRunOwner = Readonly<{
+  ticket: Readonly<JobTicket>;
+  workspaceId: Workspace.Id;
+  datasetId: Dataset.Id;
+
+  /** From `LocationReadScopeGuard.getToken` for the workspace and dataset. */
+  accessToken: string;
+}>;
+
+/**
+ * Called with the run's ID once a run has started. The window also says whose
+ * run it is. That is not always the session the window was first opened in,
+ * because a person can start over in the same window.
+ */
+export type OnLocationsRunStarted = (
+  jobId: BackgroundJob.Id,
+  owner?: LocationsRunOwner,
+) => void;
 
 /** A workspace's lookups this calendar month. */
 export type LookupAllowance = {

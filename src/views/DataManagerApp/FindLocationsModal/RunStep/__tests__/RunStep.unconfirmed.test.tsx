@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import { TEST_JOB_ID } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
+import {
+  TEST_DATASET_ID,
+  TEST_JOB_ID,
+  TEST_USER_ID,
+  TEST_WORKSPACE_ID,
+} from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.dataset.fixtures";
 import { resetFindLocationsTestState } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.savedSettings.fixtures";
 import { createFakeServices } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.services.fixtures";
 import {
@@ -13,7 +18,21 @@ import {
   press,
   waitForSentStart,
 } from "@/views/DataManagerApp/FindLocationsModal/RunStep/__tests__/RunStep.fixtures";
-import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsServices,
+  LocationsRunOwner,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+
+/** The session and access of the window the person agrees in. */
+const AGREEING_OWNER: LocationsRunOwner = {
+  ticket: {
+    scope: { platform: "web", userId: TEST_USER_ID, generation: 1 },
+    revision: 1,
+  },
+  workspaceId: TEST_WORKSPACE_ID,
+  datasetId: TEST_DATASET_ID,
+  accessToken: "made-up access",
+};
 
 beforeEach(() => {
   vi.spyOn(Logger, "warn").mockImplementation(() => {});
@@ -153,6 +172,25 @@ describe("when the window changes while the start is pending", () => {
     await accept();
 
     expect(onRunStarted.mock.calls).toStrictEqual([[TEST_JOB_ID]]);
+  });
+
+  it("reports the session the person agreed in, not the one the window has now", async () => {
+    const { startRun, accept } = makeHeldStart();
+    const { changeContext, onRunStarted, services } = openRun({
+      services: { startRun },
+    });
+    changeContext({ runOwner: AGREEING_OWNER });
+    press("Find locations");
+
+    changeContext({
+      runOwner: { ...AGREEING_OWNER, accessToken: "a later access" },
+    });
+    await waitForSentStart(services);
+    await accept();
+
+    expect(onRunStarted.mock.calls).toStrictEqual([
+      [TEST_JOB_ID, AGREEING_OWNER],
+    ]);
   });
 
   it("reports nothing and leaves the window open for another person", async () => {

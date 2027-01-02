@@ -4,8 +4,10 @@ import { modals } from "@mantine/modals";
 import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { FindLocationsModal } from "@/views/DataManagerApp/FindLocationsModal/FindLocationsModal";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { FindLocationsInitialStep } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
+import type {
+  FindLocationsInitialStep,
+  OnLocationsRunStarted,
+} from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 
 /** What opens Find locations for one dataset. */
 export type OpenFindLocationsModalOptions = Readonly<{
@@ -13,9 +15,7 @@ export type OpenFindLocationsModalOptions = Readonly<{
 
   /** "confirm" opens at the agreement when the saved settings allow it. */
   initialStep?: FindLocationsInitialStep;
-
-  /** Called with the run's ID once a run has started. */
-  onRunStarted?: (jobId: BackgroundJob.Id) => void;
+  onRunStarted?: OnLocationsRunStarted;
 }>;
 
 /**

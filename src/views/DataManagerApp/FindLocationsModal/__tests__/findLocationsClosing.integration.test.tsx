@@ -9,6 +9,7 @@ import { TEST_QUERY_CLIENT } from "@/views/DataManagerApp/FindLocationsModal/__t
 import {
   createServicesWithSavedSettings,
   goToStartPage,
+  makeLiveRunOwner,
   openTestWindow,
   resetTestWindow,
   SHOWN_ADDRESS,
@@ -149,6 +150,7 @@ describe("closing the window", () => {
       },
     });
     const { onRunStarted } = openTestWindow();
+    const owner = makeLiveRunOwner();
     await goToStartPage();
     fireEvent.click(screen.getByRole("button", { name: "Find locations" }));
     await _waitUntilLocked();
@@ -161,7 +163,7 @@ describe("closing the window", () => {
       await start.promise;
     });
     await _waitUntilClosed();
-    expect(onRunStarted).toHaveBeenCalledExactlyOnceWith(TEST_JOB_ID);
+    expect(onRunStarted).toHaveBeenCalledExactlyOnceWith(TEST_JOB_ID, owner);
   });
 
   it("offers the close button again after a start that failed", async () => {
