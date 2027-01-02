@@ -1,3 +1,4 @@
+import { countPhoneFilterRows } from "./dataPageFilterBarPhoneScenarios";
 import { expect } from "./fixtures/e2e.fixture";
 import { seedDataPageWithDraft } from "./helpers/dataPageHelpers";
 import {
@@ -18,7 +19,7 @@ import { ROWS } from "./readerScenarioFixtures";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { DevDataPage } from "./helpers/openDevDataPage";
 import type { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
-import type { Browser, Locator, Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 function _total(county: string): string {
   return String(
@@ -122,15 +123,6 @@ export async function verifyReaderFilterDefaults(
   });
 }
 
-async function _countChipRows(bar: Locator): Promise<number> {
-  return bar.locator("[data-filter-chip]").evaluateAll((chips) => {
-    const tops = chips.map((chip) => {
-      return chip.getBoundingClientRect().top;
-    });
-    return new Set(tops).size;
-  });
-}
-
 async function _checkLinkedChart({
   editor,
   path,
@@ -157,7 +149,7 @@ async function _checkLinkedChart({
   });
   await expect(chart).toBeFocused();
   const bar = page.getByRole("group", { name: "Page filters" });
-  expect(await _countChipRows(bar)).toBe(2);
+  expect(await countPhoneFilterRows(bar)).toBe(2);
   await expect(async () => {
     const chartBox = (await chart.boundingBox())!;
     const barBox = (await bar.boundingBox())!;
