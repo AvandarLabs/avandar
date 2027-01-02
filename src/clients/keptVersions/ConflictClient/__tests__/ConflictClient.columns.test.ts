@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import catalogJson from "$/sync/catalog.gen.json";
 import {
   ACCESS_COLUMNS,
+  COPYABLE_TABLES,
   PUBLICATION_COLUMNS,
 } from "@/clients/keptVersions/ConflictClient/ConflictClient.constants";
 import type { Catalog } from "@avandar/sync";
@@ -63,5 +64,9 @@ describe("the lists of columns", () => {
         ].includes(column);
       }),
     );
+  });
+
+  it("allow a copy of dashboards and maps only", () => {
+    expect(sortStrings([...COPYABLE_TABLES])).toEqual(["dashboards", "maps"]);
   });
 });
