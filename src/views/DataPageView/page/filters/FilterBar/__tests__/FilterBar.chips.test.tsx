@@ -89,6 +89,27 @@ it("folds expanded filters after a press outside the bar", () => {
   expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(3);
 });
 
+it("shows a hidden choice first after a press outside without focus moving", async () => {
+  renderStatefulBar({
+    initialFilters: NINE_FILTERS,
+    maxLines: 2,
+    reserveReset: true,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "7 more" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filter 7, All" }));
+  const list = await screen.findByRole("dialog", { name: "Filter 7" });
+  const search = within(list).getByRole("combobox", { name: "Search Filter 7" });
+  act(() => {
+    search.focus();
+  });
+  fireEvent.click(await within(list).findByRole("option", { name: "Kern" }));
+  expect(search).toHaveFocus();
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(document.body);
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })[0])
+    .toHaveAccessibleName("Filter 7, Kern");
+});
+
 it("folds expanded filters when keyboard focus leaves the bar", () => {
   renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
   fireEvent.click(screen.getByRole("button", { name: "6 more" }));

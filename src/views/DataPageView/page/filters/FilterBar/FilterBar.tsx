@@ -20,6 +20,7 @@ export function FilterBar({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const onLeave = useCallback(() => {
+    setIsFocused(false);
     setIsExpanded(false);
   }, []);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
