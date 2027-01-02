@@ -5,8 +5,8 @@
  * `$row` is the record itself and `children:<table>:<part>` an array of its
  * child records, with parts counted from 0. A deleted record has one `$row`
  * for each person whose value the delete did not know, and its child records
- * are kept once for each person who last wrote a value in them. Without a
- * known author `previous_user_id` is null.
+ * are kept once for each person who last wrote a value that is still in them.
+ * Without a known author `previous_user_id` is null.
  *
  * `deletion_id` is null while the record exists, and names its deletion
  * afterwards. A new record with the same key is another record, so it opens

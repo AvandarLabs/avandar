@@ -522,7 +522,7 @@ select set_eq(
     ('private.util__auth_user_can_write_dashboard_snapshot_object(text, text)'),
     ('private.util__auth_user_can_delete_dashboard_snapshot_object(text, text)'),
     ('private.sync_receipts__claim(uuid, text)'), ('private.sync_receipts__settle(uuid, text, text, text, integer)'),
-    ('private.sync_last_writers__record(text, uuid, text, uuid)'), ('private.sync_last_writers__get(text, uuid, text)'),
+    ('private.sync_last_writers__record(text, uuid, text, uuid, jsonb, jsonb)'), ('private.sync_last_writers__get(text, uuid, text, jsonb)'),
     ('private.sync_replaced_versions__record(uuid, text, uuid, text, jsonb, uuid, uuid)'),
     ('private.sync_replaced_versions__record_children(uuid, text, uuid, text, jsonb, uuid)'),
     ('private.sync_replaced_versions__readable(uuid, text, uuid, text, jsonb, uuid)'),

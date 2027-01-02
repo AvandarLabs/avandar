@@ -66,7 +66,7 @@ select is((select amount::text from public.sync_apply_probe where id='d2100001-0
 select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100001-0000-4000-8000-000000000001","kind":"update","data":{"stamp":"infinity"}}]')->>'reason','invalid_data','non-finite timestamps are refused');
 select throws_ok($q$select private.sync_receipts__claim(gen_random_uuid(),repeat('a',64))$q$,'42501','Direct receipt helper access is not permitted','claim rejects direct calls with exact SQLSTATE');
 select throws_ok($q$select private.sync_receipts__settle(gen_random_uuid(),repeat('a',64),'accepted',null)$q$,'42501','Direct receipt helper access is not permitted','settlement rejects direct calls with exact SQLSTATE');
-select throws_ok($q$select private.sync_last_writers__record('sync_apply_probe',gen_random_uuid(),'label',gen_random_uuid())$q$,'42501','Direct sync metadata access is not permitted','writer metadata rejects direct calls');
+select throws_ok($q$select private.sync_last_writers__record('sync_apply_probe',gen_random_uuid(),'label',gen_random_uuid(),'null','null')$q$,'42501','Direct sync metadata access is not permitted','writer metadata rejects direct calls');
 select throws_ok($q$select private.sync_replaced_versions__record(null,'sync_apply_probe',gen_random_uuid(),'label','null',null,gen_random_uuid())$q$,'42501','Direct sync metadata access is not permitted','replacement metadata rejects direct calls');
 select set_config('request.jwt.claims','{"sub":"d2000002-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is((select count(*) from public.sync_replaced_versions),0::bigint,'a third party cannot read replacement content');
@@ -165,7 +165,7 @@ reset role;
 select is((select status||' '||reason from private.sync_receipts where operation_id='d2900092-0000-4000-8000-000000000092'),
  'refused oversized_input','the oversized request has one settled receipt');
 set local role authenticated;
-select throws_ok($q$select private.sync_last_writers__get('sync_apply_probe',gen_random_uuid(),'label')$q$,
+select throws_ok($q$select private.sync_last_writers__get('sync_apply_probe',gen_random_uuid(),'label','null')$q$,
  '42501','Direct sync metadata access is not permitted','ordinary callers cannot read prior writer metadata');
 select throws_ok($q$select private.sync_replaced_versions__cleanup()$q$,
  '42501',null,'ordinary callers cannot remove retained content');
