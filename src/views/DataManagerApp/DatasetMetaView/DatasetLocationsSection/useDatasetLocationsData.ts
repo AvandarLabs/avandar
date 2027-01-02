@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { useDatasetGeocodingBinding } from "@/hooks/datasets/useDatasetGeocodingBinding/useDatasetGeocodingBinding";
@@ -135,7 +136,8 @@ function useKnownMembers(
 ) {
   const [members, , { isSuccess }] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId: options.workspaceId,
-    useQueryOptions: { enabled: options.isEnabled },
+    sessionGeneration: LocationReadScope.getSessionGeneration(),
+    useQueryOptions: { enabled: options.isEnabled, meta: { persist: false } },
   });
   return isSuccess && members !== undefined ? members : NO_MEMBERS;
 }

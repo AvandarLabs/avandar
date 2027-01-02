@@ -65,23 +65,24 @@ const { sectionMocks } = vi.hoisted(() => {
   };
 });
 
+// The app's own hooks and cache keys around a faked answer, so that whatever
+// outdates or keeps apart the real member list does the same to this one.
 vi.mock("@/clients/WorkspaceClient", async () => {
-  const { useQuery } = await import("@avandar/query-hooks");
-  return {
-    WorkspaceClient: {
-      useGetUsersForWorkspace: (options: {
-        workspaceId: string;
-        useQueryOptions?: { enabled?: boolean };
-      }) => {
-        return useQuery({
-          queryKey: ["WorkspaceClient", "members", options.workspaceId],
-          queryFn: () => {
-            return sectionMocks.getMembers();
-          },
-          ...options.useQueryOptions,
-        });
-      },
+  const { createServiceClient } = await import("@avandar/clients");
+  const { withQueryHooks } = await import("@avandar/query-hooks");
+  const client = {
+    ...createServiceClient("WorkspaceClient"),
+    getUsersForWorkspace: async (_params: {
+      workspaceId: string;
+      sessionGeneration?: number;
+    }) => {
+      return await sectionMocks.getMembers();
     },
+  };
+  return {
+    WorkspaceClient: withQueryHooks(client, {
+      queryFns: ["getUsersForWorkspace"],
+    }),
   };
 });
 

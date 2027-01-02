@@ -935,7 +935,7 @@ On top of `ready`:
 | An address column is gone | The warning with the number of missing columns, and no prompt. The column's name cannot be shown: its catalog row is gone and the settings keep only IDs. A list of columns that may be outdated is read again before any column is called gone. |
 | Offline | Counts and settings stay. "Change settings" and "Find" stay visible but disabled, with "Finding locations needs an internet connection." |
 | Cannot edit, or the desktop app | Counts, settings, the new-address count and the review action. No "Change settings" or "Find". |
-| Members could not be read | "Set up" shows the date without a name |
+| Members could not be read, or this session has not read them yet | "Set up" shows the date without a name. A list read in an earlier session never names anyone. |
 
 - **Access.** Results are shown only while the cache vouches that they were
   read for this dataset, workspace and settings. Losing access hides the
