@@ -1,0 +1,60 @@
+import { Plural, Trans } from "@lingui/react/macro";
+import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { LocationsSectionActions } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationsSectionActions";
+import { LocationsSectionContent } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/LocationsSectionContent";
+import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
+import type { ReactNode } from "react";
+
+type Props = {
+  summary: DatasetLocationsSummary;
+  missingAddressCount: number;
+  /** Whether the person may change the settings and start a run. */
+  canEdit: boolean;
+  isOnline: boolean;
+  /** Rendered beside "Change settings". */
+  reviewAction?: ReactNode;
+  onChangeSettings: () => void;
+  onFindMissingLocations: () => void;
+};
+
+/**
+ * Everything `DatasetLocationsSection` shows once its data has loaded,
+ * drawn from props alone: counts, settings, the new-address prompt, the
+ * missing-column warning, the offline reason, and the actions.
+ */
+export function DatasetLocationsSectionBody(props: Readonly<Props>): ReactNode {
+  const { summary, canEdit, isOnline } = props;
+  const isBroken = summary.missingAddressColumnCount > 0;
+  const canChangeSettings = canEdit && !isBroken;
+  return (
+    <AppViewSection
+      title={<Trans>Locations</Trans>}
+      meta={
+        <Plural
+          value={summary.addressCount}
+          one="# address"
+          other="# addresses"
+        />
+      }
+      actions={
+        props.reviewAction || canChangeSettings ? (
+          <LocationsSectionActions
+            reviewAction={props.reviewAction}
+            canChangeSettings={canChangeSettings}
+            isOnline={isOnline}
+            onChangeSettings={props.onChangeSettings}
+          />
+        ) : undefined
+      }
+    >
+      <LocationsSectionContent
+        summary={summary}
+        missingAddressCount={props.missingAddressCount}
+        canEdit={canEdit}
+        isOnline={isOnline}
+        onChangeSettings={props.onChangeSettings}
+        onFindMissingLocations={props.onFindMissingLocations}
+      />
+    </AppViewSection>
+  );
+}
