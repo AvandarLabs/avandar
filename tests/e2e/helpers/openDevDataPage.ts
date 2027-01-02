@@ -14,6 +14,7 @@ export type DevDataPage = {
 
 /** Names and values for the browser's storage. No value takes a name away. */
 type StorageItems = Array<[name: string, value: string | undefined]>;
+type PageWidth = DataPageDocument.T["style"]["width"];
 
 async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
   const { data } = await createSupabaseAdminClient()
@@ -26,14 +27,20 @@ async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
 }
 
 /** A stored page with these blocks, or nothing when there are none. */
-function _makeStoredPage(blocks?: readonly object[]): string | undefined {
+function _makeStoredPage(
+  options: Readonly<{
+    blocks: readonly object[] | undefined;
+    width?: PageWidth;
+  }>,
+): string | undefined {
+  const { blocks, width = "standard" } = options;
   return blocks?.length
     ? JSON.stringify({
         revision: 1,
         document: {
           version: 1,
           header: { title: "Test page" },
-          style: { width: "standard", theme: "default", typography: "system" },
+          style: { width, theme: "default", typography: "system" },
           filters: [],
           fieldLinks: [],
           blocks,
@@ -78,6 +85,18 @@ async function _readDevDataPage({
   return JSON.parse(value).document;
 }
 
+type OpenDevDataPageOptions = {
+  e2eWorkerDb: E2EWorkerDb;
+  blocks?: readonly object[];
+  language?: "ar" | "fr" | "pt" | "sw";
+  /**
+   * An authenticated tab in the same context when opening a fresh editor
+   * tab.
+   */
+  authenticatedTab?: Page;
+  width?: PageWidth;
+};
+
 /**
  * Signs in and opens the page editor on its development address, with `blocks`
  * already on the page, in the form they are stored in. Without blocks it opens
@@ -85,18 +104,9 @@ async function _readDevDataPage({
  */
 export async function openDevDataPage(
   page: Page,
-  options: Readonly<{
-    e2eWorkerDb: E2EWorkerDb;
-    blocks?: readonly object[];
-    language?: "ar" | "fr" | "sw";
-    /**
-     * An authenticated tab in the same context when opening a fresh editor
-     * tab.
-     */
-    authenticatedTab?: Page;
-  }>,
+  options: Readonly<OpenDevDataPageOptions>,
 ): Promise<DevDataPage> {
-  const { e2eWorkerDb, blocks, language } = options;
+  const { e2eWorkerDb, blocks, language, width } = options;
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const workspaceId = await _getWorkspaceId(workspaceSlug);
   const key = `avandar:dev-data-page:${workspaceId}`;
@@ -109,7 +119,7 @@ export async function openDevDataPage(
   await _store({
     page: options.authenticatedTab ?? page,
     items: [
-      [key, _makeStoredPage(blocks)],
+      [key, _makeStoredPage({ blocks, width })],
       [`avandar:workspace-language:${workspaceId}`, language],
     ],
   });

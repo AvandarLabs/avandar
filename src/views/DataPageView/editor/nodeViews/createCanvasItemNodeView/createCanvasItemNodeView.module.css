@@ -1,0 +1,121 @@
+/*
+ * A cursor between blocks takes no room in an item, so that what is in the item
+ * stays where it is, even a drawing as tall as the item.
+ */
+[class~="ProseMirror-focused"]
+  .canvasItem
+  > *
+  > [class~="ProseMirror-gapcursor"] {
+  position: absolute;
+}
+
+.canvasItem > * > [class~="ProseMirror-gapcursor"]:first-child + * {
+  margin-block-start: 0;
+}
+
+/*
+ * The edge people grab, around the content and never over it. It is wider than
+ * its line, so that it can be hit.
+ */
+.canvasItemEdge {
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  cursor: grab;
+  inset: -6px;
+  outline: 6px solid transparent;
+  position: absolute;
+  touch-action: none;
+  transition: var(--ava-transition-colors);
+}
+
+.canvasItem:hover > .canvasItemEdge {
+  border-color: var(--ava-border-default);
+}
+
+/*
+ * The frame of a selected item is drawn above everything on the area, and takes
+ * no presses. The item gives up its own layer for that, and only its contents
+ * keep one.
+ */
+.canvasItem[class~="ProseMirror-selectednode"] {
+  isolation: auto;
+}
+
+.canvasItem[class~="ProseMirror-selectednode"]::before {
+  border: 1px solid var(--selected-border, var(--ava-border-focus));
+  border-radius: var(--mantine-radius-sm);
+  content: "";
+  inset: -6px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+/*
+ * The item with the caret, once another item covered it. A page nobody is in
+ * shows the items in their own order.
+ */
+[aria-readonly="false"][class~="ProseMirror-focused"]
+  .canvasItem[data-caret-front],
+:has([data-text-toolbar]:focus-within) .canvasItem[data-caret-front] {
+  z-index: 1;
+}
+
+/* The edge and the padding move an item. This corner changes its size. */
+.canvasItemCorner {
+  block-size: 20px;
+  cursor: nwse-resize;
+  inline-size: 20px;
+  inset-block-end: -14px;
+  inset-inline-end: -14px;
+  opacity: 0;
+  position: absolute;
+  touch-action: none;
+  transition: opacity 140ms ease-out;
+}
+
+.canvasItemCorner:dir(rtl) {
+  cursor: nesw-resize;
+}
+
+.canvasItemCorner::after {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-focus);
+  border-radius: 3px;
+  content: "";
+  inset: 5px;
+  position: absolute;
+}
+
+/* Above the frame, which would otherwise run across the corner. */
+.canvasItem[class~="ProseMirror-selectednode"] > .canvasItemCorner {
+  opacity: var(--selected-handle-opacity, 1);
+  z-index: 2;
+}
+
+.canvasItem:hover > .canvasItemCorner {
+  opacity: 1;
+}
+
+/* Stacked items can be selected by their edge, but not moved. */
+@container page (width < 600px) {
+  .canvasItemCorner {
+    display: none;
+  }
+
+  .canvasItemEdge {
+    cursor: default;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasItemCorner,
+  .canvasItemEdge {
+    transition: none;
+  }
+}
+
+[aria-readonly="true"] .canvasItem::before,
+[aria-readonly="true"] :is(.canvasItemEdge, .canvasItemCorner) {
+  display: none;
+}

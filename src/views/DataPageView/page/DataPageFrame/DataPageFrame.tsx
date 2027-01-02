@@ -10,8 +10,7 @@ type Props = {
 
 /**
  * The sheet a page is on: how wide it is and how big its text is. The editor
- * and published pages both use it. What is inside follows the width of the
- * sheet, not of the window.
+ * and published pages both use it. Its contents follow the selected width.
  */
 export function DataPageFrame({
   style,
@@ -22,6 +21,8 @@ export function DataPageFrame({
     <div
       className={css.dataPageFrame}
       data-page-width={style.width}
+      data-page-theme={style.theme}
+      data-page-typography={style.typography}
       onKeyDown={onKeyDown}
     >
       {children}

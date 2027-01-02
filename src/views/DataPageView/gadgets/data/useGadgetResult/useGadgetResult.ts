@@ -4,6 +4,7 @@ import { makeGadgetDataRequestFromBlock } from "../makeGadgetDataRequestFromBloc
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type {
+  GadgetDataRequest,
   GadgetDataSource,
   GadgetLoad,
 } from "../../GadgetDataSource.types";
@@ -32,9 +33,11 @@ function _getStaleTime(cached: { state: { data?: GadgetLoad } }): number {
 function _makePlaceholderLoad({
   dataKey,
   actorId,
+  checkMapAccessInViewer,
 }: Readonly<{
   dataKey: GadgetDataSource["key"];
   actorId: string | undefined;
+  checkMapAccessInViewer: boolean;
 }>) {
   return (
     previous: GadgetLoad | undefined,
@@ -42,9 +45,16 @@ function _makePlaceholderLoad({
       queryKey: readonly unknown[];
     },
   ): GadgetLoad | undefined => {
+    const previousRequest = previousQuery?.queryKey[3] as
+      | GadgetDataRequest
+      | undefined;
+    const previousUsesViewerAccess =
+      previousRequest?.checkMapAccessInViewer === true;
     if (
       previousQuery?.queryKey[1] !== dataKey ||
       previousQuery.queryKey[2] !== actorId ||
+      previousUsesViewerAccess !== checkMapAccessInViewer ||
+      (checkMapAccessInViewer && previous?.status !== "ready") ||
       _isFailed(previous)
     ) {
       return undefined;
@@ -82,6 +92,7 @@ type UseGadgetResultOptions = {
   data: GadgetDataSource;
   filters: readonly AppliedFilter[];
   isReady: boolean;
+  checkMapAccessInViewer?: boolean;
 
   /**
    * Holds on to no result at all, for a caller that only sometimes reads along.
@@ -90,22 +101,40 @@ type UseGadgetResultOptions = {
   isReleased?: boolean;
 };
 
+type GadgetResult = {
+  load: GadgetLoad | undefined;
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  retry: () => void;
+};
+
+function _makeGadgetRequest({
+  block,
+  checkMapAccessInViewer,
+}: Readonly<{
+  block: DataPageDocument.GadgetBlock;
+  checkMapAccessInViewer: boolean;
+}>): GadgetDataRequest {
+  return {
+    ...makeGadgetDataRequestFromBlock(block),
+    ...(checkMapAccessInViewer
+      ? { checkMapAccessInViewer: true as const }
+      : {}),
+  };
+}
+
 /** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
   data,
   filters,
   isReady,
+  checkMapAccessInViewer = false,
   isReleased = false,
-}: Readonly<UseGadgetResultOptions>): {
-  load: GadgetLoad | undefined;
-  isLoading: boolean;
-  isPlaceholderData: boolean;
-  retry: () => void;
-} {
+}: Readonly<UseGadgetResultOptions>): GadgetResult {
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
-  const request = makeGadgetDataRequestFromBlock(block);
+  const request = _makeGadgetRequest({ block, checkMapAccessInViewer });
   const [load, , query] = useQuery({
     enabled: isReady,
     /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
@@ -122,7 +151,11 @@ export function useGadgetResult({
     queryFn: () => {
       return data.load(request, filters);
     },
-    placeholderData: _makePlaceholderLoad({ dataKey: data.key, actorId }),
+    placeholderData: _makePlaceholderLoad({
+      dataKey: data.key,
+      actorId,
+      checkMapAccessInViewer,
+    }),
     gcTime: 0,
     staleTime: _getStaleTime,
     refetchOnMount: _retryFailedMount,

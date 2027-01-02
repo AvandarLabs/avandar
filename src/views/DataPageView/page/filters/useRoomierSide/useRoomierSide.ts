@@ -9,17 +9,25 @@ import type { RefObject } from "react";
 export function useRoomierSide({
   target,
   isOpen,
+  boundary,
 }: Readonly<{
   /** The element it is anchored to. */
   target: RefObject<Element | null>;
   isOpen: boolean;
+  boundary?: Element | null;
 }>): "bottom" | "top" {
   const [side, setSide] = useState<"bottom" | "top">("bottom");
   useLayoutEffect(() => {
     if (isOpen && target.current) {
       const { top, bottom } = target.current.getBoundingClientRect();
-      setSide(window.innerHeight - bottom >= top ? "bottom" : "top");
+      const bounds = boundary?.getBoundingClientRect();
+      const upper = Math.max(0, bounds?.top ?? 0);
+      const lower = Math.min(
+        window.innerHeight,
+        bounds?.bottom ?? window.innerHeight,
+      );
+      setSide(lower - bottom >= top - upper ? "bottom" : "top");
     }
-  }, [target, isOpen]);
+  }, [target, isOpen, boundary]);
   return side;
 }

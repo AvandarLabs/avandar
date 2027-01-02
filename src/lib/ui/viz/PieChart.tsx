@@ -2,6 +2,7 @@ import { DonutChart, PieChart as MantinePieChart } from "@mantine/charts";
 import { useMemo } from "react";
 import { CHART_COLORS } from "@/lib/ui/viz/ChartConstants";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import type { UnknownDataFrame } from "@avandar/utils";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
   labelsType: "value" | "percent";
   seriesColors?: Record<string, string>;
   size?: number;
+  retainPlotSize?: boolean;
 };
 
 /** Renders pie chart. */
@@ -25,6 +27,7 @@ export function PieChart({
   labelsType,
   seriesColors,
   size = 300,
+  retainPlotSize,
 }: Props): JSX.Element {
   const chartData = useMemo(() => {
     return data.map((row, index) => {
@@ -41,20 +44,10 @@ export function PieChart({
     });
   }, [data, nameKey, valueKey, seriesColors]);
 
-  if (isDonut) {
-    return (
-      <DonutChart
-        data={chartData}
-        size={size}
-        withLabels={withLabels}
-        labelsType={labelsType}
-        valueFormatter={formatChartNumber}
-      />
-    );
-  }
-
+  const Chart = isDonut ? DonutChart : MantinePieChart;
   return (
-    <MantinePieChart
+    <Chart
+      component={retainPlotSize ? MeasuredPlotRoot : undefined}
       data={chartData}
       size={size}
       withLabels={withLabels}

@@ -267,7 +267,7 @@ describe("PlaceMapTool", () => {
     }
   });
 
-  it.each(["close", "locale"])(
+  it.each(["close", "locale", "remount"])(
     "preserves an outstanding cooldown across %s",
     async (exit) => {
       vi.useFakeTimers();
@@ -297,13 +297,13 @@ describe("PlaceMapTool", () => {
             />,
           );
           rerender(<PlaceMapTool controller={controller} />);
-        } else {
+        } else if (exit === "locale") {
           await act(async () => {
             i18n.loadAndActivate({ locale: "zh-Hans", messages: {} });
           });
-          // WorkspaceI18nProvider keys the entire GIS subtree by locale.
+        } else {
           rerender(
-            <PlaceMapTool key="locale-remount" controller={controller} />,
+            <PlaceMapTool key="same-scope-remount" controller={controller} />,
           );
         }
         await _advance(100);

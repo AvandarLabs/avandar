@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
 import { render, screen } from "@/test-utils";
@@ -72,6 +72,15 @@ vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
       );
     },
   };
+});
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 320, 180),
+  );
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const rows = [

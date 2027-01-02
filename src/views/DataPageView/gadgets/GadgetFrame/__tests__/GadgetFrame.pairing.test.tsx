@@ -243,7 +243,15 @@ it("keeps a number's title with its number", async () => {
   expect(test.data.load).toHaveBeenCalledTimes(2);
 });
 
-it("keeps a chart's title, axis and series with its rows", async () => {
+it("keeps a chart's title, axis and series with its rows", async ({
+  onTestFinished,
+}) => {
+  const plotBounds = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, 0, 320, 180));
+  onTestFinished(() => {
+    plotBounds.mockRestore();
+  });
   const test = _setup({
     block: _chart({ measure: "cases", field: "county" }),
     first: _rows({ county: "Kern", cases: 1 }),
@@ -269,15 +277,18 @@ it("keeps a chart's title, axis and series with its rows", async () => {
   expect(screen.getByTestId("chart")).not.toHaveTextContent("cases");
 });
 
-it("does not open a map before its own check is done", async () => {
+it("Map and title pairing. A reader's map is drawn only after every dataset in it has been checked.", async () => {
   const ready: GadgetLoad = { status: "ready", result: { type: "map" } };
   const test = _setup({ block: _map(MAP_A), first: ready });
   await screen.findByText(MAP_A);
-  test.change(_map(MAP_B));
+  test.change({ ..._map(MAP_B), name: "County clinics" });
   expect(screen.getByTestId("map")).toHaveTextContent(MAP_A);
   expect(test.data.getMapSource).not.toHaveBeenCalledWith(MAP_B);
+  expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
+  expect(screen.queryByText("County clinics")).not.toBeInTheDocument();
   await test.settle(ready);
-  expect(await screen.findByText(MAP_B)).toBeVisible();
+  const region = await screen.findByRole("region", { name: "County clinics" });
+  expect(region).toContainElement(screen.getByText(MAP_B));
 });
 
 it("loads once when the settings and a filter change at once", async () => {

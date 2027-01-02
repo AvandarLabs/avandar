@@ -10,24 +10,26 @@ export function DataFrameTitle({
   mode,
   onChange,
   automatic,
+  name,
   ...toolbarProps
 }: Readonly<
   DataFrameToolbarProps & {
     automatic: string;
+    name: string | undefined;
     mode: GadgetFrameProps["mode"];
   }
 >): ReactNode {
   return (
     <GadgetTitleLine
       title={automatic}
-      name={block.name}
+      name={name}
       hidden={block.hideName}
       mode={mode}
       isNumber={block.kind === "number"}
       onName={
         onChange &&
-        ((name) => {
-          return onChange({ name: name || undefined }, "name");
+        ((nextName) => {
+          return onChange({ name: nextName || undefined }, "name");
         })
       }
     >

@@ -4,6 +4,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 export type WorkspaceMembershipDeniedCode =
   | "not-authenticated"
   | "principal-mismatch"
+  | "workspace-mismatch"
   | "not-a-member";
 
 function _buildDenialMessage(
@@ -17,21 +18,20 @@ function _buildDenialMessage(
       return "Cannot authorize workspace access because no user is authenticated.";
     case "principal-mismatch":
       return "Cannot authorize workspace access because the requested user is not the authenticated user.";
+    case "workspace-mismatch":
+      return "Cannot authorize workspace access because the grant belongs to another workspace.";
     case "not-a-member":
       return `Cannot use workspace ${options.workspaceId} because the user is not a member of it.`;
   }
 }
 
 /**
- * Thrown by `assertWorkspaceMembership` when a caller may not act in a
- * workspace.
+ * Thrown when `assertWorkspaceMembership` refuses a caller or when
+ * `WorkspaceQuerySession` rejects a grant scoped to another session.
  *
- * Callers branch on `code` rather than on message prose: a refused principal
- * (`not-authenticated`, `principal-mismatch`) is a different condition from a
- * refused membership (`not-a-member`), and both are different from a failure
- * to read membership at all, which propagates as the underlying fetch error
- * instead of this type. Keeping the read failure out of this class is what
- * lets a caller tell "you may not do this" apart from "we could not find out".
+ * Callers can use `code` to distinguish a principal or workspace mismatch
+ * from refused membership. A failed membership read propagates its original
+ * fetch error.
  */
 export class WorkspaceMembershipDeniedError extends Error {
   /** Which authorization condition failed. */

@@ -32,7 +32,12 @@ export type GadgetLoad =
 export type GadgetDataRequest = Pick<
   OpenedGadgetDescriptor,
   "kind" | "isReady" | "sources" | "loadRequest"
->;
+> & {
+  /**
+   * A reader's map is drawn only after every dataset in it has been checked.
+   */
+  checkMapAccessInViewer?: true;
+};
 
 /**
  * Supplies gadget data and fields, for example from a live or published page.

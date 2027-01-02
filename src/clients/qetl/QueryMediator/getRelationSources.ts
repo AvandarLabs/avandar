@@ -26,6 +26,7 @@ import type {
   DatasetsById,
   DatasetsBySourceType,
   RelationSource,
+  VirtualDatasetSnapshot,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 type SourceRecordReaderOptions = {
@@ -283,21 +284,60 @@ async function _getExtractorsForSourceType(
   });
 }
 
+function _getSnapshotDataset({
+  snapshot,
+  id,
+}: Readonly<{
+  snapshot: Readonly<VirtualDatasetSnapshot>;
+  id: Dataset.Id;
+}>): Dataset.T {
+  const dataset = snapshot.datasetsById.get(id);
+  if (
+    !dataset ||
+    dataset.id !== id ||
+    dataset.workspaceId !== snapshot.workspaceId
+  ) {
+    throw new Error("The dataset is outside the verified snapshot");
+  }
+  return dataset;
+}
+
 /** Resolves each relation to the source record that says how to fetch it. */
 export async function getRelationSources(
   relation: readonly Dataset.Id[],
   options: Readonly<{
     freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
+    virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   }> = {},
 ): Promise<RelationSource[]> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("id", "in", relation));
+  const snapshot = options.virtualDatasetSnapshot;
+  const datasets = snapshot
+    ? relation.map((id) => {
+        return _getSnapshotDataset({ snapshot, id });
+      })
+    : await DatasetClient.withCache(AvaQueryClient)
+        .withEnsureQueryData()
+        .getAll(where("id", "in", relation));
   const datasetsById = makeIdLookupRecord(datasets);
   const datasetsBySourceType = makeBucketRecord(datasets, {
     key: "sourceType",
   });
   return promiseFlatMap(objectKeys(datasetsBySourceType), (sourceType) => {
+    if (sourceType === "virtual" && snapshot) {
+      return datasetsBySourceType.virtual.map((dataset) => {
+        const sourceDataset = snapshot.definitionsById.get(dataset.id);
+        if (
+          !sourceDataset ||
+          sourceDataset.datasetId !== dataset.id ||
+          sourceDataset.workspaceId !== snapshot.workspaceId
+        ) {
+          throw new Error(
+            "The virtual source is outside the verified snapshot",
+          );
+        }
+        return { dataset, sourceDataset, sourceType: "virtual" as const };
+      });
+    }
     return _getExtractorsForSourceType({
       sourceType,
       datasetsBySourceType,

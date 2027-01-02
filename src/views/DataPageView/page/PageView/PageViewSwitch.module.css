@@ -1,0 +1,16 @@
+.pageViewSwitchLabel {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xxs);
+}
+
+@container app-toolbar (width < 900px) {
+  .pageViewSwitchName {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+  }
+}

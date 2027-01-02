@@ -1,5 +1,6 @@
 import { Popover } from "@mantine/core";
 import css from "./FilterPopoverShell.module.css";
+import type { PopoverProps } from "@mantine/core";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 
 type Props = {
@@ -20,6 +21,8 @@ type Props = {
   withinPortal?: boolean;
   /** The side of the button it opens on, unless that one has no room. */
   position?: "bottom-start" | "top-start";
+  boundary?: HTMLElement | null;
+  width?: number;
   children: ReactNode;
 };
 
@@ -37,6 +40,32 @@ function _closeOnEscape({
   }
 }
 
+const FILTER_POPOVER_MIDDLEWARES = {
+  flip: true,
+  shift: { padding: 16 },
+  // Against the window, scrolling the page brings nothing into reach.
+  size: { padding: 16 },
+};
+
+function _getMiddlewares(
+  boundary: Props["boundary"],
+): PopoverProps["middlewares"] {
+  if (!boundary) {
+    return FILTER_POPOVER_MIDDLEWARES;
+  }
+  const options = { boundary, padding: 16 };
+  return {
+    flip: options,
+    shift: options,
+    size: {
+      ...options,
+      apply: ({ availableHeight, elements }) => {
+        elements.floating.style.maxHeight = `${availableHeight}px`;
+      },
+    },
+  };
+}
+
 /** The popover that a filter's chip and "Add page filter" open. */
 export function FilterPopoverShell({
   isOpen,
@@ -46,6 +75,8 @@ export function FilterPopoverShell({
   target,
   withinPortal = true,
   position = "bottom-start",
+  boundary,
+  width,
   children,
 }: Readonly<Props>): ReactNode {
   return (
@@ -55,20 +86,19 @@ export function FilterPopoverShell({
       floatingStrategy={withinPortal ? "absolute" : "fixed"}
       onChange={onOpenChange}
       position={position}
-      width="var(--filter-popover-width)"
-      middlewares={{
-        flip: true,
-        shift: { padding: 16 },
-        // Against the window, scrolling the page brings nothing into reach.
-        size: withinPortal ? false : { padding: 16 },
-      }}
+      width={width ? `calc(${width}px)` : "var(--filter-popover-width)"}
+      middlewares={_getMiddlewares(boundary)}
+      preventPositionChangeWhenVisible={false}
       trapFocus
+      dismissMode="legacy"
+      clickOutsideCapture
       closeOnEscape={false}
       returnFocus={false}
     >
       <Popover.Target>{target}</Popover.Target>
       <Popover.Dropdown
         className={css.filterPopoverDropdown}
+        data-filter-popover
         data-fixed={withinPortal ? undefined : true}
         aria-label={label}
         // Otherwise the dialog takes the name of the button that opened it. An

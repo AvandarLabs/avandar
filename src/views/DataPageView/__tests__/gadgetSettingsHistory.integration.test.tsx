@@ -5,6 +5,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { act, fireEvent, render, screen, within } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { GadgetSettingsContext } from "@/views/DataPageView/gadgets/GadgetSettingsContext";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -156,6 +157,7 @@ function setup() {
         return false;
       },
       onEnterTitle: () => {},
+      interactions: createPageInteractions(),
     }),
     content: DataPageEditorAdapter.toEditor({
       ...DataPageDocument.makeEmpty(),

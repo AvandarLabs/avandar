@@ -6,6 +6,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageFilterBar } from "@/views/DataPageView/page/filters/PageFilterBar/PageFilterBar";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -101,6 +102,7 @@ function _makeEditor(filters: DataPageDocument.Filter[]) {
     element: document.body.appendChild(document.createElement("div")),
     extensions: createDataPageExtensions({
       widgetHosts,
+      interactions: createPageInteractions(),
       onEnterGadget: () => {
         return false;
       },

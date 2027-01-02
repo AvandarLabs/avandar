@@ -162,17 +162,71 @@ async function _queryArrowTable(
   return new Table(batches);
 }
 
-async function _executeParquetQuery(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    conn: duckdb.AsyncDuckDBConnection;
-    queryStringToUse: string;
-  }>,
-): Promise<Blob> {
-  const { client, conn, queryStringToUse } = options;
+async function _readJsResult<RowObject extends UnknownRow>({
+  conn,
+  queryStringToUse,
+  options,
+  client,
+}: Readonly<{
+  conn: duckdb.AsyncDuckDBConnection;
+  queryStringToUse: string;
+  options: RawQueryOptions;
+  client: DuckDbClientOperations;
+}>): Promise<QueryResult.T<RowObject>> {
+  const arrowTable = await _queryArrowTable({
+    conn,
+    sql: queryStringToUse,
+    signal: options.signal,
+    includeStatementDiagnostics:
+      options.includeStatementDiagnostics === true &&
+      options.conn === undefined,
+  });
+  return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
+}
+
+function _reportRawQueryFailure({
+  client,
+  error,
+  queryString,
+  queryStringToUse,
+}: Readonly<{
+  client: DuckDbClientOperations;
+  error: unknown;
+  queryString: string;
+  queryStringToUse: string;
+}>): never {
+  client.logger.error(error, {
+    executedQueryString: queryStringToUse,
+    templatedQueryString: queryString,
+  });
+  throw error;
+}
+
+async function _createExportView({
+  conn,
+  queryStringToUse,
+}: Readonly<{
+  conn: duckdb.AsyncDuckDBConnection;
+  queryStringToUse: string;
+}>): Promise<string> {
   const tempViewName = uuid();
   await conn.query(`CREATE TEMP VIEW "${tempViewName}" AS ${queryStringToUse}`);
-  return client.exportTableAsParquet(tempViewName, conn);
+  return tempViewName;
+}
+
+function _listenForRawQueryAbort({
+  conn,
+  signal,
+}: Readonly<{ conn: duckdb.AsyncDuckDBConnection; signal?: AbortSignal }>):
+  | (() => Promise<void>)
+  | undefined {
+  return (
+    signal &&
+    abortDuckDbQuery({
+      signal,
+      connection: conn,
+    })
+  );
 }
 
 async function _executeRawQuery<RowObject extends UnknownRow>(
@@ -187,32 +241,32 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
   const conn = options.conn ?? (await client.connect());
   let removeAbortListener: (() => Promise<void>) | undefined;
   try {
-    removeAbortListener =
-      options.signal &&
-      abortDuckDbQuery({
-        signal: options.signal,
-        connection: conn,
-      });
+    removeAbortListener = _listenForRawQueryAbort({
+      conn,
+      signal: options.signal,
+    });
     client.logger.log("Executing query", { query: queryStringToUse });
     if ((options.returnType ?? "js") === "js") {
-      const arrowTable = await _queryArrowTable({
-        conn,
-        sql: queryStringToUse,
-        signal: options.signal,
-        includeStatementDiagnostics:
-          options.includeStatementDiagnostics === true &&
-          options.conn === undefined,
-      });
-      return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
+      return await _readJsResult<RowObject>({ ...input, conn });
     }
-    return await _executeParquetQuery({ client, conn, queryStringToUse });
+    const tempViewName = await _createExportView({ conn, queryStringToUse });
+    // COPY is a separate statement on the same connection. Settle the
+    // CREATE listener before the export installs its own cancellation.
+    if (removeAbortListener) {
+      await removeAbortListener();
+      removeAbortListener = undefined;
+    }
+    return options.signal
+      ? await client.exportTableAsParquet(tempViewName, conn, options.signal)
+      : await client.exportTableAsParquet(tempViewName, conn);
   } catch (error) {
     options.signal?.throwIfAborted();
-    client.logger.error(error, {
-      executedQueryString: queryStringToUse,
-      templatedQueryString: queryString,
+    return _reportRawQueryFailure({
+      client,
+      error,
+      queryString,
+      queryStringToUse,
     });
-    throw error;
   } finally {
     await removeAbortListener?.();
     if (conn !== options.conn) {
@@ -256,6 +310,46 @@ export async function runDuckDbRawQuery<RowObject extends UnknownRow>(
   });
 }
 
+async function _copyParquet(
+  options: Parameters<typeof exportDuckDbTableAsParquet>[0],
+): Promise<Blob> {
+  const { client, conn, tableOrViewName, signal } = options;
+  signal?.throwIfAborted();
+  const db = await client.getDb();
+  const tempParquetFileName = `${tableOrViewName}.temp`;
+  // The view's data is read by COPY, after both CREATE and getDb settle.
+  signal?.throwIfAborted();
+  let copied = false;
+  try {
+    await client.runRawQuery(
+      `COPY '$tableName$' TO '$parquetFileName$' (
+        FORMAT 'parquet',
+        COMPRESSION 'ZSTD'
+      )`,
+      {
+        conn,
+        ...(signal ? { signal } : {}),
+        params: {
+          tableName: tableOrViewName,
+          parquetFileName: tempParquetFileName,
+        },
+      },
+    );
+    copied = true;
+    signal?.throwIfAborted();
+    const parquetBuffer = (await db.copyFileToBuffer(
+      tempParquetFileName,
+    )) as Uint8Array<ArrayBuffer>;
+    signal?.throwIfAborted();
+    return new Blob([parquetBuffer], { type: MIMEType.APPLICATION_PARQUET });
+  } finally {
+    // Remove the export file during cleanup.
+    if (copied || signal?.aborted) {
+      await db.dropFile(tempParquetFileName);
+    }
+  }
+}
+
 /**
  * Exports a table or view as a Parquet file using ZSTD compression (default).
  *
@@ -265,45 +359,22 @@ export async function runDuckDbRawQuery<RowObject extends UnknownRow>(
  * @param options.tableOrViewName The name of the table or view to export as a
  * Parquet blob.
  * @param options.conn An existing connection to reuse, if any.
+ * @param options.signal Cancels evaluation of the view during COPY.
  */
 export async function exportDuckDbTableAsParquet(
   options: Readonly<{
     client: DuckDbClientOperations;
     tableOrViewName: string;
     conn?: duckdb.AsyncDuckDBConnection;
+    signal?: AbortSignal;
   }>,
 ): Promise<Blob> {
-  const { client, conn, tableOrViewName } = options;
+  const { client, conn, tableOrViewName, signal } = options;
   try {
-    const db = await client.getDb();
-    const tempParquetFileName = `${tableOrViewName}.temp`;
-    await client.runRawQuery(
-      `COPY '$tableName$' TO '$parquetFileName$' (
-          FORMAT 'parquet',
-          COMPRESSION 'ZSTD'
-        )`,
-      {
-        conn,
-        params: {
-          tableName: tableOrViewName,
-          parquetFileName: tempParquetFileName,
-        },
-      },
-    );
-
-    const parquetBuffer = (await db.copyFileToBuffer(
-      tempParquetFileName,
-    )) as Uint8Array<ArrayBuffer>;
-
-    const parquetBlob = new Blob([parquetBuffer], {
-      type: MIMEType.APPLICATION_PARQUET,
-    });
-
-    await db.dropFile(tempParquetFileName);
-    return parquetBlob;
+    return await _copyParquet(options);
   } catch (error) {
-    // drop the view so it's not left behind
     await conn?.query(`DROP VIEW IF EXISTS "${tableOrViewName}"`);
+    signal?.throwIfAborted();
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
     client.logger.error(error, {

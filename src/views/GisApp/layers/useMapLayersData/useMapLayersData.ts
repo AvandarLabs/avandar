@@ -10,6 +10,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LayerQueryContext } from "./layerQueryOptions";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { MapOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 import type { RefObject } from "react";
 
@@ -22,6 +23,8 @@ type LayerQueryResult = {
 };
 
 type UseMapLayersDataOptions = {
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
+  onGrantDenied?: (grantId: string) => void;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;
   zoom?: number;
@@ -77,6 +80,11 @@ type LastLayerData = {
   viewFreeKeyHash: string;
 };
 
+type ViewFreeKeyContext = Pick<
+  LayerQueryContext,
+  "workspaceId" | "overlay" | "layers" | "virtualDatasetSnapshot"
+>;
+
 /**
  * Hashes a layer's query key without its view contexts, so the hash ignores
  * the zoom band and the simplification latitude but changes with anything
@@ -92,7 +100,7 @@ function _makeViewFreeKeyHashFromLayer({
   context,
 }: {
   layer: MapLayer.T;
-  context: Pick<LayerQueryContext, "workspaceId" | "overlay" | "layers">;
+  context: ViewFreeKeyContext;
 }): string {
   return hashKey([
     context.workspaceId,
@@ -103,6 +111,9 @@ function _makeViewFreeKeyHashFromLayer({
       context.layers,
       undefined,
     ),
+    ...(context.virtualDatasetSnapshot
+      ? [context.virtualDatasetSnapshot.grantId]
+      : []),
   ]);
 }
 
@@ -119,7 +130,7 @@ type HashedLayer = {
  * `_makeLastDataByLayerIdFromResults` see the same hash for each layer.
  */
 function _makeHashedLayersFromContext(
-  context: Pick<LayerQueryContext, "workspaceId" | "overlay" | "layers">,
+  context: ViewFreeKeyContext,
 ): HashedLayer[] {
   return context.layers.map((layer) => {
     return {
@@ -210,6 +221,27 @@ function _toLayerQueryStateMap({
   );
 }
 
+type LastLayerState = Parameters<
+  typeof _makeLastDataByLayerIdFromResults
+>[0] & {
+  lastDataByLayerIdRef: { current: ReadonlyMap<MapLayer.Id, LastLayerData> };
+};
+
+function useRememberLastLayerData({
+  hashedLayers,
+  results,
+  lastDataByLayerIdRef,
+}: Readonly<LastLayerState>): void {
+  // Runs after every commit: the `useQueries` result is a new array on each
+  // render, so it cannot serve as a dependency.
+  useEffect(function rememberLastLayerData() {
+    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults({
+      hashedLayers,
+      results,
+    });
+  });
+}
+
 /**
  * Runs the independent structured query for every configured map layer.
  *
@@ -218,6 +250,8 @@ function _toLayerQueryStateMap({
  */
 export function useMapLayersData({
   layers,
+  virtualDatasetSnapshot,
+  onGrantDenied,
   workspaceId,
   zoom = 0,
   simplificationReferenceLatitude = 0,
@@ -232,6 +266,8 @@ export function useMapLayersData({
   );
   const context = {
     layers,
+    virtualDatasetSnapshot,
+    onGrantDenied,
     workspaceId,
     zoomBand: Math.max(0, Math.min(24, Math.floor(zoom))),
     simplificationReferenceLatitude,
@@ -249,14 +285,7 @@ export function useMapLayersData({
       return createLayerQuery({ layer, context, viewFreeKeyHash });
     }),
   });
-  // Runs after every commit: the `useQueries` result is a new array on each
-  // render, so it cannot serve as a dependency.
-  useEffect(function rememberLastLayerData() {
-    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults({
-      hashedLayers,
-      results,
-    });
-  });
+  useRememberLastLayerData({ hashedLayers, results, lastDataByLayerIdRef });
   return _toLayerQueryStateMap({
     layers,
     overlay,

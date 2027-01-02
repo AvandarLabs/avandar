@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { setDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
@@ -107,6 +108,7 @@ function _setup(blocks: DataPageDocument.GadgetBlock[]): void {
     element,
     extensions: createDataPageExtensions({
       widgetHosts,
+      interactions: createPageInteractions(),
       onEnterGadget: () => {
         return false;
       },

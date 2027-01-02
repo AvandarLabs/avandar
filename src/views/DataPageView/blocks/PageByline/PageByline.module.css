@@ -1,0 +1,22 @@
+.pageBylineSubtitle {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  font-size: 1.25em;
+  line-height: 1.45;
+  margin-block-start: 8px;
+  max-inline-size: 38em;
+  overflow-wrap: anywhere;
+}
+
+.pageBylineDetails {
+  color: var(--page-quiet-color, var(--mantine-color-dimmed));
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 8px 24px;
+  margin-block-start: 16px;
+}
+
+.pageBylineDetails > span {
+  max-inline-size: min(100%, 38em);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,13 @@
+.dataPageImagePlaceholder {
+  align-items: center;
+  aspect-ratio: var(--picture-ratio, auto);
+  background: var(--mantine-color-neutral-1);
+  border-radius: 6px;
+  color: var(--mantine-color-neutral-7);
+  display: flex;
+  font-size: 14px;
+  inline-size: 100%;
+  justify-content: center;
+  max-inline-size: var(--picture-width, 100%);
+  text-align: center;
+}

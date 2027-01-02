@@ -46,6 +46,8 @@ create table public.data_pages (
   snapshot_transition_prior_revision uuid,
   snapshot_transition_prior_visibility public.data_page_visibility,
   snapshot_transition_target_visibility public.data_page_visibility,
+  -- What the page was started as. The new editor always sends a value.
+  page_type public.data_page_type not null default 'dashboard',
   constraint data_pages__settled_snapshot_consistent check (
     snapshot_transition_kind is not null or
     (

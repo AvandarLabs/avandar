@@ -18,6 +18,7 @@ function _makeDataPage(blockCount: number): DataPage.T {
     // reachable from the editor regardless of publication state.
     visibility: "draft",
     isRestricted: false,
+    pageType: "dashboard",
     ownerId: "00000000-0000-4000-8000-000000000002" as DataPage.T["ownerId"],
     ownerProfileId:
       "00000000-0000-4000-8000-000000000003" as DataPage.T["ownerProfileId"],

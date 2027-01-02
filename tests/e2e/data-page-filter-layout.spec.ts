@@ -12,10 +12,91 @@ import {
   searchCountyText,
 } from "./helpers/pageFilters/pageFilterControlsHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
+import {
+  PHONE_LONG_NAME,
+  withPhoneFilters,
+} from "./helpers/pageFilters/withPhoneFilters";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
+import { choosePageView } from "./readerScenarioFixtures";
 
 test.describe("page filter layout", () => {
   const { withPage } = setUpPageFilterSuite();
+
+  test("the second filter list fits the phone frame", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPage({
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      run: async (page) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await addCountyFilter(page);
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Add page filter" }).click();
+        await page.getByRole("option", { name: /^date/i }).first().click();
+        await page.keyboard.press("Escape");
+        await choosePageView(page, "phone");
+        const frame = page.getByRole("region", { name: "Phone view" });
+        await frame.getByRole("button", { name: /^date, /i }).click();
+        const list = page.getByRole("dialog", { name: "date", exact: true });
+        await expect(list).toBeVisible();
+        await expect(async () => {
+          const frameBox = (await frame.boundingBox())!;
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 356)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - frameBox.x - 17)).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
+
+  test("a short saved phone page leaves room for filter values", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      count: 2,
+      emptyDefaults: true,
+      numberOnly: true,
+      shortPage: true,
+      run: async (page) => {
+        await page
+          .getByRole("button", { name: `${PHONE_LONG_NAME}, All` })
+          .tap();
+        const list = page.getByRole("dialog", {
+          name: PHONE_LONG_NAME,
+          exact: true,
+        });
+        const values = ["Alameda", "Kern"].map((name) => {
+          return list.getByRole("option", { name, exact: true });
+        });
+        for (const value of values) {
+          await expect(value).toBeVisible({ timeout: MEDIUM_WAIT });
+          await expect(value).toBeInViewport({ ratio: 0.99 });
+        }
+        await expect(async () => {
+          const box = (await list.boundingBox())!;
+          expect(Math.abs(box.width - 343)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.x - 16)).toBeLessThanOrEqual(1);
+          for (const value of values) {
+            const valueBox = (await value.boundingBox())!;
+            expect(valueBox.y).toBeGreaterThanOrEqual(box.y - 1);
+            expect(valueBox.y + valueBox.height).toBeLessThanOrEqual(
+              box.y + box.height + 1,
+            );
+          }
+        }).toPass({ timeout: MEDIUM_WAIT });
+      },
+    });
+  });
 
   test("the bar stays in reach and covers no block scrolled into view", async ({
     browser,

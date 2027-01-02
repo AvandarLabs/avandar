@@ -122,6 +122,16 @@ async function _loadRows({
     : { status: "ready", result: { type: "rows", rows: result } };
 }
 
+function _loadedMapResult(): GadgetLoad {
+  return { status: "ready", result: { type: "map" } };
+}
+
+function _usesReaderMapAccess(
+  request: Parameters<GadgetDataSource["load"]>[0],
+): boolean {
+  return request.checkMapAccessInViewer === true && request.kind === "map";
+}
+
 async function _loadGadget({
   workspaceId,
   inWorkspace,
@@ -137,6 +147,11 @@ async function _loadGadget({
     if (!request.isReady) {
       return { status: "unavailable", reason: "failed" };
     }
+    const loadRequest = request.loadRequest;
+    if (_usesReaderMapAccess(request) && loadRequest.type === "map") {
+      // ReaderMapViewerAccess handles drawing the live configuration.
+      return _loadedMapResult();
+    }
     const reason = await _getUnavailableReason({
       workspaceId,
       inWorkspace,
@@ -145,9 +160,8 @@ async function _loadGadget({
     if (reason) {
       return { status: "unavailable", reason };
     }
-    const loadRequest = request.loadRequest;
     if (loadRequest.type === "map") {
-      return { status: "ready", result: { type: "map" } };
+      return _loadedMapResult();
     }
     if (loadRequest.type !== "rows") {
       return { status: "unavailable", reason: "failed" };

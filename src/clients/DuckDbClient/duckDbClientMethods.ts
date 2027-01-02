@@ -242,10 +242,11 @@ export function createDuckDbParquetMethods(
         client: getOperations(),
       });
     },
-    exportTableAsParquet: async (tableOrViewName, conn) => {
+    exportTableAsParquet: async (tableOrViewName, conn, signal) => {
       return await exportDuckDbTableAsParquet({
         client: getOperations(),
         conn,
+        signal,
         tableOrViewName,
       });
     },

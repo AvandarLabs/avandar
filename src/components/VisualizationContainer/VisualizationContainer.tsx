@@ -25,6 +25,9 @@ type Props = {
   /** The visualization config that drives what is rendered. */
   vizConfig: AvaVizConfig;
 
+  /** Keeps a locally sized built-in plot mounted when its root is hidden. */
+  retainPlotSize?: boolean;
+
   /**
    * Opens the settings the chart is configured in, for a built-in chart that
    * cannot be drawn yet to offer as a button. Leave it out where the chart
@@ -49,6 +52,7 @@ export function VisualizationContainer({
   dateColumns,
   vizConfig,
   onOpenVizSettings,
+  retainPlotSize,
 }: Props): JSX.Element {
   if (vizConfig.vizType === "plugin") {
     return (
@@ -68,6 +72,7 @@ export function VisualizationContainer({
       dateColumns={dateColumns}
       vizConfig={vizConfig}
       onOpenVizSettings={onOpenVizSettings}
+      retainPlotSize={retainPlotSize}
     />
   );
 }

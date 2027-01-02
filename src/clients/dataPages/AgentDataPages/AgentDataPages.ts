@@ -1,6 +1,7 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { countDataPageTiles } from "@/clients/dataPages/findDataPageTile/findDataPageTile";
 import { updateDataPageRowIfUnchanged } from "@/clients/dataPages/updateDataPageRowIfUnchanged";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
@@ -36,14 +37,18 @@ async function loadWorkspaceDataPageCandidates(
   const dataPages = await DataPageClient.getAll({
     where: { workspace_id: { eq: workspaceId } },
   });
-  return dataPages.map((dataPage) => {
-    return {
-      id: dataPage.id,
-      name: dataPage.name,
-      chartCount: countDataPageTiles(dataPage.config),
-      updatedAt: dataPage.updatedAt,
-    };
-  });
+  return dataPages
+    .filter((dataPage) => {
+      return !isNewFormatConfig(dataPage.config);
+    })
+    .map((dataPage) => {
+      return {
+        id: dataPage.id,
+        name: dataPage.name,
+        chartCount: countDataPageTiles(dataPage.config),
+        updatedAt: dataPage.updatedAt,
+      };
+    });
 }
 
 function canEditDataPage(dataPageId: string): Promise<boolean> {

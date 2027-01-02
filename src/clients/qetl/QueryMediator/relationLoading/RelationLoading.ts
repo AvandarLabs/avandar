@@ -1,5 +1,6 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
+import { makeIdLookupRecord } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -32,6 +33,7 @@ import type { RelationRegistry } from "@/clients/qetl/RelationRegistry/RelationR
 import type { ILogger } from "@avandar/logger";
 
 type FetchRelationSourceOptions = {
+  signal?: AbortSignal;
   relationSource: RelationSource;
   datasetDuckDbLease: DatasetDuckDbLease;
   runQuery: QetlRunQuery;
@@ -42,6 +44,7 @@ type FetchRelationSourceOptions = {
 
 /** Input to {@link RelationLoading.fetchRelationBytes}. */
 type FetchRelationBytesOptions = {
+  signal?: AbortSignal;
   datasetDuckDbLease: DatasetDuckDbLease;
   growFromColumnsByDatasetId: NeededColumnsByDatasetId;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -53,6 +56,7 @@ type FetchRelationBytesOptions = {
 
 /** Input to {@link RelationLoading.loadRelationBytes}. */
 type LoadRelationBytesOptions = {
+  signal?: AbortSignal;
   /**
    * The catalog's replacements and projection keys for the query's datasets,
    * or undefined for a `stored` session, whose relations load as their
@@ -133,6 +137,7 @@ async function _fetchRelationSource(
     { ref, columns: acquireSet },
     { workspaceId: dataset.workspaceId, logger: _relationLogger },
   );
+  options.signal?.throwIfAborted();
   return {
     columns: acquireSet,
     datasetId: dataset.id,
@@ -164,6 +169,7 @@ async function _fetchRelationBytes(
       // Chaining on the prior promise keeps fetches sequential.
       // react-doctor-disable-next-line
       const priorBytes = await priorBytesPromise;
+      options.signal?.throwIfAborted();
       // react-doctor-disable-next-line
       const relationBytes = await _fetchRelationSource({
         ...options,
@@ -200,6 +206,53 @@ function _getRecordedProjectionKey({
   );
 }
 
+async function _loadQueryableRelation({
+  options,
+  relation,
+}: Readonly<{
+  options: Readonly<LoadRelationBytesOptions>;
+  relation: LoadRelationBytesOptions["relations"][number];
+}>): Promise<void> {
+  options.signal?.throwIfAborted();
+  const replacements =
+    options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
+    [];
+  if (options.signal) {
+    QueryableRelationColumns.forget(relation.datasetId);
+  }
+  await DuckDbClient.loadParquet({
+    ...(options.signal ? { signal: options.signal } : {}),
+    tableName: relation.datasetId,
+    blob: relation.parquetBlob,
+    datasetDuckDbLease: options.datasetDuckDbLease,
+    filtersColumnReplacementsToFile:
+      relation.columns === "all" && relation.definition?.kind === "virtual_sql",
+    columnReplacements: makeIdLookupRecord(
+      replacements.filter((replacement) => {
+        return _isReplacementInLoadedRelation({
+          loadedColumns: relation.columns,
+          replacement,
+        });
+      }),
+      { key: "originalName" },
+    ),
+  });
+  // Cancellation can race a successful load's return to this caller.
+  if (options.signal?.aborted) {
+    DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(relation.datasetId);
+    options.signal.throwIfAborted();
+  }
+  QueryableRelationColumns.remember({
+    datasetId: relation.datasetId,
+    columns: relation.columns,
+    staleAt: relation.staleAt,
+    projectionKey: _getRecordedProjectionKey({
+      columnReplacements: options.columnReplacements,
+      datasetId: relation.datasetId,
+    }),
+  });
+}
+
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, each with its own replacements narrowed to the
@@ -209,37 +262,19 @@ async function _loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
 ): Promise<void> {
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
-  await promiseMap(options.relations, async (relation) => {
-    const replacements =
-      options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
-      [];
-    await DuckDbClient.loadParquet({
-      tableName: relation.datasetId,
-      blob: relation.parquetBlob,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      filtersColumnReplacementsToFile:
-        relation.columns === "all" &&
-        relation.definition?.kind === "virtual_sql",
-      columnReplacements: makeIdLookupRecord(
-        replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation({
-            loadedColumns: relation.columns,
-            replacement,
-          });
-        }),
-        { key: "originalName" },
-      ),
-    });
-    QueryableRelationColumns.remember({
-      datasetId: relation.datasetId,
-      columns: relation.columns,
-      staleAt: relation.staleAt,
-      projectionKey: _getRecordedProjectionKey({
-        columnReplacements: options.columnReplacements,
-        datasetId: relation.datasetId,
-      }),
-    });
+  const loads = options.relations.map((relation) => {
+    return _loadQueryableRelation({ options, relation });
   });
+  try {
+    await Promise.all(loads);
+  } catch (error) {
+    if (options.signal) {
+      // All started loads must finish cleanup under this lease.
+      await Promise.allSettled(loads);
+      options.signal.throwIfAborted();
+    }
+    throw error;
+  }
 }
 
 /** Probes the storage cache, fetches misses, then loads bytes for a query. */

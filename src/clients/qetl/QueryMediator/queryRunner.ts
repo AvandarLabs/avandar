@@ -5,8 +5,8 @@ import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelati
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/createNestedQueryContext";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
-import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
+import { NestedQueryOptions } from "./NestedQueryOptions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -31,17 +31,26 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
   }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { runnerOptions, queryOptions } = options;
+  const readerSignal = queryOptions.virtualDatasetSnapshot
+    ? queryOptions.signal
+    : undefined;
+  // Queuing for the lease can outlive the reader's authorization.
+  readerSignal?.throwIfAborted();
   await runnerOptions.prepareDuckDbDatasets?.({
     datasetIds: queryOptions.queryDependencies,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
   });
+  readerSignal?.throwIfAborted();
   await loadQueryRelations(options);
+  readerSignal?.throwIfAborted();
   // Strictly after the datasets: a concept's view reads their `ava_rows_`
   // views, and DuckDB binds a view's sources when it is defined.
   await loadConceptRelations({
     conceptRelations: queryOptions.conceptRelations,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    ...(readerSignal ? { signal: readerSignal } : {}),
   });
+  readerSignal?.throwIfAborted();
   const duckDbQueryOptions = {
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
     datasetTableReadMode: runnerOptions.duckDbReadMode,
@@ -261,77 +270,64 @@ function _runCoordinatedLeasedQuery<
   });
 }
 
-function _getRebuildKey(options: {
+type NestedRunOptions = {
+  runnerOptions: QetlRunnerOptions;
   queryOptions: RunQetlQueryOptions;
-  nestedOptions: RunQetlQueryOptions;
-}): string | undefined {
-  const { queryOptions, nestedOptions } = options;
-  const datasetId = nestedOptions.derivedDatasetId;
-  if (
-    !isRebuildingVirtualDatasets(queryOptions) ||
-    nestedOptions.returnType !== "parquet" ||
-    datasetId === undefined
-  ) {
-    return undefined;
+  activeDatasetIds: readonly Dataset.Id[];
+  context: NestedQueryContext;
+};
+
+function _runNestedQuery(
+  options: Readonly<NestedRunOptions & { nestedOptions: RunQetlQueryOptions }>,
+): Promise<Blob | QueryResult.T<UnknownRow>> {
+  const {
+    runnerOptions,
+    queryOptions,
+    activeDatasetIds,
+    context,
+    nestedOptions,
+  } = options;
+  if (queryOptions.virtualDatasetSnapshot) {
+    queryOptions.signal?.throwIfAborted();
   }
-  const assertionRootId = queryOptions.derivedDatasetId ?? datasetId;
-  return queryOptions.assertQueryRelations === undefined
-    ? datasetId
-    : `${assertionRootId}:${datasetId}`;
+  const datasetId = nestedOptions.derivedDatasetId;
+  if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
+    throw new CircularVirtualDatasetDependencyError(datasetId);
+  }
+  const rebuildKey = NestedQueryOptions.getRebuildKeyFromQueryOptions({
+    queryOptions,
+    nestedOptions,
+  });
+  const cached =
+    rebuildKey === undefined ? undefined : context.rebuiltBlobs.get(rebuildKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const running = _runWithNestedQueries({
+    runnerOptions,
+    context,
+    activeDatasetIds:
+      datasetId === undefined
+        ? activeDatasetIds
+        : [...activeDatasetIds, datasetId],
+    queryOptions: NestedQueryOptions.makeFromQueryOptions({
+      queryOptions,
+      nestedOptions,
+    }),
+  });
+  if (rebuildKey !== undefined) {
+    context.rebuiltBlobs.set(rebuildKey, running);
+  }
+  return running;
 }
 
-function _toNestedQueryOptions(options: {
-  queryOptions: RunQetlQueryOptions;
-  nestedOptions: RunQetlQueryOptions;
-}): RunQetlQueryOptions {
-  const { queryOptions, nestedOptions } = options;
-  return {
-    ...nestedOptions,
-    isNestedQuery: true,
-    derivedDatasetId:
-      queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
-    rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
-    ...(queryOptions.assertQueryRelations
-      ? { assertQueryRelations: queryOptions.assertQueryRelations }
-      : {}),
-  };
-}
 /** Runs nested queries with path checks and per-execution rebuild promises. */
 function _runWithNestedQueries(
-  params: Readonly<{
-    runnerOptions: QetlRunnerOptions;
-    queryOptions: RunQetlQueryOptions;
-    activeDatasetIds: readonly Dataset.Id[];
-    context: NestedQueryContext;
-  }>,
+  params: Readonly<NestedRunOptions>,
 ): Promise<Blob | QueryResult.T<UnknownRow>> {
-  const { runnerOptions, queryOptions, activeDatasetIds, context } = params;
+  const { context, runnerOptions, queryOptions } = params;
   const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
-    const datasetId = nestedOptions.derivedDatasetId;
-    if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
-      throw new CircularVirtualDatasetDependencyError(datasetId);
-    }
-    const rebuildKey = _getRebuildKey({ queryOptions, nestedOptions });
-    const cached =
-      rebuildKey === undefined
-        ? undefined
-        : context.rebuiltBlobs.get(rebuildKey);
-    if (cached !== undefined) {
-      return cached;
-    }
-    const running = _runWithNestedQueries({
-      runnerOptions,
-      context,
-      activeDatasetIds:
-        datasetId === undefined
-          ? activeDatasetIds
-          : [...activeDatasetIds, datasetId],
-      queryOptions: _toNestedQueryOptions({ queryOptions, nestedOptions }),
-    });
-    if (rebuildKey !== undefined) {
-      context.rebuiltBlobs.set(rebuildKey, running);
-    }
-    return running;
+    return _runNestedQuery({ ...params, nestedOptions });
   };
   return _runQuery({
     context,
@@ -345,7 +341,17 @@ function _runWithNestedQueries(
 export function createQetlQueryRunner(
   runnerOptions: Readonly<QetlRunnerOptions>,
 ): QetlRunQuery {
-  const runQuery = async (queryOptions: Readonly<RunQetlQueryOptions>) => {
+  const runQuery = async (options: Readonly<RunQetlQueryOptions>) => {
+    // A cancelled view ends one request. Only a denial ends the grant.
+    const revocation = options.virtualDatasetSnapshot?.revocation.signal;
+    const queryOptions = revocation
+      ? {
+          ...options,
+          signal: options.signal
+            ? AbortSignal.any([revocation, options.signal])
+            : revocation,
+        }
+      : options;
     const context = createNestedQueryContext({ runnerOptions, queryOptions });
     try {
       return await _runWithNestedQueries({

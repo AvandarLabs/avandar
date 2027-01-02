@@ -1,3 +1,6 @@
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import {
   isSpatialMapLayerBinding,
@@ -9,11 +12,14 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { MapOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 import type { UseQueryOptions } from "@tanstack/react-query";
 
 /** The render inputs every layer's query reads, including its last data. */
 export type LayerQueryContext = {
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
+  onGrantDenied?: (grantId: string) => void;
   layers: readonly MapLayer.T[];
   workspaceId: Workspace.Id;
   zoomBand: number;
@@ -108,6 +114,9 @@ function _buildLayerQueryKey({
       context.layers,
       isLatLngPointLayer ? { zoomBand: context.zoomBand } : undefined,
     ),
+    ...(context.virtualDatasetSnapshot
+      ? [context.virtualDatasetSnapshot.grantId]
+      : []),
   ];
 }
 
@@ -133,6 +142,46 @@ function _isLayerQueryEnabled({
   );
 }
 
+async function _runLayerQueryWithAccess({
+  layer,
+  context,
+  signal,
+}: Readonly<{
+  layer: MapLayer.T;
+  context: LayerQueryContext;
+  signal: AbortSignal;
+}>): Promise<MapLayerDataResult> {
+  try {
+    return await runMapLayerQuery({
+      layer,
+      context: {
+        stack: context.layers,
+        virtualDatasetSnapshot: context.virtualDatasetSnapshot,
+        workspaceId: context.workspaceId,
+        zoomBand: context.zoomBand,
+        simplificationReferenceLatitude:
+          context.simplificationReferenceLatitude,
+        datasets: context.datasets,
+        datasetColumns: context.datasetColumns,
+        overlay: context.overlay,
+        jitterSalt: context.jitterSalt,
+      },
+      signal,
+    });
+  } catch (error) {
+    if (
+      context.virtualDatasetSnapshot &&
+      (error instanceof WorkspaceMembershipDeniedError ||
+        error instanceof WorkspaceRelationsDeniedError ||
+        error instanceof ConceptRelationDeniedError)
+    ) {
+      context.virtualDatasetSnapshot.revocation.abort(error);
+      context.onGrantDenied?.(context.virtualDatasetSnapshot.grantId);
+    }
+    throw error;
+  }
+}
+
 /** Builds one layer's query options from the render context. */
 export function createLayerQuery({
   layer,
@@ -151,6 +200,9 @@ export function createLayerQuery({
 
   return {
     enabled: isEnabled,
+    ...(context.virtualDatasetSnapshot
+      ? { gcTime: 0, meta: { persist: false } }
+      : {}),
 
     // `context.zoomBand` is read by `runLatLngLayer` but only enters the key
     // for a lat/lng layer, which is the only binding that reaches it: every
@@ -164,22 +216,8 @@ export function createLayerQuery({
       isEnabled,
       viewFreeKeyHash,
     }),
-    queryFn: async ({ signal }): Promise<MapLayerDataResult> => {
-      return await runMapLayerQuery({
-        layer,
-        context: {
-          stack: context.layers,
-          workspaceId: context.workspaceId,
-          zoomBand: context.zoomBand,
-          simplificationReferenceLatitude:
-            context.simplificationReferenceLatitude,
-          datasets: context.datasets,
-          datasetColumns: context.datasetColumns,
-          overlay: context.overlay,
-          jitterSalt: context.jitterSalt,
-        },
-        signal,
-      });
+    queryFn: ({ signal }) => {
+      return _runLayerQueryWithAccess({ layer, context, signal });
     },
   };
 }

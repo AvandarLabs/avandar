@@ -15,6 +15,7 @@ import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts
 import { DataPageTree } from "$/models/DataPage/DataPageDocument/DataPageTree.ts";
 import type {
   DataPageBlock,
+  DataPageBlockList,
   DataPageCanvasBlock,
   DataPageCanvasItem,
   DataPageCellBlock,
@@ -263,6 +264,26 @@ export const DataPageDocument = {
   },
 
   /**
+   * Enumerates blocks for ordered reader or author lists. Within a canvas,
+   * items follow their positions from top to bottom and from logical start.
+   */
+  getBlocksInReadingOrder: (
+    document: Readonly<DataPageDocumentT>,
+  ): DataPageBlock[] => {
+    return DataPageTree.getAllBlocks(document.blocks, "reading");
+  },
+
+  /**
+   * Groups siblings so readers can find what belongs under a heading in
+   * each column, canvas item, or container. Inner lists come first.
+   */
+  getBlockLists: (
+    document: Readonly<DataPageDocumentT>,
+  ): DataPageBlockList[] => {
+    return DataPageTree.getAllBlockLists(document.blocks);
+  },
+
+  /**
    * Every id a block on the page may not use: those of blocks, columns, and
    * canvas items, and of blocks this version cannot read.
    */
@@ -336,6 +357,8 @@ export namespace DataPageDocument {
   export type FieldLink = DataPageFieldLink;
   /** Anything that can sit directly on the page. */
   export type Block = DataPageBlock;
+  /** Blocks that follow each other, and the block that holds them, if any. */
+  export type BlockList = DataPageBlockList;
   /** A block that may also sit in a column or on a canvas area. */
   export type CellBlock = DataPageCellBlock;
   /** A block people type in, or a divider. */

@@ -1,20 +1,3 @@
-/* A height belongs to one block. It must not reach the blocks inside it. */
-@property --block-height {
-  inherits: false;
-  syntax: "*";
-}
-
-.gadget {
-  block-size: var(--block-height, auto);
-  position: relative;
-}
-
-/* A block whose words need more room than its height gets taller instead. */
-.gadget:has([data-grows]) {
-  block-size: auto;
-  min-block-size: var(--block-height, 0);
-}
-
 .gadgetSlot,
 .gadgetSlot > * {
   block-size: 100%;
@@ -48,6 +31,12 @@
 
 .gadget[class~="ProseMirror-selectednode"] > .gadgetBorder {
   border-color: var(--selected-border, var(--ava-border-focus));
+}
+
+/* On a canvas area the item around a gadget has these instead. */
+[data-lone-drawing] > * > .gadget > .gadgetBorder,
+[data-lone-drawing] > * > .gadget > [data-height-handle] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

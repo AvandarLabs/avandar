@@ -26,7 +26,6 @@ import {
   CASES_FILE,
   CLINIC_ROWS,
   CLINICS_FILE,
-  TOTAL,
 } from "./pageFilterRowsHelpers";
 import type { E2EWorkerDb } from "../../fixtures/e2e.fixture";
 import type { DevDataPage } from "../openDevDataPage";
@@ -38,27 +37,37 @@ type WithPageOptions = {
   baseURL: string | undefined;
   e2eWorkerDb: E2EWorkerDb;
   language?: "ar";
+  hasTouch?: boolean;
+  deviceScaleFactor?: number;
+  numberOnly?: boolean;
   run: (page: Page, devPage: DevDataPage) => Promise<void>;
 };
 
 /** Opens the page in a context that can keep the datasets' rows. */
 async function _withPage(
-  options: Readonly<WithPageOptions & { seeded: SeededPageFilterData }>,
+  options: Readonly<
+    WithPageOptions & { seeded: SeededPageFilterData; total: number }
+  >,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, language, run, seeded } = options;
   await withDataPageContext({
     browser,
     baseURL,
+    hasTouch: options.hasTouch,
+    deviceScaleFactor: options.deviceScaleFactor,
     run: async (context) => {
       const page = await context.newPage();
       await installDataHold(page);
+      const blocks = makePageFilterBlocks(seeded);
       const devPage = await openDevDataPage(page, {
         e2eWorkerDb,
-        blocks: makePageFilterBlocks(seeded),
+        blocks: options.numberOnly ? blocks.slice(0, 1) : blocks,
         language,
       });
       await expect(
-        getPageFilterBlock({ page, name: "total" }).getByText(String(TOTAL)),
+        getPageFilterBlock({ page, name: "total" }).getByText(
+          String(options.total),
+        ),
       ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
@@ -68,7 +77,13 @@ async function _withPage(
 }
 
 /** Saves a map and imports the datasets before the specs of a suite run. */
-function _seedBeforeAll(seeded: SeededPageFilterData): void {
+function _seedBeforeAll({
+  seeded,
+  caseRows,
+}: Readonly<{
+  seeded: SeededPageFilterData;
+  caseRows: ReadonlyArray<Record<string, string | number>>;
+}>): void {
   test.beforeAll(async ({ e2eWorkerDb }) => {
     const admin = createSupabaseAdminClient();
     seeded.workspaceId = await getWorkspaceIdBySlug({
@@ -85,7 +100,7 @@ function _seedBeforeAll(seeded: SeededPageFilterData): void {
 
   // One hook for each import, so that each has a timeout of its own.
   [
-    { fileName: CASES_FILE, rows: CASE_ROWS },
+    { fileName: CASES_FILE, rows: caseRows },
     { fileName: BEDS_FILE, rows: BED_ROWS },
     { fileName: CLINICS_FILE, rows: CLINIC_ROWS },
   ].forEach(({ fileName, rows }) => {
@@ -144,15 +159,26 @@ function _removeAfterAll(seeded: SeededPageFilterData): void {
  * Registers the hooks that seed and remove a suite's data. Call it inside a
  * `test.describe`, and open the page with what it returns.
  */
-export function setUpPageFilterSuite(): {
+export function setUpPageFilterSuite(
+  options?: Readonly<{
+    caseRows?: ReadonlyArray<Record<string, string | number>>;
+  }>,
+): {
   withPage: (options: Readonly<WithPageOptions>) => Promise<void>;
 } {
   const seeded: SeededPageFilterData = { datasetIds: {} };
-  _seedBeforeAll(seeded);
+  const suiteRows = options?.caseRows ?? CASE_ROWS;
+  _seedBeforeAll({ seeded, caseRows: suiteRows });
   _removeAfterAll(seeded);
   return {
-    withPage: async (options) => {
-      await _withPage({ ...options, seeded });
+    withPage: async (pageOptions) => {
+      await _withPage({
+        ...pageOptions,
+        seeded,
+        total: suiteRows.reduce((sum, row) => {
+          return sum + Number(row.cases);
+        }, 0),
+      });
     },
   };
 }

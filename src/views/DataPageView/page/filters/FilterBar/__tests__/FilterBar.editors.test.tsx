@@ -1,6 +1,6 @@
 /** Exercises choosing from a filter's popover. */
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
 import {
   COUNTY,
@@ -12,6 +12,7 @@ import {
   openChip,
   sleep,
 } from "./FilterBar.fixtures";
+import { FilterBarTestWrapper } from "./FilterBarTestWrapper";
 
 vi.mock("@tanstack/react-router", async (original) => {
   const { mockActorRoute } = await import("./FilterBar.mocks.fixtures");
@@ -22,6 +23,26 @@ vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
 });
 
 beforeEach(resetFilterBarFixtures);
+
+it.each([
+  [388, "calc(356px)"],
+  [599, "calc(567px)"],
+  [600, "var(--filter-popover-width)"],
+])("sizes a reader list for a %i px page", async (width, expected) => {
+  const { container } = render(
+    <article data-reader-page>
+      <FilterBar {...props} />
+    </article>,
+    { wrapper: FilterBarTestWrapper },
+  );
+  const article = container.querySelector("article")!;
+  vi.spyOn(article, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, width, 800),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "County, All" }));
+  const list = await screen.findByRole("dialog", { name: "County" });
+  expect(list.style.width).toBe(expected);
+});
 
 it("opens with the arrow key and returns to the chip on Escape", async () => {
   renderFilterBar();

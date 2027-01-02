@@ -1,7 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
+import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import type {
+  DuckDbClientOperations,
+  DuckDbLoadParquetOptions,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
 
 const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
 const CONCEPT_REF = { kind: "concept", id: CONCEPT_ID } as const;
@@ -58,6 +66,170 @@ describe("getConceptSpineTableNameFromRef", () => {
 });
 
 describe("loadConceptSpine", () => {
+  afterEach(() => {
+    DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(SPINE_TABLE);
+  });
+
+  it.each([
+    "registration",
+    "interrupted registration",
+    "sniff",
+    "copy",
+    "reload",
+    "CSV close",
+    "control",
+  ] as const)("guards nonempty reader spine reads after %s", async (pause) => {
+    const { loadConceptSpine } =
+      await import("@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine");
+    const controller = new AbortController();
+    const release = Promise.withResolvers<void>();
+    const reached = vi.fn(() => {
+      return release.promise;
+    });
+    const db = {
+      registerFileHandle: vi.fn(),
+      registerFileText: vi.fn(async () => {
+        if (pause === "registration" || pause === "interrupted registration") {
+          await reached();
+          if (pause === "interrupted registration") {
+            throw new Error("File registration interrupted");
+          }
+        }
+      }),
+      dropFile: vi.fn(),
+      copyFileToBuffer: vi.fn().mockResolvedValue(new Uint8Array()),
+    };
+    const runRawQuery = vi.fn(
+      async (sql: string, _options: { signal?: AbortSignal }) => {
+        if (
+          (pause === "sniff" && sql.includes("sniff_csv")) ||
+          (pause === "copy" && sql.startsWith("COPY"))
+        ) {
+          await reached();
+        }
+        if (sql.startsWith("DESCRIBE")) {
+          return {
+            data: [{ column_name: "external_id", column_type: "VARCHAR" }],
+          };
+        }
+        return { data: sql.includes("count(*)") ? [{ c: 1n, count: 1n }] : [] };
+      },
+    );
+    const csvConnection = {};
+    const client: DuckDbClientOperations =
+      createPartialDoubleForTest<DuckDbClientOperations>({
+        connect: vi
+          .fn()
+          .mockResolvedValueOnce(csvConnection)
+          .mockResolvedValue({ query: vi.fn() }),
+        closeConnection: vi.fn(async (connection: unknown) => {
+          if (pause === "CSV close" && connection === csvConnection) {
+            await reached();
+          }
+        }),
+        dropTableViewAndFile: vi.fn(),
+        getDb: async () => {
+          return db;
+        },
+        logger: { log: vi.fn() },
+        runRawQuery,
+        loadParquet: vi.fn(async (options: DuckDbLoadParquetOptions) => {
+          const result = await loadParquetIntoDuckDb({
+            ...options,
+            client,
+            datasetDuckDbLease: LEASE,
+          });
+          if (pause === "reload") {
+            await reached();
+          }
+          return result;
+        }),
+      });
+    loadCsvMock.mockImplementationOnce((options: DuckDbLoadCsvOptions) => {
+      return loadCsvIntoDuckDb({
+        ...options,
+        client,
+        datasetDuckDbLease: LEASE,
+      });
+    });
+    const loading = loadConceptSpine({
+      ref: CONCEPT_REF,
+      spineRows: [{ externalId: "p1", statusName: "Active" }],
+      datasetDuckDbLease: LEASE,
+      signal: controller.signal,
+    });
+    if (pause === "control") {
+      await expect(loading).resolves.toBe(SPINE_TABLE);
+      expect(
+        runRawQuery.mock.calls.some(([sql]) => {
+          return sql.startsWith("COPY");
+        }),
+      ).toBe(true);
+      expect(
+        runRawQuery.mock.calls.every(([, options]) => {
+          return options.signal === controller.signal;
+        }),
+      ).toBe(true);
+      expect(client.loadParquet).toHaveBeenCalledWith(
+        expect.objectContaining({ signal: controller.signal }),
+      );
+      await expect(loadCsvMock.mock.results[0]!.value).resolves.toMatchObject({
+        numRows: 1,
+        columns: [{ column_name: "external_id", column_type: "VARCHAR" }],
+      });
+      const statements = runRawQuery.mock.calls.map(([sql]) => {
+        return sql;
+      });
+      expect(
+        statements.filter((sql) => {
+          return sql.startsWith("DESCRIBE");
+        }),
+      ).toHaveLength(1);
+      expect(
+        statements.filter((sql) => {
+          return sql.startsWith("SELECT count(*) as count");
+        }),
+      ).toHaveLength(1);
+      expect(() => {
+        return DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([
+          SPINE_TABLE,
+        ]);
+      }).not.toThrow();
+      return;
+    }
+
+    await vi.waitFor(() => {
+      expect(reached).toHaveBeenCalled();
+    });
+    const calls = runRawQuery.mock.calls.length;
+    controller.abort();
+    release.resolve();
+    const [result] = await Promise.allSettled([loading]);
+    expect(runRawQuery).toHaveBeenCalledTimes(calls);
+    expect(result).toMatchObject({
+      status: "rejected",
+      reason: { name: "AbortError" },
+    });
+    expect(db.dropFile).toHaveBeenCalledWith(`${SPINE_TABLE}__loadCsv_src`);
+    if (pause === "reload" || pause === "CSV close") {
+      expect(client.closeConnection).toHaveBeenCalledTimes(2);
+      expect(client.dropTableViewAndFile).toHaveBeenCalledTimes(3);
+      expect(client.dropTableViewAndFile).toHaveBeenLastCalledWith({
+        tableOrViewName: SPINE_TABLE,
+        datasetDuckDbLease: LEASE,
+      });
+      expect(() => {
+        return DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([
+          SPINE_TABLE,
+        ]);
+      }).toThrow("invalid table");
+    } else {
+      expect(client.closeConnection).toHaveBeenCalledOnce();
+      expect(db.copyFileToBuffer).not.toHaveBeenCalled();
+      expect(client.loadParquet).not.toHaveBeenCalled();
+    }
+  });
+
   it("loads each record's id and status as CSV text, both pinned to VARCHAR", async () => {
     const { loadConceptSpine } =
       await import("@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine");

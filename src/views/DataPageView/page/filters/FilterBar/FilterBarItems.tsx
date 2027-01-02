@@ -12,12 +12,14 @@ type Props = FilterBarProps &
     /** Whether there is data that a new filter could be about. */
     canAdd: boolean;
     isExpanded: boolean;
+    isFocused: boolean;
   };
 
 /** What the bar holds: its chips, and the buttons that act on them. */
 export function FilterBarItems({
   canAdd,
   isExpanded,
+  isFocused,
   announceReset,
   maxLines,
   ...props
@@ -30,8 +32,8 @@ export function FilterBarItems({
       <FilterBarChips
         {...props}
         maxLines={isExpanded ? undefined : maxLines}
-        openId={openId}
-        setOpenId={setOpenId}
+        reserveReset={!!(props.reserveReset || props.reset)}
+        {...{ isFocused, openId, setOpenId }}
         onRemoved={() => {
           addButton.current?.focus();
         }}

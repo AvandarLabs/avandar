@@ -27,6 +27,8 @@ import type { QueryKey } from "@tanstack/react-query";
 
 /** Catalog records shared by nested queries within one rebuild execution. */
 export type FreshColumnCatalog = {
+  /** A scoped reader rebuild never copies its metadata into shared queries. */
+  isPrivate?: boolean;
   columnsByDatasetId: Map<Dataset.Id, DatasetColumn.T[]>;
   bindingsByDatasetId: Map<Dataset.Id, DictionaryBinding.T[]>;
   codeListsById: Map<DataDictionaryCodeList.Id, DataDictionaryCodeList.T>;
@@ -198,7 +200,11 @@ async function _readFreshConvertBindings({
     missingIds.forEach((id) => {
       const bindings = buckets[id] ?? [];
       freshCatalog.bindingsByDatasetId.set(id, bindings);
-      if (datasetIds.length > 1 && DictionaryBindingClient.QueryKeys?.getAll) {
+      if (
+        !freshCatalog.isPrivate &&
+        datasetIds.length > 1 &&
+        DictionaryBindingClient.QueryKeys?.getAll
+      ) {
         AvaQueryClient.setQueryData(
           DictionaryBindingClient.QueryKeys.getAll(filters([id])),
           bindings,
@@ -209,7 +215,7 @@ async function _readFreshConvertBindings({
   const bindings = datasetIds.flatMap((id) => {
     return freshCatalog.bindingsByDatasetId.get(id) ?? [];
   });
-  if (DictionaryBindingClient.QueryKeys?.getAll) {
+  if (!freshCatalog.isPrivate && DictionaryBindingClient.QueryKeys?.getAll) {
     AvaQueryClient.setQueryData(
       DictionaryBindingClient.QueryKeys.getAll(filters(datasetIds)),
       bindings,
@@ -256,7 +262,11 @@ async function _fetchMissingFreshCodeLists({
   fetched.forEach((codeList) => {
     freshCatalog.codeListsById.set(codeList.id, codeList);
   });
-  if (ids.length > 1 && DataDictionaryCodeListClient.QueryKeys?.getAll) {
+  if (
+    !freshCatalog.isPrivate &&
+    ids.length > 1 &&
+    DataDictionaryCodeListClient.QueryKeys?.getAll
+  ) {
     missingIds.forEach((id) => {
       const codeList = fetchedById.get(id)!;
       AvaQueryClient.setQueryData(
@@ -290,7 +300,10 @@ async function _readFreshLiveCodeLists({
     const codeList = freshCatalog.codeListsById.get(id);
     return codeList ? [codeList] : [];
   });
-  if (DataDictionaryCodeListClient.QueryKeys?.getAll) {
+  if (
+    !freshCatalog.isPrivate &&
+    DataDictionaryCodeListClient.QueryKeys?.getAll
+  ) {
     AvaQueryClient.setQueryData(
       DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", ids)),
       codeLists,

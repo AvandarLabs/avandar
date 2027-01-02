@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import { render, screen } from "@/test-utils";
 import { GadgetFrame } from "../GadgetFrame";
+import { GadgetTitleLine } from "../GadgetTitleLine";
 import type {
   GadgetDataSource,
   GadgetLoad,
@@ -70,6 +71,17 @@ beforeEach(() => {
   mock.isLoading = false;
   mock.calls.mockClear();
 });
+it.each([false, true])(
+  "renders a static gadget title outside prose paragraph styling (number: %s)",
+  (isNumber) => {
+    render(
+      <GadgetTitleLine title="By month" mode="read" isNumber={isNumber} />,
+    );
+    const title = screen.getByText("By month");
+    expect(title.tagName).toBe("SPAN");
+    expect(title.matches("p, blockquote, [data-heading]")).toBe(false);
+  },
+);
 describe.each(["edit", "read"] as const)("%s mode", (mode) => {
   it("shows loading without a drawing", () => {
     mock.isLoading = true;

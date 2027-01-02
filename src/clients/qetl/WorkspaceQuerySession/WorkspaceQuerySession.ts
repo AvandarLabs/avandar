@@ -7,7 +7,9 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
@@ -28,6 +30,7 @@ import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator"
 import type {
   NeededColumnsByDatasetId,
   RelationFetchedListener,
+  VirtualDatasetSnapshot,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
@@ -48,6 +51,7 @@ export type IWorkspaceQetlClient = Module<
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           rebuildVirtualDatasets?: boolean;
+          virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
@@ -131,15 +135,57 @@ type WorkspaceCatalogReaders = {
   getConceptIds: () => Promise<Concept.Id[]>;
 };
 
-function _createRebuildingCatalogReaders(
-  workspaceId: Workspace.Id,
-): WorkspaceCatalogReaders {
+function _verifyReaderDatasets({
+  datasets,
+  snapshot,
+  workspaceId,
+}: Readonly<{
+  datasets: Dataset.T[];
+  snapshot: Readonly<VirtualDatasetSnapshot>;
+  workspaceId: Workspace.Id;
+}>): Dataset.T[] {
+  // A layer may use only one source, but the reader grant covers
+  // the whole map. Check every source before running any layer.
+  const readable = datasets.filter((dataset) => {
+    const checked = snapshot.datasetsById.get(dataset.id);
+    return (
+      dataset.workspaceId === workspaceId &&
+      checked?.sourceType === dataset.sourceType
+    );
+  });
+  const readableIds = new Set(readable.map(prop("id")));
+  const deniedDatasetIds = [...snapshot.datasetsById.keys()].filter((id) => {
+    return !readableIds.has(id);
+  });
+  if (deniedDatasetIds.length > 0) {
+    const denial = new WorkspaceRelationsDeniedError({
+      workspaceId,
+      deniedDatasetIds,
+    });
+    // A sibling may already have passed its own catalog check
+    // and be waiting for a DuckDB lease.
+    snapshot.revocation.abort(denial);
+    throw denial;
+  }
+  return readable;
+}
+
+function _createRebuildingCatalogReaders({
+  workspaceId,
+  snapshot,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  snapshot?: Readonly<VirtualDatasetSnapshot>;
+}>): WorkspaceCatalogReaders {
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   let datasetsPromise: Promise<Dataset.T[]> | undefined;
   let conceptIdsPromise: Promise<Concept.Id[]> | undefined;
   return {
     getDatasets: () => {
       datasetsPromise ??= DatasetClient.getAll(inWorkspace).then((datasets) => {
+        if (snapshot) {
+          return _verifyReaderDatasets({ datasets, snapshot, workspaceId });
+        }
         if (DatasetClient.QueryKeys?.getAll) {
           AvaQueryClient.setQueryData(
             DatasetClient.QueryKeys.getAll(inWorkspace),
@@ -153,7 +199,7 @@ function _createRebuildingCatalogReaders(
     getConceptIds: () => {
       conceptIdsPromise ??= ConceptClient.getAll(inWorkspace).then(
         (concepts) => {
-          if (ConceptClient.QueryKeys?.getAll) {
+          if (!snapshot && ConceptClient.QueryKeys?.getAll) {
             AvaQueryClient.setQueryData(
               ConceptClient.QueryKeys.getAll(inWorkspace),
               concepts,
@@ -282,10 +328,29 @@ type RunQueryOptions = {
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
 };
+
+function _assertSnapshotScope(
+  options: Readonly<
+    WorkspaceQetlClientOptions & { snapshot?: VirtualDatasetSnapshot }
+  >,
+): void {
+  const { snapshot, userId, workspaceId } = options;
+  if (!snapshot) {
+    return;
+  }
+  const principalMismatch = snapshot.userId !== userId;
+  if (principalMismatch || snapshot.workspaceId !== workspaceId) {
+    const code = principalMismatch
+      ? "principal-mismatch"
+      : "workspace-mismatch";
+    throw new WorkspaceMembershipDeniedError({ code, workspaceId });
+  }
+}
 
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
@@ -308,6 +373,8 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         // issue several queries per column.
         const userId = await assertWorkspaceMembership({ workspaceId });
 
+        const snapshot = query.virtualDatasetSnapshot;
+        _assertSnapshotScope({ snapshot, userId, workspaceId });
         const queryOptions = {
           ...query,
           ...(assertQueryRelations
@@ -318,7 +385,10 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           ? _createWorkspaceQetlClient({
               workspaceId,
               userId,
-              catalogReaders: _createRebuildingCatalogReaders(workspaceId),
+              catalogReaders: _createRebuildingCatalogReaders({
+                workspaceId,
+                snapshot,
+              }),
             })
           : await getClient({ workspaceId, userId });
         return returnType === "parquet"

@@ -120,6 +120,7 @@ function _createDataPage(
     description: undefined,
     isPublic: visibility === "public",
     isRestricted: false,
+    pageType: "dashboard",
     name: "Dashboard",
     ownerId: "22222222-2222-4222-8222-222222222222" as User.Id,
     ownerProfileId: "33333333-3333-4333-8333-333333333333" as UserProfile.Id,
@@ -290,3 +291,35 @@ describe("DataPageViewerView", () => {
     });
   });
 });
+
+it.each([
+  ["preview", "draft"],
+  ["published", "public"],
+  ["published", "workspace"],
+] as const)(
+  "shows the reload notice on a raised surface in %s mode with %s visibility",
+  (mode, visibility) => {
+    puckRenderMock.mockClear();
+    _renderViewer({
+      dataPage: { ..._createDataPage({ visibility }), config: {} },
+      mode,
+    });
+    const heading = screen.getByRole("heading", {
+      name: "Reload to open this page",
+    });
+    const sentence = screen.getByText(
+      "This page was made with a newer version of Avandar.",
+    );
+    const surface = heading.closest(".mantine-Paper-root");
+    expect(surface).toContainElement(sentence);
+    expect(surface).toHaveAttribute(
+      "style",
+      expect.stringContaining("var(--ava-surface-raised)"),
+    );
+    expect(sentence).toHaveAttribute(
+      "style",
+      expect.stringContaining("var(--mantine-color-neutral-palette-7)"),
+    );
+    expect(puckRenderMock).not.toHaveBeenCalled();
+  },
+);

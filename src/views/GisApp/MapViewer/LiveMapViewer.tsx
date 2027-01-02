@@ -20,7 +20,7 @@ type Props = {
  * from another workspace. Nothing is drawn until the map's salt is known, so
  * displaced points never move once they appear.
  */
-export function LiveMapViewer({ source, display }: Props): ReactNode {
+export function LiveMapViewer({ source, display }: Readonly<Props>): ReactNode {
   const [avaMap, isLoadingMap] = AvaMapClient.useGetById({ id: source.mapId });
   const [mapJitterSalt, isLoadingSalt] = AvaMapClient.useGetJitterSalt({
     mapId: source.mapId,
@@ -31,7 +31,11 @@ export function LiveMapViewer({ source, display }: Props): ReactNode {
   if (isLoadingMap || isLoadingSalt) {
     return <MapViewerState kind="loading" heightPx={display.heightPx} />;
   }
-  if (!avaMap || avaMap.workspaceId !== source.workspaceId) {
+  if (
+    !avaMap ||
+    avaMap.id !== source.mapId ||
+    avaMap.workspaceId !== source.workspaceId
+  ) {
     return <MapViewerState kind="noAccess" heightPx={display.heightPx} />;
   }
   return (

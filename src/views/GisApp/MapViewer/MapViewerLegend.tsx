@@ -1,8 +1,9 @@
 import { prop } from "@avandar/utils";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import css from "@/views/GisApp/MapViewer/MapViewer.module.css";
 import { MapLegend } from "@/views/GisApp/panels/LegendPanel/MapLegend/MapLegend";
+import { ReaderMapInteractionContext } from "./ReaderMapInteractionContext";
 import type { ReactNode } from "react";
 
 /**
@@ -30,9 +31,12 @@ export function MapViewerLegend({
   hasDrawnDisputedFeature,
   heightPx,
 }: Props): ReactNode {
-  const [isCollapsed, setIsCollapsed] = useState(
-    heightPx < MAP_VIEWER_SHORT_MAP_MAX_HEIGHT_PX,
-  );
+  const reader = useContext(ReaderMapInteractionContext);
+  const isShort = heightPx < MAP_VIEWER_SHORT_MAP_MAX_HEIGHT_PX;
+  const [localCollapsed, setLocalCollapsed] = useState(isShort);
+  const legend = reader?.interaction.legend;
+  const isCollapsed =
+    legend?.isShort === isShort ? legend.isCollapsed : localCollapsed;
   const layers = useMemo(() => {
     return AvaMapConfig.toStackOrder(config).filter(prop("isVisible"));
   }, [config]);
@@ -43,9 +47,13 @@ export function MapViewerLegend({
         hasDrawnDisputedFeature={hasDrawnDisputedFeature}
         isCollapsed={isCollapsed}
         onToggleCollapsed={() => {
-          setIsCollapsed((current) => {
-            return !current;
-          });
+          if (reader) {
+            reader.update({ legend: { isShort, isCollapsed: !isCollapsed } });
+          } else {
+            setLocalCollapsed((current) => {
+              return !current;
+            });
+          }
         }}
       />
     </div>

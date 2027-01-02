@@ -1,10 +1,6 @@
-import { matchLiteral } from "@avandar/utils";
-import { MapViewerFrame } from "@/views/GisApp/MapViewer/MapViewerFrame";
+import { LiveMapViewerCanvas } from "@/views/GisApp/MapViewer/LiveMapViewerCanvas";
 import { MapViewerState } from "@/views/GisApp/MapViewer/MapViewerState";
-import {
-  useLiveMapViewerState,
-  useMapDatasetAccess,
-} from "@/views/GisApp/MapViewer/useLiveMapViewerState";
+import { useMapDatasetAccess } from "@/views/GisApp/MapViewer/useLiveMapViewerState";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { MapViewerDisplay } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
@@ -16,54 +12,26 @@ type Props = {
   display: MapViewerDisplay;
 };
 
-function LiveMapViewerCanvas({
-  avaMap,
-  jitterSalt,
-  display,
-}: Props): ReactNode {
-  const state = useLiveMapViewerState({
-    avaMap,
-    jitterSalt,
-    camera: display.camera,
-  });
-  return (
-    <MapViewerFrame
-      mapName={avaMap.name}
-      config={state.config}
-      rendering={state.rendering}
-      initialView={state.initialView}
-      onViewChange={state.onViewChange}
-      display={display}
-      placesDatasetIds={state.placesDatasetIds}
-    />
-  );
-}
-
-/**
- * A live map the viewer can read, or no-access when a dataset is hidden.
- * Nothing is drawn or queried until dataset access is known.
- */
+/** Gates the standalone live map's drawing on the viewer's dataset access. */
 export function LiveMapViewerContent({
   avaMap,
   jitterSalt,
   display,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const datasetAccess = useMapDatasetAccess(avaMap);
-  return matchLiteral(datasetAccess, {
-    loading: () => {
-      return <MapViewerState kind="loading" heightPx={display.heightPx} />;
-    },
-    denied: () => {
-      return <MapViewerState kind="noAccess" heightPx={display.heightPx} />;
-    },
-    granted: () => {
-      return (
-        <LiveMapViewerCanvas
-          avaMap={avaMap}
-          jitterSalt={jitterSalt}
-          display={display}
-        />
-      );
-    },
-  });
+  if (datasetAccess !== "granted") {
+    return (
+      <MapViewerState
+        kind={datasetAccess === "loading" ? "loading" : "noAccess"}
+        heightPx={display.heightPx}
+      />
+    );
+  }
+  return (
+    <LiveMapViewerCanvas
+      avaMap={avaMap}
+      jitterSalt={jitterSalt}
+      display={display}
+    />
+  );
 }

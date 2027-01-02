@@ -3,7 +3,10 @@ import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
+import {
+  getDuckDbLoadOperations,
+  TRUSTED_INTERNAL_SQL,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
 import {
   getKeptEnumValuesQueries,
@@ -222,6 +225,7 @@ async function _createRelationViews(
 async function _getParquetLoadResult(
   options: Readonly<{
     client: DuckDbClientOperations;
+    signal?: AbortSignal;
     tableName: string;
     datasetDuckDbLease: DatasetDuckDbLease;
   }>,
@@ -238,19 +242,13 @@ async function _getParquetLoadResult(
   };
 }
 
-/**
- * Registers a parquet blob and exposes it as the dataset's bare DuckDB view,
- * plus its `ava_rows_` and `ava_raw_` views.
- *
- * The caller must already hold the dataset's DuckDB lease.
- */
-export async function loadParquetIntoDuckDb(
-  options: Readonly<
-    DuckDbLoadParquetOptions & {
-      client: DuckDbClientOperations;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }
-  >,
+type ParquetLoadOptions = DuckDbLoadParquetOptions & {
+  client: DuckDbClientOperations;
+  datasetDuckDbLease: DatasetDuckDbLease;
+};
+
+async function _registerAndLoadParquet(
+  options: Readonly<ParquetLoadOptions>,
 ): Promise<DuckDbLoadParquetResult> {
   const { client, tableName, blob, columnReplacements } = options;
   await client.dropTableViewAndFile({
@@ -258,10 +256,13 @@ export async function loadParquetIntoDuckDb(
     datasetDuckDbLease: options.datasetDuckDbLease,
   });
   const db = await client.getDb();
+  options.signal?.throwIfAborted();
   await registerParquetFile({ db, tableName, blob });
+  options.signal?.throwIfAborted();
 
   const conn = await client.connect();
   try {
+    options.signal?.throwIfAborted();
     await conn.query("SET enable_external_file_cache = false");
     try {
       await _createRelationViews({
@@ -276,12 +277,55 @@ export async function loadParquetIntoDuckDb(
     } finally {
       await conn.query("SET enable_external_file_cache = true");
     }
+    options.signal?.throwIfAborted();
     return await _getParquetLoadResult({
       client,
+      signal: options.signal,
       tableName,
       datasetDuckDbLease: options.datasetDuckDbLease,
     });
   } finally {
     await client.closeConnection(conn);
+  }
+}
+
+/**
+ * Registers a parquet blob and exposes it as the dataset's bare DuckDB view,
+ * plus its `ava_rows_` and `ava_raw_` views.
+ *
+ * The caller must already hold the dataset's DuckDB lease.
+ */
+export async function loadParquetIntoDuckDb(
+  options: Readonly<ParquetLoadOptions>,
+): Promise<DuckDbLoadParquetResult> {
+  const { signal } = options;
+  if (!signal) {
+    return _registerAndLoadParquet(options);
+  }
+  signal.throwIfAborted();
+  try {
+    const result = await _registerAndLoadParquet({
+      ...options,
+      client: getDuckDbLoadOperations(options),
+    });
+    signal.throwIfAborted();
+    return result;
+  } catch (error) {
+    if (signal.aborted) {
+      // Shape reads require a readable table under this lease. If cancelled
+      // during readback, retire the provisional view before releasing it.
+      try {
+        await options.client.dropTableViewAndFile({
+          tableOrViewName: options.tableName,
+          datasetDuckDbLease: options.datasetDuckDbLease,
+        });
+      } finally {
+        DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(
+          options.tableName,
+        );
+      }
+      signal.throwIfAborted();
+    }
+    throw error;
   }
 }

@@ -17,6 +17,7 @@ import type {
 import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 type RunLatLngLayerOptions = {
@@ -29,6 +30,7 @@ type RunLatLngLayerOptions = {
   resolveMetadata: SpatialFilterCompileOptions["resolveMetadata"];
   signal?: AbortSignal;
   rebuildVirtualDatasets?: boolean;
+  virtualDatasetSnapshot?: Readonly<VirtualDatasetSnapshot>;
   assertQueryRelations?: QueryRelationAssertion;
 };
 
@@ -86,6 +88,17 @@ function _getLatLngPointSource(
   };
 }
 
+function _assertStructuredQueryAllowed(options: RunLatLngLayerOptions): void {
+  if (options.virtualDatasetSnapshot) {
+    throw new Error("Map queries with verified sources require compiled SQL.");
+  }
+  if (options.assertQueryRelations) {
+    throw new Error(
+      "Map queries with concept validation require compiled SQL.",
+    );
+  }
+}
+
 /**
  * Loads a lat/lng point layer's rows for `useMapLayersData`, letting DuckDB
  * aggregate the points when the row count would cost the browser more heap
@@ -107,6 +120,7 @@ export async function runLatLngLayer(
           workspaceId: options.workspaceId,
           signal: options.signal,
           rebuildVirtualDatasets: options.rebuildVirtualDatasets,
+          virtualDatasetSnapshot: options.virtualDatasetSnapshot,
           ...(options.assertQueryRelations
             ? { assertQueryRelations: options.assertQueryRelations }
             : {}),
@@ -124,11 +138,7 @@ export async function runLatLngLayer(
         : pointSource.rowCategoryValueName,
     };
   }
-  if (options.assertQueryRelations) {
-    throw new Error(
-      "Map queries with concept validation require compiled SQL.",
-    );
-  }
+  _assertStructuredQueryAllowed(options);
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({
     auth: "workspace",
     workspaceId: options.workspaceId,

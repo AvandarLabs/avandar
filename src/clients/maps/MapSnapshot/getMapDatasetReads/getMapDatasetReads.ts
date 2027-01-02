@@ -2,8 +2,7 @@ import { Model } from "@avandar/models";
 import { isDefined, prop, propEq } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { makeFilterColumnFromStructuredQuery } from "$/models/queries/StructuredQuery/structuredQueryToSql/makeFilterColumnFromStructuredQuery";
-import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
-import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
+import { getRelationsFromCompoundMapQuery } from "@/clients/maps/getRelationsFromCompoundMapQuery";
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -108,21 +107,13 @@ function _getDatasetRead(
 function _getCompoundQueryReads(
   options: Readonly<Omit<MapReadsOptions, "config"> & { layer: MapLayer.T }>,
 ): MapDatasetRead[] {
-  const { source } = options.layer;
-  if (source.joins.length === 0 && source.nestedSubquery === undefined) {
-    return [];
-  }
-  const analysis = DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
-    structuredQueryToSql(source),
+  return getRelationsFromCompoundMapQuery(options.layer.source).flatMap(
+    (relation): MapDatasetRead[] => {
+      return relation.kind === "dataset"
+        ? [{ datasetId: relation.id, columnNames: "unknown" }]
+        : _getConceptReads({ ...options, conceptId: relation.id });
+    },
   );
-  if (analysis.kind !== "read" || analysis.internalTableNames.length > 0) {
-    throw new Error("Cannot determine map query dependencies.");
-  }
-  return analysis.relations.flatMap((relation): MapDatasetRead[] => {
-    return relation.kind === "dataset"
-      ? [{ datasetId: relation.id, columnNames: "unknown" }]
-      : _getConceptReads({ ...options, conceptId: relation.id });
-  });
 }
 
 function _getBoundaryRead(

@@ -1,0 +1,20 @@
+.pageSetupTitleSwitch {
+  align-items: center;
+  display: flex;
+  min-height: 36px;
+}
+
+.pageSetupTitleSwitch :global(.mantine-Switch-body) {
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.pageSetupTitleSwitch :global(.mantine-Switch-label) {
+  align-items: center;
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+  padding: 0;
+}

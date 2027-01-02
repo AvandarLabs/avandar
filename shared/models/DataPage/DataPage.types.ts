@@ -2,6 +2,7 @@ import type {
   DATA_PAGE_SNAPSHOT_TRANSITION_KINDS,
   DATA_PAGE_VISIBILITIES,
 } from "$/models/DataPage/DataPage.constants.ts";
+import type { DataPageType } from "$/models/DataPage/DataPageType/DataPageType.ts";
 import type { SupabaseCrudModelSpec } from "$/models/SupabaseCrudModelSpec.ts";
 import type { UserId } from "$/models/User/User.types.ts";
 import type { UserProfileId } from "$/models/User/UserProfile.types.ts";
@@ -64,6 +65,9 @@ export type DataPageRead = Model.Base<
     /** The data page's owner profile id. */
     ownerProfileId: UserProfileId;
 
+    /** The starting format of the page. */
+    pageType: DataPageType;
+
     /** The data page's slug. */
     slug: string | undefined;
 
@@ -106,6 +110,7 @@ export type DataPageModel = SupabaseCrudModelSpec<
         | "createdAt"
         | "id"
         | "isRestricted"
+        | "pageType"
         | "snapshotRevision"
         | "snapshotTransitionKind"
         | "snapshotTransitionPriorRevision"

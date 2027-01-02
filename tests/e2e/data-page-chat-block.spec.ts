@@ -3,7 +3,10 @@ import { signInWithEmailPassword } from "./helpers/auth";
 import { CALIFORNIA_CSV_PATH } from "./helpers/constants";
 import { openFreshDataPageWithChat } from "./helpers/openFreshDataPageWithChat";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
-import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
+import {
+  createSupabaseAdminClient,
+  getWorkspaceIdBySlug,
+} from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { ChatDataPageBlockResponse } from "./helpers/openFreshDataPageWithChat";
 
@@ -19,6 +22,11 @@ test.describe("dashboard chat → P-block", () => {
     e2eWorkerDb,
   }) => {
     const admin = createSupabaseAdminClient();
+    const { primaryUser, workspaceSlug } = e2eWorkerDb;
+    const workspaceId = await getWorkspaceIdBySlug({
+      supabaseAdminClient: admin,
+      slug: workspaceSlug,
+    });
     const dataPageIds: string[] = [];
     let chatTurns = 0;
     await page.route("**/functions/v1/chat/*/messages", async (route) => {
@@ -43,13 +51,13 @@ test.describe("dashboard chat → P-block", () => {
     });
 
     await signInWithEmailPassword(page, {
-      email: e2eWorkerDb.primaryUser.email,
-      password: e2eWorkerDb.primaryUser.password,
-      workspaceSlug: e2eWorkerDb.workspaceSlug,
+      email: primaryUser.email,
+      password: primaryUser.password,
+      workspaceSlug,
     });
 
     // Upload a CSV so the editor has data to reference.
-    await page.goto(`/${e2eWorkerDb.workspaceSlug}/data-manager/data-import`);
+    await page.goto(`/${workspaceSlug}/data-manager/data-import`);
     const uploadPanel = page.getByRole("tabpanel", { name: "Upload" });
     await uploadPanel
       .locator('input[type="file"]')
@@ -59,11 +67,14 @@ test.describe("dashboard chat → P-block", () => {
     });
 
     try {
-      const { dataPageId, composer } = await openFreshDataPageWithChat({
+      const { composer } = await openFreshDataPageWithChat({
+        admin,
+        dataPageIds,
+        ownerEmail: primaryUser.email,
         page,
-        workspaceSlug: e2eWorkerDb.workspaceSlug,
+        workspaceId,
+        workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
       await composer.fill("add a bar chart of California cases by region");
       await composer.press("Enter");
 

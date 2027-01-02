@@ -13,6 +13,8 @@ export type FilterBarProps = Readonly<{
   onChoose?: (filterId: string, test: FilterTest | undefined) => void;
   /** Shown when some choice can be undone. "Clear filters" or "Reset". */
   reset?: { label: "clear" | "reset"; onReset: () => void };
+  /** Reserve a place for Reset when it may appear while the bar has focus. */
+  reserveReset?: boolean;
   /** Author only. Absent in the reader. */
   editing?: {
     onAdd: (filter: DataPageDocument.Filter) => void;

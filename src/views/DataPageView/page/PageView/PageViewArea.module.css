@@ -1,0 +1,8 @@
+.pageViewArea,
+.pageViewAreaEditor {
+  display: contents;
+}
+
+.pageViewAreaEditor[hidden] {
+  display: none;
+}

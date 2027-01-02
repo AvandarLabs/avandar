@@ -53,6 +53,7 @@ export type DuckDbRunRawQuery = {
 
 /** Options for loading a parquet blob as a bare DuckDB table. */
 export type DuckDbLoadParquetOptions = {
+  signal?: AbortSignal;
   tableName: string;
   blob: Blob;
   columnReplacements?: Record<
@@ -91,6 +92,7 @@ export type DuckDbClientOperations = {
   exportTableAsParquet: (
     tableOrViewName: string,
     conn?: duckdb.AsyncDuckDBConnection,
+    signal?: AbortSignal,
   ) => Promise<Blob>;
   getDb: () => Promise<duckdb.AsyncDuckDB>;
   getTableRowCount: (
@@ -114,3 +116,49 @@ export type DuckDbClientOperations = {
     options: Readonly<DuckDbStructuredQuery>,
   ) => Promise<QueryResult.T<RowObject>>;
 };
+
+/**
+ * Binds cancellation to each SQL dispatch of one load, including the CSV
+ * parser's retries and the final schema and count reads. File and connection
+ * cleanup still uses the original operations.
+ */
+export function getDuckDbLoadOperations({
+  client,
+  signal,
+}: Readonly<{
+  client: DuckDbClientOperations;
+  signal?: AbortSignal;
+}>): DuckDbClientOperations {
+  if (!signal) {
+    return client;
+  }
+  function runRawQuery<RowObject extends UnknownRow = UnknownRow>(
+    sql: string,
+    options?: RawQueryOptions & { returnType?: "js" },
+  ): Promise<QueryResult.T<RowObject>>;
+  function runRawQuery(
+    sql: string,
+    options?: RawQueryOptions & { returnType: "parquet" },
+  ): Promise<Blob>;
+  async function runRawQuery(
+    sql: string,
+    options: RawQueryOptions = {},
+  ): Promise<QueryResult.T<UnknownRow> | Blob> {
+    signal?.throwIfAborted();
+    const result =
+      options.returnType === "parquet"
+        ? await client.runRawQuery(sql, {
+            ...options,
+            signal,
+            returnType: "parquet",
+          })
+        : await client.runRawQuery(sql, {
+            ...options,
+            signal,
+            returnType: "js",
+          });
+    signal?.throwIfAborted();
+    return result;
+  }
+  return { ...client, runRawQuery };
+}

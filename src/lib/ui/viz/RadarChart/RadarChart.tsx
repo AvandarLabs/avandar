@@ -1,6 +1,7 @@
 import { RadarChart as MantineRadarChart } from "@mantine/charts";
 import { useMemo } from "react";
 import { makeLegendPropsFromPosition } from "@/lib/ui/viz/legend/makeLegendPropsFromPosition/makeLegendPropsFromPosition";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { RadarSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -12,6 +13,7 @@ type Props = {
   height?: number | string;
   withLegend?: boolean;
   chartStyle?: ChartStyle;
+  retainPlotSize?: boolean;
 };
 
 const DEFAULT_FILL_OPACITY = 0.2;
@@ -24,6 +26,7 @@ export function RadarChart({
   height = 300,
   withLegend = true,
   chartStyle,
+  retainPlotSize,
 }: Props): JSX.Element {
   const mantineSeries = useMemo(() => {
     return series.map((s) => {
@@ -41,6 +44,7 @@ export function RadarChart({
 
   return (
     <MantineRadarChart
+      component={retainPlotSize ? MeasuredPlotRoot : undefined}
       h={height}
       w="100%"
       data={data as Array<Record<string, unknown>>}

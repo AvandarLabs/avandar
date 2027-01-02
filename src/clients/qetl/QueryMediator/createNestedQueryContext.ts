@@ -35,13 +35,17 @@ export function createNestedQueryContext(options: {
   const includeNestedConceptLeases = isRebuildingVirtualDatasets(
     options.queryOptions,
   );
+  const snapshot = options.queryOptions.virtualDatasetSnapshot;
+  const freshColumnCatalog = includeNestedConceptLeases
+    ? createFreshColumnCatalog()
+    : undefined;
+  if (freshColumnCatalog && snapshot) {
+    freshColumnCatalog.isPrivate = true;
+  }
   return {
-    freshColumnCatalog: includeNestedConceptLeases
-      ? createFreshColumnCatalog()
-      : undefined,
-    freshVirtualRecordsByDatasetId: includeNestedConceptLeases
-      ? new Map()
-      : undefined,
+    freshColumnCatalog,
+    freshVirtualRecordsByDatasetId:
+      includeNestedConceptLeases && !snapshot ? new Map() : undefined,
     rebuiltBlobs: new Map(),
     includeNestedConceptLeases,
     canRetryWithConceptLeases:

@@ -1,0 +1,11 @@
+.pictureBlockUploadError {
+  color: var(--mantine-color-error);
+  font-size: 13px;
+}
+
+.pictureBlockUploadError button {
+  background: transparent;
+  border: 0;
+  color: var(--mantine-color-neutral-7);
+  cursor: pointer;
+}

@@ -1,27 +1,34 @@
-import { prop, propNotEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { match, P } from "ts-pattern";
-import { uuid } from "$/lib/uuid.ts";
 import {
-  DATA_PAGE_WIDTH_UNITS,
   getStoredBlockProblems,
   isPageOnlyStoredBlock,
   MAX_BLOCK_DEPTH,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { makeBlankDataPageParagraph } from "$/models/DataPage/DataPageDocument/makeBlankDataPageParagraph.ts";
+import { repairDataPageRow } from "$/models/DataPage/DataPageDocument/repairDataPageRow.ts";
+import { getCanvasItemStackOrder } from "$/models/DataPage/getCanvasItemStackOrder.ts";
 import type {
   DataPageBlock,
+  DataPageBlockList,
   DataPageCellBlock,
-  DataPageColumn,
   DataPageDocumentT,
   DataPagePlacedPicture,
-  DataPageRowBlock,
-  DataPageTextBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 
 const LEAF_BLOCK_TYPE = P.union(...DATA_PAGE_LEAF_BLOCK_TYPES, "unknown");
 
-function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
+type CanvasOrder = "paint" | "reading";
+
+function _getInnerBlocks({
+  block,
+  canvasOrder = "paint",
+}: Readonly<{
+  block: DataPageBlock;
+  canvasOrder?: CanvasOrder;
+}>): DataPageBlock[] {
   return match(block)
     .with({ type: "container" }, ({ blocks }) => {
       return blocks;
@@ -30,6 +37,11 @@ function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
       return columns.flatMap(prop("blocks"));
     })
     .with({ type: "canvas" }, ({ items }) => {
+      if (canvasOrder === "reading") {
+        return getCanvasItemStackOrder(items).flatMap((index) => {
+          return items[index]!.blocks;
+        });
+      }
       return items.flatMap(prop("blocks"));
     })
     .with({ type: LEAF_BLOCK_TYPE }, () => {
@@ -50,7 +62,7 @@ function _getLockedSubtreeProblems(blocks: readonly DataPageBlock[]): string[] {
     });
     return [
       ...ownProblems,
-      ..._getLockedSubtreeProblems(_getInnerBlocks(block)),
+      ..._getLockedSubtreeProblems(_getInnerBlocks({ block })),
     ];
   });
 }
@@ -122,7 +134,7 @@ function _getBlockTreeStorageProblems(options: {
         ...ownProblems.map((problem) => {
           return `Block ${before.id}: ${problem}`;
         }),
-        ..._getLockedSubtreeProblems(_getInnerBlocks(before)),
+        ..._getLockedSubtreeProblems(_getInnerBlocks({ block: before })),
       ];
     }
     if (before.type !== after.type || before.id !== after.id) {
@@ -134,10 +146,45 @@ function _getBlockTreeStorageProblems(options: {
   });
 }
 
-function _getAllBlocks(blocks: readonly DataPageBlock[]): DataPageBlock[] {
+function _getAllBlocks(
+  blocks: readonly DataPageBlock[],
+  canvasOrder: CanvasOrder = "paint",
+): DataPageBlock[] {
   return blocks.flatMap((block) => {
-    return [block, ..._getAllBlocks(_getInnerBlocks(block))];
+    const children = _getInnerBlocks({ block, canvasOrder });
+    return [block, ..._getAllBlocks(children, canvasOrder)];
   });
+}
+
+function _getInnerLists(block: DataPageBlock): Array<readonly DataPageBlock[]> {
+  return match(block)
+    .with({ type: "container" }, ({ blocks }) => {
+      return [blocks];
+    })
+    .with({ type: "row" }, ({ columns }) => {
+      return columns.map(prop("blocks"));
+    })
+    .with({ type: "canvas" }, ({ items }) => {
+      return items.map(prop("blocks"));
+    })
+    .with({ type: LEAF_BLOCK_TYPE }, () => {
+      return [];
+    })
+    .exhaustive();
+}
+
+function _getAllBlockLists(
+  blocks: readonly DataPageBlock[],
+  parent?: DataPageBlock,
+): DataPageBlockList[] {
+  return [
+    ...blocks.flatMap((block) => {
+      return _getInnerLists(block).flatMap((innerList) => {
+        return _getAllBlockLists(innerList, block);
+      });
+    }),
+    { parent, blocks },
+  ];
 }
 
 function _getPlacedPictures(
@@ -220,102 +267,6 @@ function _dedupeNewerFilters(
   return { ...document, filters, blocks };
 }
 
-function _makeFullRowWidths(widths: readonly number[]): number[] {
-  const total = widths.reduce((sum, width) => {
-    return sum + width;
-  }, 0);
-  let sourceEnd = 0;
-  let scaledEnd = 0;
-  return widths.map((width, index) => {
-    sourceEnd += width;
-    const remainingColumns = widths.length - index - 1;
-    const idealEnd = Math.round((sourceEnd * DATA_PAGE_WIDTH_UNITS) / total);
-    const nextEnd = Math.min(
-      Math.max(scaledEnd + 1, idealEnd),
-      DATA_PAGE_WIDTH_UNITS - remainingColumns,
-    );
-    const result = nextEnd - scaledEnd;
-    scaledEnd = nextEnd;
-    return result;
-  });
-}
-
-function _makeBlankParagraph(): DataPageTextBlock {
-  return { type: "paragraph", id: uuid(), content: [] };
-}
-
-function _keepRowWithBlankColumn(options: {
-  row: DataPageRowBlock;
-  survivingColumn: DataPageColumn;
-}): DataPageRowBlock {
-  const { row, survivingColumn } = options;
-  const vacatedColumn = row.columns.find(propNotEq("id", survivingColumn.id));
-  const keptColumns = vacatedColumn
-    ? row.columns.flatMap((column) => {
-        if (column.id === survivingColumn.id) {
-          return [survivingColumn];
-        }
-        if (column.id === vacatedColumn.id) {
-          return [{ ...vacatedColumn, blocks: [_makeBlankParagraph()] }];
-        }
-        return [];
-      })
-    : [
-        survivingColumn,
-        {
-          id: uuid(),
-          width: survivingColumn.width,
-          blocks: [_makeBlankParagraph()],
-        },
-      ];
-  const widths = _makeFullRowWidths(keptColumns.map(prop("width")));
-  return {
-    ...row,
-    columns: keptColumns.map((column, index) => {
-      return { ...column, width: widths[index]! };
-    }),
-  };
-}
-
-function _repairRow(options: {
-  row: DataPageRowBlock;
-  columns: DataPageColumn[];
-}): DataPageBlock[] {
-  const { row, columns } = options;
-  if (columns.length === row.columns.length) {
-    return [{ ...row, columns }];
-  }
-  if (columns.length === 0) {
-    return [];
-  }
-  if (columns.length === 1) {
-    const survivingColumn = columns[0]!;
-    if (
-      _getAllBlocks(survivingColumn.blocks).some((block) => {
-        return block.type === "unknown" && isPageOnlyStoredBlock(block.raw);
-      })
-    ) {
-      return [_keepRowWithBlankColumn({ row, survivingColumn })];
-    }
-    const [first, ...rest] = survivingColumn.blocks;
-    // The space above belongs to the line, so what is left takes it over.
-    return first === undefined
-      ? []
-      : first.type === "unknown" || row.spaceAbove === undefined
-        ? [first, ...rest]
-        : [{ ...first, spaceAbove: row.spaceAbove }, ...rest];
-  }
-  const widths = _makeFullRowWidths(columns.map(prop("width")));
-  return [
-    {
-      ...row,
-      columns: columns.map((column, index) => {
-        return { ...column, width: widths[index]! };
-      }),
-    },
-  ];
-}
-
 function _filterAllBlocks<TBlock extends DataPageBlock>(
   blocks: readonly TBlock[],
   isKept: (block: DataPageBlock) => boolean,
@@ -338,7 +289,17 @@ function _filterAllBlocks<TBlock extends DataPageBlock>(
         return inside.length > 0 ? [{ ...container, blocks: inside }] : [];
       })
       .with({ type: "row" }, (row) => {
-        return _repairRow({ row, columns: filterCells(row.columns) });
+        return repairDataPageRow({
+          row,
+          columns: filterCells(row.columns),
+          hasPageOnlyBlock: (column) => {
+            return _getAllBlocks(column.blocks).some((child) => {
+              return (
+                child.type === "unknown" && isPageOnlyStoredBlock(child.raw)
+              );
+            });
+          },
+        });
       })
       .with({ type: "canvas" }, (canvas) => {
         return [{ ...canvas, items: filterCells(canvas.items) }];
@@ -364,8 +325,11 @@ export const DataPageTree = {
    */
   getBlockTreeStorageProblems: _getBlockTreeStorageProblems,
 
-  /** Blocks and everything inside them, each before what it holds. */
+  /** Blocks in paint order by default, each before what it holds. */
   getAllBlocks: _getAllBlocks,
+
+  /** Lists of siblings and their parents, innermost lists first. */
+  getAllBlockLists: _getAllBlockLists,
 
   /** The cover, the logo, and the picture of every filled image block. */
   getPlacedPictures: _getPlacedPictures,
@@ -381,7 +345,7 @@ export const DataPageTree = {
   dedupeNewerFilters: _dedupeNewerFilters,
 
   /** A blank line to type in, for a place that would otherwise be empty. */
-  makeBlankParagraph: _makeBlankParagraph,
+  makeBlankParagraph: makeBlankDataPageParagraph,
 
   /** Drops blocks, then whatever that leaves empty, at every depth. */
   filterAllBlocks: _filterAllBlocks,

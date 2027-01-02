@@ -5,6 +5,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { fireEvent, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import { OwnFilterChipTestHelpers } from "./OwnFilterChipTestHelpers";
 import {
@@ -140,6 +141,7 @@ function _setup({
     element,
     extensions: createDataPageExtensions({
       widgetHosts,
+      interactions: createPageInteractions(),
       onEnterGadget: () => {
         return false;
       },

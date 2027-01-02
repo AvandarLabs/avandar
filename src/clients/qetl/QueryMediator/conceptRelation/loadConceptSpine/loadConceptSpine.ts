@@ -83,17 +83,22 @@ async function _createEmptyConceptSpine(
   options: Readonly<{
     spineTableName: string;
     datasetDuckDbLease: DatasetDuckDbLease;
+    signal?: AbortSignal;
   }>,
 ): Promise<void> {
   await DuckDbClient.dropTableViewAndFile({
     tableOrViewName: options.spineTableName,
     datasetDuckDbLease: options.datasetDuckDbLease,
   });
+  options.signal?.throwIfAborted();
   await DuckDbClient.runRawQuery(
     `CREATE TABLE ${quoteSqlIdentifier(options.spineTableName)} ` +
       `(${quoteSqlIdentifier(SPINE_KEY_COLUMN)} VARCHAR, ` +
       `${quoteSqlIdentifier(SPINE_STATUS_COLUMN)} VARCHAR)`,
-    { datasetDuckDbLease: options.datasetDuckDbLease },
+    {
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      ...(options.signal ? { signal: options.signal } : {}),
+    },
   );
 }
 
@@ -139,6 +144,7 @@ export async function loadConceptSpine(
     ref: ConceptRelationRef;
     spineRows: readonly ConceptSpineRow[];
     datasetDuckDbLease: DatasetDuckDbLease;
+    signal?: AbortSignal;
   }>,
 ): Promise<string> {
   _assertExternalIdsLoadable(options);
@@ -147,12 +153,14 @@ export async function loadConceptSpine(
   if (options.spineRows.length === 0) {
     await _createEmptyConceptSpine({
       spineTableName,
+      signal: options.signal,
       datasetDuckDbLease: options.datasetDuckDbLease,
     });
     return spineTableName;
   }
 
   await DuckDbClient.loadCsv({
+    ...(options.signal ? { signal: options.signal } : {}),
     tableName: spineTableName,
     fileText: toCsvRows({
       columnNames: [SPINE_KEY_COLUMN, SPINE_STATUS_COLUMN],

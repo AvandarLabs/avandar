@@ -4,6 +4,7 @@ import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestio
 import { getDateColumns } from "@/components/VisualizationContainer/getDateColumns";
 import { useCategorySplitChartInput } from "@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput";
 import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
@@ -145,16 +146,28 @@ export function ChartResult({
 }: ChartResultProps): ReactNode {
   const { input, cut, period, periodField, oversizedFirstGroup } =
     useChartResult({ blockId, settings, result });
+  const { vizType } = input.vizConfig;
+  const usesTileSize =
+    vizType === "bar" ||
+    vizType === "line" ||
+    vizType === "area" ||
+    vizType === "scatter" ||
+    vizType === "bubble";
   return (
     <Stack h="100%" gap="xs">
       <ChartResultPeriod {...{ period, periodField, filters }} />
-      <Box flex={1} mih={0}>
+      <Box<"div" | typeof MeasuredPlotRoot>
+        component={usesTileSize ? MeasuredPlotRoot : "div"}
+        flex={1}
+        mih={0}
+      >
         <VisualizationContainer
           columns={input.columns}
           rawColumns={result.columns}
           data={input.data}
           dateColumns={input.dateColumns}
           vizConfig={input.vizConfig}
+          retainPlotSize
         />
       </Box>
       {oversizedFirstGroup ? null : (
