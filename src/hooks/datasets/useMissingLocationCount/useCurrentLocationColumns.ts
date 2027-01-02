@@ -48,7 +48,10 @@ function useIsQueryOutdated(queryKey: QueryKey): boolean {
   return useSyncExternalStore(subscribe, getIsOutdated, getIsOutdated);
 }
 
-/** Records each verification of the settings, and makes the read it owes. */
+/**
+ * Records each settings verification for `useCurrentLocationColumns` and
+ * starts the column read when one is due.
+ */
 function useVerifyColumnsEffect(
   options: Readonly<{
     settingsVersion: string | undefined;

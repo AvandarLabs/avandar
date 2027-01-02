@@ -1,4 +1,4 @@
-import { isDefined, makeMap } from "@avandar/utils";
+import { identity, isDefined, makeMap } from "@avandar/utils";
 
 /** The address columns a dataset's location settings can still read. */
 export type LocationAddressColumns<Column> = {
@@ -29,9 +29,7 @@ export function getLocationAddressColumns<Column extends { id: string }>(
     keyFn: (column) => {
       return column.id;
     },
-    valueFn: (column) => {
-      return column;
-    },
+    valueFn: identity<Column>,
   });
   const addressColumns = addressColumnIds
     .map((columnId) => {

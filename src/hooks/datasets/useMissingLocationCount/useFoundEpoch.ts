@@ -4,7 +4,10 @@ import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogR
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-/** The version of the found locations the cache vouches for. Never reads. */
+/**
+ * Gives `useCountQuery` the cached found-location version so it can identify
+ * outdated counts without fetching rows.
+ */
 export function useFoundEpoch(datasetId: Dataset.Id): number | undefined {
   const cache = useQueryClient().getQueryCache();
   return useSyncExternalStore(
