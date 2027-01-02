@@ -24,10 +24,6 @@ import {
   createGeocodingBindingFixture,
   GEOCODING_BINDING_FIXTURE_IDS,
 } from "@/test-utils/createGeocodingBindingFixture";
-import type { MissingLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
-import type { QueryState } from "@tanstack/react-query";
-import type { RenderHookResult } from "@testing-library/react";
-import type { ReactNode } from "react";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -37,6 +33,10 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import type { LocationSnapshotProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { MissingLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
+import type { QueryState } from "@tanstack/react-query";
+import type { RenderHookResult } from "@testing-library/react";
+import type { ReactNode } from "react";
 
 /** The IDs in the location settings the dataset starts with. */
 export const IDS = GEOCODING_BINDING_FIXTURE_IDS;
@@ -62,15 +62,21 @@ const OWNER_IDS = {
 /** The most specific address column. */
 export const STREET_COLUMN = {
   ...OWNER_IDS,
+  /** The column's ID. */
   id: IDS.streetColumnId as string,
+  /** The name people see. */
   name: "Street address",
+  /** The name in the dataset's source. */
   originalName: "street_address",
 };
 /** The less specific address column. */
 export const DISTRICT_COLUMN = {
   ...OWNER_IDS,
+  /** The column's ID. */
   id: IDS.districtColumnId as string,
+  /** The name people see. */
   name: "District",
+  /** The name in the dataset's source. */
   originalName: "district",
 };
 /** The columns that found locations are shown in, added with the settings. */
@@ -267,12 +273,14 @@ export async function readLocations(): Promise<void> {
   await CatalogReads.readFoundLocationsWithProof(ticket, binding);
 }
 
+type Collected = CollectAddressChainsResult;
+
 /**
  * Counts from the column list the query engine caches, by its own rule: it
  * calls all 93 addresses missing when the list lacks a column the settings
  * name, and 37 otherwise.
  */
-export async function collectFromCachedColumns(): Promise<CollectAddressChainsResult> {
+export async function collectFromCachedColumns(): Promise<Collected> {
   const columns = await CatalogReads.readDatasetColumns([DATASET_ID], {
     allowStaleFallback: false,
   });

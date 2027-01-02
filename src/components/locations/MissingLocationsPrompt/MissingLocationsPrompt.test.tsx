@@ -34,7 +34,9 @@ describe("MissingLocationsPrompt", () => {
   it("uses the singular for one address", () => {
     _renderPrompt({ missingAddressCount: 1 });
 
-    expect(screen.getByText("1 address is not located yet")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 address is not located yet"),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Find 1 new location" }),
     ).toBeInTheDocument();
@@ -58,7 +60,9 @@ describe("MissingLocationsPrompt", () => {
 
   it("keeps the button visible but blocked offline", () => {
     const props = _renderPrompt({ isOnline: false });
-    const button = screen.getByRole("button", { name: "Find 37 new locations" });
+    const button = screen.getByRole("button", {
+      name: "Find 37 new locations",
+    });
 
     fireEvent.click(button);
 

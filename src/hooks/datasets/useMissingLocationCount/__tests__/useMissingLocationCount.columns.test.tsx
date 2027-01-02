@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(tearDownCountTest);
 
 /** A page that reads something of its own again whenever access changes. */
-function _PageWithItsOwnQuery({ children }: { children: ReactNode }) {
+function PageWithItsOwnQuery({ children }: { children: ReactNode }) {
   const scopeToken = useLocationScopeToken({
     datasetId: DATASET_ID,
     workspaceId: WORKSPACE_ID,
@@ -184,7 +184,7 @@ describe("useMissingLocationCount while the columns are outdated", () => {
       () => {
         return useMissingLocationCount(DATASET_ID);
       },
-      { wrapper: _PageWithItsOwnQuery },
+      { wrapper: PageWithItsOwnQuery },
     );
     await waitFor(() => {
       expect(result.current.missingAddressCount).toBe(37);
@@ -329,11 +329,7 @@ describe("useMissingLocationCount with columns from before the setup", () => {
       return createGeocodingBindingFixture({ dataset_id: datasetId });
     });
     harness.queryClient.setQueryData(
-      [
-        ...COLUMNS_KEY,
-        "getAll",
-        where("dataset_id", "in", [OTHER_DATASET_ID]),
-      ],
+      [...COLUMNS_KEY, "getAll", where("dataset_id", "in", [OTHER_DATASET_ID])],
       otherColumns.slice(0, 2),
     );
     const { result, rerender } = renderHook(useMissingLocationCount, {

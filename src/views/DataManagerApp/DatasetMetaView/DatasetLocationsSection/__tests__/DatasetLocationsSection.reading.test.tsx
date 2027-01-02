@@ -62,9 +62,7 @@ describe("DatasetLocationsSection while reading", () => {
           return textContent;
         }),
     ).toEqual(["Street 2", "Not found 1"]);
-    expect(
-      screen.getByText("Street address and District"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Street address and District")).toBeInTheDocument();
     expect(screen.getByText("Peru")).toBeInTheDocument();
   });
 

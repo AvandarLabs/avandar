@@ -226,7 +226,7 @@ async function _goFromSetupToCheckPage(): Promise<void> {
 export const LAUNCH_PATHS = [
   {
     place: "the actions menu",
-    openWindow: async () => {
+    openWindow: async (): Promise<void> => {
       fireEvent.click(
         screen.getByRole("button", { name: "More dataset actions" }),
       );
@@ -240,14 +240,14 @@ export const LAUNCH_PATHS = [
   },
   {
     place: "Change settings in the section",
-    openWindow: async () => {
+    openWindow: async (): Promise<void> => {
       fireEvent.click(screen.getByRole("button", { name: "Change settings" }));
     },
     goToCheckPage: _goFromSetupToCheckPage,
   },
   {
     place: "the new addresses in the section",
-    openWindow: async () => {
+    openWindow: async (): Promise<void> => {
       fireEvent.click(
         screen.getByRole("button", { name: "Find 37 new locations" }),
       );

@@ -51,7 +51,8 @@ const { openWindow } = vi.hoisted(() => {
   return {
     openWindow: {
       onRunStarted: undefined as
-        ((jobId: BackgroundJob.Id) => void) | undefined,
+        | ((jobId: BackgroundJob.Id) => void)
+        | undefined,
     },
   };
 });
@@ -178,7 +179,9 @@ export const runTest: {
   /** A second run, for the tests that start one. */
   otherJobRow: BackgroundJob.T<"DBRead"> | undefined;
 } = {
+  /** The page's query client. */
   queryClient: new QueryClient(),
+  /** The first run, as the server has it. */
   jobRow: RUNNING_ROW,
   otherJobRow: undefined,
 };
@@ -240,7 +243,7 @@ export function getFollowedJobId(): BackgroundJob.Id | undefined {
 }
 
 /** A view of the found locations that stays open beside the dataset page. */
-export function showFoundLocations() {
+export function showFoundLocations(): ReturnType<typeof showQuery> {
   return showQuery({
     queryClient: runTest.queryClient,
     queryKey: LOCATED_KEYS.found,

@@ -116,35 +116,30 @@ describe("rereading location data the server has not changed", () => {
   it.each([
     { name: "found", rows: [makeFoundLocationForTest()] },
     { name: "empty found", rows: [] },
-  ])(
-    "keeps a verified $name proof current across expiry",
-    async ({ rows }) => {
-      _serveFound(rows);
-      const first = await _readFound();
-      const { query } = _getLiveFound();
+  ])("keeps a verified $name proof current across expiry", async ({ rows }) => {
+    _serveFound(rows);
+    const first = await _readFound();
+    const { query } = _getLiveFound();
 
-      now = FIRST_READ_AT + FRESH_FOR_MS - 1;
-      await _readFound();
-      expect(harness.getBindingMock).toHaveBeenCalledTimes(1);
-      expect(harness.getFoundMock).toHaveBeenCalledTimes(1);
+    now = FIRST_READ_AT + FRESH_FOR_MS - 1;
+    await _readFound();
+    expect(harness.getBindingMock).toHaveBeenCalledTimes(1);
+    expect(harness.getFoundMock).toHaveBeenCalledTimes(1);
 
-      now = FIRST_READ_AT + FRESH_FOR_MS;
-      const second = await _readFound();
+    now = FIRST_READ_AT + FRESH_FOR_MS;
+    const second = await _readFound();
 
-      expect(harness.getBindingMock).toHaveBeenCalledTimes(2);
-      expect(harness.getFoundMock).toHaveBeenCalledTimes(2);
-      expect(second.rows).toEqual(first.rows);
-      expect(second.proof.requestId).toBeGreaterThan(first.proof.requestId);
-      const live = _getLiveFound();
-      expect(live.query).toBe(query);
-      expect(live.proof.fetchedAt).toBe(FIRST_READ_AT + FRESH_FOR_MS);
-      expect(live.proof.requestId).toBe(second.proof.requestId);
-      expect(second.proof.foundEpoch).toBe(first.proof.foundEpoch);
-      expect(LocationSnapshots.isConsumptionProofCurrent(first.proof)).toBe(
-        true,
-      );
-    },
-  );
+    expect(harness.getBindingMock).toHaveBeenCalledTimes(2);
+    expect(harness.getFoundMock).toHaveBeenCalledTimes(2);
+    expect(second.rows).toEqual(first.rows);
+    expect(second.proof.requestId).toBeGreaterThan(first.proof.requestId);
+    const live = _getLiveFound();
+    expect(live.query).toBe(query);
+    expect(live.proof.fetchedAt).toBe(FIRST_READ_AT + FRESH_FOR_MS);
+    expect(live.proof.requestId).toBe(second.proof.requestId);
+    expect(second.proof.foundEpoch).toBe(first.proof.foundEpoch);
+    expect(LocationSnapshots.isConsumptionProofCurrent(first.proof)).toBe(true);
+  });
 
   it("keeps an earlier proof current when a mounted reader refetches", async () => {
     const first = await _readFound();

@@ -2,7 +2,9 @@ import { isDefined } from "@avandar/utils";
 
 /** The address columns a dataset's location settings can still read. */
 export type LocationAddressColumns<Column> = {
-  /** The settings' address columns still in the dataset, most specific first. */
+  /**
+   * The settings' address columns still in the dataset, most specific first.
+   */
   addressColumns: Column[];
   /** How many of the settings' address columns are no longer in the dataset. */
   missingColumnCount: number;

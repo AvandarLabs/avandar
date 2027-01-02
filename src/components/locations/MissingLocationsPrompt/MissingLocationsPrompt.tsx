@@ -39,7 +39,11 @@ export function MissingLocationsPrompt({
         // Keeps the blocked wrapper, which is full width, on the text's line.
         <div>
           <OfflineGated isBlocked={!isOnline}>
-            <Button variant="default" size="compact-sm" onClick={onFindLocations}>
+            <Button
+              variant="default"
+              size="compact-sm"
+              onClick={onFindLocations}
+            >
               <Plural
                 value={missingAddressCount}
                 one="Find # new location"

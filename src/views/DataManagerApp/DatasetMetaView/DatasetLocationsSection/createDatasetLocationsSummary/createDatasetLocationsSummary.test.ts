@@ -50,19 +50,29 @@ const COLUMNS = [
   { id: "district-column", name: "District" },
   { id: "street-column", name: "Street address" },
 ];
-const MEMBERS = [{ userId: "user-1", displayName: "Sam Rivera", fullName: "Samuel Rivera" }];
+const MEMBERS = [
+  { userId: "user-1", displayName: "Sam Rivera", fullName: "Samuel Rivera" },
+];
 
-function _repeatRow(options: { row: GeocodedAddress.T; count: number }): GeocodedAddress.T[] {
+function _repeatRow(options: {
+  row: GeocodedAddress.T;
+  count: number;
+}): GeocodedAddress.T[] {
   return Array.from({ length: options.count }, () => {
     return options.row;
   });
 }
 
 const FOUND_ADDRESS = _foundLocation({ status: "found", precision: "address" });
-const FOUND_DISTRICT = _foundLocation({ status: "found", precision: "district" });
+const FOUND_DISTRICT = _foundLocation({
+  status: "found",
+  precision: "district",
+});
 const NOT_FOUND = _foundLocation({ status: "not_found" });
 
-function _summarize(changes: Partial<Parameters<typeof createDatasetLocationsSummary>[0]> = {}) {
+function _summarize(
+  changes: Partial<Parameters<typeof createDatasetLocationsSummary>[0]> = {},
+) {
   return createDatasetLocationsSummary({
     binding: BINDING,
     results: [
@@ -103,12 +113,17 @@ describe("createDatasetLocationsSummary", () => {
   });
 
   it("lists the address columns by display name, most specific first", () => {
-    expect(_summarize().addressColumnNames).toEqual(["Street address", "District"]);
+    expect(_summarize().addressColumnNames).toEqual([
+      "Street address",
+      "District",
+    ]);
     expect(_summarize().missingAddressColumnCount).toBe(0);
   });
 
   it("counts address columns that are gone from the dataset", () => {
-    const summary = _summarize({ columns: [{ id: "district-column", name: "District" }] });
+    const summary = _summarize({
+      columns: [{ id: "district-column", name: "District" }],
+    });
 
     expect(summary.addressColumnNames).toEqual(["District"]);
     expect(summary.missingAddressColumnCount).toBe(1);
@@ -122,8 +137,11 @@ describe("createDatasetLocationsSummary", () => {
   it("names who set it up by display name, then full name, and gives when", () => {
     expect(_summarize().setUpByName).toBe("Sam Rivera");
     expect(
-      _summarize({ members: [{ userId: "user-1", displayName: "", fullName: "Samuel Rivera" }] })
-        .setUpByName,
+      _summarize({
+        members: [
+          { userId: "user-1", displayName: "", fullName: "Samuel Rivera" },
+        ],
+      }).setUpByName,
     ).toBe("Samuel Rivera");
     expect(_summarize().setUpAt).toEqual(new Date("2026-12-20T12:00:00+00:00"));
   });

@@ -31,7 +31,9 @@ type Props = {
  * The match quality counts in `LocationsSectionContent`, one list item
  * per quality, such as "District 69".
  */
-export function LocationMatchCountList({ matchCounts }: Readonly<Props>): ReactNode {
+export function LocationMatchCountList({
+  matchCounts,
+}: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   return matchCounts.length === 0 ? (
     <Text size="sm" c="dimmed">

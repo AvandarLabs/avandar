@@ -33,8 +33,8 @@ import {
   SETTINGS_BUTTON,
   tearDownSectionTest,
 } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/__tests__/DatasetLocationsSection.fixtures";
-import type { User } from "$/models/User/User";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import type { User } from "$/models/User/User";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 

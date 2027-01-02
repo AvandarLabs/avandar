@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { LOCATION_MATCH_NOT_FOUND } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
-import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody";
 import { fireEvent, render, screen, within } from "@/test-utils";
+import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody";
 import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -88,8 +88,14 @@ describe("DatasetLocationsSectionBody", () => {
   it("shows how many addresses matched at each quality, and the total", () => {
     _renderBody();
 
-    expect(screen.getByRole("heading", { name: "Locations" })).toBeInTheDocument();
-    expect(_matchCountTexts()).toEqual(["Address 23", "District 69", "Not found 1"]);
+    expect(
+      screen.getByRole("heading", { name: "Locations" }),
+    ).toBeInTheDocument();
+    expect(_matchCountTexts()).toEqual([
+      "Address 23",
+      "District 69",
+      "Not found 1",
+    ]);
     expect(screen.getByText("93 addresses")).toBeInTheDocument();
     // Without bullets, some browsers drop the list unless the role is set.
     expect(screen.getByRole("list", { name: "Match quality" })).toHaveAttribute(
@@ -134,8 +140,12 @@ describe("DatasetLocationsSectionBody", () => {
   it("offers to find locations for addresses not located yet", () => {
     const props = _renderBody({ missingAddressCount: 37 });
 
-    expect(screen.getByText("37 addresses are not located yet")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Find 37 new locations" }));
+    expect(
+      screen.getByText("37 addresses are not located yet"),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Find 37 new locations" }),
+    );
 
     expect(props.onFindMissingLocations).toHaveBeenCalledTimes(1);
   });
@@ -145,7 +155,9 @@ describe("DatasetLocationsSectionBody", () => {
       reviewAction: <button type="button">Review locations</button>,
     });
 
-    expect(screen.getByRole("button", { name: "Review locations" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Review locations" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change settings" }));
 
     expect(props.onChangeSettings).toHaveBeenCalledTimes(1);
@@ -181,13 +193,21 @@ describe("DatasetLocationsSectionBody", () => {
   it("keeps counts and settings offline, and blocks the actions with the reason", () => {
     const props = _renderBody({ isOnline: false, missingAddressCount: 37 });
 
-    expect(_matchCountTexts()).toEqual(["Address 23", "District 69", "Not found 1"]);
+    expect(_matchCountTexts()).toEqual([
+      "Address 23",
+      "District 69",
+      "Not found 1",
+    ]);
     expect(screen.getByText("Peru")).toBeInTheDocument();
     expect(
       screen.getByText("Finding locations needs an internet connection."),
     ).toBeInTheDocument();
-    const changeButton = screen.getByRole("button", { name: "Change settings" });
-    const findButton = screen.getByRole("button", { name: "Find 37 new locations" });
+    const changeButton = screen.getByRole("button", {
+      name: "Change settings",
+    });
+    const findButton = screen.getByRole("button", {
+      name: "Find 37 new locations",
+    });
     expect(changeButton).toHaveAttribute("aria-disabled", "true");
     expect(findButton).toHaveAttribute("aria-disabled", "true");
 
@@ -205,9 +225,15 @@ describe("DatasetLocationsSectionBody", () => {
       reviewAction: <button type="button">Review locations</button>,
     });
 
-    expect(screen.getByText("37 addresses are not located yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Review locations" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Change settings" })).not.toBeInTheDocument();
+    expect(
+      screen.getByText("37 addresses are not located yet"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Review locations" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Change settings" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Find 37 new locations" }),
     ).not.toBeInTheDocument();

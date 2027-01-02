@@ -15,34 +15,41 @@ import {
   tearDownCountTest,
   WORKSPACE_ID,
 } from "@/hooks/datasets/useMissingLocationCount/__tests__/useMissingLocationCount.fixtures";
-import {
-  act,
-  render,
-  renderHook,
-  screen,
-  TestProviders,
-} from "@/test-utils";
+import { act, render, renderHook, screen, TestProviders } from "@/test-utils";
 import { GEOCODING_BINDING_FIXTURE_IDS } from "@/test-utils/createGeocodingBindingFixture";
 import { DatasetLocationsSection } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSection";
 import { useFindLocationsLauncher } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/useFindLocationsLauncher";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
+import type { RenderHookResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 /** Who agreed to find locations, as the workspace's member list has them. */
 export const SET_UP_BY = {
+  /** The user the location settings record as having agreed. */
   userId: GEOCODING_BINDING_FIXTURE_IDS.consentedBy,
+  /** The name the section shows for them. */
   displayName: "Sam Rivera",
+  /** Their full name, which the section shows without a display name. */
   fullName: "Samuel Rivera",
 };
 
 /** The button that offers to locate the 37 addresses a count finds missing. */
-export const FIND_BUTTON = { name: "Find 37 new locations" } as const;
+export const FIND_BUTTON = {
+  /** The button's accessible name. */
+  name: "Find 37 new locations",
+} as const;
 /** The button that opens the address settings. */
-export const SETTINGS_BUTTON = { name: "Change settings" } as const;
+export const SETTINGS_BUTTON = {
+  /** The button's accessible name. */
+  name: "Change settings",
+} as const;
 /** The button a test passes as the section's review action. */
-export const REVIEW_BUTTON = { name: "Review locations" } as const;
+export const REVIEW_BUTTON = {
+  /** The button's accessible name. */
+  name: "Review locations",
+} as const;
 
 /** What the mocked modules answer with. */
 const { sectionMocks } = vi.hoisted(() => {
@@ -187,7 +194,9 @@ export function renderSection(
 }
 
 /** Shows the section with its review action, until all of it is known. */
-export async function renderKnownSection() {
+export async function renderKnownSection(): Promise<
+  ReturnType<typeof renderSection>
+> {
   const view = renderSection({
     reviewAction: <button type="button">Review locations</button>,
   });
@@ -199,7 +208,10 @@ export async function renderKnownSection() {
 }
 
 /** Mounts only what the section's buttons open Find locations with. */
-export function renderLauncher() {
+export function renderLauncher(): RenderHookResult<
+  ReturnType<typeof useFindLocationsLauncher>,
+  unknown
+> {
   return renderHook(
     () => {
       return useFindLocationsLauncher({ datasetId: DATASET_ID });

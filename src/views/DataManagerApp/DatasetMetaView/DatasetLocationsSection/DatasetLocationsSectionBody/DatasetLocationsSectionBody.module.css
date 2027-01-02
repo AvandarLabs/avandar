@@ -8,10 +8,9 @@
 }
 
 .locationSettingsFacts {
-  column-gap: var(--mantine-spacing-lg);
   display: grid;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
   grid-template-columns: max-content minmax(0, 1fr);
   margin: 0;
   overflow-wrap: anywhere;
-  row-gap: var(--mantine-spacing-xs);
 }

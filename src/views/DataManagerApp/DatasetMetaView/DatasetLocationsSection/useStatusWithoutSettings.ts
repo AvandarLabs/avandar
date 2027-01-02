@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { isLocationAccessRefusal } from "@/lib/datasetLocations/isLocationAccessRefusal/isLocationAccessRefusal";
+import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryState } from "@tanstack/react-query";
 

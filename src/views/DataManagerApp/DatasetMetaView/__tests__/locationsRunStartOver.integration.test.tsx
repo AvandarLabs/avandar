@@ -176,7 +176,9 @@ function _provideServices(
   return services;
 }
 
-/** Starts the server answers at once, with the first run and then the second. */
+/**
+ * Starts the server answers at once, with the first run and then the second.
+ */
 function _acceptStarts(): Mock<FindLocationsServices["startRun"]> {
   return vi
     .fn<FindLocationsServices["startRun"]>()
@@ -214,7 +216,7 @@ function _countReads(services: FindLocationsServices): number[] {
 function _countSends(services: FindLocationsServices): number[] {
   const { recordConsent, saveSettings, searchAddress, startRun } = services;
   return [recordConsent, saveSettings, searchAddress, startRun].map((send) => {
-    return vi.mocked<() => unknown>(send).mock.calls.length;
+    return vi.mocked<(...args: never[]) => unknown>(send).mock.calls.length;
   });
 }
 

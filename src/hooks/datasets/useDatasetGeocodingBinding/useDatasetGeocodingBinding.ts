@@ -7,7 +7,9 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 
-/** A dataset's location settings, as `useDatasetGeocodingBinding` reads them. */
+/**
+ * A dataset's location settings, as `useDatasetGeocodingBinding` reads them.
+ */
 export type DatasetGeocodingBindingState = {
   /**
    * Undefined for a dataset that was never set up, and whenever the settings

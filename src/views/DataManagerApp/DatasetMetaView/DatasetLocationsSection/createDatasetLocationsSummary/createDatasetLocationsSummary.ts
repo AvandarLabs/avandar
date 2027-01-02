@@ -60,7 +60,11 @@ type DatasetLocationsSummaryInputs = {
   };
   results: readonly GeocodedAddress.T[];
   columns: ReadonlyArray<{ id: string; name: string }>;
-  members: ReadonlyArray<{ userId: string; displayName: string; fullName: string }>;
+  members: ReadonlyArray<{
+    userId: string;
+    displayName: string;
+    fullName: string;
+  }>;
   /** The reader's language, for the country's name. */
   displayLanguage: string;
 };
@@ -74,14 +78,16 @@ function _countByMatch(
   const matches = results.map((result) => {
     return LocationLookup.toLocationMatch(result);
   });
-  return objectKeys(LOCATION_MATCHES).map((match) => {
-    const count = matches.filter((resultMatch) => {
-      return resultMatch === match;
-    }).length;
-    return { match, count };
-  }).filter(({ count }) => {
-    return count > 0;
-  });
+  return objectKeys(LOCATION_MATCHES)
+    .map((match) => {
+      const count = matches.filter((resultMatch) => {
+        return resultMatch === match;
+      }).length;
+      return { match, count };
+    })
+    .filter(({ count }) => {
+      return count > 0;
+    });
 }
 
 /**

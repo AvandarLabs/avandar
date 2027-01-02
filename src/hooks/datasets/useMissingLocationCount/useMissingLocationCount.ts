@@ -75,8 +75,7 @@ function _getBindingProof(
   options: Readonly<{ datasetId: Dataset.Id; queryClient: QueryClient }>,
 ): LocationSnapshotConsumptionProof | undefined {
   const { datasetId, queryClient } = options;
-  const { queryKey, select } =
-    CatalogReads.getGeocodingBindingQuery(datasetId);
+  const { queryKey, select } = CatalogReads.getGeocodingBindingQuery(datasetId);
   const query = queryClient.getQueryCache().find({ queryKey, exact: true });
   const binding = queryClient.getQueryData<DatasetGeocodingBinding.T | null>(
     queryKey,

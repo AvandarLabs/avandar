@@ -151,11 +151,7 @@ describe("DatasetLocationsSection while the columns are not known", () => {
 
   it("calls none of them gone from a list older than the settings", async () => {
     harness.queryClient.setQueryData(
-      [
-        ...COLUMNS_KEY,
-        "getAll",
-        where("dataset_id", "in", [DATASET_ID]),
-      ],
+      [...COLUMNS_KEY, "getAll", where("dataset_id", "in", [DATASET_ID])],
       [STREET_COLUMN],
     );
 
@@ -244,7 +240,9 @@ describe("DatasetLocationsSection after the columns or settings changed", () => 
 
     await _readSettingsAgain();
 
-    await waitFor(expectNoSection);
+    await waitFor(() => {
+      expectNoSection();
+    });
   });
 
   it("replaces the old counts when a refresh finds no locations", async () => {

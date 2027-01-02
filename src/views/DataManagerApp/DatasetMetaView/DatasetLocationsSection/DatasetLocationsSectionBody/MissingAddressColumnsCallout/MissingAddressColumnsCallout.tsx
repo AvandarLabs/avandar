@@ -27,7 +27,8 @@ export function MissingAddressColumnsCallout({
   const { t } = useLingui();
   const message = t`${plural(missingColumnCount, {
     one: "# address column used to find locations is no longer in this dataset.",
-    other: "# address columns used to find locations are no longer in this dataset.",
+    other:
+      "# address columns used to find locations are no longer in this dataset.",
   })}`;
   return (
     <Callout
@@ -39,7 +40,12 @@ export function MissingAddressColumnsCallout({
       {canEdit ? (
         <Group>
           <OfflineGated isBlocked={!isOnline}>
-            <Button size="xs" variant="light" color="warning" onClick={onChangeSettings}>
+            <Button
+              size="xs"
+              variant="light"
+              color="warning"
+              onClick={onChangeSettings}
+            >
               <Trans>Change settings</Trans>
             </Button>
           </OfflineGated>
