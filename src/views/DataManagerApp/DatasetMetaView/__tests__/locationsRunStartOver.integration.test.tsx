@@ -398,3 +398,35 @@ describe("a window whose listener takes only the run's ID", () => {
     expect(getFollowedTestJobId()).toBe(serverRuns.firstId);
   });
 });
+
+describe("the offer to find the new addresses during a followed run", () => {
+  it.each(["succeeded", "failed", "cancelled"] as const)(
+    "is withheld until the run ends as %s",
+    async (ending) => {
+      await signInToTestPage();
+      openTestPage();
+      _provideServices(_acceptStarts());
+      const queryOffer = () => {
+        return screen.queryByRole("button", { name: "Find 37 new locations" });
+      };
+      const path = LAUNCH_PATHS[2]!;
+      await path.openWindow();
+      await path.goToCheckPage();
+      await goToStartPage();
+      doublePressFindLocations();
+      await waitUntilWindowClosed();
+      discoverInShell(serverRuns.firstId);
+      await advanceToNextRead();
+
+      expect(getFollowedTestJobId()).toBe(serverRuns.firstId);
+      expect(queryOffer()).toBeNull();
+
+      serverRuns.status = ending;
+      await advanceToNextRead();
+      await advanceTimers(1_000);
+
+      expect(getFollowedTestJobId()).toBe("");
+      expect(queryOffer()).not.toBeNull();
+    },
+  );
+});

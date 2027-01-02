@@ -27,17 +27,20 @@ export function useFindLocationsLauncher(
   }>,
 ): {
   canLaunch: boolean;
+  /** Whether the page follows a run whose locations it does not show yet. */
+  isRunFollowed: boolean;
   launch: (initialStep: FindLocationsInitialStep) => void;
 } {
   const { datasetId, onLaunch, onLaunchFailed } = options;
   const { canEdit, isLoading } = useCanEditDataset(datasetId);
   const { guard, isBlocked } = useOfflineGate();
   const openFindLocations = useOpenFindLocations();
-  const { onRunStarted } = useStartedLocationsRun(datasetId);
+  const { jobId, onRunStarted } = useStartedLocationsRun(datasetId);
   const canLaunch = canEdit && !isLoading && !isDesktopHost();
   const isOpeningRef = useRef(false);
   return {
     canLaunch,
+    isRunFollowed: jobId !== undefined,
     launch: guard((initialStep: FindLocationsInitialStep) => {
       // Asked again here, because the app can learn that it runs on the
       // desktop after the buttons were drawn.

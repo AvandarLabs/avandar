@@ -29,7 +29,7 @@ export function CurrentDatasetLocations({
   const sectionRef = useRef<HTMLDivElement>(null);
   const { isElementKept, onFocus, onLaunch, onLaunchFailed } =
     useSectionFocus(sectionRef);
-  const { canLaunch, launch } = useFindLocationsLauncher({
+  const { canLaunch, isRunFollowed, launch } = useFindLocationsLauncher({
     datasetId,
     onLaunch,
     onLaunchFailed,
@@ -53,7 +53,9 @@ export function CurrentDatasetLocations({
     >
       <DatasetLocationsContent
         locations={locations}
-        missingAddressCount={missingAddressCount}
+        // A followed run is already finding these, and saving the settings
+        // again would stop it.
+        missingAddressCount={isRunFollowed ? 0 : missingAddressCount}
         onCountAgain={hasFailed ? onCountAgain : undefined}
         canEdit={canLaunch}
         isOnline={isOnline}
