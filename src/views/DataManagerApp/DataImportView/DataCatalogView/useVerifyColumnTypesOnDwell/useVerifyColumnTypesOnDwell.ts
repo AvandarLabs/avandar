@@ -32,25 +32,28 @@ export function useVerifyColumnTypesOnDwell(options: {
   const isDue = listing !== undefined && isColumnTypeVerificationDue(listing);
   const listingId = listing?.id;
 
-  useEffect(function verifyColumnTypesAfterDwell() {
-    if (!isDue || listingId === undefined) {
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      if (coordinator.hasAttempted(listingId)) {
-        return;
+  useEffect(
+    function verifyColumnTypesAfterDwell() {
+      if (!isDue || listingId === undefined) {
+        return undefined;
       }
-      coordinator.verify(listingId).catch((error: unknown) => {
-        Logger.warn("Could not verify a catalog listing's column types", {
-          catalogListingId: listingId,
-          error,
+      const timer = setTimeout(() => {
+        if (coordinator.hasAttempted(listingId)) {
+          return;
+        }
+        coordinator.verify(listingId).catch((error: unknown) => {
+          Logger.warn("Could not verify a catalog listing's column types", {
+            catalogListingId: listingId,
+            error,
+          });
         });
-      });
-    }, COLUMN_TYPE_VERIFICATION_DWELL_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [isDue, listingId, coordinator]);
+      }, COLUMN_TYPE_VERIFICATION_DWELL_MS);
+      return () => {
+        clearTimeout(timer);
+      };
+    },
+    [isDue, listingId, coordinator],
+  );
 }
 
 /**

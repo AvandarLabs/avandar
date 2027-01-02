@@ -176,11 +176,14 @@ function useHighlightedItem(items: readonly MentionMenuItem[]) {
   const isHighlightedIdShown = items.some((item) => {
     return item.id === highlightedId;
   });
-  useEffect(function highlightFirstVisibleItem() {
-    if (firstItemId !== undefined && !isHighlightedIdShown) {
-      highlightId(firstItemId);
-    }
-  }, [firstItemId, isHighlightedIdShown, highlightId]);
+  useEffect(
+    function highlightFirstVisibleItem() {
+      if (firstItemId !== undefined && !isHighlightedIdShown) {
+        highlightId(firstItemId);
+      }
+    },
+    [firstItemId, isHighlightedIdShown, highlightId],
+  );
   const highlightedItem = items[_getHighlightedIndex({ items, highlightedId })];
   return { highlightedItem, highlightedIdRef, highlightId };
 }
@@ -216,16 +219,19 @@ function useScrollHighlightedRow({
   // The editor keeps focus, so the browser never scrolls to the highlight.
   // Rerun on `items` too: groups arriving above the pinned row push it out
   // of view without the highlight itself changing.
-  useEffect(function scrollHighlightedItem() {
-    const list = document.getElementById(listboxId);
-    const row =
-      highlightedOptionId === undefined
-        ? null
-        : document.getElementById(highlightedOptionId);
-    if (list && row) {
-      _scrollListToRow({ list, row });
-    }
-  }, [listboxId, highlightedOptionId, items]);
+  useEffect(
+    function scrollHighlightedItem() {
+      const list = document.getElementById(listboxId);
+      const row =
+        highlightedOptionId === undefined
+          ? null
+          : document.getElementById(highlightedOptionId);
+      if (list && row) {
+        _scrollListToRow({ list, row });
+      }
+    },
+    [listboxId, highlightedOptionId, items],
+  );
 }
 
 /**

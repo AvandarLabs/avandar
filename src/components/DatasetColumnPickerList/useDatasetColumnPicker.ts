@@ -161,18 +161,21 @@ function useAdvanceExcludedSelection({
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
 }): void {
   const prevColumnItems = usePrevious(datasetColumnItems);
-  useEffect(function selectReplacementColumn() {
-    if (excludeColumns?.includes(controlledValue) && prevColumnItems) {
-      const nextColumnId = _findReplacementColumn({
-        prevColumnItems,
-        excludeColumns,
-        controlledValue,
-      });
-      if (nextColumnId) {
-        setSelectedValue(nextColumnId);
+  useEffect(
+    function selectReplacementColumn() {
+      if (excludeColumns?.includes(controlledValue) && prevColumnItems) {
+        const nextColumnId = _findReplacementColumn({
+          prevColumnItems,
+          excludeColumns,
+          controlledValue,
+        });
+        if (nextColumnId) {
+          setSelectedValue(nextColumnId);
+        }
       }
-    }
-  }, [excludeColumns, setSelectedValue, controlledValue, prevColumnItems]);
+    },
+    [excludeColumns, setSelectedValue, controlledValue, prevColumnItems],
+  );
 }
 
 type SelectDatasetFromTocParams = {

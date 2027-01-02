@@ -11,16 +11,16 @@ import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/Crossw
 import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
-import type {
-  CrosswalkAction,
-  CrosswalkContext,
-} from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type {
   LayoutValuesRead,
   ReadPlan,
   UseLayoutValuesOptions,
 } from "./useLayoutValues.types";
+import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
+import type {
+  CrosswalkAction,
+  CrosswalkContext,
+} from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { Dispatch } from "react";
 
 /**
@@ -245,36 +245,42 @@ function useDispatchValuesRead(options: DispatchOptions): void {
   // A new read has not been dispatched yet, whatever the last one was. This
   // also covers a dispatch the reducer recorded and forgot in one batch,
   // which `readLayoutIds` never shows.
-  useEffect(function clearPendingLayouts() {
-    pendingLayoutIdsRef.current.clear();
-  }, [read]);
-  useEffect(function dispatchUnreadLayout() {
-    // The ref holds layouts dispatched but not yet recorded, so a render
-    // before the state catches up never dispatches twice. Once recorded
-    // they leave the ref, so a layout the reducer later forgets is
-    // dispatched again from the same read.
-    readLayoutIds.forEach((layoutId) => {
-      pendingLayoutIdsRef.current.delete(layoutId);
-    });
-    if (read.status !== "ready" || !plan || !hasColumns) {
-      return;
-    }
-    const isRead =
-      readLayoutIds.includes(plan.layoutId) ||
-      pendingLayoutIdsRef.current.has(plan.layoutId);
-    if (isRead) {
-      return;
-    }
-    pendingLayoutIdsRef.current.add(plan.layoutId);
-    dispatch({
-      type: "values_read",
-      layoutId: plan.layoutId,
-      sources: read.result.sources,
-      targets,
-      dateFormatsBySourceColumn: read.result.dateFormatsBySourceColumn,
-      context,
-    });
-  }, [read, plan, targets, hasColumns, readLayoutIds, context, dispatch]);
+  useEffect(
+    function clearPendingLayouts() {
+      pendingLayoutIdsRef.current.clear();
+    },
+    [read],
+  );
+  useEffect(
+    function dispatchUnreadLayout() {
+      // The ref holds layouts dispatched but not yet recorded, so a render
+      // before the state catches up never dispatches twice. Once recorded
+      // they leave the ref, so a layout the reducer later forgets is
+      // dispatched again from the same read.
+      readLayoutIds.forEach((layoutId) => {
+        pendingLayoutIdsRef.current.delete(layoutId);
+      });
+      if (read.status !== "ready" || !plan || !hasColumns) {
+        return;
+      }
+      const isRead =
+        readLayoutIds.includes(plan.layoutId) ||
+        pendingLayoutIdsRef.current.has(plan.layoutId);
+      if (isRead) {
+        return;
+      }
+      pendingLayoutIdsRef.current.add(plan.layoutId);
+      dispatch({
+        type: "values_read",
+        layoutId: plan.layoutId,
+        sources: read.result.sources,
+        targets,
+        dateFormatsBySourceColumn: read.result.dateFormatsBySourceColumn,
+        context,
+      });
+    },
+    [read, plan, targets, hasColumns, readLayoutIds, context, dispatch],
+  );
 }
 
 /**

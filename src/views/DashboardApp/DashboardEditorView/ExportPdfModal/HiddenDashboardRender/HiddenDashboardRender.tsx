@@ -29,11 +29,7 @@ export function HiddenDashboardRender({
   renderContainerRef,
 }: Readonly<Props>): ReactNode {
   return (
-    <Box
-      ref={renderContainerRef}
-      className={css.renderContainer}
-      aria-hidden
-    >
+    <Box ref={renderContainerRef} className={css.renderContainer} aria-hidden>
       <DashboardFilterStateManager.Provider>
         <PuckPageRender
           config={puckConfig}

@@ -23,7 +23,9 @@ import type { OxlintJsonOutput } from "./OxlintRuleTestHelpers";
 
 const ROOT = resolve(import.meta.dirname, "../../../../../..");
 
-const selected = FIXTURES.filter(({ ignored }) => {return !ignored});
+const selected = FIXTURES.filter(({ ignored }) => {
+  return !ignored;
+});
 
 let directory = "";
 let fixtureDirectory = "";
@@ -43,10 +45,13 @@ beforeAll(async () => {
     jsPluginNames: new Set(["avandar", "eslint-js"]),
     typeAware: false,
   });
-  writeFileSync(join(fixtureDirectory, "tsconfig.json"), JSON.stringify({
-    compilerOptions: { strict: true, jsx: "preserve", noEmit: true },
-    include: ["**/*"],
-  }));
+  writeFileSync(
+    join(fixtureDirectory, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: { strict: true, jsx: "preserve", noEmit: true },
+      include: ["**/*"],
+    }),
+  );
   FIXTURES.forEach(({ path, source }) => {
     const file = join(fixtureDirectory, path);
     mkdirSync(dirname(file), { recursive: true });
@@ -68,9 +73,11 @@ beforeAll(async () => {
     });
     passes.push({
       output,
-      sources: new Map(FIXTURES.map(({ path }) => {
-        return [path, readFileSync(join(fixtureDirectory, path))];
-      })),
+      sources: new Map(
+        FIXTURES.map(({ path }) => {
+          return [path, readFileSync(join(fixtureDirectory, path))];
+        }),
+      ),
     });
   }
 }, 60_000);
@@ -83,7 +90,13 @@ afterAll(() => {
 
 describe("root guided UI rules", () => {
   it("selects exactly the included paths regardless of rule exclusions", () => {
-    expect(listedFiles).toEqual(selected.map(({path}) => {return path}).sort());
+    expect(listedFiles).toEqual(
+      selected
+        .map(({ path }) => {
+          return path;
+        })
+        .sort(),
+    );
   });
 
   it.each([
@@ -115,25 +128,32 @@ describe("root guided UI rules", () => {
       files: ["src/**/*.{jsx,tsx}", "packages/web/*/src/**/*.{jsx,tsx}"],
       excludeFiles: TEST_PATH_EXCLUDES,
     },
-  ])("selects the exact override for $rule", ({ rule, files, excludeFiles }) => {
-    const config = JSON.parse(readFileSync(
-      join(fixtureDirectory, ".oxlintrc.json"), "utf8",
-    )) as {
-      overrides: Array<{
-        files: string[];
-        excludeFiles?: string[];
-        rules?: Record<string, unknown>;
-      }>;
-    };
-    const matching = config.overrides.filter(({ rules }) => {
-      return Object.hasOwn(rules ?? {}, rule);
-    });
-    expect(matching.map((entry) => {return {
-      files: entry.files,
-      excludeFiles: entry.excludeFiles,
-      severity: entry.rules?.[rule],
-    }})).toEqual([{ files, excludeFiles, severity: "error" }]);
-  });
+  ])(
+    "selects the exact override for $rule",
+    ({ rule, files, excludeFiles }) => {
+      const config = JSON.parse(
+        readFileSync(join(fixtureDirectory, ".oxlintrc.json"), "utf8"),
+      ) as {
+        overrides: Array<{
+          files: string[];
+          excludeFiles?: string[];
+          rules?: Record<string, unknown>;
+        }>;
+      };
+      const matching = config.overrides.filter(({ rules }) => {
+        return Object.hasOwn(rules ?? {}, rule);
+      });
+      expect(
+        matching.map((entry) => {
+          return {
+            files: entry.files,
+            excludeFiles: entry.excludeFiles,
+            severity: entry.rules?.[rule],
+          };
+        }),
+      ).toEqual([{ files, excludeFiles, severity: "error" }]);
+    },
+  );
 
   it.each(FIXTURES)(
     "reports exactly $codes in $path on all passes",
@@ -143,16 +163,26 @@ describe("root guided UI rules", () => {
         const diagnostics = output.diagnostics.filter(({ filename }) => {
           return filename === path;
         });
-        expect(diagnostics.map(({ code }) => {
-          expect(code).toBeDefined();
-          return code;
-        }).sort()).toEqual([...codes].sort());
-        expect(diagnostics.map(({ code, severity }) => {
-          return [code, severity];
-        }).sort()).toEqual(
-          codes.map((code) => {
-            return [code, code === JSX_EXTENSION ? "warning" : "error"];
-          }).sort(),
+        expect(
+          diagnostics
+            .map(({ code }) => {
+              expect(code).toBeDefined();
+              return code;
+            })
+            .sort(),
+        ).toEqual([...codes].sort());
+        expect(
+          diagnostics
+            .map(({ code, severity }) => {
+              return [code, severity];
+            })
+            .sort(),
+        ).toEqual(
+          codes
+            .map((code) => {
+              return [code, code === JSX_EXTENSION ? "warning" : "error"];
+            })
+            .sort(),
         );
         expect(sources.get(path)).toEqual(Buffer.from(source));
       });

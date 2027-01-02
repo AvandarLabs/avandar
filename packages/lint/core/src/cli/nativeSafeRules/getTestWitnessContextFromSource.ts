@@ -23,10 +23,7 @@ const IMPORT_EQUALS_PATTERN = new RegExp(
   String.raw`${TRIVIA}${TYPE_MODIFIER}(${IDENTIFIER})${TRIVIA}=${TRIVIA}(?:require${TRIVIA}\(${TRIVIA}(${QUOTED_NAME})${TRIVIA}\)|${IDENTIFIER}(?:${TRIVIA}\.${TRIVIA}${IDENTIFIER})*)`,
   "uy",
 );
-const CLAUSE_COMMENT_PATTERN = new RegExp(
-  `${QUOTED_NAME}|(${COMMENT})`,
-  "g",
-);
+const CLAUSE_COMMENT_PATTERN = new RegExp(`${QUOTED_NAME}|(${COMMENT})`, "g");
 const CLAUSE_BINDINGS_PATTERN = new RegExp(
   String.raw`^(?:(${IDENTIFIER})(?:\s*,\s*|\s*$))?(?:\*\s*as\s+(${IDENTIFIER})|\{([\s\S]*)\})?$`,
   "u",
@@ -53,9 +50,11 @@ type ValueImport = {
 };
 
 function _getValueImport(match: RegExpExecArray): ValueImport {
-  const clause = match[2]!.replace(CLAUSE_COMMENT_PATTERN, (text, comment) => {
-    return comment ? " " : text;
-  }).trim();
+  const clause = match[2]!
+    .replace(CLAUSE_COMMENT_PATTERN, (text, comment) => {
+      return comment ? " " : text;
+    })
+    .trim();
   const module = match[3]!.slice(1, -1);
   const bindings = CLAUSE_BINDINGS_PATTERN.exec(clause);
   const outerNames = [bindings?.[1], bindings?.[2]].filter((name) => {
@@ -117,23 +116,64 @@ function _bindsNonVitestTest({
 function _bindsUncertainImportEquals(match: RegExpExecArray): boolean {
   const local = match[2]!;
   const module = match[3]?.slice(1, -1) ?? "";
-  return !match[1] && (
-    TEST_FUNCTION_NAMES.includes(local) || !IDENTIFIER_PATTERN.test(local) ||
-    NON_VITEST_RUNNER_MODULE_PATTERN.test(module) ||
-    module.includes("\\")
+  return (
+    !match[1] &&
+    (TEST_FUNCTION_NAMES.includes(local) ||
+      !IDENTIFIER_PATTERN.test(local) ||
+      NON_VITEST_RUNNER_MODULE_PATTERN.test(module) ||
+      module.includes("\\"))
   );
 }
 
 // A candidate taken from text must be safe to use as a call expression even
 // when the import text occurs in a comment or string.
 const RESERVED_NAMES = new Set([
-  "await", "break", "case", "catch", "class", "const", "continue",
-  "debugger", "default", "delete", "do", "else", "enum", "export",
-  "extends", "false", "finally", "for", "function", "if", "import",
-  "in", "instanceof", "let", "new", "null", "return", "super",
-  "switch", "this", "throw", "true", "try", "typeof", "var",
-  "void", "while", "with", "yield", "implements", "interface",
-  "package", "private", "protected", "public", "static",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "import",
+  "in",
+  "instanceof",
+  "let",
+  "new",
+  "null",
+  "return",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+  "implements",
+  "interface",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "static",
 ]);
 
 /**
@@ -168,12 +208,18 @@ export function getTestWitnessContextFromSource(source: string): {
   const hasNonVitestTests =
     hasUncertainImportEquals || imports.some(_bindsNonVitestTest);
   const vitestBinding = imports
-    .filter(({ module }) => {return module === "vitest"})
-    .flatMap(({ namedBindings }) => {return namedBindings})
-    .find(({ imported, local }) => {
-      return TEST_FUNCTION_NAMES.includes(imported) &&
-        IDENTIFIER_PATTERN.test(local) && !RESERVED_NAMES.has(local);
+    .filter(({ module }) => {
+      return module === "vitest";
     })
-    ?.local;
+    .flatMap(({ namedBindings }) => {
+      return namedBindings;
+    })
+    .find(({ imported, local }) => {
+      return (
+        TEST_FUNCTION_NAMES.includes(imported) &&
+        IDENTIFIER_PATTERN.test(local) &&
+        !RESERVED_NAMES.has(local)
+      );
+    })?.local;
   return { hasNonVitestTests, vitestBinding };
 }

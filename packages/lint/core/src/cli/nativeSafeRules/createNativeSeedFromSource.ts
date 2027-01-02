@@ -306,11 +306,12 @@ function _getWitnessSections({
   markerIndex: number;
   kind: SeedKind;
 }>): Array<[string, string]> {
-  const legacySections: Array<[string, string]> = kind === "standard"
-    ? _getSeedSections({ path, source }).map(([capability, text]) => {
-      return [capability, text];
-    })
-    : [["module-context", MODULE_CONTEXT_SEED]];
+  const legacySections: Array<[string, string]> =
+    kind === "standard"
+      ? _getSeedSections({ path, source }).map(([capability, text]) => {
+          return [capability, text];
+        })
+      : [["module-context", MODULE_CONTEXT_SEED]];
   const sections: Array<[string, string]> = legacySections.map(
     ([capability, originalText]) => {
       const text = originalText
@@ -352,12 +353,14 @@ export function createNativeSeedFromSource({
       ? [["line-limits", mainExport + LINE_LIMIT_SEED] as [string, string]]
       : []),
   ];
-  const seed = sections.map(([capability, witness]) => {
-    const start = offset;
-    offset += Buffer.byteLength(witness);
-    capabilityRanges[capability] = { start, end: offset };
-    return witness;
-  }).join("");
+  const seed = sections
+    .map(([capability, witness]) => {
+      const start = offset;
+      offset += Buffer.byteLength(witness);
+      capabilityRanges[capability] = { start, end: offset };
+      return witness;
+    })
+    .join("");
   return {
     seededSource: originalSource + seed,
     capabilityRanges,

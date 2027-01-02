@@ -222,7 +222,6 @@ it("retains native fallback when the consumer has no installed lint engines", as
   ).toBe(false);
 });
 
-
 it("keeps both TS style proofs when the CSS Tailwind rule is disabled", async () => {
   const directory = _createRepository();
   const configPath = join(directory, "stylelint.config.js");
@@ -231,15 +230,28 @@ it("keeps both TS style proofs when the CSS Tailwind rule is disabled", async ()
     '"avandar/no-tailwind-directives": null',
   );
   writeFileSync(configPath, config);
-  const report = await _coverage({ directory, paths: ["src/reviewed.tsx", "src/theme.css"] });
-  ["static-style-objects", "tailwind-class-tokens"].forEach((capability) => {
-    expect(report.outcomes).toContainEqual(expect.objectContaining({
-      path: join(directory, "src/reviewed.tsx"), ruleId: "avlint-ts-039",
-      language: "typescript", capability, state: "enforced",
-    }));
+  const report = await _coverage({
+    directory,
+    paths: ["src/reviewed.tsx", "src/theme.css"],
   });
-  expect(report.outcomes).toContainEqual(expect.objectContaining({
-    path: join(directory, "src/theme.css"), ruleId: "avlint-ts-039",
-    language: "css", capability: "tailwind-directives", state: "fallback",
-  }));
+  ["static-style-objects", "tailwind-class-tokens"].forEach((capability) => {
+    expect(report.outcomes).toContainEqual(
+      expect.objectContaining({
+        path: join(directory, "src/reviewed.tsx"),
+        ruleId: "avlint-ts-039",
+        language: "typescript",
+        capability,
+        state: "enforced",
+      }),
+    );
+  });
+  expect(report.outcomes).toContainEqual(
+    expect.objectContaining({
+      path: join(directory, "src/theme.css"),
+      ruleId: "avlint-ts-039",
+      language: "css",
+      capability: "tailwind-directives",
+      state: "fallback",
+    }),
+  );
 }, 30_000);

@@ -17,18 +17,21 @@ export function useInitialFeedScroll(options: {
   const scrolledKeyRef = useRef<string | undefined>(undefined);
   const scrollKey = `${individualId}:${highlightedCommentId ?? ""}`;
 
-  useEffect(function scrollInitialFeed() {
-    if (!isReady || scrolledKeyRef.current === scrollKey) {
-      return;
-    }
-    scrolledKeyRef.current = scrollKey;
-    const linkedComment = highlightedCommentId
-      ? document.getElementById(`comment-${highlightedCommentId}`)
-      : undefined;
-    if (linkedComment) {
-      linkedComment.scrollIntoView({ block: "center" });
-    } else {
-      endRef.current?.scrollIntoView({ block: "end" });
-    }
-  }, [isReady, scrollKey, highlightedCommentId, endRef]);
+  useEffect(
+    function scrollInitialFeed() {
+      if (!isReady || scrolledKeyRef.current === scrollKey) {
+        return;
+      }
+      scrolledKeyRef.current = scrollKey;
+      const linkedComment = highlightedCommentId
+        ? document.getElementById(`comment-${highlightedCommentId}`)
+        : undefined;
+      if (linkedComment) {
+        linkedComment.scrollIntoView({ block: "center" });
+      } else {
+        endRef.current?.scrollIntoView({ block: "end" });
+      }
+    },
+    [isReady, scrollKey, highlightedCommentId, endRef],
+  );
 }

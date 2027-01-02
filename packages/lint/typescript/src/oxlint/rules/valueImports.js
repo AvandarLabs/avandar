@@ -8,18 +8,20 @@ export function getValueImportFromVariable(variable) {
   const definition = variable.defs[0];
   if (
     definition.type !== "ImportBinding" ||
-    definition.parent.importKind === "type" || definition.node.importKind === "type" ||
+    definition.parent.importKind === "type" ||
+    definition.node.importKind === "type" ||
     variable.references.some((reference) => {
       return reference.isWrite();
     })
   ) {
     return undefined;
   }
-  const imported = definition.node.type === "ImportDefaultSpecifier"
-    ? "default"
-    : definition.node.type === "ImportNamespaceSpecifier"
-      ? "*"
-      : definition.node.imported?.name ?? definition.node.imported?.value;
+  const imported =
+    definition.node.type === "ImportDefaultSpecifier"
+      ? "default"
+      : definition.node.type === "ImportNamespaceSpecifier"
+        ? "*"
+        : (definition.node.imported?.name ?? definition.node.imported?.value);
   return typeof imported === "string"
     ? { source: definition.parent.source.value, imported }
     : undefined;

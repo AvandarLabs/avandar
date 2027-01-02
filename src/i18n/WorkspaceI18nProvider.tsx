@@ -25,31 +25,34 @@ export function WorkspaceI18nProvider({ locale, children }: Props): ReactNode {
     null,
   );
 
-  useEffect(function loadWorkspaceLocale() {
-    let cancelled = false;
-    const activateRequestedLocale = async () => {
-      try {
-        await activateLocale(locale);
-      } catch {
-        if (locale !== DEFAULT_LOCALE) {
-          await activateLocale(DEFAULT_LOCALE);
+  useEffect(
+    function loadWorkspaceLocale() {
+      let cancelled = false;
+      const activateRequestedLocale = async () => {
+        try {
+          await activateLocale(locale);
+        } catch {
+          if (locale !== DEFAULT_LOCALE) {
+            await activateLocale(DEFAULT_LOCALE);
+          }
         }
-      }
-      if (!cancelled) {
-        setActiveLocale(locale);
-      }
-      // Mantine reads direction from <html dir>, mirror it so global
-      // chrome (scrollbars, native form widgets) also flips for RTL.
-      if (typeof document !== "undefined") {
-        document.documentElement.dir = getLocaleDirection(locale);
-        document.documentElement.lang = locale;
-      }
-    };
-    void activateRequestedLocale();
-    return () => {
-      cancelled = true;
-    };
-  }, [locale]);
+        if (!cancelled) {
+          setActiveLocale(locale);
+        }
+        // Mantine reads direction from <html dir>, mirror it so global
+        // chrome (scrollbars, native form widgets) also flips for RTL.
+        if (typeof document !== "undefined") {
+          document.documentElement.dir = getLocaleDirection(locale);
+          document.documentElement.lang = locale;
+        }
+      };
+      void activateRequestedLocale();
+      return () => {
+        cancelled = true;
+      };
+    },
+    [locale],
+  );
 
   if (!activeLocale) {
     return null;

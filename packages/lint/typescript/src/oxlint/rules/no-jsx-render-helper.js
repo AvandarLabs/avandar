@@ -10,11 +10,16 @@ function _isJsxNode(node) {
 }
 
 function _isSimplePattern(node) {
-  if (node.type === "Identifier") {return true;}
+  if (node.type === "Identifier") {
+    return true;
+  }
   if (node.type === "ObjectPattern") {
     return node.properties.every((property) => {
-      return property.type === "Property" && !property.computed &&
-        _isSimplePattern(property.value);
+      return (
+        property.type === "Property" &&
+        !property.computed &&
+        _isSimplePattern(property.value)
+      );
     });
   }
   if (node.type === "ArrayPattern") {
@@ -26,17 +31,35 @@ function _isSimplePattern(node) {
 }
 
 function _returnValue(fn) {
-  if (fn.body.type !== "BlockStatement") {return fn.body;}
+  if (fn.body.type !== "BlockStatement") {
+    return fn.body;
+  }
   const statements = fn.body.body;
   const last = statements.at(-1);
-  if (!last || last.type !== "ReturnStatement") {return undefined;}
-  const parameters = new Set(fn.params.filter((param) => {return param.type === "Identifier"}).map((param) => {return param.name}));
+  if (!last || last.type !== "ReturnStatement") {
+    return undefined;
+  }
+  const parameters = new Set(
+    fn.params
+      .filter((param) => {
+        return param.type === "Identifier";
+      })
+      .map((param) => {
+        return param.name;
+      }),
+  );
   const valid = statements.slice(0, -1).every((statement) => {
-    return statement.type === "VariableDeclaration" &&
-      statement.kind === "const" && statement.declarations.every((declarator) => {
-        return _isSimplePattern(declarator.id) && declarator.init?.type === "Identifier" &&
-          parameters.has(declarator.init.name);
-      });
+    return (
+      statement.type === "VariableDeclaration" &&
+      statement.kind === "const" &&
+      statement.declarations.every((declarator) => {
+        return (
+          _isSimplePattern(declarator.id) &&
+          declarator.init?.type === "Identifier" &&
+          parameters.has(declarator.init.name)
+        );
+      })
+    );
   });
   return valid ? last.argument : undefined;
 }
@@ -150,10 +173,21 @@ function _reportHelper({ context, declaration }) {
 /** Reports private top-level JSX helpers called directly from components. */
 export const noJsxRenderHelper = {
   meta: {
-    ...getRuleMetadataFromIdentity({ ruleId: RULE_ID, documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}` }),
+    ...getRuleMetadataFromIdentity({
+      ruleId: RULE_ID,
+      documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}`,
+    }),
     type: "suggestion",
     schema: [],
-    messages: { helper: buildDiagnosticMessage({ ruleId: RULE_ID, requirement: "Extract JSX-only helpers as components", fact: "This private helper only returns JSX and is called directly", objective: "Move it into a component file and render it as JSX", rulePagePath: RULE_PAGE_PATH }) },
+    messages: {
+      helper: buildDiagnosticMessage({
+        ruleId: RULE_ID,
+        requirement: "Extract JSX-only helpers as components",
+        fact: "This private helper only returns JSX and is called directly",
+        objective: "Move it into a component file and render it as JSX",
+        rulePagePath: RULE_PAGE_PATH,
+      }),
+    },
   },
   /** Creates the visitor for private JSX helper diagnostics. */
   createOnce: (context) => {

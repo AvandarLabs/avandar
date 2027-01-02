@@ -129,9 +129,12 @@ function useLatestStateRef(
   state: NewDictionaryState,
 ): RefObject<NewDictionaryState> {
   const latestStateRef = useRef(state);
-  useEffect(function syncLatestState() {
-    latestStateRef.current = state;
-  }, [state]);
+  useEffect(
+    function syncLatestState() {
+      latestStateRef.current = state;
+    },
+    [state],
+  );
   return latestStateRef;
 }
 
@@ -201,29 +204,32 @@ function useReadOriginDataset(
   const { t } = useLingui();
   const hasStarted = useRef(false);
   const { originDatasetId, proposal } = state;
-  useEffect(function readOriginDataset() {
-    if (
-      hasStarted.current ||
-      !originDatasetId ||
-      proposal ||
-      sources.isLoading
-    ) {
-      return;
-    }
-    hasStarted.current = true;
-    const readable = _getReadableDatasets({
-      sources,
-      datasetIds: [originDatasetId],
-    });
-    if (readable.length === 0) {
-      dispatch({ type: "origin_dataset_unavailable" });
-      notifyError(
-        t`This dataset is no longer available. Pick the datasets to learn from.`,
-      );
-      return;
-    }
-    read(readable);
-  }, [originDatasetId, proposal, sources, read, dispatch, t]);
+  useEffect(
+    function readOriginDataset() {
+      if (
+        hasStarted.current ||
+        !originDatasetId ||
+        proposal ||
+        sources.isLoading
+      ) {
+        return;
+      }
+      hasStarted.current = true;
+      const readable = _getReadableDatasets({
+        sources,
+        datasetIds: [originDatasetId],
+      });
+      if (readable.length === 0) {
+        dispatch({ type: "origin_dataset_unavailable" });
+        notifyError(
+          t`This dataset is no longer available. Pick the datasets to learn from.`,
+        );
+        return;
+      }
+      read(readable);
+    },
+    [originDatasetId, proposal, sources, read, dispatch, t],
+  );
 }
 
 /**

@@ -10,13 +10,16 @@ export function useKeepModalOpenWhile(
   isRunning: boolean,
   modalId: string | undefined,
 ): void {
-  useEffect(function syncModalDismissal() {
-    if (modalId !== undefined) {
-      modals.updateModal({
-        modalId,
-        closeOnEscape: !isRunning,
-        withCloseButton: !isRunning,
-      });
-    }
-  }, [isRunning, modalId]);
+  useEffect(
+    function syncModalDismissal() {
+      if (modalId !== undefined) {
+        modals.updateModal({
+          modalId,
+          closeOnEscape: !isRunning,
+          withCloseButton: !isRunning,
+        });
+      }
+    },
+    [isRunning, modalId],
+  );
 }

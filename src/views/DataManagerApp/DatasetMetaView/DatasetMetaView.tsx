@@ -24,9 +24,12 @@ function useEditableDescription({
   updateDataset: DatasetMetaData["updateDataset"];
 }): EditableDescriptionState {
   const [description, setDescription] = useState(dataset.description ?? "");
-  useEffect(function syncDatasetDescription() {
-    setDescription(dataset.description ?? "");
-  }, [dataset.description, dataset.id]);
+  useEffect(
+    function syncDatasetDescription() {
+      setDescription(dataset.description ?? "");
+    },
+    [dataset.description, dataset.id],
+  );
 
   return {
     description,

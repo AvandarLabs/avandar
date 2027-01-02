@@ -17,20 +17,23 @@ export function AgentDashboardStatusRegion({
   const regionRef = useRef<HTMLDivElement>(null);
   const outcome = status?.status;
   const shownOutcome = useRef(outcome);
-  useEffect(function focusUpdatedStatus() {
-    if (shownOutcome.current === outcome) {
-      return;
-    }
-    shownOutcome.current = outcome;
-    const region = regionRef.current;
-    const focused = document.activeElement;
-    if (
-      region &&
-      (focused === document.body || region.parentElement?.contains(focused))
-    ) {
-      region.focus();
-    }
-  }, [outcome]);
+  useEffect(
+    function focusUpdatedStatus() {
+      if (shownOutcome.current === outcome) {
+        return;
+      }
+      shownOutcome.current = outcome;
+      const region = regionRef.current;
+      const focused = document.activeElement;
+      if (
+        region &&
+        (focused === document.body || region.parentElement?.contains(focused))
+      ) {
+        region.focus();
+      }
+    },
+    [outcome],
+  );
   return (
     <div ref={regionRef} role="status" tabIndex={-1} className={classes.status}>
       {status ? <AgentDashboardStatusMessage status={status} /> : null}

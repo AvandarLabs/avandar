@@ -1,12 +1,16 @@
 import { expect, it } from "vitest";
-import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelpers";
+import {
+  describeRuleFixtures,
+  lintGuidedFixtures,
+} from "./OxlintRuleTestHelpers";
 import { FIXTURES, MESSAGE, RULE_NAME } from "./translatedDisplayCopy.fixtures";
 
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
 function _getGuidedPasses() {
-  return guidedPasses ??= lintGuidedFixtures({
-    ruleName: RULE_NAME, fixtures: FIXTURES,
-  });
+  return (guidedPasses ??= lintGuidedFixtures({
+    ruleName: RULE_NAME,
+    fixtures: FIXTURES,
+  }));
 }
 describeRuleFixtures({
   ruleName: RULE_NAME,
@@ -42,8 +46,11 @@ it("reports exact byte spans and preserves sources on all three passes", async (
           length: Buffer.byteLength(target.text),
           line: target.line,
         });
-        expect(bytes.subarray(span.offset, span.offset + span.length)
-          .toString("utf8")).toBe(target.text);
+        expect(
+          bytes
+            .subarray(span.offset, span.offset + span.length)
+            .toString("utf8"),
+        ).toBe(target.text);
         if (target.column !== undefined) {
           expect(span.column).toBe(target.column);
         }

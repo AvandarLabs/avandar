@@ -239,25 +239,30 @@ function useClearInvalidColumnSelection(params: {
   // Drop the selection only once the source's columns rule it out. Dropping
   // it sooner, such as while they load, would erase a saved choice like a map
   // layer's coordinate columns the moment the select mounts.
-  useEffect(function clearUnavailableColumn() {
-    if (!isReady || !currentSelectedColumn) {
-      return;
-    }
-    const hasMatchingColumn = [...queryColumnLookup.values()].some((column) => {
-      return _isSameBaseColumn({
-        first: column,
-        second: currentSelectedColumn,
-      });
-    });
-    if (!hasMatchingColumn) {
-      setCurrentSelectedColumn(null);
-    }
-  }, [
-    isReady,
-    queryColumnLookup,
-    currentSelectedColumn,
-    setCurrentSelectedColumn,
-  ]);
+  useEffect(
+    function clearUnavailableColumn() {
+      if (!isReady || !currentSelectedColumn) {
+        return;
+      }
+      const hasMatchingColumn = [...queryColumnLookup.values()].some(
+        (column) => {
+          return _isSameBaseColumn({
+            first: column,
+            second: currentSelectedColumn,
+          });
+        },
+      );
+      if (!hasMatchingColumn) {
+        setCurrentSelectedColumn(null);
+      }
+    },
+    [
+      isReady,
+      queryColumnLookup,
+      currentSelectedColumn,
+      setCurrentSelectedColumn,
+    ],
+  );
 }
 
 function _splitSingleSelectProps(props: Props): SplitSingleSelectProps {

@@ -41,7 +41,9 @@ describe("ColumnHeadlineSentence", () => {
         />
       </div>,
     );
-    expect(screen.getByTestId("headline").textContent).toBe("Ranges from 1 to 5, averaging 3.");
+    expect(screen.getByTestId("headline").textContent).toBe(
+      "Ranges from 1 to 5, averaging 3.",
+    );
   });
 
   it("preserves the localized range and average when no deviation is available", () => {

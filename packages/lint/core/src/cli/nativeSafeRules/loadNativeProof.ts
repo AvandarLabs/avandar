@@ -379,7 +379,10 @@ export function loadNativeProof(): (
   return ({ path, cwd, kind = "standard" }) => {
     const key = JSON.stringify([cwd, path, kind]);
     if (!cache.has(key)) {
-      const prior = kind === "jsx" ? cache.get(JSON.stringify([cwd, path, "standard"])) : undefined;
+      const prior =
+        kind === "jsx"
+          ? cache.get(JSON.stringify([cwd, path, "standard"]))
+          : undefined;
       const proof = preceding.then(async () => {
         // A failed engine invocation already invalidates this path's proof.
         // Avoid starting another mirror after that operational failure.

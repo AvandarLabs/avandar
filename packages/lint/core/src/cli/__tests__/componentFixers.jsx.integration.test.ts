@@ -38,9 +38,13 @@ it.each([
   if (reason === "source-disabled") {
     writeFileSync(
       join(directory, "src/reviewed.tsx"),
-      `/* eslint-disable ${SAFE.slice(1).map(([, , name]) => {
-        return `avandar/${name}`;
-      }).join(", ")} -- fixture exercises suppression */\ntype CardProps = {}; export function Card(props: CardProps) { return <Observer>{!ready && <Node />}</Observer>; }\n`,
+      `/* eslint-disable ${SAFE.slice(1)
+        .map(([, , name]) => {
+          return `avandar/${name}`;
+        })
+        .join(
+          ", ",
+        )} -- fixture exercises suppression */\ntype CardProps = {}; export function Card(props: CardProps) { return <Observer>{!ready && <Node />}</Observer>; }\n`,
     );
   } else if (reason === "excluded") {
     config.ignorePatterns.push("src/reviewed.tsx");
@@ -66,10 +70,14 @@ it.each([
     status: ["missing-plugin", "malformed"].includes(reason) ? 1 : 0,
   });
   if (reason === "source-disabled") {
-    expect(result.outcomes).toContainEqual(expect.objectContaining({
-      ruleId: "avlint-ts-011", capability: "boolean-jsx-children",
-      state: "fallback", recovery: expect.stringContaining("suppression"),
-    }));
+    expect(result.outcomes).toContainEqual(
+      expect.objectContaining({
+        ruleId: "avlint-ts-011",
+        capability: "boolean-jsx-children",
+        state: "fallback",
+        recovery: expect.stringContaining("suppression"),
+      }),
+    );
   }
   SAFE.forEach(([ruleId, capability]) => {
     expect(result.outcomes).toContainEqual(

@@ -7,10 +7,10 @@ import { BufferMapTool } from "@/views/GisApp/shell/MapToolCluster/BufferMapTool
 import { EraseMapTool } from "@/views/GisApp/shell/MapToolCluster/EraseMapTool";
 import { GoToMapTool } from "@/views/GisApp/shell/MapToolCluster/GoToMapTool/GoToMapTool";
 import { IsochroneMapTool } from "@/views/GisApp/shell/MapToolCluster/IsochroneMapTool";
-import css from "./MapToolClusterToolbar.module.css";
 import { MeasureMapTool } from "@/views/GisApp/shell/MapToolCluster/MeasureMapTool";
 import { PlaceMapTool } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool";
 import { GIS_SKIP_TARGET_IDS } from "@/views/GisApp/shell/SkipLinks/SkipLinks.constants";
+import css from "./MapToolClusterToolbar.module.css";
 import { PanToolButton } from "./PanToolButton";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapBounds } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";

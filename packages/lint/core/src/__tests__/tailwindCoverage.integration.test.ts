@@ -70,7 +70,9 @@ function _setRefusal({
     const manifest = JSON.parse(readFileSync(packagePath, "utf8"));
     manifest.scripts["lint:css"] =
       reason === "unselected"
-        ? (path.startsWith('src/') ? 'stylelint "apps/**/*.css"' : 'stylelint "src/**/*.css"')
+        ? path.startsWith("src/")
+          ? 'stylelint "apps/**/*.css"'
+          : 'stylelint "src/**/*.css"'
         : 'stylelint --custom-syntax unknown "src/**/*.css"';
     manifest.scripts.lint = manifest.scripts["lint:css"];
     writeFileSync(packagePath, JSON.stringify(manifest));
@@ -79,7 +81,10 @@ function _setRefusal({
   } else if (reason === "missing-plugin") {
     config = `export default { rules: { '${RULE}': true } };`;
   } else if (reason === "replaced-plugin") {
-    writeFileSync(join(directory, "replacement.js"), `export default { ruleName: '${RULE}', rule: () => () => {} };`);
+    writeFileSync(
+      join(directory, "replacement.js"),
+      `export default { ruleName: '${RULE}', rule: () => () => {} };`,
+    );
     config = `export default { plugins: ['./replacement.js'], rules: { '${RULE}': true } };`;
   } else if (reason === "malformed") {
     config = "export default { invalid";
@@ -130,33 +135,47 @@ it.each(["src/reviewed.css", "apps/ava-video-producer/reviewed.css"])(
       }),
     );
 
-    expect(result.outcomes).toContainEqual(expect.objectContaining({
-      path: join(directory, path), ruleId: "avlint-css-001",
-      capability: "standalone-prose-comments", state: "enforced",
-    }));
-    expect(result.outcomes).toContainEqual(expect.objectContaining({
-      path: join(directory, path), ruleId: "avlint-ts-039",
-      capability: "other-css-syntax", state: "fallback",
-    }));
+    expect(result.outcomes).toContainEqual(
+      expect.objectContaining({
+        path: join(directory, path),
+        ruleId: "avlint-css-001",
+        capability: "standalone-prose-comments",
+        state: "enforced",
+      }),
+    );
+    expect(result.outcomes).toContainEqual(
+      expect.objectContaining({
+        path: join(directory, path),
+        ruleId: "avlint-ts-039",
+        capability: "other-css-syntax",
+        state: "fallback",
+      }),
+    );
     expect(readFileSync(join(directory, path), "utf8")).toBe(SOURCE);
   },
 );
 
-it.each(["src/reviewed.css", "apps/ava-video-producer/reviewed.css"].flatMap((path) => {return [
-  "disabled",
-  "warning",
-  "source-disabled",
-  "excluded",
-  "unselected",
-  "unknown-command",
-  "missing-engine",
-  "missing-plugin",
-  "replaced-plugin",
-  "malformed",
-  "parse-error",
-].map((reason) => {
-  return { path, reason };
-})}))("refuses coverage for $path when $reason", async ({ path, reason }) => {
+it.each(
+  ["src/reviewed.css", "apps/ava-video-producer/reviewed.css"].flatMap(
+    (path) => {
+      return [
+        "disabled",
+        "warning",
+        "source-disabled",
+        "excluded",
+        "unselected",
+        "unknown-command",
+        "missing-engine",
+        "missing-plugin",
+        "replaced-plugin",
+        "malformed",
+        "parse-error",
+      ].map((reason) => {
+        return { path, reason };
+      });
+    },
+  ),
+)("refuses coverage for $path when $reason", async ({ path, reason }) => {
   const directory = _createRepository();
   _setRefusal({ directory: directory, reason: reason, path });
   const original = readFileSync(join(directory, path), "utf8");
@@ -177,7 +196,5 @@ it.each(["src/reviewed.css", "apps/ava-video-producer/reviewed.css"].flatMap((pa
       state: "fallback",
     }),
   );
-  expect(readFileSync(join(directory, path), "utf8")).toBe(
-    original,
-  );
+  expect(readFileSync(join(directory, path), "utf8")).toBe(original);
 });

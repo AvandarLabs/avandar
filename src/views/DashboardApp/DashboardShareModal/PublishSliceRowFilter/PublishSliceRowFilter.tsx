@@ -65,10 +65,7 @@ export function PublishSliceRowFilter(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const kindOptions = useRowFilterKindOptions(columnType);
   return (
-    <Box
-      p="xs"
-      className={css.rowFilter}
-    >
+    <Box p="xs" className={css.rowFilter}>
       <Group justify="space-between" mb={4}>
         <Group gap={6}>
           <Text size="sm" fw={500}>

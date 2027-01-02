@@ -5,7 +5,9 @@ import css from "./CalloutBase.module.css";
 import type { CalloutProps as Props } from "../Callout.types";
 import type { AlertProps } from "@mantine/core";
 
-function _getCalloutClassNames(alertProps: AlertProps): AlertProps["classNames"] {
+function _getCalloutClassNames(
+  alertProps: AlertProps,
+): AlertProps["classNames"] {
   const { classNames } = alertProps;
   if (Object.hasOwn(alertProps, "styles")) {
     return classNames;

@@ -64,26 +64,29 @@ export function useApplyAccess(dataset: Dataset.T | undefined): ApplyAccess {
   const workspace = useCurrentWorkspace();
   const access = useApplyPermission(dataset);
   const hasRedirectedRef = useRef(false);
-  useEffect(function redirectDeniedAccess() {
-    const isDenied =
-      access === "denied_edit" || access === "denied_dictionaries";
-    if (!isDenied || !dataset || hasRedirectedRef.current) {
-      return;
-    }
-    hasRedirectedRef.current = true;
-    const datasetName = dataset.name;
-    notifyError(
-      access === "denied_edit"
-        ? t`You need edit access to ${datasetName} to apply a dictionary.`
-        : t`You need access to dictionaries in Data Sources to apply one to ${datasetName}.`,
-    );
-    navigate(
-      AppLinks.dataManagerDatasetView({
-        workspaceSlug: workspace.slug,
-        datasetId: dataset.id,
-        datasetName,
-      }),
-    );
-  }, [access, dataset, navigate, t, workspace.slug]);
+  useEffect(
+    function redirectDeniedAccess() {
+      const isDenied =
+        access === "denied_edit" || access === "denied_dictionaries";
+      if (!isDenied || !dataset || hasRedirectedRef.current) {
+        return;
+      }
+      hasRedirectedRef.current = true;
+      const datasetName = dataset.name;
+      notifyError(
+        access === "denied_edit"
+          ? t`You need edit access to ${datasetName} to apply a dictionary.`
+          : t`You need access to dictionaries in Data Sources to apply one to ${datasetName}.`,
+      );
+      navigate(
+        AppLinks.dataManagerDatasetView({
+          workspaceSlug: workspace.slug,
+          datasetId: dataset.id,
+          datasetName,
+        }),
+      );
+    },
+    [access, dataset, navigate, t, workspace.slug],
+  );
   return access;
 }

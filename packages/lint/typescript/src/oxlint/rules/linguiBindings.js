@@ -1,8 +1,14 @@
 import { findVariableFromIdentifier } from "./scopeLookup.js";
-import { getValueImportFromIdentifier, getValueImportFromVariable } from "./valueImports.js";
+import {
+  getValueImportFromIdentifier,
+  getValueImportFromVariable,
+} from "./valueImports.js";
 
 const TRANSLATION_ELEMENTS = new Set([
-  "Trans", "Plural", "Select", "SelectOrdinal",
+  "Trans",
+  "Plural",
+  "Select",
+  "SelectOrdinal",
 ]);
 
 function _getTranslationElementName({ sourceCode, openingElement }) {
@@ -27,7 +33,8 @@ function _getTranslationElementName({ sourceCode, openingElement }) {
       identifier: name.object,
     });
     return binding?.source === "@lingui/react/macro" &&
-      binding.imported === "*" && TRANSLATION_ELEMENTS.has(name.property.name)
+      binding.imported === "*" &&
+      TRANSLATION_ELEMENTS.has(name.property.name)
       ? name.property.name
       : undefined;
   }
@@ -39,8 +46,9 @@ function _getTranslationElementName({ sourceCode, openingElement }) {
  * translatedDisplayCopy to exempt text already owned by a translation macro.
  */
 export function isTranslationElement({ sourceCode, openingElement }) {
-  return _getTranslationElementName({ sourceCode, openingElement }) !==
-    undefined;
+  return (
+    _getTranslationElementName({ sourceCode, openingElement }) !== undefined
+  );
 }
 
 /**
@@ -64,7 +72,8 @@ export function isTranslationChoiceAttribute({ sourceCode, attribute }) {
 function _isMacroHookCall({ sourceCode, node }) {
   if (
     node?.type !== "CallExpression" ||
-    node.optional || node.callee.type !== "Identifier"
+    node.optional ||
+    node.callee.type !== "Identifier"
   ) {
     return false;
   }
@@ -72,17 +81,22 @@ function _isMacroHookCall({ sourceCode, node }) {
     sourceCode,
     identifier: node.callee,
   });
-  return binding?.source === "@lingui/react/macro" &&
-    binding.imported === "useLingui";
+  return (
+    binding?.source === "@lingui/react/macro" &&
+    binding.imported === "useLingui"
+  );
 }
 
 function _isTranslatorProperty({ property, identifier }) {
-  return property.type === "Property" &&
-    !property.computed && property.kind === "init" &&
+  return (
+    property.type === "Property" &&
+    !property.computed &&
+    property.kind === "init" &&
     property.value === identifier &&
     (property.key.type === "Identifier"
       ? property.key.name === "t"
-      : property.key.type === "Literal" && property.key.value === "t");
+      : property.key.type === "Literal" && property.key.value === "t")
+  );
 }
 
 function _isDestructuredTranslator({ sourceCode, variable }) {
@@ -91,7 +105,8 @@ function _isDestructuredTranslator({ sourceCode, variable }) {
   }
   const definition = variable.defs[0];
   const declarator = definition.node;
-  return definition.type === "Variable" &&
+  return (
+    definition.type === "Variable" &&
     declarator.type === "VariableDeclarator" &&
     declarator.id.type === "ObjectPattern" &&
     declarator.id.properties.some((property) => {
@@ -100,7 +115,8 @@ function _isDestructuredTranslator({ sourceCode, variable }) {
     !variable.references.some((reference) => {
       return reference.isWrite() && !reference.init;
     }) &&
-    _isMacroHookCall({ sourceCode, node: declarator.init });
+    _isMacroHookCall({ sourceCode, node: declarator.init })
+  );
 }
 
 /**
@@ -109,9 +125,13 @@ function _isDestructuredTranslator({ sourceCode, variable }) {
  */
 export function isTranslationReference({ sourceCode, node }) {
   if (node.type === "MemberExpression") {
-    return !node.optional && !node.computed &&
-      node.property.type === "Identifier" && node.property.name === "t" &&
-      _isMacroHookCall({ sourceCode, node: node.object });
+    return (
+      !node.optional &&
+      !node.computed &&
+      node.property.type === "Identifier" &&
+      node.property.name === "t" &&
+      _isMacroHookCall({ sourceCode, node: node.object })
+    );
   }
   if (node.type !== "Identifier") {
     return false;
@@ -121,7 +141,10 @@ export function isTranslationReference({ sourceCode, node }) {
   const isTranslator =
     (binding?.source === "@lingui/core/macro" && binding.imported === "t") ||
     _isDestructuredTranslator({ sourceCode, variable });
-  return isTranslator && variable.references.some((reference) => {
-    return reference.identifier === node && reference.isRead();
-  });
+  return (
+    isTranslator &&
+    variable.references.some((reference) => {
+      return reference.identifier === node && reference.isRead();
+    })
+  );
 }

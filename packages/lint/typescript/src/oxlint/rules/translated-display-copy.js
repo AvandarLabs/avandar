@@ -1,13 +1,23 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isDisplayText, isJsxDisplayText } from "./jsxDisplayText.js";
-import { isTranslationChoiceAttribute, isTranslationElement } from "./linguiBindings.js";
+import {
+  isTranslationChoiceAttribute,
+  isTranslationElement,
+} from "./linguiBindings.js";
 import { getValueImportFromIdentifier } from "./valueImports.js";
 
 const RULE_ID = "avlint-ts-035";
 const RULE_PAGE_PATH = "packages/lint/docs/rules/translated-display-copy.md";
 const JSX_FILENAME = /\.[jt]sx$/;
-const DISPLAY_PROPS = new Set(["label", "placeholder", "title", "aria-label", "aria-description", "alt"]);
+const DISPLAY_PROPS = new Set([
+  "label",
+  "placeholder",
+  "title",
+  "aria-label",
+  "aria-description",
+  "alt",
+]);
 const TECHNICAL_ELEMENTS = new Set(["code", "pre", "style", "script"]);
 const NOTIFY_APIS = new Set(["notifySuccess", "notifyWarning", "notifyError"]);
 const NON_MACRO_CHILD_PARENTS = new Set([
@@ -38,9 +48,7 @@ function _isExemptJsxElement({ sourceCode, openingElement, isMacroChild }) {
   ) {
     return true;
   }
-  return (
-    isMacroChild && isTranslationElement({ sourceCode, openingElement })
-  );
+  return isMacroChild && isTranslationElement({ sourceCode, openingElement });
 }
 
 function _hasTechnicalOrTranslatedOwner({ sourceCode, node }) {
@@ -90,14 +98,27 @@ function _getNotificationApi({ sourceCode, call }) {
       sourceCode,
       identifier: callee,
     });
-    return binding?.source === "@/utils/notifications/notify" && NOTIFY_APIS.has(binding.imported) ? binding.imported : undefined;
+    return binding?.source === "@/utils/notifications/notify" &&
+      NOTIFY_APIS.has(binding.imported)
+      ? binding.imported
+      : undefined;
   }
-  if (callee.type === "MemberExpression" && !callee.optional && !callee.computed && callee.object.type === "Identifier" && callee.property.type === "Identifier" && ["show", "update"].includes(callee.property.name)) {
+  if (
+    callee.type === "MemberExpression" &&
+    !callee.optional &&
+    !callee.computed &&
+    callee.object.type === "Identifier" &&
+    callee.property.type === "Identifier" &&
+    ["show", "update"].includes(callee.property.name)
+  ) {
     const binding = getValueImportFromIdentifier({
       sourceCode,
       identifier: callee.object,
     });
-    return binding?.source === "@mantine/notifications" && binding.imported === "notifications" ? "notifications" : undefined;
+    return binding?.source === "@mantine/notifications" &&
+      binding.imported === "notifications"
+      ? "notifications"
+      : undefined;
   }
   return undefined;
 }
@@ -122,14 +143,21 @@ function _getObjectDisplayValues(object) {
   }
   return object.properties.flatMap((property, index) => {
     const key = keys[index];
-    return (key === "title" || key === "message") && keys.indexOf(key) === keys.lastIndexOf(key) && property.kind === "init" && !property.method && !property.shorthand ? [property.value] : [];
+    return (key === "title" || key === "message") &&
+      keys.indexOf(key) === keys.lastIndexOf(key) &&
+      property.kind === "init" &&
+      !property.method &&
+      !property.shorthand
+      ? [property.value]
+      : [];
   });
 }
 
 function _reportJsxText({ context, node }) {
   const { sourceCode } = context;
   if (
-    !JSX_FILENAME.test(context.filename) || !isJsxDisplayText(node.value) ||
+    !JSX_FILENAME.test(context.filename) ||
+    !isJsxDisplayText(node.value) ||
     _hasTechnicalOrTranslatedOwner({ sourceCode, node })
   ) {
     return;
@@ -148,8 +176,10 @@ function _reportJsxText({ context, node }) {
 
 function _reportNotification({ context, node, reportLiteral }) {
   const [first, second] = node.arguments;
-  if (first?.type !== "ObjectExpression" &&
-    typeof _getLiteralString(first) !== "string") {
+  if (
+    first?.type !== "ObjectExpression" &&
+    typeof _getLiteralString(first) !== "string"
+  ) {
     return;
   }
   const api = _getNotificationApi({
@@ -172,11 +202,20 @@ function _reportNotification({ context, node, reportLiteral }) {
 /** Reports literal display text that needs Lingui translation. */
 export const translatedDisplayCopy = {
   meta: {
-    ...getRuleMetadataFromIdentity({ ruleId: RULE_ID, documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}` }),
+    ...getRuleMetadataFromIdentity({
+      ruleId: RULE_ID,
+      documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}`,
+    }),
     type: "suggestion",
     schema: [],
     messages: {
-      copy: buildDiagnosticMessage({ ruleId: RULE_ID, requirement: "Translate display copy", fact: "This display position contains literal text", objective: "Use Trans or an extractable Lingui message", rulePagePath: RULE_PAGE_PATH }),
+      copy: buildDiagnosticMessage({
+        ruleId: RULE_ID,
+        requirement: "Translate display copy",
+        fact: "This display position contains literal text",
+        objective: "Use Trans or an extractable Lingui message",
+        rulePagePath: RULE_PAGE_PATH,
+      }),
     },
   },
   /** Creates the visitors for display copy diagnostics. */
@@ -191,23 +230,32 @@ export const translatedDisplayCopy = {
         _reportJsxText({ context, node });
       },
       JSXAttribute: (node) => {
-        if (JSX_FILENAME.test(context.filename) && node.name.type === "JSXIdentifier" && DISPLAY_PROPS.has(node.name.name)) {
+        if (
+          JSX_FILENAME.test(context.filename) &&
+          node.name.type === "JSXIdentifier" &&
+          DISPLAY_PROPS.has(node.name.name)
+        ) {
           if (node.value?.type === "JSXExpressionContainer") {
             reportLiteral(node.value.expression);
-          } else if (typeof node.value?.value === "string" &&
-            isJsxDisplayText(node.value.value)) {
+          } else if (
+            typeof node.value?.value === "string" &&
+            isJsxDisplayText(node.value.value)
+          ) {
             context.report({ node: node.value, messageId: "copy" });
           }
         }
       },
       JSXExpressionContainer: (node) => {
-        if (JSX_FILENAME.test(context.filename) &&
+        if (
+          JSX_FILENAME.test(context.filename) &&
           (node.parent.type === "JSXElement" ||
             node.parent.type === "JSXFragment") &&
           isDisplayText(_getLiteralString(node.expression)) &&
           !_hasTechnicalOrTranslatedOwner({
-            sourceCode: context.sourceCode, node,
-          })) {
+            sourceCode: context.sourceCode,
+            node,
+          })
+        ) {
           context.report({ node: node.expression, messageId: "copy" });
         }
       },

@@ -1,24 +1,36 @@
 import { expect, it } from "vitest";
-import { FIXTURES, MESSAGE, RULE_NAME } from "./noStatelessCreateModule.fixtures";
-import { describeRuleFixtures, lintGuidedFixtures } from "./OxlintRuleTestHelpers";
+import {
+  FIXTURES,
+  MESSAGE,
+  RULE_NAME,
+} from "./noStatelessCreateModule.fixtures";
+import {
+  describeRuleFixtures,
+  lintGuidedFixtures,
+} from "./OxlintRuleTestHelpers";
 
 let guidedPasses: ReturnType<typeof lintGuidedFixtures> | undefined;
 function _getGuidedPasses() {
-  return guidedPasses ??= lintGuidedFixtures({
-    ruleName: RULE_NAME, fixtures: FIXTURES,
-  });
+  return (guidedPasses ??= lintGuidedFixtures({
+    ruleName: RULE_NAME,
+    fixtures: FIXTURES,
+  }));
 }
 
 describeRuleFixtures({
-  ruleName: RULE_NAME, pageName: RULE_NAME, fixtures: FIXTURES,
+  ruleName: RULE_NAME,
+  pageName: RULE_NAME,
+  fixtures: FIXTURES,
   guidedPasses: _getGuidedPasses,
 });
 
 it("reports exact callee spans without changing sources in any fix mode", async () => {
   (await _getGuidedPasses()).forEach(({ output, sources }) => {
-    expect(output.diagnostics.filter((diagnostic) => {
-      return diagnostic.code !== `avandar(${RULE_NAME})`;
-    })).toEqual([]);
+    expect(
+      output.diagnostics.filter((diagnostic) => {
+        return diagnostic.code !== `avandar(${RULE_NAME})`;
+      }),
+    ).toEqual([]);
     FIXTURES.forEach((fixture) => {
       const reports = output.diagnostics.filter((diagnostic) => {
         return diagnostic.filename === fixture.path;
@@ -29,7 +41,9 @@ it("reports exact callee spans without changing sources in any fix mode", async 
         return;
       }
       const diagnostic = reports[0]!;
-      const start = (fixture.last ? fixture.source.lastIndexOf(`${fixture.target}("`) : fixture.source.indexOf(`${fixture.target}("`));
+      const start = fixture.last
+        ? fixture.source.lastIndexOf(`${fixture.target}("`)
+        : fixture.source.indexOf(`${fixture.target}("`);
       expect(diagnostic.code).toBe(`avandar(${RULE_NAME})`);
       expect(diagnostic.severity).toBe("error");
       expect(diagnostic.message).toBe(MESSAGE);
@@ -42,8 +56,10 @@ it("reports exact callee spans without changing sources in any fix mode", async 
         expect(diagnostic.labels[0]?.span.column).toBe(24);
       }
       const span = diagnostic.labels[0]!.span;
-      expect(Buffer.from(fixture.source)
-        .subarray(span.offset, span.offset + span.length).toString()
+      expect(
+        Buffer.from(fixture.source)
+          .subarray(span.offset, span.offset + span.length)
+          .toString(),
       ).toBe(fixture.target);
     });
   });

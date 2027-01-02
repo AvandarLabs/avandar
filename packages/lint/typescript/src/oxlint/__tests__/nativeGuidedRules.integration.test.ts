@@ -189,17 +189,20 @@ const FIXTURES: readonly GuidedFixture[] = [
   },
   {
     path: "src/closed.test.ts",
-    source: 'import { it, expect } from "vitest";\n\nit("flag", () => { expect(true).toBe(true); });\n',
+    source:
+      'import { it, expect } from "vitest";\n\nit("flag", () => { expect(true).toBe(true); });\n',
     codes: ["avandar(no-tautological-test)"],
   },
   {
     path: "src/aliasedClosed.test.ts",
-    source: 'import { it as run, expect as expectValue } from "vitest";\n\nrun("flag", () => { expectValue(true).toBe(true); });\n',
+    source:
+      'import { it as run, expect as expectValue } from "vitest";\n\nrun("flag", () => { expectValue(true).toBe(true); });\n',
     codes: ["avandar(no-tautological-test)"],
   },
   {
     path: "src/checkAlias.test.ts",
-    source: 'import { it, expect as check } from "vitest";\n\nit("flag", () => { check(true).toBe(true); });\n',
+    source:
+      'import { it, expect as check } from "vitest";\n\nit("flag", () => { check(true).toBe(true); });\n',
     codes: ["vitest(expect-expect)"],
   },
   { path: "src/notATestFile.ts", source: MISSING_ASSERTION_TEST, codes: [] },

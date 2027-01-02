@@ -30,27 +30,30 @@ export function useIsDesktopPlatform(): boolean {
     return isDesktop();
   });
 
-  useEffect(function observeDesktopPlatform() {
-    if (isDesktopPlatform) {
-      return;
-    }
-    if (isDesktop()) {
-      setIsDesktopPlatform(true);
-      return;
-    }
-    const observer = new MutationObserver(() => {
+  useEffect(
+    function observeDesktopPlatform() {
+      if (isDesktopPlatform) {
+        return;
+      }
       if (isDesktop()) {
         setIsDesktopPlatform(true);
+        return;
       }
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-ava-platform"],
-    });
-    return () => {
-      return observer.disconnect();
-    };
-  }, [isDesktopPlatform]);
+      const observer = new MutationObserver(() => {
+        if (isDesktop()) {
+          setIsDesktopPlatform(true);
+        }
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-ava-platform"],
+      });
+      return () => {
+        return observer.disconnect();
+      };
+    },
+    [isDesktopPlatform],
+  );
 
   return isDesktopPlatform;
 }

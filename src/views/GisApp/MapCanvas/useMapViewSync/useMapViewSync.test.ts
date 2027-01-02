@@ -124,11 +124,14 @@ describe("useMapViewSync", () => {
     const { rerender } = renderHook(
       ({ onViewChange, shouldFitCamera }) => {
         // Mirrors the camera fit effect, which runs before the view sync's.
-        useEffect(function fitRequestedCamera() {
-          if (shouldFitCamera) {
-            harness.moveCamera({ center: { lng: 10, lat: 10 }, zoom: 8 });
-          }
-        }, [shouldFitCamera]);
+        useEffect(
+          function fitRequestedCamera() {
+            if (shouldFitCamera) {
+              harness.moveCamera({ center: { lng: 10, lat: 10 }, zoom: 8 });
+            }
+          },
+          [shouldFitCamera],
+        );
         return useMapViewSync({
           mapInstance: harness.mapInstance,
           view: { center: [-74, 40], zoom: 8 },

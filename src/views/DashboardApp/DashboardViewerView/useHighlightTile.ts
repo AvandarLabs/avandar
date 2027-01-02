@@ -42,37 +42,40 @@ function _waitForElement(options: {
  * nothing.
  */
 export function useHighlightTile(tileId: string | undefined): void {
-  useEffect(function highlightRequestedTile() {
-    if (!tileId) {
-      return undefined;
-    }
-    const highlightedClass = classes.highlighted!;
-    let highlightedTile: HTMLElement | undefined;
-    let timerId = 0;
-    const stopWaiting = _waitForElement({
-      selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
-      maxWaitMs: MAX_WAIT_MS,
-      onFound: (tile) => {
-        const prefersReducedMotion = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        tile.scrollIntoView({
-          block: "center",
-          behavior: prefersReducedMotion ? "auto" : "smooth",
-        });
-        // The CSS fades the highlight out. This drops it afterwards, which
-        // is all that happens under reduced motion.
-        tile.classList.add(highlightedClass);
-        highlightedTile = tile;
-        timerId = window.setTimeout(() => {
-          tile.classList.remove(highlightedClass);
-        }, HIGHLIGHT_DURATION_MS);
-      },
-    });
-    return () => {
-      stopWaiting();
-      window.clearTimeout(timerId);
-      highlightedTile?.classList.remove(highlightedClass);
-    };
-  }, [tileId]);
+  useEffect(
+    function highlightRequestedTile() {
+      if (!tileId) {
+        return undefined;
+      }
+      const highlightedClass = classes.highlighted!;
+      let highlightedTile: HTMLElement | undefined;
+      let timerId = 0;
+      const stopWaiting = _waitForElement({
+        selector: `[data-tile-id="${CSS.escape(tileId)}"]`,
+        maxWaitMs: MAX_WAIT_MS,
+        onFound: (tile) => {
+          const prefersReducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          tile.scrollIntoView({
+            block: "center",
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+          });
+          // The CSS fades the highlight out. This drops it afterwards, which
+          // is all that happens under reduced motion.
+          tile.classList.add(highlightedClass);
+          highlightedTile = tile;
+          timerId = window.setTimeout(() => {
+            tile.classList.remove(highlightedClass);
+          }, HIGHLIGHT_DURATION_MS);
+        },
+      });
+      return () => {
+        stopWaiting();
+        window.clearTimeout(timerId);
+        highlightedTile?.classList.remove(highlightedClass);
+      };
+    },
+    [tileId],
+  );
 }

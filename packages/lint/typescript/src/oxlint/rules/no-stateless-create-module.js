@@ -17,11 +17,19 @@ const RULE_PAGE_PATH = "packages/lint/docs/rules/no-stateless-create-module.md";
 function _getModuleBinding({ sourceCode, call }) {
   const wrapped = getOuterTransparentExpression(call);
   const declarator = wrapped.parent;
-  if (declarator?.type !== "VariableDeclarator" || declarator.init !== wrapped || declarator.id.type !== "Identifier") {
+  if (
+    declarator?.type !== "VariableDeclarator" ||
+    declarator.init !== wrapped ||
+    declarator.id.type !== "Identifier"
+  ) {
     return undefined;
   }
   const declaration = declarator.parent;
-  if (declaration.kind !== "const" || declaration.declarations.length !== 1 || declaration.declare) {
+  if (
+    declaration.kind !== "const" ||
+    declaration.declarations.length !== 1 ||
+    declaration.declare
+  ) {
     return undefined;
   }
   const variables = sourceCode.getDeclaredVariables(declaration);
@@ -39,27 +47,49 @@ function _getBuilder(call) {
   }
   const name = unwrapTransparentExpression(call.arguments[0]);
   const options = unwrapTransparentExpression(call.arguments[1]);
-  if (name?.type !== "Literal" || typeof name.value !== "string" || options?.type !== "ObjectExpression") {
+  if (
+    name?.type !== "Literal" ||
+    typeof name.value !== "string" ||
+    options?.type !== "ObjectExpression"
+  ) {
     return undefined;
   }
   const names = options.properties.map(getModulePropertyName);
-  if (!names.includes("builder") || names.some(key => {return key !== "builder" && key !== "state"}) || new Set(names).size !== names.length) {
+  if (
+    !names.includes("builder") ||
+    names.some((key) => {
+      return key !== "builder" && key !== "state";
+    }) ||
+    new Set(names).size !== names.length
+  ) {
     return undefined;
   }
-  const state = options.properties.find(property => {return getModulePropertyName(property) === "state"});
+  const state = options.properties.find((property) => {
+    return getModulePropertyName(property) === "state";
+  });
   if (state) {
     const value = unwrapTransparentExpression(state.value);
     if (value?.type !== "ObjectExpression" || value.properties.length !== 0) {
       return undefined;
     }
   }
-  return options.properties.find(property => {return getModulePropertyName(property) === "builder"}).value;
+  return options.properties.find((property) => {
+    return getModulePropertyName(property) === "builder";
+  }).value;
 }
 
 function _isMemberRead(member) {
   let wrapped = getOuterTransparentExpression(member);
   // A member used as an assignment target can appear inside a pattern.
-  while (["Property", "ObjectPattern", "ArrayPattern", "RestElement", "AssignmentPattern"].includes(wrapped.parent?.type)) {
+  while (
+    [
+      "Property",
+      "ObjectPattern",
+      "ArrayPattern",
+      "RestElement",
+      "AssignmentPattern",
+    ].includes(wrapped.parent?.type)
+  ) {
     const parent = wrapped.parent;
     if (parent.type === "Property" && parent.parent.type !== "ObjectPattern") {
       return true;
@@ -70,14 +100,22 @@ function _isMemberRead(member) {
     wrapped = parent;
   }
   const parent = wrapped.parent;
-  return !(parent?.type === "AssignmentExpression" && parent.left === wrapped) &&
-    !(parent?.type === "UpdateExpression" || (parent?.type === "UnaryExpression" && parent.operator === "delete")) &&
-    !(["ForInStatement", "ForOfStatement"].includes(parent?.type) && parent.left === wrapped);
+  return (
+    !(parent?.type === "AssignmentExpression" && parent.left === wrapped) &&
+    !(
+      parent?.type === "UpdateExpression" ||
+      (parent?.type === "UnaryExpression" && parent.operator === "delete")
+    ) &&
+    !(
+      ["ForInStatement", "ForOfStatement"].includes(parent?.type) &&
+      parent.left === wrapped
+    )
+  );
 }
 
 function _hasOnlyDeclaredMemberReads({ variable, builder }) {
   const names = new Set(getBuilderMembers(builder).map(getModulePropertyName));
-  return variable.references.every(reference => {
+  return variable.references.every((reference) => {
     if (reference.init) {
       return true;
     }
@@ -89,17 +127,30 @@ function _hasOnlyDeclaredMemberReads({ variable, builder }) {
     if (parent?.type === "ExportSpecifier" && parent.local === node) {
       return true;
     }
-    if (parent?.type === "ExportDefaultDeclaration" && parent.declaration === node) {
+    if (
+      parent?.type === "ExportDefaultDeclaration" &&
+      parent.declaration === node
+    ) {
       return true;
     }
-    return parent?.type === "MemberExpression" && parent.object === node && !parent.computed && !parent.optional && names.has(parent.property.name) && _isMemberRead(parent);
+    return (
+      parent?.type === "MemberExpression" &&
+      parent.object === node &&
+      !parent.computed &&
+      !parent.optional &&
+      names.has(parent.property.name) &&
+      _isMemberRead(parent)
+    );
   });
 }
 
 /** Reports modules whose builders and locally observed APIs are stateless. */
 export const noStatelessCreateModule = {
   meta: {
-    ...getRuleMetadataFromIdentity({ ruleId: RULE_ID, documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}` }),
+    ...getRuleMetadataFromIdentity({
+      ruleId: RULE_ID,
+      documentationPath: `https://github.com/AvandarLabs/avandar/blob/develop/${RULE_PAGE_PATH}`,
+    }),
     type: "suggestion",
     schema: [],
     messages: {
@@ -107,7 +158,8 @@ export const noStatelessCreateModule = {
         ruleId: RULE_ID,
         requirement: "Use plain objects for stateless modules",
         fact: "This builder returns only functions or constants without state or mixins",
-        objective: "Check generated API consumers before replacing the module with an object",
+        objective:
+          "Check generated API consumers before replacing the module with an object",
         rulePagePath: RULE_PAGE_PATH,
       }),
     },
@@ -132,7 +184,10 @@ export const noStatelessCreateModule = {
           sourceCode,
           identifier: node.callee,
         });
-        if (imported?.source !== "@avandar/modules" || imported.imported !== "createModule") {
+        if (
+          imported?.source !== "@avandar/modules" ||
+          imported.imported !== "createModule"
+        ) {
           return;
         }
         const variable = _getModuleBinding({ sourceCode, call: node });
@@ -145,7 +200,11 @@ export const noStatelessCreateModule = {
         }
         // A direct eval can access the module binding without a lexical
         // reference to its name in the AST.
-        hasDynamicEvaluation ??= sourceCode.getTokens(sourceCode.ast).some(token => {return token.value === "eval"});
+        hasDynamicEvaluation ??= sourceCode
+          .getTokens(sourceCode.ast)
+          .some((token) => {
+            return token.value === "eval";
+          });
         if (!hasDynamicEvaluation) {
           context.report({ node: node.callee, messageId: "stateless" });
         }

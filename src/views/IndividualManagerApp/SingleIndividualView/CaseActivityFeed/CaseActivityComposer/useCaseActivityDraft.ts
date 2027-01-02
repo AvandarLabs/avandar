@@ -69,9 +69,12 @@ export function useCaseActivityDraft(
     };
   }, []);
 
-  useEffect(function flushDraftOnUnmount() {
-    return flushDraft;
-  }, [flushDraft, scope]);
+  useEffect(
+    function flushDraftOnUnmount() {
+      return flushDraft;
+    },
+    [flushDraft, scope],
+  );
 
   return {
     initialDraft,

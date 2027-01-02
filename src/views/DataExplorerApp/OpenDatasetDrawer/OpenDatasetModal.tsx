@@ -1,7 +1,10 @@
 import { Modal } from "@avandar/ui";
 import { clsx } from "clsx";
 import { useState } from "react";
-import { MODAL_ROOT_Z_INDEX, PRODUCT_MODAL_ROOT_CLASSNAME } from "@/config/Theme";
+import {
+  MODAL_ROOT_Z_INDEX,
+  PRODUCT_MODAL_ROOT_CLASSNAME,
+} from "@/config/Theme";
 import { buildSelectAllPreviewSql } from "@/views/DataExplorerApp/OpenDatasetDrawer/buildSelectAllPreviewSql";
 import css from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal.module.css";
 import { OpenDatasetModalHeader } from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModalHeader";

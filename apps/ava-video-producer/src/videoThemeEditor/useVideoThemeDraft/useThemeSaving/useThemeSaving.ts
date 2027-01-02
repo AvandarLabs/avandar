@@ -292,9 +292,12 @@ export function useThemeSaving(options: SaveOptions): ThemeSavingState {
     [setStatus],
   );
   const latestDrafts = useRef(new Map<string, ThemeDraft>());
-  useEffect(function storeLatestDraft() {
-    latestDrafts.current.set(options.themeId, options.draft);
-  }, [options.themeId, options.draft]);
+  useEffect(
+    function storeLatestDraft() {
+      latestDrafts.current.set(options.themeId, options.draft);
+    },
+    [options.themeId, options.draft],
+  );
   const save = useSaveInPlace({ ...options, run, latestDrafts });
   const saveAsNew = useSaveAsNew({ ...options, run, latestDrafts });
   const { themeId, storeTheme, rebaseDraft } = options;

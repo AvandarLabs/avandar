@@ -20,13 +20,7 @@ export function TextFrequencyBar({
   return (
     <Box>
       <Group gap="sm" justify="space-between" mb={2}>
-        <Text
-          size="sm"
-          ff="monospace"
-          truncate
-          flex={1}
-          miw={0}
-        >
+        <Text size="sm" ff="monospace" truncate flex={1} miw={0}>
           {label}
         </Text>
         <Text size="xs" c="dimmed" className={css.frequencyCount}>

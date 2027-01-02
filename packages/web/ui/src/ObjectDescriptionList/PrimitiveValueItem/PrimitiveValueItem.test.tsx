@@ -1,6 +1,6 @@
-import { I18nAvaUiProvider } from "@ui/i18n/I18nAvaUiProvider";
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
+import { I18nAvaUiProvider } from "@ui/i18n/I18nAvaUiProvider";
 import { describe, expect, it } from "vitest";
 import { PrimitiveValueItem } from "./PrimitiveValueItem";
 

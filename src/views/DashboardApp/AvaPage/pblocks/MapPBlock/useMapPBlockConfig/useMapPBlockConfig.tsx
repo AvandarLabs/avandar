@@ -18,7 +18,11 @@ function _buildMapPBlockFields(
 ): ComponentConfig<MapPBlockProps>["fields"] {
   return {
     mapId: { label: i18n._(msg`Map`), type: "custom", render: MapPickerPField },
-    view: { label: i18n._(msg`Opens on`), type: "custom", render: MapViewPField },
+    view: {
+      label: i18n._(msg`Opens on`),
+      type: "custom",
+      render: MapViewPField,
+    },
     heightPx: {
       label: i18n._(msg`Height in pixels`),
       type: "number",

@@ -40,11 +40,14 @@ function InvalidWorkspacePage() {
   const { redirectReason } = Route.useSearch();
   const navigate = useNavigate();
 
-  useEffect(function logInvalidWorkspace() {
-    Logger.log("Invalid workspace", {
-      redirectReason,
-    });
-  }, [redirectReason]);
+  useEffect(
+    function logInvalidWorkspace() {
+      Logger.log("Invalid workspace", {
+        redirectReason,
+      });
+    },
+    [redirectReason],
+  );
 
   return (
     <AppSlate>

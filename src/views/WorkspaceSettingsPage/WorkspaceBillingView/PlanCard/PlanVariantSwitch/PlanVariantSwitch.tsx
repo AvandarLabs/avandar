@@ -57,10 +57,7 @@ export function PlanSwitch({
 
   if (withHighlight) {
     return (
-      <Box
-        p="sm"
-        className={css.highlightedVariant}
-      >
+      <Box p="sm" className={css.highlightedVariant}>
         {segmentedControl}
       </Box>
     );

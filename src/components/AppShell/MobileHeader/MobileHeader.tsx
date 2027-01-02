@@ -1,7 +1,7 @@
 import { Burger, Group, Title } from "@mantine/core";
 import { APP_NAME } from "$/config/GlobalAppConfig";
-import css from "./MobileHeader.module.css";
 import { Logo } from "@/components/AppShell/Logo";
+import css from "./MobileHeader.module.css";
 
 type Props = {
   isMobileNavbarOpened: boolean;

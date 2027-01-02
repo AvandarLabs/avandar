@@ -42,20 +42,23 @@ function useSyncWorkspaceSubscription(): void {
     enabled: !!user,
   });
 
-  useEffect(function navigateAfterCheckout() {
-    if (!subscriptions) {
-      return;
-    }
-    const hasWorkspaceSubscription = subscriptions.some((sub) => {
-      return sub.workspace_id === workspace.id;
-    });
-    if (hasWorkspaceSubscription) {
-      queryClient.invalidateQueries({
-        queryKey: [WorkspaceClient.getClientName()],
+  useEffect(
+    function navigateAfterCheckout() {
+      if (!subscriptions) {
+        return;
+      }
+      const hasWorkspaceSubscription = subscriptions.some((sub) => {
+        return sub.workspace_id === workspace.id;
       });
-      navigate(AppLinks.workspaceHome(workspace.slug));
-    }
-  }, [subscriptions, workspace.id, workspace.slug, navigate, queryClient]);
+      if (hasWorkspaceSubscription) {
+        queryClient.invalidateQueries({
+          queryKey: [WorkspaceClient.getClientName()],
+        });
+        navigate(AppLinks.workspaceHome(workspace.slug));
+      }
+    },
+    [subscriptions, workspace.id, workspace.slug, navigate, queryClient],
+  );
 }
 
 /**

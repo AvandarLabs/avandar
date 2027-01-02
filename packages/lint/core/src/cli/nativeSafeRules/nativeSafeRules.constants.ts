@@ -69,7 +69,11 @@ export const CAPABILITIES = [
   ["avlint-ts-035", "jsx-display-text", "translated-display-copy"],
   ["avlint-ts-035", "jsx-display-props", "translated-display-copy"],
   ["avlint-ts-035", "notification-copy", "translated-display-copy"],
-  ["avlint-ts-035", "translation-function-escape", "no-translation-function-escape"],
+  [
+    "avlint-ts-035",
+    "translation-function-escape",
+    "no-translation-function-escape",
+  ],
   ["avlint-ts-036", "stateless-module-builders", "no-stateless-create-module"],
   ["avlint-ts-039", "static-style-objects", "static-ui-styles"],
   ["avlint-ts-039", "tailwind-class-tokens", "static-ui-styles"],

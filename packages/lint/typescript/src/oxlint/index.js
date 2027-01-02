@@ -1,4 +1,3 @@
-import { staticUiStyles } from "./rules/static-ui-styles.js";
 import { eslintCompatPlugin } from "@oxlint/plugins";
 import { classDeclarations } from "./rules/class-declarations.js";
 import { collectionLoops } from "./rules/collection-loops.js";
@@ -16,15 +15,15 @@ import { identifierNames } from "./rules/identifier-names.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nameLargeInlineObjectType } from "./rules/name-large-inline-object-type.js";
-import { noStatelessCreateModule } from "./rules/no-stateless-create-module.js";
-import { noTranslationFunctionEscape } from "./rules/no-translation-function-escape.js";
-import { noTautologicalTest } from "./rules/no-tautological-test.js";
 import { namedEffectCallback } from "./rules/named-effect-callback.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
-import { noJsxRenderHelper } from "./rules/no-jsx-render-helper.js";
 import { noCommentEmDash } from "./rules/no-comment-em-dash.js";
 import { noDoubleAssertion } from "./rules/no-double-assertion.js";
+import { noJsxRenderHelper } from "./rules/no-jsx-render-helper.js";
 import { noMainExportFileHeader } from "./rules/no-main-export-file-header.js";
+import { noStatelessCreateModule } from "./rules/no-stateless-create-module.js";
+import { noTautologicalTest } from "./rules/no-tautological-test.js";
+import { noTranslationFunctionEscape } from "./rules/no-translation-function-escape.js";
 import { objectTypeStyle } from "./rules/object-type-style.js";
 import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
 import { preferStringUnion } from "./rules/prefer-string-union.js";
@@ -34,10 +33,11 @@ import { publicDocumentation } from "./rules/public-documentation.js";
 import { requireDisableReason } from "./rules/require-disable-reason.js";
 import { requireImperativeReason } from "./rules/require-imperative-reason.js";
 import { singleLineShortJsdoc } from "./rules/single-line-short-jsdoc.js";
+import { staticUiStyles } from "./rules/static-ui-styles.js";
 import { straightLineObjectConstruction } from "./rules/straight-line-object-construction.js";
 import { testDomEnvironmentDirective } from "./rules/test-dom-environment-directive.js";
-import { translatedDisplayCopy } from "./rules/translated-display-copy.js";
 import { topLevelFunctionDeclarations } from "./rules/top-level-function-declarations.js";
+import { translatedDisplayCopy } from "./rules/translated-display-copy.js";
 
 /**
  * Supplies Avandar rules as an Oxlint JavaScript plugin.

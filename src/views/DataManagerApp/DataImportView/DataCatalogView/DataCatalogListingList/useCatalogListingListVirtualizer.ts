@@ -61,22 +61,25 @@ function useLoadMoreOnScrollEnd(options: UseLoadMoreOnScrollEndOptions): void {
     isFetchingNextPage,
     fetchNextPage,
   } = options;
-  useEffect(function fetchMoreListings() {
-    if (
-      lastRenderedIndex !== undefined &&
-      lastRenderedIndex >= numListings - 1 &&
-      hasNextPage &&
-      !isFetchingNextPage
-    ) {
-      fetchNextPage();
-    }
-  }, [
-    lastRenderedIndex,
-    numListings,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  ]);
+  useEffect(
+    function fetchMoreListings() {
+      if (
+        lastRenderedIndex !== undefined &&
+        lastRenderedIndex >= numListings - 1 &&
+        hasNextPage &&
+        !isFetchingNextPage
+      ) {
+        fetchNextPage();
+      }
+    },
+    [
+      lastRenderedIndex,
+      numListings,
+      hasNextPage,
+      isFetchingNextPage,
+      fetchNextPage,
+    ],
+  );
 }
 
 type CreateListboxKeyDownHandlerOptions = {

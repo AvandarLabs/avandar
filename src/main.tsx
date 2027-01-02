@@ -36,9 +36,12 @@ function MainWrapper() {
     return { user, queryClient: AvaQueryClient };
   }, [user]);
 
-  useEffect(function syncDatabaseVersion() {
-    AvaDexie.syncDBVersion(user);
-  }, [user]);
+  useEffect(
+    function syncDatabaseVersion() {
+      AvaDexie.syncDBVersion(user);
+    },
+    [user],
+  );
 
   return (
     <AvandarI18nProvider>

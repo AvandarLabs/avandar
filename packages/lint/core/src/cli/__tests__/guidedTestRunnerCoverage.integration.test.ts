@@ -61,12 +61,13 @@ it.each([
       capability: "assertion-free-tests",
     };
     expect(_getStates(options)).toEqual(["fallback"]);
-    expect(_getStates({ ...options, capability: "closed-tautologies" })).toEqual([
-      "fallback",
-    ]);
-    expect(_getOutcomes({ ...options, capability: "closed-tautologies" })[0]?.recovery).toContain(
-      "binds `test` or `it` from a module other than Vitest",
-    );
+    expect(
+      _getStates({ ...options, capability: "closed-tautologies" }),
+    ).toEqual(["fallback"]);
+    expect(
+      _getOutcomes({ ...options, capability: "closed-tautologies" })[0]
+        ?.recovery,
+    ).toContain("binds `test` or `it` from a module other than Vitest");
     expect(_getOutcomes(options)[0]?.recovery).toContain(
       "binds `test` or `it` from a module other than Vitest",
     );
@@ -97,10 +98,7 @@ it.each([
     "a commented Vitest alias",
     'import { test /* alias */ as vitestTest } from "vitest";\n',
   ],
-  [
-    "a compact Vitest alias",
-    'import{test as vitestTest}from"vitest";\n',
-  ],
+  ["a compact Vitest alias", 'import{test as vitestTest}from"vitest";\n'],
   [
     "compact type-only runner declarations and an inline type-only alias",
     'import { it as vitestIt } from "vitest";\nimport type{test}from"./fixtures";\nimport type*as e2e from"@playwright/test";\nimport { type as as it } from "./fixtures";\nimport type e2eType = require("@playwright/test");\nimport rows = require("./data");\n',
@@ -159,7 +157,7 @@ it.each([
   'import test=require("./fixtures");',
   'import e2e = require("@playwright/test");',
   'import runner = require("@jest/globals");',
-  'import test = runner.test;',
+  "import test = runner.test;",
   'import*as runner from"@jest/globals";',
   'import runner from "jest";',
   'import { default as nodeTest } from "node:test";',
@@ -171,25 +169,30 @@ it.each([
   'import { expect as jestExpect } from "@jest/globals";',
   'import { default as run } from "node:\\u0074est";',
   'import { rows } from "./\\u0066ixtures";',
-])("keeps both test proofs in fallback for a mixed Vitest runner: %s", async (runnerImport) => {
-  const directory = createSourceRepository("test.ts");
-  const path = "src/reviewed.test.ts";
-  _writeSource({
-    directory,
-    path,
-    source: `import { it } from "vitest";\n${runnerImport}\n`,
-  });
-  const report = await _collectCoverage({ directory, path });
-  ["assertion-free-tests", "closed-tautologies"].forEach((capability) => {
-    const options = { report, ruleId: "avlint-common-010", capability };
-    expect(_getStates(options)).toEqual(["fallback"]);
-    expect(_getOutcomes(options)[0]?.recovery).toContain(
-      "binds `test` or `it` from a module other than Vitest",
-    );
-  });
-  expect(_getStates({
-    report,
-    ruleId: "avlint-common-006",
-    capability: "long-functions",
-  })).toEqual(["enforced"]);
-});
+])(
+  "keeps both test proofs in fallback for a mixed Vitest runner: %s",
+  async (runnerImport) => {
+    const directory = createSourceRepository("test.ts");
+    const path = "src/reviewed.test.ts";
+    _writeSource({
+      directory,
+      path,
+      source: `import { it } from "vitest";\n${runnerImport}\n`,
+    });
+    const report = await _collectCoverage({ directory, path });
+    ["assertion-free-tests", "closed-tautologies"].forEach((capability) => {
+      const options = { report, ruleId: "avlint-common-010", capability };
+      expect(_getStates(options)).toEqual(["fallback"]);
+      expect(_getOutcomes(options)[0]?.recovery).toContain(
+        "binds `test` or `it` from a module other than Vitest",
+      );
+    });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-common-006",
+        capability: "long-functions",
+      }),
+    ).toEqual(["enforced"]);
+  },
+);

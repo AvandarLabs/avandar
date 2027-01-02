@@ -217,28 +217,31 @@ function useOpenWithDefaults(
   options: Readonly<UseOpenWithDefaultsOptions>,
 ): void {
   const { data, matchesByColumnName, isReady, dispatch, targets } = options;
-  useEffect(function dispatchInitialMatches() {
-    if (!isReady || !targets) {
-      return;
-    }
-    const action = _buildInitialMatchesAction({
+  useEffect(
+    function dispatchInitialMatches() {
+      if (!isReady || !targets) {
+        return;
+      }
+      const action = _buildInitialMatchesAction({
+        data,
+        matchesByColumnName,
+        preselectedDictionaryId: options.preselectedDictionaryId,
+        targets,
+      });
+      if (action) {
+        // The reducer keeps the first result, so a later run changes nothing.
+        dispatch(action);
+      }
+    },
+    [
+      isReady,
       data,
       matchesByColumnName,
-      preselectedDictionaryId: options.preselectedDictionaryId,
+      options.preselectedDictionaryId,
       targets,
-    });
-    if (action) {
-      // The reducer keeps the first result, so a later run changes nothing.
-      dispatch(action);
-    }
-  }, [
-    isReady,
-    data,
-    matchesByColumnName,
-    options.preselectedDictionaryId,
-    targets,
-    dispatch,
-  ]);
+      dispatch,
+    ],
+  );
 }
 
 /**

@@ -52,18 +52,21 @@ export function useCurrentWorkspace(): Workspace.WithSubscription {
   // $workspaceSlug components are still mounted. Without this guard, the
   // effect would fire and race the intentional navigation to
   // /invalid-workspace.
-  useEffect(function redirectMissingWorkspace() {
-    if (!isSuccess || isFetching || workspaceFromCache || isNavigating) {
-      return;
-    }
-    navigate({
-      to: AppLinks.invalidWorkspace.to,
-      search: {
-        redirectReason: "NOT_FOUND_OR_ACCESS_REVOKED",
-      },
-      replace: true,
-    });
-  }, [isSuccess, isFetching, workspaceFromCache, navigate, isNavigating]);
+  useEffect(
+    function redirectMissingWorkspace() {
+      if (!isSuccess || isFetching || workspaceFromCache || isNavigating) {
+        return;
+      }
+      navigate({
+        to: AppLinks.invalidWorkspace.to,
+        search: {
+          redirectReason: "NOT_FOUND_OR_ACCESS_REVOKED",
+        },
+        replace: true,
+      });
+    },
+    [isSuccess, isFetching, workspaceFromCache, navigate, isNavigating],
+  );
 
   if (workspaceFromCache) {
     return workspaceFromCache;

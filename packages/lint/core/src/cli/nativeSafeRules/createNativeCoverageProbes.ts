@@ -134,7 +134,10 @@ function _hasProvenRuleContext({
   if (nativeRule in NATIVE_CODES) {
     return true;
   }
-  const isUtility = ["property-helper-callbacks", "optional-array-candidates"].includes(nativeRule);
+  const isUtility = [
+    "property-helper-callbacks",
+    "optional-array-candidates",
+  ].includes(nativeRule);
   const isExcludedUtility =
     /\/(?:packages\/shared\/utils|node_modules\/@avandar\/utils)\//.test(
       path.replaceAll("\\", "/"),
@@ -277,9 +280,10 @@ function _createProbe({
     language,
     capability,
     prove: async ({ path, cwd }) => {
-      const kind = JSX_CAPABILITIES.includes(capability) && /\.[jt]sx$/.test(path)
-        ? "jsx"
-        : "standard";
+      const kind =
+        JSX_CAPABILITIES.includes(capability) && /\.[jt]sx$/.test(path)
+          ? "jsx"
+          : "standard";
       const proof = await getProof({ path, cwd, kind });
       return _evaluateProofForCapability({
         proof,
@@ -329,7 +333,10 @@ function _createUncheckedProbes(): CoverageProbe[] {
     ([ruleId, capability, recovery]) => {
       return _getLanguagesForRule(ruleId).map((language) => {
         return _createUncheckedProbe({
-          ruleId, language, capability, recovery,
+          ruleId,
+          language,
+          capability,
+          recovery,
         });
       });
     },

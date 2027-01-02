@@ -44,8 +44,7 @@ export function ColumnHeadlineSentence({
           <>
             {" "}
             <Trans>
-              with a standard deviation of{" "}
-              <SummaryTag>{stdDev}</SummaryTag>.
+              with a standard deviation of <SummaryTag>{stdDev}</SummaryTag>.
             </Trans>
           </>
         ) : (

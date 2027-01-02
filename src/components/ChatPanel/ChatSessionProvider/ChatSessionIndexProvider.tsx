@@ -144,16 +144,19 @@ export function ChatSessionIndexProvider({
   const identity = { workspaceId, userId };
   const [loaded, setLoaded] = useState<LoadedIndex>();
 
-  useEffect(function loadSessionIndex() {
-    if (workspaceId.length === 0 || userId.length === 0) {
-      setLoaded(undefined);
-      return;
-    }
-    setLoaded({
-      identityKey,
-      index: loadChatSessions({ workspaceId, userId }),
-    });
-  }, [identityKey, userId, workspaceId]);
+  useEffect(
+    function loadSessionIndex() {
+      if (workspaceId.length === 0 || userId.length === 0) {
+        setLoaded(undefined);
+        return;
+      }
+      setLoaded({
+        identityKey,
+        index: loadChatSessions({ workspaceId, userId }),
+      });
+    },
+    [identityKey, userId, workspaceId],
+  );
 
   const index = loaded?.identityKey === identityKey ? loaded.index : undefined;
   const value = index

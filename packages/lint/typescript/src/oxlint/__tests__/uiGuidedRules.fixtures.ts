@@ -20,9 +20,10 @@ const ROW_TS = [
   "",
 ].join("\n");
 
-const STYLED_ROW_JS = ROW_TS
-  .replaceAll(": React.JSX.Element", "")
-  .replace("<span />", '<span style={{ padding: 2 }} className="w-full" />');
+const STYLED_ROW_JS = ROW_TS.replaceAll(": React.JSX.Element", "").replace(
+  "<span />",
+  '<span style={{ padding: 2 }} className="w-full" />',
+);
 
 const EFFECT_TS = [
   'import { useEffect as onEffect } from "react";',
@@ -89,14 +90,20 @@ const PRODUCT_EXCLUSIONS = [
 ];
 
 /** Files and expected diagnostic codes for root UI rule coverage. */
-export const FIXTURES: ReadonlyArray<Readonly<{
-  path: string;
-  source: string;
-  codes: readonly string[];
-  ignored?: boolean;
-}>> = [
+export const FIXTURES: ReadonlyArray<
+  Readonly<{
+    path: string;
+    source: string;
+    codes: readonly string[];
+    ignored?: boolean;
+  }>
+> = [
   { path: "src/Row.tsx", source: ROW_TS, codes: [RENDER] },
-  { path: "src/StyledRow.jsx", source: STYLED_ROW_JS, codes: [RENDER, STYLE, STYLE] },
+  {
+    path: "src/StyledRow.jsx",
+    source: STYLED_ROW_JS,
+    codes: [RENDER, STYLE, STYLE],
+  },
   { path: "src/StyledRow.js", source: STYLED_ROW_JS, codes: [JSX_EXTENSION] },
   {
     path: "Row.jsx",
@@ -105,16 +112,22 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   },
   {
     path: "src/OneComponent.tsx",
-    source: "/** Renders a row. */\nexport function Row(): React.JSX.Element {\n  return <div />;\n}\n",
+    source:
+      "/** Renders a row. */\nexport function Row(): React.JSX.Element {\n  return <div />;\n}\n",
     codes: [],
   },
   {
     path: "src/TwoComponents.tsx",
-    source: "/** Displays a row. */\nexport function Row(): React.JSX.Element {\n  return <div />;\n}\n\n/** Displays another row. */\nexport function Other(): React.JSX.Element {\n  return <Row />;\n}\n",
+    source:
+      "/** Displays a row. */\nexport function Row(): React.JSX.Element {\n  return <div />;\n}\n\n/** Displays another row. */\nexport function Other(): React.JSX.Element {\n  return <Row />;\n}\n",
     codes: ["react(no-multi-comp)"],
   },
   { path: "src/hooks/useRefresh.ts", source: EFFECT_TS, codes: [EFFECT] },
-  { path: "src/hooks/useRefresh.mjs", source: EFFECT_TS.replace(": void", ""), codes: [] },
+  {
+    path: "src/hooks/useRefresh.mjs",
+    source: EFFECT_TS.replace(": void", ""),
+    codes: [],
+  },
   { path: "src/hooks/useRefresh.mts", source: EFFECT_TS, codes: [] },
   {
     path: "packages/web/ui/src/hooks/useRefresh.jsx",
@@ -138,7 +151,8 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   },
   {
     path: "src/noAssertion.test.ts",
-    source: 'import { it } from "vitest";\n\nit("runs", () => {\n  console.log("ran");\n});\n',
+    source:
+      'import { it } from "vitest";\n\nit("runs", () => {\n  console.log("ran");\n});\n',
     codes: ["vitest(expect-expect)"],
   },
   { path: "src/closed.test.ts", source: CLOSED_TEST, codes: [TAUTOLOGY] },
@@ -148,8 +162,10 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   { path: "src/closed.spec.tsx", source: CLOSED_TEST, codes: [TAUTOLOGY] },
   {
     path: "src/meaningful.test.ts",
-    source: CLOSED_TEST.replace("expectValue(true)", "expectValue(1 + 1)")
-      .replace("toBe(true)", "toBe(2)"),
+    source: CLOSED_TEST.replace(
+      "expectValue(true)",
+      "expectValue(1 + 1)",
+    ).replace("toBe(true)", "toBe(2)"),
     codes: [],
   },
   {
@@ -161,8 +177,10 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   { path: "tests/e2e/closed.spec.ts", source: CLOSED_TEST, codes: [] },
   {
     path: "tests/e2e/playwright.spec.ts",
-    source: CLOSED_TEST.replace('"vitest"', '"@playwright/test"')
-      .replace("it as run", "test as run"),
+    source: CLOSED_TEST.replace('"vitest"', '"@playwright/test"').replace(
+      "it as run",
+      "test as run",
+    ),
     codes: [],
   },
   { path: "src/known.ts", source: KNOWN_COPY, codes: [COPY] },
@@ -183,17 +201,31 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   { path: "src/known.test.ts", source: KNOWN_COPY, codes: [] },
   {
     path: "shared/known.ts",
-    source: 'import { notifications as toast } from "@mantine/notifications";\n\ntoast.show({ message: "Saved" });\n',
+    source:
+      'import { notifications as toast } from "@mantine/notifications";\n\ntoast.show({ message: "Saved" });\n',
     codes: [COPY],
   },
   { path: "src/translator.js", source: ESCAPING_TRANSLATOR, codes: [ESCAPE] },
-  { path: "shared/nested/translator.ts", source: ESCAPING_TRANSLATOR, codes: [ESCAPE] },
-  { path: "packages/web/ui/src/translator.ts", source: ESCAPING_TRANSLATOR, codes: [ESCAPE] },
+  {
+    path: "shared/nested/translator.ts",
+    source: ESCAPING_TRANSLATOR,
+    codes: [ESCAPE],
+  },
+  {
+    path: "packages/web/ui/src/translator.ts",
+    source: ESCAPING_TRANSLATOR,
+    codes: [ESCAPE],
+  },
   { path: "src/translator.test.ts", source: ESCAPING_TRANSLATOR, codes: [] },
-  { path: "shared/EmailClient/translator.ts", source: ESCAPING_TRANSLATOR, codes: [] },
+  {
+    path: "shared/EmailClient/translator.ts",
+    source: ESCAPING_TRANSLATOR,
+    codes: [],
+  },
   {
     path: "src/translated.tsx",
-    source: 'import { Trans as Tr } from "@lingui/react/macro";\n\nconst view = <Tr>Saved</Tr>;\n',
+    source:
+      'import { Trans as Tr } from "@lingui/react/macro";\n\nconst view = <Tr>Saved</Tr>;\n',
     codes: [],
   },
   {
@@ -209,42 +241,52 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   { path: "shared/nested/Ui.tsx", source: PRODUCT_UI, codes: [COPY, COPY] },
   {
     path: "src/StaticStyle.tsx",
-    source: 'const view = <div style={{ padding: 2 }} />;\n',
+    source: "const view = <div style={{ padding: 2 }} />;\n",
     codes: [STYLE],
   },
   {
     path: "src/DynamicStyle.jsx",
-    source: 'const view = <div style={{ padding: value }} className={classes.row} />;\n',
+    source:
+      "const view = <div style={{ padding: value }} className={classes.row} />;\n",
     codes: [],
   },
   {
     path: "src/MathOps.ts",
-    source: 'import { createModule as make } from "@avandar/modules";\n\nconst MathOps = make("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
+    source:
+      'import { createModule as make } from "@avandar/modules";\n\nconst MathOps = make("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
     codes: [MODULE],
   },
   {
     path: "src/MathOps.tsx",
-    source: 'import { createModule } from "@avandar/modules";\n\nconst MathOps = createModule("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
+    source:
+      'import { createModule } from "@avandar/modules";\n\nconst MathOps = createModule("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
     codes: [MODULE],
   },
   {
     path: "MathOps.js",
-    source: 'import { createModule } from "@avandar/modules";\n\nconst MathOps = createModule("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
+    source:
+      'import { createModule } from "@avandar/modules";\n\nconst MathOps = createModule("MathOps", {\n  builder: () => {\n    return { version: 1 };\n  },\n});\n',
     codes: [],
   },
   {
     path: "src/MathOps.d.ts",
-    source: 'declare const version: number;\n',
+    source: "declare const version: number;\n",
     codes: [],
   },
   {
     path: "src/missingReason.ts",
-    source: KNOWN_COPY.replace('ok("Saved");', '// oxlint-disable-next-line avandar/translated-display-copy\nok("Saved");'),
+    source: KNOWN_COPY.replace(
+      'ok("Saved");',
+      '// oxlint-disable-next-line avandar/translated-display-copy\nok("Saved");',
+    ),
     codes: ["avandar(require-disable-reason)"],
   },
   {
     path: "src/acceptedReason.ts",
-    source: KNOWN_COPY.replace('ok("Saved");', '// oxlint-disable-next-line avandar/translated-display-copy -- Vendor copy\nok("Saved");'),
+    source: KNOWN_COPY.replace(
+      'ok("Saved");',
+      '// oxlint-disable-next-line avandar/translated-display-copy -- Vendor copy\nok("Saved");',
+    ),
     codes: [],
   },
   ...PRODUCT_EXCLUSIONS.flatMap((path) => {
@@ -260,7 +302,12 @@ export const FIXTURES: ReadonlyArray<Readonly<{
   { path: "src/Ui.gen.tsx", source: PRODUCT_UI, codes: [], ignored: true },
   { path: "src/dist/Ui.tsx", source: PRODUCT_UI, codes: [], ignored: true },
   { path: "src/.temp/Ui.tsx", source: PRODUCT_UI, codes: [], ignored: true },
-  { path: "src/locales/en/messages.ts", source: KNOWN_COPY, codes: [], ignored: true },
+  {
+    path: "src/locales/en/messages.ts",
+    source: KNOWN_COPY,
+    codes: [],
+    ignored: true,
+  },
 ];
 
 /** Expected exclusions for root product and test path overrides. */

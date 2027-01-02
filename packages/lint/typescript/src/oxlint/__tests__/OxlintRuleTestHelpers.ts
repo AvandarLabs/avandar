@@ -189,14 +189,18 @@ function _getGuidedResult({
   ruleName: string;
 }): RuleLintResult {
   const last = passes.at(-1)!;
-  expect(last.output.diagnostics.filter((diagnostic) => {
-    return diagnostic.code !== `avandar(${ruleName})`;
-  })).toEqual([]);
+  expect(
+    last.output.diagnostics.filter((diagnostic) => {
+      return diagnostic.code !== `avandar(${ruleName})`;
+    }),
+  ).toEqual([]);
   return {
     reportsByPath: _getReportsByPath(last.output),
-    sourcesAfterFix: new Map([...last.sources].map(([path, bytes]) => {
-      return [path, bytes.toString("utf8")];
-    })),
+    sourcesAfterFix: new Map(
+      [...last.sources].map(([path, bytes]) => {
+        return [path, bytes.toString("utf8")];
+      }),
+    ),
   };
 }
 
@@ -263,9 +267,11 @@ export async function lintGuidedFixtures(
         fileCount: options.fixtures.length,
         fixArgs,
       });
-      const sources = new Map(options.fixtures.map((fixture) => {
-        return [fixture.path, readFileSync(join(directory, fixture.path))];
-      }));
+      const sources = new Map(
+        options.fixtures.map((fixture) => {
+          return [fixture.path, readFileSync(join(directory, fixture.path))];
+        }),
+      );
       results.push({ output, sources });
     }
     return results;

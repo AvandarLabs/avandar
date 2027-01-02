@@ -40,15 +40,18 @@ function useTransformChartOutcome({
     });
   }, [runtime, definition, vizId, input, messages, locale]);
 
-  useEffect(function logChartFailure() {
-    if (outcome.status === "failed") {
-      Logger.error("Plugin chart failed to render", {
-        pluginId,
-        pluginVizId: vizId,
-        error: outcome.error,
-      });
-    }
-  }, [outcome, pluginId, vizId]);
+  useEffect(
+    function logChartFailure() {
+      if (outcome.status === "failed") {
+        Logger.error("Plugin chart failed to render", {
+          pluginId,
+          pluginVizId: vizId,
+          error: outcome.error,
+        });
+      }
+    },
+    [outcome, pluginId, vizId],
+  );
 
   return outcome;
 }

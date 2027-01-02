@@ -58,18 +58,21 @@ export function useVizDataLimit<TRow>(
   }, [data, max, isSampled]);
 
   const prevExceededRef = useRef(false);
-  useEffect(function warnWhenDataExceedsLimit() {
-    const exceeded = limit !== undefined && data.length > limit.max;
-    if (exceeded && !prevExceededRef.current) {
-      notifyWarning({
-        title: t`${vizTypeLabel(vizType)} data truncated`,
-        message: isSampled
-          ? t`The ${vizTypeLabel(vizType)} can only render up to ${limit.max} ${limit.noun}, so it shows an even sample of the ${data.length} rows across the whole range.`
-          : t`The ${vizTypeLabel(vizType)} can only render up to ${limit.max} ${limit.noun}, so only displaying the first ${limit.max}.`,
-      });
-    }
-    prevExceededRef.current = exceeded;
-  }, [data.length, limit, vizType, isSampled]);
+  useEffect(
+    function warnWhenDataExceedsLimit() {
+      const exceeded = limit !== undefined && data.length > limit.max;
+      if (exceeded && !prevExceededRef.current) {
+        notifyWarning({
+          title: t`${vizTypeLabel(vizType)} data truncated`,
+          message: isSampled
+            ? t`The ${vizTypeLabel(vizType)} can only render up to ${limit.max} ${limit.noun}, so it shows an even sample of the ${data.length} rows across the whole range.`
+            : t`The ${vizTypeLabel(vizType)} can only render up to ${limit.max} ${limit.noun}, so only displaying the first ${limit.max}.`,
+        });
+      }
+      prevExceededRef.current = exceeded;
+    },
+    [data.length, limit, vizType, isSampled],
+  );
 
   return limitedData;
 }

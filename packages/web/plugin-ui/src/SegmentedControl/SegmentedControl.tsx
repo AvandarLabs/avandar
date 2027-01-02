@@ -54,22 +54,25 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [measureCount, setMeasureCount] = useState(0);
 
-  useEffect(function measureAfterAncestorTransition() {
-    if (root === null) {
-      return undefined;
-    }
-    const onTransitionEnd = (event: Event): void => {
-      if (_isAncestorTransformEnd({ event, root })) {
-        setMeasureCount((count) => {
-          return count + 1;
-        });
+  useEffect(
+    function measureAfterAncestorTransition() {
+      if (root === null) {
+        return undefined;
       }
-    };
-    document.addEventListener("transitionend", onTransitionEnd, true);
-    return () => {
-      document.removeEventListener("transitionend", onTransitionEnd, true);
-    };
-  }, [root]);
+      const onTransitionEnd = (event: Event): void => {
+        if (_isAncestorTransformEnd({ event, root })) {
+          setMeasureCount((count) => {
+            return count + 1;
+          });
+        }
+      };
+      document.addEventListener("transitionend", onTransitionEnd, true);
+      return () => {
+        document.removeEventListener("transitionend", onTransitionEnd, true);
+      };
+    },
+    [root],
+  );
 
   const setRootRef = useCallback(
     (node: HTMLDivElement | null) => {
