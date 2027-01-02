@@ -85,10 +85,10 @@ function _countByMatch(
 }
 
 /**
- * Builds what the dataset page's Locations section shows from a dataset's location
- * settings, its found-location rows, its columns, and the workspace's
- * members: counts by match quality, the address columns and country read,
- * and who set it up and when.
+ * Builds what the dataset page's Locations section shows from a dataset's
+ * location settings, its found-location rows, its columns, and the
+ * workspace's members: counts by match quality, the address columns and
+ * country read, and who set it up and when.
  */
 export function createDatasetLocationsSummary(
   inputs: Readonly<DatasetLocationsSummaryInputs>,
