@@ -17,6 +17,18 @@ type Props = ComponentProps<typeof FilterPopover> & {
   children: ReactNode;
 };
 
+function _getReaderPlacement(button: HTMLButtonElement | null) {
+  const page = button?.closest<HTMLElement>("article");
+  const pageWidth = page?.getBoundingClientRect().width;
+  if (!page || !pageWidth || pageWidth >= 600) {
+    return {};
+  }
+  return {
+    boundary: page.closest<HTMLElement>("[data-phone-view-scroll]") ?? page,
+    width: pageWidth - 32,
+  };
+}
+
 /** A filter's chip together with the popover it opens. */
 export function FilterChipPopover({
   isOpen,
@@ -30,14 +42,9 @@ export function FilterChipPopover({
   const { id, label } = popoverProps.filter;
   const button = useRef<HTMLButtonElement>(null);
   const buttonRef = useMergedRef(chipRef, button);
-  const page = isOpen
-    ? button.current?.closest<HTMLElement>("[data-reader-page]")
-    : null;
-  const pageWidth = page?.getBoundingClientRect().width;
-  const boundary =
-    pageWidth && pageWidth < 600
-      ? page?.closest<HTMLElement>("[data-phone-view-scroll]") ?? page
-      : undefined;
+  const { boundary, width } = _getReaderPlacement(
+    isOpen ? button.current : null,
+  );
   const side = useRoomierSide({ target: button, isOpen, boundary });
   return (
     <FilterPopoverShell
@@ -47,7 +54,7 @@ export function FilterChipPopover({
       label={label}
       position={`${side}-start`}
       boundary={boundary}
-      width={boundary && pageWidth ? pageWidth - 32 : undefined}
+      width={width}
       target={
         <FilterChipButton
           ref={buttonRef}
