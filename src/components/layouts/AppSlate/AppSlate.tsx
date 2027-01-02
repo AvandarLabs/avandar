@@ -42,6 +42,15 @@ type Props = {
   containerProps?: ContainerProps;
 };
 
+function _getContainerClassName(
+  containerProps: ContainerProps | undefined,
+): string {
+  return clsx(
+    !Object.hasOwn(containerProps ?? {}, "style") && css.appSlateContent,
+    containerProps?.className,
+  );
+}
+
 /**
  * The layout for an app view. Used inside <AppShell> to render
  * the main app view.
@@ -88,11 +97,7 @@ export function AppSlate({
             p={0}
             h="100%"
             {...containerProps}
-            className={clsx(
-              !Object.hasOwn(containerProps ?? {}, "style") &&
-                css.appSlateContent,
-              containerProps?.className,
-            )}
+            className={_getContainerClassName(containerProps)}
           >
             {children}
           </Container>

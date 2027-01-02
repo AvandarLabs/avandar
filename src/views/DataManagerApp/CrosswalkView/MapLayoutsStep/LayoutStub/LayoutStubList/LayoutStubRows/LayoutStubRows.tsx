@@ -1,5 +1,5 @@
 import { LayoutStubListRow } from "../LayoutStubListRow";
-import css from "./LayoutStubRows.module.css";
+import { LayoutStubVirtualRows } from "./LayoutStubVirtualRows";
 import type { LayoutStubRowOptions } from "../LayoutStubListRow";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
@@ -13,47 +13,12 @@ export function LayoutStubRows({
   virtualizer,
   ...rowOptions
 }: Readonly<Props>): ReactNode {
-  const { props } = rowOptions;
   if (!virtualizer) {
-    return props.layouts.map((layout) => {
+    return rowOptions.props.layouts.map((layout) => {
       return (
-        <LayoutStubListRow
-          key={layout.id}
-          {...rowOptions}
-          layout={layout}
-        />
+        <LayoutStubListRow key={layout.id} {...rowOptions} layout={layout} />
       );
     });
   }
-  return (
-    <div
-      role="presentation"
-      className={css.layoutStubListSizer}
-      style={{ height: virtualizer.getTotalSize() }}
-    >
-      {virtualizer.getVirtualItems().map((item) => {
-        const layout = props.layouts[item.index];
-        return layout ? (
-          <div
-            key={layout.id}
-            ref={virtualizer.measureElement}
-            role="presentation"
-            data-index={item.index}
-            className={css.layoutStubVirtualRow}
-            // Computed: each rendered row sits at its own measured offset.
-            style={{ transform: `translateY(${item.start}px)` }}
-          >
-            <LayoutStubListRow
-              {...rowOptions}
-              layout={layout}
-              positionInList={{
-                position: item.index + 1,
-                count: props.layouts.length,
-              }}
-            />
-          </div>
-        ) : undefined;
-      })}
-    </div>
-  );
+  return <LayoutStubVirtualRows {...rowOptions} virtualizer={virtualizer} />;
 }

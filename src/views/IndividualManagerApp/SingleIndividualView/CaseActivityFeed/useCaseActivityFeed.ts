@@ -106,54 +106,61 @@ function _hasLinkedComment({
   );
 }
 
+function _createSeekState(seekKey: string): SeekState {
+  return { seekKey, attemptCount: 0, isInFlight: false };
+}
+
 /**
  * Loads earlier pages one at a time while `canSeek` holds, at most
  * `MAX_PAGES_FOR_LINKED_COMMENT - 1` times per `seekKey`. Returns whether it
  * is still seeking.
  */
-function useSeekLinkedComment(options: {
+function useSeekLinkedComment({
+  seekKey,
+  canSeek,
+  isFetchingNextPage,
+  fetchNextPage,
+}: {
   seekKey: string;
   canSeek: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
 }): boolean {
-  const { seekKey, canSeek, isFetchingNextPage, fetchNextPage } = options;
-  const [seekState, setSeekState] = useState<SeekState>({
-    seekKey,
-    attemptCount: 0,
-    isInFlight: false,
+  const [seekState, setSeekState] = useState<SeekState>(() => {
+    return _createSeekState(seekKey);
   });
   const currentSeek =
-    seekState.seekKey === seekKey
-      ? seekState
-      : { seekKey, attemptCount: 0, isInFlight: false };
+    seekState.seekKey === seekKey ? seekState : _createSeekState(seekKey);
   const isSeeking =
     canSeek && currentSeek.attemptCount < MAX_PAGES_FOR_LINKED_COMMENT - 1;
 
-  useEffect(function seekNextFeedPage() {
-    if (!isSeeking || currentSeek.isInFlight || isFetchingNextPage) {
-      return;
-    }
-    setSeekState({
-      seekKey,
-      attemptCount: currentSeek.attemptCount + 1,
-      isInFlight: true,
-    });
-    void fetchNextPage().finally(() => {
-      setSeekState((previousState) => {
-        return previousState.seekKey === seekKey
-          ? { ...previousState, isInFlight: false }
-          : previousState;
+  useEffect(
+    function seekNextFeedPage() {
+      if (!isSeeking || currentSeek.isInFlight || isFetchingNextPage) {
+        return;
+      }
+      setSeekState({
+        seekKey,
+        attemptCount: currentSeek.attemptCount + 1,
+        isInFlight: true,
       });
-    });
-  }, [
-    isSeeking,
-    currentSeek.isInFlight,
-    currentSeek.attemptCount,
-    isFetchingNextPage,
-    seekKey,
-    fetchNextPage,
-  ]);
+      void fetchNextPage().finally(() => {
+        setSeekState((previousState) => {
+          return previousState.seekKey === seekKey
+            ? { ...previousState, isInFlight: false }
+            : previousState;
+        });
+      });
+    },
+    [
+      isSeeking,
+      currentSeek.isInFlight,
+      currentSeek.attemptCount,
+      isFetchingNextPage,
+      seekKey,
+      fetchNextPage,
+    ],
+  );
 
   return isSeeking || currentSeek.isInFlight;
 }

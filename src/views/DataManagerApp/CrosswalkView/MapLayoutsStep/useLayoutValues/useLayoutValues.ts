@@ -16,6 +16,11 @@ import type {
   CrosswalkAction,
   CrosswalkContext,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import type {
+  LayoutValuesRead,
+  ReadPlan,
+  UseLayoutValuesOptions,
+} from "./useLayoutValues.types";
 import type { Dispatch } from "react";
 
 /**
@@ -31,24 +36,6 @@ export type LayoutValues = {
   dateFormatsBySourceColumn: ReadonlyMap<string, string>;
   /** The combined dataset's columns, with the profiles they are matched by. */
   targets: readonly CrosswalkMatch.Target[];
-};
-
-/** What one read of a layout learns. */
-type LayoutValuesRead = {
-  /** The source profiles, each named as the layout spells its column. */
-  sources: readonly ColumnProfile.T[];
-  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-  referenceProfiles: readonly ColumnProfile.T[];
-  dateFormatsBySourceColumn: ReadonlyMap<string, string>;
-};
-
-/** The datasets a layout's read profiles. */
-type ReadPlan = {
-  layoutId: CrosswalkLayout.Id;
-  /** The layout's column names: the spelling every result is keyed by. */
-  columnNames: readonly string[];
-  source: CrosswalkLayout.Dataset;
-  reference: CrosswalkLayout.Dataset | undefined;
 };
 
 const NO_TARGETS: readonly CrosswalkMatch.Target[] = [];
@@ -342,15 +329,6 @@ function useLayoutRead(
   });
   return { plan, read };
 }
-
-type UseLayoutValuesOptions = {
-  draft: CrosswalkDraft.T;
-  layoutId: CrosswalkLayout.Id | undefined;
-  /** Layouts already read this session, from the reducer's state. */
-  readLayoutIds: readonly CrosswalkLayout.Id[];
-  context: CrosswalkContext;
-  dispatch: Dispatch<CrosswalkAction>;
-};
 
 /**
  * Reads the selected layout's values on this device: its first dataset's
