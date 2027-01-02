@@ -3,11 +3,8 @@
  * How each kind of block looks is in `blocks/`, which the editor uses too.
  */
 
-.page [data-tile-id] {
-  scroll-margin-top: calc(
-    var(--data-page-sticky-offset, 0px) +
-      var(--data-page-filter-bar-height, 0px) + 24px
-  );
+.page {
+  --data-page-link-gap: 16px;
 }
 
 .title {

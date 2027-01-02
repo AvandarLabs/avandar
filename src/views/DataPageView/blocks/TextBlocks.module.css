@@ -51,7 +51,7 @@
 .textBlocks [data-tile-id] {
   scroll-margin-top: calc(
     var(--data-page-sticky-offset, 0px) +
-      var(--data-page-filter-bar-height, 0px) + 8px
+      var(--data-page-filter-bar-height, 0px) + var(--data-page-link-gap, 8px)
   );
 }
 

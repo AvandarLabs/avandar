@@ -130,6 +130,8 @@ async function _checkLinkedChart({
   path: string;
 }>): Promise<void> {
   const page = await editor.context().newPage();
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("https://example.org/**", async (route) => {
     await route.fulfill({
       contentType: "image/png",
@@ -145,11 +147,17 @@ async function _checkLinkedChart({
     timeout: MEDIUM_WAIT,
   });
   await expect(chart).toBeFocused();
-  const chartBox = await chart.boundingBox();
-  const barBox = await page
-    .getByRole("group", { name: "Page filters" })
-    .boundingBox();
-  expect(chartBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+  const bar = page.getByRole("group", { name: "Page filters" });
+  const rows = await bar.locator("[data-filter-chip]").evaluateAll((chips) => {
+    return new Set(chips.map((chip) => chip.getBoundingClientRect().top)).size;
+  });
+  expect(rows).toBe(2);
+  await expect(async () => {
+    const chartBox = (await chart.boundingBox())!;
+    const barBox = (await bar.boundingBox())!;
+    expect(Math.abs(chartBox.y - barBox.y - barBox.height - 16))
+      .toBeLessThanOrEqual(1);
+  }).toPass({ timeout: MEDIUM_WAIT });
   const other = await editor.context().newPage();
   await other.goto(`${path}?tile=missing-block`);
   await expect(
@@ -169,6 +177,14 @@ async function _testChartLink({
   await addCountyFilter(editor);
   await chooseCounty({ page: editor, county: "Kern" });
   const document = await devPage.read();
+  const county = document.filters[0]!;
+  document.filters = Array.from({ length: 4 }, (_, index) => {
+    return {
+      ...county,
+      id: crypto.randomUUID(),
+      label: `County ${index + 1} ${"x".repeat(30)}`,
+    };
+  });
   document.blocks.unshift({
     type: "image",
     id: "link-picture",
