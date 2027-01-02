@@ -139,7 +139,10 @@ async function _hasLivePreviewRow(
 ): Promise<boolean> {
   const { context, dependencies, options } = params;
   const request = await context.getRequest();
-  _assertDraftAccount({ expectedAccountId: options.expectedAccountId, request });
+  _assertDraftAccount({
+    expectedAccountId: options.expectedAccountId,
+    request,
+  });
   context.assertRequestAccount(request);
 
   const isDraft = options.target === "draft";

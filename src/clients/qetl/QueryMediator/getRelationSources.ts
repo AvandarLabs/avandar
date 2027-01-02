@@ -284,6 +284,21 @@ async function _getExtractorsForSourceType(
   });
 }
 
+function _getSnapshotDataset({
+  snapshot,
+  id,
+}: Readonly<{ snapshot: VirtualDatasetSnapshot; id: Dataset.Id }>): Dataset.T {
+  const dataset = snapshot.datasetsById.get(id);
+  if (
+    !dataset ||
+    dataset.id !== id ||
+    dataset.workspaceId !== snapshot.workspaceId
+  ) {
+    throw new Error("The dataset is outside the verified snapshot");
+  }
+  return dataset;
+}
+
 /** Resolves each relation to the source record that says how to fetch it. */
 export async function getRelationSources(
   relation: readonly Dataset.Id[],
@@ -295,15 +310,7 @@ export async function getRelationSources(
   const snapshot = options.virtualDatasetSnapshot;
   const datasets = snapshot
     ? relation.map((id) => {
-        const dataset = snapshot.datasetsById.get(id);
-        if (
-          !dataset ||
-          dataset.id !== id ||
-          dataset.workspaceId !== snapshot.workspaceId
-        ) {
-          throw new Error("The dataset is outside the verified snapshot");
-        }
-        return dataset;
+        return _getSnapshotDataset({ snapshot, id });
       })
     : await DatasetClient.withCache(AvaQueryClient)
         .withEnsureQueryData()
@@ -321,7 +328,9 @@ export async function getRelationSources(
           sourceDataset.datasetId !== dataset.id ||
           sourceDataset.workspaceId !== snapshot.workspaceId
         ) {
-          throw new Error("The virtual source is outside the verified snapshot");
+          throw new Error(
+            "The virtual source is outside the verified snapshot",
+          );
         }
         return { dataset, sourceDataset, sourceType: "virtual" as const };
       });

@@ -66,7 +66,9 @@ describe("useHighlightTile", () => {
     act(() => {
       vi.advanceTimersByTime(50);
     });
-    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "start" }));
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ block: "start" }),
+    );
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(tile);
   });

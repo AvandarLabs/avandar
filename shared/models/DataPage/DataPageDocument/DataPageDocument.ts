@@ -277,7 +277,9 @@ export const DataPageDocument = {
    * Groups siblings so readers can find what belongs under a heading in
    * each column, canvas item, or container. Inner lists come first.
    */
-  getBlockLists: (document: Readonly<DataPageDocumentT>): DataPageBlockList[] => {
+  getBlockLists: (
+    document: Readonly<DataPageDocumentT>,
+  ): DataPageBlockList[] => {
     return DataPageTree.getAllBlockLists(document.blocks);
   },
 

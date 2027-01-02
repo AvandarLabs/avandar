@@ -54,6 +54,27 @@ type UseMapLayerRenderingOptions = Readonly<{
   hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
 }>;
 
+function useMapLayerMetadata(
+  options: Readonly<
+    Pick<UseMapLayerRenderingOptions, "workspaceId" | "metadata">
+  >,
+) {
+  const inWorkspace = where("workspace_id", "eq", options.workspaceId);
+  const [workspaceDatasets = []] = DatasetClient.useGetAll({
+    ...inWorkspace,
+    useQueryOptions: { enabled: options.metadata === undefined },
+  });
+  const [workspaceColumns = []] = DatasetColumnClient.useGetAll({
+    ...inWorkspace,
+    useQueryOptions: {
+      enabled: options.metadata?.datasetColumns === undefined,
+    },
+  });
+  const datasets = options.metadata?.datasets ?? workspaceDatasets;
+  const datasetColumns = options.metadata?.datasetColumns ?? workspaceColumns;
+  return { datasets, datasetColumns };
+}
+
 /**
  * Runs every layer's query and derives the map spec from the results. Places
  * layers also load `place_id`, exact layers query the extra columns their
@@ -64,17 +85,7 @@ type UseMapLayerRenderingOptions = Readonly<{
 export function useMapLayerRendering(
   options: UseMapLayerRenderingOptions,
 ): MapLayerRendering {
-  const inWorkspace = where("workspace_id", "eq", options.workspaceId);
-  const [workspaceDatasets = []] = DatasetClient.useGetAll({
-    ...inWorkspace,
-    useQueryOptions: { enabled: options.metadata === undefined },
-  });
-  const [workspaceColumns = []] = DatasetColumnClient.useGetAll({
-    ...inWorkspace,
-    useQueryOptions: { enabled: options.metadata?.datasetColumns === undefined },
-  });
-  const datasets = options.metadata?.datasets ?? workspaceDatasets;
-  const datasetColumns = options.metadata?.datasetColumns ?? workspaceColumns;
+  const { datasets, datasetColumns } = useMapLayerMetadata(options);
   const zoomBand = Math.max(0, Math.min(24, Math.floor(options.view.zoom)));
   const simplificationReferenceLatitude = useMemo(() => {
     return options.view.center[1];

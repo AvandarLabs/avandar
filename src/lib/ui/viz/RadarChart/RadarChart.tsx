@@ -1,7 +1,7 @@
 import { RadarChart as MantineRadarChart } from "@mantine/charts";
 import { useMemo } from "react";
-import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import { makeLegendPropsFromPosition } from "@/lib/ui/viz/legend/makeLegendPropsFromPosition/makeLegendPropsFromPosition";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { RadarSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { UnknownDataFrame } from "@avandar/utils";

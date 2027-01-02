@@ -14,9 +14,10 @@ function _isBlankLine(content: readonly DataPageDocument.Inline[]): boolean {
   });
 }
 
-function _getListForReaders(
-  list: Readonly<DataPageDocument.List>,
-): { list: DataPageDocument.List | undefined; hasOmittedEntries: boolean } {
+function _getListForReaders(list: Readonly<DataPageDocument.List>): {
+  list: DataPageDocument.List | undefined;
+  hasOmittedEntries: boolean;
+} {
   let hasOmittedEntries = false;
   const items = list.items.flatMap((item): DataPageDocument.ListItem[] => {
     const { hint, lists = [], content } = item;
@@ -30,7 +31,9 @@ function _getListForReaders(
       hasOmittedEntries = true;
       return [];
     }
-    return [{ content, ...(innerLists.length > 0 ? { lists: innerLists } : {}) }];
+    return [
+      { content, ...(innerLists.length > 0 ? { lists: innerLists } : {}) },
+    ];
   });
   return {
     list: items.length > 0 ? { ...list, items } : undefined,
@@ -99,7 +102,9 @@ function _getEmptySpots(document: Readonly<DataPageDocument.T>): EmptySpot[] {
   ];
 }
 
-/** Finds parts an author still needs to fill in, for example for a checklist. */
+/**
+ * Finds parts an author still needs to fill in, for example for a checklist.
+ */
 export const EmptySpots = {
   /** The empty spots of a page, in reading order. */
   getAll: _getEmptySpots,
@@ -107,7 +112,9 @@ export const EmptySpots = {
   isEmptySpot: _isEmptySpot,
   /** Classifies unfilled blocks and partially unfilled lists for filtering. */
   getBlockOmission: _getBlockOmission,
-  /** A list without hints, with whether any entries were omitted at any depth. */
+  /**
+   * A list without hints, with whether any entries were omitted at any depth.
+   */
   getListForReaders: _getListForReaders,
   /** Whether a line has nothing on it to read. */
   isBlankLine: _isBlankLine,

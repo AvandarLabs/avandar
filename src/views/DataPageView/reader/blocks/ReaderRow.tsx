@@ -19,12 +19,14 @@ function _isBlankLine(block: DataPageDocument.Block): boolean {
   );
 }
 
-/** Draws the columns of a row and places their numbers for a narrow page. */
-export function ReaderRow({ row, isOnPage }: Readonly<Props>): ReactNode {
-  const columns = row.columns.map((column) => {
-    return { ...column, isBlank: column.blocks.every(_isBlankLine) };
-  });
-  const numberPlaces = getNumberPlaces(
+type RowColumn = DataPageDocument.RowBlock["columns"][number] & {
+  isBlank: boolean;
+};
+
+function _getRowNumberPlaces(
+  columns: readonly RowColumn[],
+): ReturnType<typeof getNumberPlaces> {
+  return getNumberPlaces(
     columns
       .filter(({ isBlank }) => {
         // Blank columns keep their width until the row stacks.
@@ -43,6 +45,14 @@ export function ReaderRow({ row, isOnPage }: Readonly<Props>): ReactNode {
         });
       }),
   );
+}
+
+/** Draws the columns of a row and places their numbers for a narrow page. */
+export function ReaderRow({ row, isOnPage }: Readonly<Props>): ReactNode {
+  const columns = row.columns.map((column) => {
+    return { ...column, isBlank: column.blocks.every(_isBlankLine) };
+  });
+  const numberPlaces = _getRowNumberPlaces(columns);
   return (
     <div
       {...getReaderBlockProps({

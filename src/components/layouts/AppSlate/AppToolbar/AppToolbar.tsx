@@ -8,13 +8,29 @@ import { OfflineIndicator } from "@/components/offline/OfflineIndicator/OfflineI
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { APP_CHROME_Z_INDEX } from "@/config/Theme";
 import css from "./AppToolbar.module.css";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
   children?: ReactNode;
   floatingToolbar?: boolean;
   title?: string;
 };
+
+function _getToolbarStyle(floatingToolbar: boolean): CSSProperties {
+  return floatingToolbar
+    ? {
+        position: "absolute",
+        zIndex: APP_CHROME_Z_INDEX,
+        top: 0,
+        left: 0,
+        width: "fit-content",
+      }
+    : {
+        width: "100%",
+        position: "relative",
+        borderBottom: `1px solid ${mantineColorVar("neutral.2")}`,
+      };
+}
 
 /** Renders app toolbar. */
 export function AppToolbar({
@@ -33,21 +49,7 @@ export function AppToolbar({
       // A floating toolbar overlays the view rather than banding across it, so
       // it stays transparent and lets the surface behind it show through.
       bg={floatingToolbar ? "transparent" : "white"}
-      style={
-        floatingToolbar
-          ? {
-              position: "absolute",
-              zIndex: APP_CHROME_Z_INDEX,
-              top: 0,
-              left: 0,
-              width: "fit-content",
-            }
-          : {
-              width: "100%",
-              position: "relative",
-              borderBottom: `1px solid ${mantineColorVar("neutral.2")}`,
-            }
-      }
+      style={_getToolbarStyle(floatingToolbar)}
     >
       <NavbarSidebarToggle />
       {title ? (

@@ -10,7 +10,9 @@ export function isRebuildingVirtualDatasets(
   options: Readonly<
     Pick<
       RunQetlQueryOptions,
-      "assertQueryRelations" | "rebuildVirtualDatasets" | "virtualDatasetSnapshot"
+      | "assertQueryRelations"
+      | "rebuildVirtualDatasets"
+      | "virtualDatasetSnapshot"
     >
   >,
 ): boolean {

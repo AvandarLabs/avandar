@@ -1,6 +1,6 @@
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { getNumberPlaces } from "$/models/DataPage/reader/getNumberPlaces/getNumberPlaces.ts";
+import { getNumberPlaces } from "$/models/DataPage/reader/getNumberPlaces/getNumberPlaces";
 import { getNumberPlaceAttributes } from "@/views/DataPageView/blocks/getNumberPlaceAttributes";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
@@ -21,10 +21,13 @@ function _getChildren({ node, position }: PlacedNode): PlacedNode[] {
 }
 
 /** Marks those of `nodes`, which follow each other, that sit two by two. */
-function _markPairs(
-  nodes: readonly PlacedNode[],
-  isNumber: (node: ProseMirrorNode) => boolean,
-): Decoration[] {
+function _markPairs({
+  nodes,
+  isNumber,
+}: Readonly<{
+  nodes: readonly PlacedNode[];
+  isNumber: (node: ProseMirrorNode) => boolean;
+}>): Decoration[] {
   const places = getNumberPlaces(
     nodes.map(({ node, position }) => {
       return { id: String(position), isNumber: isNumber(node) };
@@ -49,13 +52,16 @@ function _markRow(row: PlacedNode): Decoration[] {
   return [
     // A column keeps a box of its own here, because dragging measures it. So a
     // column pairs as a whole when a number is all it has.
-    ..._markPairs(columns, (column) => {
-      return column.childCount === 1 && _isNumber(column.firstChild);
+    ..._markPairs({
+      nodes: columns,
+      isNumber: (column) => {
+        return column.childCount === 1 && _isNumber(column.firstChild);
+      },
     }),
     ...columns.flatMap((column) => {
       return column.node.childCount === 1
         ? []
-        : _markPairs(_getChildren(column), _isNumber);
+        : _markPairs({ nodes: _getChildren(column), isNumber: _isNumber });
     }),
   ];
 }

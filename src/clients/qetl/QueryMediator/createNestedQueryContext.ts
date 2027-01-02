@@ -44,14 +44,59 @@ export function createNestedQueryContext(options: {
   }
   return {
     freshColumnCatalog,
-    freshVirtualRecordsByDatasetId: includeNestedConceptLeases && !snapshot
-      ? new Map()
-      : undefined,
+    freshVirtualRecordsByDatasetId:
+      includeNestedConceptLeases && !snapshot ? new Map() : undefined,
     rebuiltBlobs: new Map(),
     includeNestedConceptLeases,
     canRetryWithConceptLeases:
       !includeNestedConceptLeases &&
       options.queryOptions.datasetDuckDbLease === undefined &&
       options.runnerOptions.getDuckDbLeaseConceptIds !== undefined,
+  };
+}
+
+/** Identifies a cached rebuild for a nested parquet query. */
+export function getNestedRebuildKey(options: {
+  queryOptions: RunQetlQueryOptions;
+  nestedOptions: RunQetlQueryOptions;
+}): string | undefined {
+  const { queryOptions, nestedOptions } = options;
+  const datasetId = nestedOptions.derivedDatasetId;
+  if (
+    !isRebuildingVirtualDatasets(queryOptions) ||
+    nestedOptions.returnType !== "parquet" ||
+    datasetId === undefined
+  ) {
+    return undefined;
+  }
+  const assertionRootId = queryOptions.derivedDatasetId ?? datasetId;
+  return queryOptions.assertQueryRelations === undefined
+    ? datasetId
+    : `${assertionRootId}:${datasetId}`;
+}
+
+/** Carries parent authorization and rebuild scope into nested queries. */
+export function toNestedQueryOptions(options: {
+  queryOptions: RunQetlQueryOptions;
+  nestedOptions: RunQetlQueryOptions;
+}): RunQetlQueryOptions {
+  const { queryOptions, nestedOptions } = options;
+  return {
+    ...nestedOptions,
+    isNestedQuery: true,
+    derivedDatasetId:
+      queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
+    rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
+    virtualDatasetSnapshot: queryOptions.virtualDatasetSnapshot,
+    ...(queryOptions.virtualDatasetSnapshot && queryOptions.signal
+      ? {
+          signal: nestedOptions.signal
+            ? AbortSignal.any([queryOptions.signal, nestedOptions.signal])
+            : queryOptions.signal,
+        }
+      : {}),
+    ...(queryOptions.assertQueryRelations
+      ? { assertQueryRelations: queryOptions.assertQueryRelations }
+      : {}),
   };
 }

@@ -1879,7 +1879,8 @@ msgstr "Afficher le titre"
 #: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
 "left out.}}"
-msgstr "{0, plural, one {# emplacement vide est omis.} other {# emplacements vides sont omis.}}"
+msgstr "{0, plural, one {# emplacement vide est omis.} other {# emplacements "
+"vides sont omis.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
@@ -13177,7 +13178,8 @@ msgstr "Supprimer le filtre de ligne"
 
 #: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
-msgstr "Brouillon. Seules les personnes autorisées à modifier cette page peuvent la voir."
+msgstr "Brouillon. Seules les personnes autorisées à modifier cette page "
+"peuvent la voir."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardBody.tsx
 msgid "Let people create cases by hand too"

@@ -1,4 +1,7 @@
-/** The draft view waits for its own read and scopes pictures to the opening account. */
+/**
+ * The draft view waits for its own read and scopes pictures to the opening
+ * account.
+ */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -11,39 +14,83 @@ import type { User } from "$/models/User/User";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { ReactNode } from "react";
 
-const { getDraft, hasLivePreviewRow, download, useCurrentUser } = vi.hoisted(() => ({
-  getDraft: vi.fn(),
-  hasLivePreviewRow: vi.fn(),
-  download: vi.fn(),
-  useCurrentUser: vi.fn(),
-}));
+const { getDraft, hasLivePreviewRow, download, useCurrentUser } = vi.hoisted(
+  () => {
+    return {
+      getDraft: vi.fn(),
+      hasLivePreviewRow: vi.fn(),
+      download: vi.fn(),
+      useCurrentUser: vi.fn(),
+    };
+  },
+);
 
-vi.mock("$/platform/isDesktop", () => ({ isDesktop: () => false }));
-
-vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({
-  DataPageDraftClient: { getDraft, hasLivePreviewRow },
-}));
-
-vi.mock("@/clients/UserClient", () => ({
-  UserClient: { canAccessResource: async () => false },
-}));
-
-vi.mock("@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient", () => ({
-  DataPagePictureClient: { download },
-}));
-
-vi.mock("@/hooks/users/useCurrentUser", () => ({ useCurrentUser }));
-
-vi.mock("@/views/DataPageView/gadgets/data/useLiveGadgetDataSource", async () => {
-  const { makeStubDataSource } = await import("../gadgets/data/makeStubDataSource.testUtils");
-  const source = makeStubDataSource({ load: vi.fn() });
-  return { useLiveGadgetDataSource: () => source };
+vi.mock("$/platform/isDesktop", () => {
+  return {
+    isDesktop: () => {
+      return false;
+    },
+  };
 });
 
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
-  getRouteApi: () => ({ useRouteContext: () => ({ user: undefined }) }),
-}));
+vi.mock(
+  "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient",
+  () => {
+    return {
+      DataPageDraftClient: { getDraft, hasLivePreviewRow },
+    };
+  },
+);
+
+vi.mock("@/clients/UserClient", () => {
+  return {
+    UserClient: {
+      canAccessResource: async () => {
+        return false;
+      },
+    },
+  };
+});
+
+vi.mock(
+  "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient",
+  () => {
+    return {
+      DataPagePictureClient: { download },
+    };
+  },
+);
+
+vi.mock("@/hooks/users/useCurrentUser", () => {
+  return { useCurrentUser };
+});
+
+vi.mock(
+  "@/views/DataPageView/gadgets/data/useLiveGadgetDataSource",
+  async () => {
+    const { makeStubDataSource } =
+      await import("../gadgets/data/makeStubDataSource.testUtils");
+    const source = makeStubDataSource({ load: vi.fn() });
+    return {
+      useLiveGadgetDataSource: () => {
+        return source;
+      },
+    };
+  },
+);
+
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+    getRouteApi: () => {
+      return {
+        useRouteContext: () => {
+          return { user: undefined };
+        },
+      };
+    },
+  };
+});
 
 const PAGE_ID = "b331db2a-9712-4eb6-ab03-f3bc09ce37af" as DataPage.Id;
 const ACCOUNT_ID = "e89ea87e-fa5e-4d02-b778-ba288ef21d0c" as User.Id;
@@ -63,19 +110,30 @@ function _renderDraft(
   queryClient = new QueryClient(),
 ): ReturnType<typeof render> & { refresh: () => void } {
   const wrapper = ({ children }: { children: ReactNode }) => {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
   };
-  const makeView = () => (
-    <DraftReaderView
-      dataPageId={PAGE_ID}
-      accountId={ACCOUNT_ID}
-      name="County report"
-      workspaceSlug="acme"
-      renderFallback={() => <p>Published content</p>}
-    />
-  );
+  const makeView = () => {
+    return (
+      <DraftReaderView
+        dataPageId={PAGE_ID}
+        accountId={ACCOUNT_ID}
+        name="County report"
+        workspaceSlug="acme"
+        renderFallback={() => {
+          return <p>Published content</p>;
+        }}
+      />
+    );
+  };
   const view = render(makeView(), { wrapper });
-  return { ...view, refresh: () => { view.rerender(makeView()); } };
+  return {
+    ...view,
+    refresh: () => {
+      view.rerender(makeView());
+    },
+  };
 }
 
 beforeEach(() => {
@@ -95,7 +153,9 @@ it("shows the page skeleton until the saved draft arrives", async () => {
   getDraft.mockReturnValue(pending.promise);
   _renderDraft();
 
-  expect(screen.getByRole("status", { name: "Loading the page" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("status", { name: "Loading the page" }),
+  ).toBeInTheDocument();
   expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
 
   pending.resolve(DRAFT);
@@ -115,7 +175,9 @@ it.each([
     getDraft.mockRejectedValueOnce(error);
     const { container } = _renderDraft();
 
-    expect(await within(container).findByText("This page couldn't be loaded.")).toBeVisible();
+    expect(
+      await within(container).findByText("This page couldn't be loaded."),
+    ).toBeVisible();
     expect(screen.queryByText(error.message)).not.toBeInTheDocument();
     expect(log).toHaveBeenCalledOnce();
     expect(log.mock.calls[0]?.[0]).toBe(error);
@@ -170,7 +232,9 @@ it("removes the open draft when the active account changes", async () => {
   expect(await screen.findByRole("heading", { name: TITLE })).toBeVisible();
 
   useCurrentUser.mockReturnValue({ id: "another-account" });
-  await act(async () => { view.refresh(); });
+  await act(async () => {
+    view.refresh();
+  });
 
   expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
   expect(screen.queryByText("Published content")).not.toBeInTheDocument();

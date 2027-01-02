@@ -51,14 +51,17 @@ function _onTitleKeyDown(options: {
   }
 }
 
-/**
- * The page's title, edited in place. It is part of the page, so undo covers
- * it. Enter and the down arrow go on to the text. A new page starts here.
- */
-export function PageTitle({ input, onEnterBody }: Props): ReactNode {
-  const { t } = useLingui();
-  const { editor, isReadOnly, saving, startInTitle } = useDataPageEditorSession();
-  const { title } = useDataPageAttribute("header");
+function useFocusPageTitle({
+  editor,
+  input,
+  isReadOnly,
+  startInTitle,
+}: Readonly<{
+  editor: Editor;
+  input: Props["input"];
+  isReadOnly: boolean;
+  startInTitle: boolean | undefined;
+}>): void {
   useEffect(
     function focusPageTitle() {
       const field = input.current;
@@ -70,6 +73,18 @@ export function PageTitle({ input, onEnterBody }: Props): ReactNode {
     },
     [editor, input, isReadOnly, startInTitle],
   );
+}
+
+/**
+ * The page's title, edited in place. It is part of the page, so undo covers
+ * it. Enter and the down arrow go on to the text. A new page starts here.
+ */
+export function PageTitle({ input, onEnterBody }: Props): ReactNode {
+  const { t } = useLingui();
+  const { editor, isReadOnly, saving, startInTitle } =
+    useDataPageEditorSession();
+  const { title } = useDataPageAttribute("header");
+  useFocusPageTitle({ editor, input, isReadOnly, startInTitle });
   if (saving?.status === "stale" || saving?.status === "refused") {
     return (
       <div className={css.pageTitle}>

@@ -252,7 +252,9 @@ export function createDataPageExtensions(
     LayoutStyles.extension,
     Extension.create({
       name: "numberPlaces",
-      addProseMirrorPlugins: () => [createNumberPlacesPlugin()],
+      addProseMirrorPlugins: () => {
+        return [createNumberPlacesPlugin()];
+      },
     }),
     createArrangeKeys(interactions),
     createCanvasKeys({ interactions, onEnterGadget }),

@@ -91,13 +91,21 @@ it("keeps the cleared late filter in place while focus is in the bar", () => {
     },
     maxLines: 2,
   });
-  const before = screen.getAllByRole("button", { name: /^Filter \d, / }).map((chip) => chip.getAttribute("data-filter-chip"));
+  const before = screen
+    .getAllByRole("button", { name: /^Filter \d, / })
+    .map((chip) => {
+      return chip.getAttribute("data-filter-chip");
+    });
   act(() => {
     screen.getByRole("button", { name: "Filter 8, Kern" }).focus();
   });
   fireEvent.click(screen.getByRole("button", { name: "Clear Filter 8" }));
   expect(screen.getByRole("button", { name: "Filter 8, All" })).toHaveFocus();
-  expect(screen.getAllByRole("button", { name: /^Filter \d, / }).map((chip) => chip.getAttribute("data-filter-chip"))).toEqual(before);
+  expect(
+    screen.getAllByRole("button", { name: /^Filter \d, / }).map((chip) => {
+      return chip.getAttribute("data-filter-chip");
+    }),
+  ).toEqual(before);
 });
 
 it("only says what is chosen on a page that cannot be edited", async () => {
@@ -169,15 +177,20 @@ it.each([
 });
 
 it("publishes the sticky height before the first resize notification", () => {
-  vi.stubGlobal("ResizeObserver", class {
-    observe(): void {}
-    disconnect(): void {}
+  vi.stubGlobal("ResizeObserver", function makeResizeObserver() {
+    return { observe: vi.fn(), disconnect: vi.fn() };
   });
-  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(48);
+  const height = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockReturnValue(48);
   try {
     renderFilterBar({ filters: [COUNTY] });
     const bar = screen.getByRole("group", { name: "Page filters" });
-    expect(bar.parentElement!.style.getPropertyValue("--data-page-filter-bar-height")).toBe("48px");
+    expect(
+      bar.parentElement!.style.getPropertyValue(
+        "--data-page-filter-bar-height",
+      ),
+    ).toBe("48px");
   } finally {
     height.mockRestore();
   }

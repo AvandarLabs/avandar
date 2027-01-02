@@ -300,7 +300,10 @@ async function _readFreshLiveCodeLists({
     const codeList = freshCatalog.codeListsById.get(id);
     return codeList ? [codeList] : [];
   });
-  if (!freshCatalog.isPrivate && DataDictionaryCodeListClient.QueryKeys?.getAll) {
+  if (
+    !freshCatalog.isPrivate &&
+    DataDictionaryCodeListClient.QueryKeys?.getAll
+  ) {
     AvaQueryClient.setQueryData(
       DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", ids)),
       codeLists,

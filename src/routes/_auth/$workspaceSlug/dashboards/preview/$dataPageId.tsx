@@ -44,6 +44,35 @@ type Preview =
       fallback: PreviewWithoutDraft;
     };
 
+function _renderPreviewWithoutDraft(
+  options: Readonly<{
+    preview: PreviewWithoutDraft;
+    canEdit: boolean;
+    workspaceSlug: string;
+    tile?: string;
+  }>,
+): ReactNode {
+  const { preview, canEdit, workspaceSlug, tile } = options;
+  if (preview.kind === "unpublished") {
+    return <NotPublishedYetView />;
+  }
+  if (!canEdit && preview.dataPage.visibility === "draft") {
+    return <DataPageAccessDeniedView />;
+  }
+
+  return (
+    <DataExplorerStateManager.Provider>
+      <DataPageViewerView
+        dataPage={preview.dataPage}
+        mode="preview"
+        workspaceSlug={workspaceSlug}
+        canEdit={canEdit}
+        highlightedTileId={tile}
+      />
+    </DataExplorerStateManager.Provider>
+  );
+}
+
 /**
  * Renders an authenticated data page preview. The editor return control is
  * available only to users who currently have at least editor access.
@@ -92,35 +121,6 @@ export const Route = createFileRoute(
   notFoundComponent: DefaultGlobalNotFound,
   component: DataPagePreviewPage,
 });
-
-function _renderPreviewWithoutDraft(
-  options: Readonly<{
-    preview: PreviewWithoutDraft;
-    canEdit: boolean;
-    workspaceSlug: string;
-    tile?: string;
-  }>,
-): ReactNode {
-  const { preview, canEdit, workspaceSlug, tile } = options;
-  if (preview.kind === "unpublished") {
-    return <NotPublishedYetView />;
-  }
-  if (!canEdit && preview.dataPage.visibility === "draft") {
-    return <DataPageAccessDeniedView />;
-  }
-
-  return (
-    <DataExplorerStateManager.Provider>
-      <DataPageViewerView
-        dataPage={preview.dataPage}
-        mode="preview"
-        workspaceSlug={workspaceSlug}
-        canEdit={canEdit}
-        highlightedTileId={tile}
-      />
-    </DataExplorerStateManager.Provider>
-  );
-}
 
 function DataPagePreviewPage(): ReactNode {
   const { workspaceSlug } = Route.useParams();

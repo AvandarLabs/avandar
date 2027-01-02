@@ -7,7 +7,9 @@ import type { CSSProperties, ReactNode } from "react";
 
 type Props = { canvas: DataPageDocument.CanvasBlock; isOnPage?: boolean };
 
-/** Draws a canvas in reading order and preserves the overlap set by its author. */
+/**
+ * Draws a canvas in reading order and preserves the overlap set by its author.
+ */
 export function ReaderCanvas({ canvas, isOnPage }: Readonly<Props>): ReactNode {
   return (
     <div

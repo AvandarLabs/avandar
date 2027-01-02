@@ -59,7 +59,10 @@ test.describe("Data page templates and setup", () => {
         frame.boundingBox(),
         frame.evaluate((element) => {
           let ancestor = element.parentElement;
-          while (ancestor && getComputedStyle(ancestor).display === "contents") {
+          while (
+            ancestor &&
+            getComputedStyle(ancestor).display === "contents"
+          ) {
             ancestor = ancestor.parentElement;
           }
           if (!ancestor) {

@@ -42,10 +42,11 @@ export function FilterBarFrame({
           onFocusChange?.(true);
         }}
         onBlurCapture={(event) => {
-          const next = event.relatedTarget;
+          const nextTarget = event.relatedTarget;
           if (
-            next instanceof Element &&
-            (event.currentTarget.contains(next) || next.closest("[data-filter-popover]"))
+            nextTarget instanceof Element &&
+            (event.currentTarget.contains(nextTarget) ||
+              nextTarget.closest("[data-filter-popover]"))
           ) {
             return;
           }

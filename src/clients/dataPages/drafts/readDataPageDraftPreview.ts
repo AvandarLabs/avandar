@@ -65,13 +65,18 @@ async function _readDesktop(
     expectedAccountId,
   });
   await _assertDesktopAccount(options);
-  return draft ? { kind: "draft", draft, canEdit } : { kind: "no-draft", canEdit };
+  return draft
+    ? { kind: "draft", draft, canEdit }
+    : { kind: "no-draft", canEdit };
 }
 
-async function _readWebWithoutDraft(
-  options: Readonly<ReadOptions>,
-  canEdit?: boolean,
-): Promise<DataPageDraftPreview> {
+async function _readWebWithoutDraft({
+  options,
+  canEdit,
+}: Readonly<{
+  options: Readonly<ReadOptions>;
+  canEdit?: boolean;
+}>): Promise<DataPageDraftPreview> {
   const canReadPage = await DataPageDraftClient.hasLivePreviewRow({
     ...options,
     target: "page",
@@ -91,7 +96,7 @@ async function _readWeb(
   const { dataPageId, expectedAccountId, signal } = options;
   const target = { ...options, target: "draft" } as const;
   if (!(await DataPageDraftClient.hasLivePreviewRow(target))) {
-    return _readWebWithoutDraft(options);
+    return _readWebWithoutDraft({ options });
   }
 
   const canEdit = await _canEdit(dataPageId);
@@ -116,10 +121,12 @@ async function _readWeb(
   if (await DataPageDraftClient.hasLivePreviewRow(target)) {
     throw new Error("The current draft could not be loaded");
   }
-  return _readWebWithoutDraft(options, canEdit);
+  return _readWebWithoutDraft({ options, canEdit });
 }
 
-/** Verifies live access and reads the preview available to its opening account. */
+/**
+ * Verifies live access and reads the preview available to its opening account.
+ */
 export function readDataPageDraftPreview(
   options: Readonly<ReadOptions>,
 ): Promise<DataPageDraftPreview> {

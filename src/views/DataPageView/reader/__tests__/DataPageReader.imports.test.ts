@@ -8,7 +8,9 @@ const EDITOR_PACKAGES =
 const EDITOR_FILES =
   /src\/views\/DataPageView\/(editor|document|widgets)\/|\/DataPageEditorSession\.ts$/;
 
-/** Returns the chain of importers, starting from the file nearest the import. */
+/**
+ * Returns the chain of importers, starting from the file nearest the import.
+ */
 function _getImportPath(options: {
   files: ReadonlyMap<string, string | undefined>;
   file: string | undefined;
@@ -24,11 +26,19 @@ it("has no static imports of editor packages or modules", () => {
     "src/views/DataPageView/reader/DataPageReader.tsx",
   );
   const editorPackages = [...packages]
-    .filter(([name]) => EDITOR_PACKAGES.test(name))
-    .map(([name, file]) => [name, ..._getImportPath({ files, file })]);
+    .filter(([name]) => {
+      return EDITOR_PACKAGES.test(name);
+    })
+    .map(([name, file]) => {
+      return [name, ..._getImportPath({ files, file })];
+    });
   const editorFiles = [...files.keys()]
-    .filter((file) => EDITOR_FILES.test(file.split(sep).join("/")))
-    .map((file) => _getImportPath({ files, file }));
+    .filter((file) => {
+      return EDITOR_FILES.test(file.split(sep).join("/"));
+    })
+    .map((file) => {
+      return _getImportPath({ files, file });
+    });
 
   expect([...editorPackages, ...editorFiles]).toEqual([]);
 });
@@ -42,7 +52,8 @@ it("includes Tiptap core in the static imports of the rich text renderer", () =>
 
 it("follows the data page schema's workspace package import into its source", () => {
   const root = resolve(import.meta.dirname, "../../../../..");
-  const schema = "shared/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
+  const schema =
+    "shared/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
   const { files } = getStaticImports(schema);
   const utils = resolve(root, "packages/shared/utils/src/index.ts");
   const prop = resolve(

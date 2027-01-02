@@ -1,6 +1,14 @@
-/** Checks the draft preview's uncached authorization against the opening account. */
+/**
+ * Checks the draft preview's uncached authorization against the opening
+ * account.
+ */
 import { expect, it, vi } from "vitest";
-import { DATA_PAGE_ID, USER_ID, createTestClient, makeSession } from "./DataPageDraftClientTestFixtures";
+import {
+  DATA_PAGE_ID,
+  USER_ID,
+  createTestClient,
+  makeSession,
+} from "./DataPageDraftClientTestFixtures";
 import type { User } from "$/models/User/User";
 
 const PROOF = {
@@ -11,9 +19,11 @@ const PROOF = {
 } as const;
 
 it("requests live RLS for the exact draft version using the opening token", async () => {
-  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
-    new Response(null, { headers: { "content-range": "0-0/1" } }),
-  );
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValue(
+      new Response(null, { headers: { "content-range": "0-0/1" } }),
+    );
   const { client } = createTestClient({ fetch });
 
   await expect(client.hasLivePreviewRow(PROOF)).resolves.toBe(true);
@@ -39,8 +49,11 @@ it("requests live RLS for the exact draft version using the opening token", asyn
 });
 
 it("distinguishes an empty live result from an unavailable authorization check", async () => {
-  const fetch = vi.fn<typeof globalThis.fetch>()
-    .mockResolvedValueOnce(new Response(null, { headers: { "content-range": "*/0" } }))
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(
+      new Response(null, { headers: { "content-range": "*/0" } }),
+    )
     .mockResolvedValueOnce(new Response(null, { status: 503 }));
   const { client } = createTestClient({ fetch });
 
@@ -53,11 +66,15 @@ it("discards an in-flight proof after an account sign-out and sign-in", async ()
   const fetch = vi.fn<typeof globalThis.fetch>().mockReturnValue(reply.promise);
   const { authChanged, client } = createTestClient({ fetch });
   const pending = client.hasLivePreviewRow(PROOF);
-  await vi.waitFor(() => { expect(fetch).toHaveBeenCalledOnce(); });
+  await vi.waitFor(() => {
+    expect(fetch).toHaveBeenCalledOnce();
+  });
 
   authChanged("SIGNED_OUT", null);
   authChanged("SIGNED_IN", makeSession());
   reply.resolve(new Response(null, { headers: { "content-range": "0-0/1" } }));
 
-  await expect(pending).rejects.toThrow("The account changed during the draft request");
+  await expect(pending).rejects.toThrow(
+    "The account changed during the draft request",
+  );
 });

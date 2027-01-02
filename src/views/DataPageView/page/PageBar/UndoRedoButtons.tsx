@@ -4,9 +4,17 @@ import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { redoDepth, undoDepth } from "@tiptap/pm/history";
 import { useEditorState } from "@tiptap/react";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { usePageView } from "@/views/DataPageView/page/PageView/PageViewContext";
 import { formatShortcut } from "@/views/DataPageView/page/formatShortcut";
+import { usePageView } from "@/views/DataPageView/page/PageView/PageViewContext";
+import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
+
+function _historyDepth(editor: Editor): { canUndo: boolean; canRedo: boolean } {
+  return {
+    canUndo: undoDepth(editor.state) > 0,
+    canRedo: redoDepth(editor.state) > 0,
+  };
+}
 
 /** Undo and redo for everything on the page, including its title. */
 export function UndoRedoButtons(): ReactNode {
@@ -16,10 +24,7 @@ export function UndoRedoButtons(): ReactNode {
   const { canUndo, canRedo } = useEditorState({
     editor,
     selector: () => {
-      return {
-        canUndo: undoDepth(editor.state) > 0,
-        canRedo: redoDepth(editor.state) > 0,
-      };
+      return _historyDepth(editor);
     },
   });
   const undoKeys = formatShortcut(["mod", "Z"]);

@@ -1,4 +1,6 @@
-/** Reader choices start with the saved page and live in the reader's session. */
+/**
+ * Reader choices start with the saved page and live in the reader's session.
+ */
 
 import { expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -33,7 +35,9 @@ it("restores page and nested block defaults without changing the document", () =
       },
     ],
   };
-  const { result } = renderHook(() => useFilterChoices(document));
+  const { result } = renderHook(() => {
+    return useFilterChoices(document);
+  });
 
   expect(result.current.choices).toEqual({
     county: { contains: "Kern" },

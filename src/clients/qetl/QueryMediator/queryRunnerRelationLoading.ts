@@ -185,6 +185,11 @@ async function _getUncachedRelationSources({
   });
 }
 
+type AcquiredRelations = {
+  cachedRelations: AcquiredRelationBytes[];
+  fetchedRelationBytes: AcquiredRelationBytes[];
+};
+
 /**
  * Serves the relations the storage tier holds and acquires the rest from
  * their sources. An empty uncached list skips `getRelationSources`, which
@@ -192,10 +197,7 @@ async function _getUncachedRelationSources({
  */
 async function _acquireRelations(
   options: Readonly<AcquireRelationsOptions>,
-): Promise<{
-  cachedRelations: AcquiredRelationBytes[];
-  fetchedRelationBytes: AcquiredRelationBytes[];
-}> {
+): Promise<AcquiredRelations> {
   const guardedIds = new Set(
     options.guardedVirtualSources.map(prop("dataset.id")),
   );
@@ -310,9 +312,36 @@ async function _acquireAndLoadRelations(
     relationCache: runnerOptions.relationCache,
     relations: acquired.cachedRelations.concat(fetched),
     relationsToStore: queryOptions.virtualDatasetSnapshot
-      ? fetched.filter((relation) => !relation.definition)
+      ? fetched.filter((relation) => {
+          return !relation.definition;
+        })
       : fetched,
   });
+}
+
+async function _prepareQueryCatalog({
+  queryOptions,
+  readerSignal,
+  runnerOptions,
+}: Readonly<{
+  queryOptions: RunLeasedQueryOptions;
+  readerSignal: AbortSignal | undefined;
+  runnerOptions: QetlRunnerOptions;
+}>) {
+  const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
+  const neededByDatasetId = await _getNeededParquetColumnsForQuery({
+    datasetColumnSource,
+    queryOptions,
+  });
+  readerSignal?.throwIfAborted();
+  const catalog = await _readQueryCatalog({
+    skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
+    freshColumnCatalog: queryOptions.freshColumnCatalog,
+    datasetColumnSource,
+    queryDependencies: queryOptions.queryDependencies,
+  });
+  readerSignal?.throwIfAborted();
+  return { catalog, neededByDatasetId };
 }
 
 /**
@@ -330,17 +359,10 @@ export async function loadQueryRelations(
   const readerSignal = queryOptions.virtualDatasetSnapshot
     ? queryOptions.signal
     : undefined;
-  const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
-  const neededByDatasetId = await _getNeededParquetColumnsForQuery({
-    datasetColumnSource,
+  const { catalog, neededByDatasetId } = await _prepareQueryCatalog({
     queryOptions,
-  });
-  readerSignal?.throwIfAborted();
-  const catalog = await _readQueryCatalog({
-    skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
-    freshColumnCatalog: queryOptions.freshColumnCatalog,
-    datasetColumnSource,
-    queryDependencies: queryOptions.queryDependencies,
+    readerSignal,
+    runnerOptions,
   });
   readerSignal?.throwIfAborted();
   const { guardedVirtualSources, prefetchedSourcesByDatasetId } =

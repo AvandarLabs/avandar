@@ -13,7 +13,7 @@ type Props = Pick<Reader, "choices" | "data" | "filters" | "onChoose"> & {
   blocks: readonly DataPageDocument.GadgetBlock[];
   pageWidth: number;
   start: FilterChoices;
-  onChoicesChange: (next: FilterChoices) => void;
+  onChoicesChange: (nextChoices: FilterChoices) => void;
 };
 
 /** Gives DataPageReader the page filters and a reset to the saved choices. */
@@ -30,7 +30,12 @@ export function ReaderFilterBar({
   const sources = useMemo(() => {
     return getPageSources(blocks);
   }, [blocks]);
-  const countUnfollowed = useCountUnfollowed({ blocks, data, filters, sources });
+  const countUnfollowed = useCountUnfollowed({
+    blocks,
+    data,
+    filters,
+    sources,
+  });
   const canReset = hashKey([choices]) !== hashKey([start]);
   const isNarrow = pageWidth > 0 && pageWidth < PAGE_STACKING_LIMIT;
 

@@ -10,7 +10,11 @@ import css from "./ReloadNotice.module.css";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
-type Props = { dataPageId?: DataPage.Id; canRead?: boolean; withPaper?: boolean };
+type Props = {
+  dataPageId?: DataPage.Id;
+  canRead?: boolean;
+  withPaper?: boolean;
+};
 
 /** Coordinates a safe reload and reports when the browser is offline. */
 export function usePageReload(dataPageId: DataPage.Id | undefined): {
@@ -48,6 +52,20 @@ export function usePageReload(dataPageId: DataPage.Id | undefined): {
   return { alreadyTried, isReloading, isOffline, onReload };
 }
 
+function _renderReloadBand({
+  message,
+  action,
+}: Readonly<{ message: string; action: ReactNode }>): ReactNode {
+  return (
+    <Box className={css.reloadNoticeBand} px="lg" py="sm">
+      <Group justify="space-between" gap="sm">
+        <Text size="sm">{message}</Text>
+        {action}
+      </Group>
+    </Box>
+  );
+}
+
 /**
  * Gives unsupported page formats one safe reload action in editors and viewers.
  */
@@ -73,14 +91,7 @@ export function ReloadNotice({
     />
   );
   if (canRead) {
-    return (
-      <Box className={css.reloadNoticeBand} px="lg" py="sm">
-        <Group justify="space-between" gap="sm">
-          <Text size="sm">{message}</Text>
-          {action}
-        </Group>
-      </Box>
-    );
+    return _renderReloadBand({ message, action });
   }
   const notice = (
     <AppSlateEmptyState
@@ -99,5 +110,7 @@ export function ReloadNotice({
     <Paper maw={720} mx="auto" p={0}>
       {notice}
     </Paper>
-  ) : notice;
+  ) : (
+    notice
+  );
 }

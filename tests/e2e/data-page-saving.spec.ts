@@ -1,18 +1,17 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import "./helpers/dataPageAccessScenarios";
-import { readDraft, seedDataPageWithDraft } from "./helpers/dataPageHelpers";
-import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
-import { getPageFilterBlock } from "./helpers/pageFilters/pageFilterBlocksHelpers";
-import { addCountyFilter, chooseCounty } from "./helpers/pageFilters/pageFilterControlsHelpers";
+import { readDraft } from "./helpers/dataPageHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
+import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
 import {
   registerDataPageConflictScenarios,
   registerDataPageSignOutScenario,
 } from "./helpers/registerDataPageConflictScenarios";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import { signInToDataPageWorkspace } from "./helpers/signInToDataPageWorkspace";
-import { createSupabaseAdminClient, getWorkspaceIdBySlug } from "./helpers/supabaseAdminClient";
+import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT } from "./helpers/timeouts";
+import { verifySaveConflictRecovery } from "./helpers/verifySaveConflictRecovery";
 
 test("a created page keeps its title and text after reloading", async ({
   page,
@@ -138,79 +137,21 @@ test.describe("editing after a save conflict", () => {
       baseURL,
       e2eWorkerDb,
     }) => {
-      await withPage({ browser, baseURL, e2eWorkerDb, run: async (fixturePage, devPage) => {
-        const admin = createSupabaseAdminClient();
-        const workspaceId = await getWorkspaceIdBySlug({
-          supabaseAdminClient: admin,
-          slug: e2eWorkerDb.workspaceSlug,
-        });
-        const original = await seedDataPageWithDraft({
-          admin,
-          workspaceId,
-          ownerEmail: e2eWorkerDb.primaryUser.email,
-          document: await devPage.read(),
-        });
-        const ids = [original];
-        const other = await browser.newContext({
-          baseURL,
-          storageState: await fixturePage.context().storageState(),
-        });
-        let releaseSave: () => void = () => {};
-        const saveHeld = new Promise<void>((resolve) => { releaseSave = resolve; });
-        try {
-          const first = await fixturePage.context().newPage();
-          const second = await other.newPage();
-          const path = `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${original}`;
-          await first.goto(path);
-          await second.goto(path);
-          await expect(first.getByLabel("Page title")).toBeVisible({ timeout: LONG_WAIT });
-          await expect(second.getByLabel("Page title")).toBeVisible({ timeout: LONG_WAIT });
-          await second.route("**/rpc/rpc_data_pages__save_draft", async (route) => {
-            await saveHeld;
-            await route.continue();
+      await withPage({
+        browser,
+        baseURL,
+        e2eWorkerDb,
+        run: (fixturePage, devPage) => {
+          return verifySaveConflictRecovery({
+            browser,
+            baseURL,
+            e2eWorkerDb,
+            fixturePage,
+            devPage,
+            choice,
           });
-          const total = getPageFilterBlock({ page: second, name: "total" });
-          await total.getByRole("textbox", { name: "Title" }).fill("My cases");
-          await addCountyFilter(second);
-          await chooseCounty({ page: second, county: "Kern" });
-          await first.getByLabel("Page title").fill("Their page");
-          await expect.poll(async () => (await readDraft({ admin, dataPageId: original })).header.title,
-            { timeout: LONG_WAIT }).toBe("Their page");
-          releaseSave();
-          const band = second.getByRole("alert");
-          await expect(band).toBeVisible({ timeout: LONG_WAIT });
-          await expect(second.getByLabel("Page title")).toHaveCount(0);
-          await expect(second.getByRole("textbox", { name: "Title" })).toHaveCount(0);
-          await expect(second.getByRole("button", { name: "Edit number" })).toHaveCount(0);
-          await expect(second.getByRole("button", { name: "Add page filter" })).toHaveCount(0);
-          await expect(second.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
-          await expect(second.getByRole("button", { name: "Redo", exact: true })).toBeDisabled();
-          await band.getByRole("button", { name: choice }).click();
-          if (choice === "Keep mine as a copy") {
-            await expect(second).not.toHaveURL(first.url(), { timeout: LONG_WAIT });
-            const copy = parseDataPageIdFromEditorUrl(second.url());
-            if (!copy) throw new Error("No copy id in editor URL");
-            ids.push(copy);
-            const stored = await readDraft({ admin, dataPageId: copy });
-            expect(JSON.stringify(stored.blocks)).toContain("My cases");
-            expect(stored.filters).toHaveLength(1);
-            expect(JSON.stringify(stored.filters)).toContain("county");
-            await expect(total.getByRole("textbox", { name: "Title" })).toHaveValue("My cases");
-            await expect(second.getByRole("button", { name: /county, Kern/i })).toBeVisible();
-          } else {
-            await expect(second.getByLabel("Page title")).toHaveValue("Their page");
-          }
-          await expect(second.getByLabel("Page title")).toBeEditable();
-          await expect(second.getByRole("button", { name: "Add page filter" })).toBeVisible();
-          await expect(total.getByRole("button", { name: "Edit number" })).toBeVisible();
-          await second.getByLabel("Page title").fill("Editable again");
-          await expect(second.getByLabel("Page title")).toHaveValue("Editable again");
-        } finally {
-          releaseSave();
-          await other.close();
-          await deleteDataPagesByIds({ admin, dataPageIds: ids });
-        }
-      } });
+        },
+      });
     });
   });
 });

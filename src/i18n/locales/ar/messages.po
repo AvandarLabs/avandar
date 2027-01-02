@@ -1828,7 +1828,9 @@ msgstr "عرض العنوان"
 #: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
 "left out.}}"
-msgstr "{0, plural, zero {لم يُترك أي موضع فارغ.} one {تُرك موضع فارغ واحد.} two {تُرك موضعان فارغان.} few {تُركت # مواضع فارغة.} many {تُرك # موضعًا فارغًا.} other {تُرك # موضع فارغ.}}"
+msgstr "{0, plural, zero {لم يُترك أي موضع فارغ.} one {تُرك موضع فارغ واحد.} "
+"two {تُرك موضعان فارغان.} few {تُركت # مواضع فارغة.} many {تُرك # "
+"موضعًا فارغًا.} other {تُرك # موضع فارغ.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."

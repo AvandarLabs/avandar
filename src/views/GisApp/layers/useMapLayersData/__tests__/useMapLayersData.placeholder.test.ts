@@ -164,13 +164,17 @@ describe("useMapLayersData while a layer's next query loads", () => {
       { wrapper: wrapperForHook, initialProps: snapshot.grantId },
     );
     await waitFor(() => {
-      expect(getSpatialFeatures(result.current.get(layer.id))).toEqual(firstFeatures);
+      expect(getSpatialFeatures(result.current.get(layer.id))).toEqual(
+        firstFeatures,
+      );
     });
     const grantId = uuid();
     rerender(grantId);
     expect(result.current.get(layer.id)?.data).toBeUndefined();
     expect(runSpatialQueryMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ virtualDatasetSnapshot: { ...snapshot, grantId } }),
+      expect.objectContaining({
+        virtualDatasetSnapshot: { ...snapshot, grantId },
+      }),
     );
   });
 

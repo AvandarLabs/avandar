@@ -1,7 +1,7 @@
 /** Checks which page parts still need an author to fill them in. */
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
-import { EmptySpots } from "./EmptySpots.ts";
+import { EmptySpots } from "$/models/DataPage/reader/EmptySpots/EmptySpots.ts";
 
 describe("EmptySpots", () => {
   it("lists enabled empty header parts and nested blocks in reading order", () => {

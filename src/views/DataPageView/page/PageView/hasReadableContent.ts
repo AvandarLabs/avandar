@@ -4,12 +4,16 @@ import { makeReaderDocument } from "$/models/DataPage/reader/makeReaderDocument/
 
 function _hasListText(list: Readonly<DataPageDocument.List>): boolean {
   return list.items.some((item) => {
-    return !EmptySpots.isBlankLine(item.content) || item.lists?.some(_hasListText);
+    return (
+      !EmptySpots.isBlankLine(item.content) || item.lists?.some(_hasListText)
+    );
   });
 }
 
 /** Whether PagePreviewNotice has anything to show beyond the page title. */
-export function hasReadableContent(document: Readonly<DataPageDocument.T>): boolean {
+export function hasReadableContent(
+  document: Readonly<DataPageDocument.T>,
+): boolean {
   const readable = makeReaderDocument(document);
   const { subtitle, author, date, cover, logo } = readable.header;
   if (subtitle || author || date || cover || logo) {
@@ -22,7 +26,9 @@ export function hasReadableContent(document: Readonly<DataPageDocument.T>): bool
       case "heading":
         return !EmptySpots.isBlankLine(block.content);
       case "quote":
-        return !EmptySpots.isBlankLine(block.content) || Boolean(block.cite?.trim());
+        return (
+          !EmptySpots.isBlankLine(block.content) || Boolean(block.cite?.trim())
+        );
       case "list":
         return _hasListText(block.list);
       case "code":

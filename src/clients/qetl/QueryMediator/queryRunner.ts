@@ -3,9 +3,12 @@ import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
-import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/createNestedQueryContext";
+import {
+  createNestedQueryContext,
+  getNestedRebuildKey,
+  toNestedQueryOptions,
+} from "@/clients/qetl/QueryMediator/createNestedQueryContext";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
-import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -270,88 +273,58 @@ function _runCoordinatedLeasedQuery<
   });
 }
 
-function _getRebuildKey(options: {
+type NestedRunOptions = {
+  runnerOptions: QetlRunnerOptions;
   queryOptions: RunQetlQueryOptions;
-  nestedOptions: RunQetlQueryOptions;
-}): string | undefined {
-  const { queryOptions, nestedOptions } = options;
-  const datasetId = nestedOptions.derivedDatasetId;
-  if (
-    !isRebuildingVirtualDatasets(queryOptions) ||
-    nestedOptions.returnType !== "parquet" ||
-    datasetId === undefined
-  ) {
-    return undefined;
+  activeDatasetIds: readonly Dataset.Id[];
+  context: NestedQueryContext;
+};
+
+function _runNestedQuery(
+  options: Readonly<NestedRunOptions & { nestedOptions: RunQetlQueryOptions }>,
+): Promise<Blob | QueryResult.T<UnknownRow>> {
+  const {
+    runnerOptions,
+    queryOptions,
+    activeDatasetIds,
+    context,
+    nestedOptions,
+  } = options;
+  if (queryOptions.virtualDatasetSnapshot) {
+    queryOptions.signal?.throwIfAborted();
   }
-  const assertionRootId = queryOptions.derivedDatasetId ?? datasetId;
-  return queryOptions.assertQueryRelations === undefined
-    ? datasetId
-    : `${assertionRootId}:${datasetId}`;
+  const datasetId = nestedOptions.derivedDatasetId;
+  if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
+    throw new CircularVirtualDatasetDependencyError(datasetId);
+  }
+  const rebuildKey = getNestedRebuildKey({ queryOptions, nestedOptions });
+  const cached =
+    rebuildKey === undefined ? undefined : context.rebuiltBlobs.get(rebuildKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const running = _runWithNestedQueries({
+    runnerOptions,
+    context,
+    activeDatasetIds:
+      datasetId === undefined
+        ? activeDatasetIds
+        : [...activeDatasetIds, datasetId],
+    queryOptions: toNestedQueryOptions({ queryOptions, nestedOptions }),
+  });
+  if (rebuildKey !== undefined) {
+    context.rebuiltBlobs.set(rebuildKey, running);
+  }
+  return running;
 }
 
-function _toNestedQueryOptions(options: {
-  queryOptions: RunQetlQueryOptions;
-  nestedOptions: RunQetlQueryOptions;
-}): RunQetlQueryOptions {
-  const { queryOptions, nestedOptions } = options;
-  return {
-    ...nestedOptions,
-    isNestedQuery: true,
-    derivedDatasetId:
-      queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
-    rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
-    virtualDatasetSnapshot: queryOptions.virtualDatasetSnapshot,
-    ...(queryOptions.virtualDatasetSnapshot && queryOptions.signal
-      ? {
-          signal: nestedOptions.signal
-            ? AbortSignal.any([queryOptions.signal, nestedOptions.signal])
-            : queryOptions.signal,
-        }
-      : {}),
-    ...(queryOptions.assertQueryRelations
-      ? { assertQueryRelations: queryOptions.assertQueryRelations }
-      : {}),
-  };
-}
 /** Runs nested queries with path checks and per-execution rebuild promises. */
 function _runWithNestedQueries(
-  params: Readonly<{
-    runnerOptions: QetlRunnerOptions;
-    queryOptions: RunQetlQueryOptions;
-    activeDatasetIds: readonly Dataset.Id[];
-    context: NestedQueryContext;
-  }>,
+  params: Readonly<NestedRunOptions>,
 ): Promise<Blob | QueryResult.T<UnknownRow>> {
-  const { runnerOptions, queryOptions, activeDatasetIds, context } = params;
+  const { context, runnerOptions, queryOptions } = params;
   const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
-    if (queryOptions.virtualDatasetSnapshot) {
-      queryOptions.signal?.throwIfAborted();
-    }
-    const datasetId = nestedOptions.derivedDatasetId;
-    if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
-      throw new CircularVirtualDatasetDependencyError(datasetId);
-    }
-    const rebuildKey = _getRebuildKey({ queryOptions, nestedOptions });
-    const cached =
-      rebuildKey === undefined
-        ? undefined
-        : context.rebuiltBlobs.get(rebuildKey);
-    if (cached !== undefined) {
-      return cached;
-    }
-    const running = _runWithNestedQueries({
-      runnerOptions,
-      context,
-      activeDatasetIds:
-        datasetId === undefined
-          ? activeDatasetIds
-          : [...activeDatasetIds, datasetId],
-      queryOptions: _toNestedQueryOptions({ queryOptions, nestedOptions }),
-    });
-    if (rebuildKey !== undefined) {
-      context.rebuiltBlobs.set(rebuildKey, running);
-    }
-    return running;
+    return _runNestedQuery({ ...params, nestedOptions });
   };
   return _runQuery({
     context,

@@ -65,7 +65,9 @@ describe("DataPageFrame", () => {
       "src/views/DataPageView/blocks/TextBlocks.module.css",
       "utf8",
     );
-    expect(text).toMatch(/\.textBlocks\s*\{[^}]*font-variant-ligatures:\s*none/s);
+    expect(text).toMatch(
+      /\.textBlocks\s*\{[^}]*font-variant-ligatures:\s*none/s,
+    );
   });
   it("gives a number's read-only title the same weight as its editable title", () => {
     const title = readFileSync(
@@ -91,7 +93,9 @@ describe("DataPageFrame", () => {
     expect(title).toMatch(/\.input textarea\s*\{[^}]*line-height:\s*22px/s);
     expect(title).toMatch(/\.title\s*\{[^}]*line-height:\s*22px/s);
     expect(title).toMatch(/\.number\s*\{[^}]*line-height:\s*20px/s);
-    expect(title).toMatch(/\.numberInput textarea\s*\{[^}]*line-height:\s*20px/s);
+    expect(title).toMatch(
+      /\.numberInput textarea\s*\{[^}]*line-height:\s*20px/s,
+    );
     expect(title).toMatch(
       /\[aria-readonly="true"\][^{]*\.input textarea\s*\{[^}]*min-block-size:\s*0/s,
     );

@@ -6,11 +6,16 @@ it("counts an omitted entry in a list while keeping a cleared entry", () => {
   const page = {
     ...DataPageDocument.makeEmpty(),
     header: { title: "Results" },
-    blocks: [{
-      type: "list" as const,
-      id: "list",
-      list: { ordered: false, items: [{ content: [], hint: "Write" }, { content: [] }] },
-    }],
+    blocks: [
+      {
+        type: "list" as const,
+        id: "list",
+        list: {
+          ordered: false,
+          items: [{ content: [], hint: "Write" }, { content: [] }],
+        },
+      },
+    ],
   };
   expect(getViewSpots(page)).toEqual([{ place: "block", blockId: "list" }]);
   page.blocks[0]!.list.items.shift();

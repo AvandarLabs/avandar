@@ -28,8 +28,8 @@ export function DataFrameTitle({
       isNumber={block.kind === "number"}
       onName={
         onChange &&
-        ((name) => {
-          return onChange({ name: name || undefined }, "name");
+        ((nextName) => {
+          return onChange({ name: nextName || undefined }, "name");
         })
       }
     >

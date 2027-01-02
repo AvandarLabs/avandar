@@ -15,9 +15,9 @@ import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
 import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
-import { PageViewProvider } from "@/views/DataPageView/page/PageView/PageViewContext";
-import { PageViewArea } from "@/views/DataPageView/page/PageView/PageViewArea";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
+import { PageViewArea } from "@/views/DataPageView/page/PageView/PageViewArea";
+import { PageViewProvider } from "@/views/DataPageView/page/PageView/PageViewContext";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useConnectPictures } from "@/views/DataPageView/pictures/useConnectPictures";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
@@ -226,6 +226,8 @@ type OpenEditorOptions = Pick<
 };
 
 function useOpenEditor(options: Readonly<OpenEditorOptions>) {
+  const registerEditor = useContext(AppDropzoneEditors);
+  useLayoutEffect(registerEditor, [registerEditor]);
   const { store, revision, isReadOnly, heldVersions, onGuardControls } =
     options;
   const { editor, widgetHosts, interactions } = useDataPageEditor({
@@ -258,8 +260,6 @@ export function DataPageEditor({
   ...editorOptions
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const registerEditor = useContext(AppDropzoneEditors);
-  useLayoutEffect(registerEditor, [registerEditor]);
   const editorSetup = useOpenEditor({
     ...editorOptions,
     ariaLabel: t`Page content`,

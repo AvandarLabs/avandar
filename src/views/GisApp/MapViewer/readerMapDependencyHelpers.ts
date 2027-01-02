@@ -41,7 +41,9 @@ export function getReaderMapDependenciesFromConfig(
  * Loads case type fields and their contributing datasets for useReaderMapGrant
  * and loadReaderMapVirtualSnapshot. A known field can have no mapping.
  */
-export async function loadReaderMapConcepts(workspaceId: Workspace.Id): Promise<{
+export async function loadReaderMapConcepts(
+  workspaceId: Workspace.Id,
+): Promise<{
   attributes: ConceptAttribute.T[];
   sources: Map<Concept.Id, Dataset.Id[]>;
 }> {
@@ -75,8 +77,14 @@ export function getDatasetIdsFromReaderMapConcepts({
   conceptIds: readonly Concept.Id[];
   sources: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
 }>): Dataset.Id[] | undefined {
-  if (conceptIds.some((id) => !sources.has(id))) {
+  if (
+    conceptIds.some((id) => {
+      return !sources.has(id);
+    })
+  ) {
     return undefined;
   }
-  return conceptIds.flatMap((id) => sources.get(id) ?? []);
+  return conceptIds.flatMap((id) => {
+    return sources.get(id) ?? [];
+  });
 }

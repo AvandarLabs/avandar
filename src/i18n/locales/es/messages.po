@@ -1868,7 +1868,8 @@ msgstr "Mostrar título"
 #: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
 "left out.}}"
-msgstr "{0, plural, one {Se omite # espacio vacío.} other {Se omiten # espacios vacíos.}}"
+msgstr "{0, plural, one {Se omite # espacio vacío.} other {Se omiten # espacios "
+"vacíos.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."

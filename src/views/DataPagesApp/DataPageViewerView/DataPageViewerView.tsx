@@ -13,7 +13,9 @@ export function DataPageViewerView({
   ...viewerProps
 }: Readonly<Props>): ReactNode {
   if (isNewFormatConfig(dataPage.config)) {
-    return <ReloadNotice key={dataPage.id} dataPageId={dataPage.id} withPaper />;
+    return (
+      <ReloadNotice key={dataPage.id} dataPageId={dataPage.id} withPaper />
+    );
   }
   return <DataPageOldFormatViewer {...viewerProps} dataPage={dataPage} />;
 }

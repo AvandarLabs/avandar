@@ -122,6 +122,16 @@ async function _loadRows({
     : { status: "ready", result: { type: "rows", rows: result } };
 }
 
+function _loadedMapResult(): GadgetLoad {
+  return { status: "ready", result: { type: "map" } };
+}
+
+function _usesReaderMapAccess(
+  request: Parameters<GadgetDataSource["load"]>[0],
+): boolean {
+  return request.checkMapAccessInViewer === true && request.kind === "map";
+}
+
 async function _loadGadget({
   workspaceId,
   inWorkspace,
@@ -138,14 +148,10 @@ async function _loadGadget({
       return { status: "unavailable", reason: "failed" };
     }
     const loadRequest = request.loadRequest;
-    if (
-      request.checkMapAccessInViewer &&
-      request.kind === "map" &&
-      loadRequest.type === "map"
-    ) {
+    if (_usesReaderMapAccess(request) && loadRequest.type === "map") {
       // The viewer subscribes to access for the actual live configuration.
       // This result only hands off to that boundary.
-      return { status: "ready", result: { type: "map" } };
+      return _loadedMapResult();
     }
     const reason = await _getUnavailableReason({
       workspaceId,
@@ -156,7 +162,7 @@ async function _loadGadget({
       return { status: "unavailable", reason };
     }
     if (loadRequest.type === "map") {
-      return { status: "ready", result: { type: "map" } };
+      return _loadedMapResult();
     }
     if (loadRequest.type !== "rows") {
       return { status: "unavailable", reason: "failed" };

@@ -138,16 +138,25 @@ export function getDuckDbLoadOperations({
   ): Promise<QueryResult.T<RowObject>>;
   function runRawQuery(
     sql: string,
-    options: RawQueryOptions & { returnType: "parquet" },
+    options?: RawQueryOptions & { returnType: "parquet" },
   ): Promise<Blob>;
   async function runRawQuery(
     sql: string,
     options: RawQueryOptions = {},
   ): Promise<QueryResult.T<UnknownRow> | Blob> {
     signal?.throwIfAborted();
-    const result = options.returnType === "parquet"
-      ? await client.runRawQuery(sql, { ...options, signal, returnType: "parquet" })
-      : await client.runRawQuery(sql, { ...options, signal, returnType: "js" });
+    const result =
+      options.returnType === "parquet"
+        ? await client.runRawQuery(sql, {
+            ...options,
+            signal,
+            returnType: "parquet",
+          })
+        : await client.runRawQuery(sql, {
+            ...options,
+            signal,
+            returnType: "js",
+          });
     signal?.throwIfAborted();
     return result;
   }

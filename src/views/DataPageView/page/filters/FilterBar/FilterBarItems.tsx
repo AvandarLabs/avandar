@@ -32,10 +32,8 @@ export function FilterBarItems({
       <FilterBarChips
         {...props}
         maxLines={isExpanded ? undefined : maxLines}
-        isFocused={isFocused}
         reserveReset={!!(props.reserveReset || props.reset)}
-        openId={openId}
-        setOpenId={setOpenId}
+        {...{ isFocused, openId, setOpenId }}
         onRemoved={() => {
           addButton.current?.focus();
         }}

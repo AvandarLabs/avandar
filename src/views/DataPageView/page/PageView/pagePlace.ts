@@ -8,11 +8,56 @@ function _isVisible(element: HTMLElement): boolean {
 }
 
 function _visibleTiles(scroller: HTMLElement): HTMLElement[] {
-  return Array.from(scroller.querySelectorAll<HTMLElement>(TILE_SELECTOR)).filter(_isVisible);
+  return Array.from(
+    scroller.querySelectorAll<HTMLElement>(TILE_SELECTOR),
+  ).filter(_isVisible);
 }
 
 function _getFilterBar(scroller: HTMLElement): HTMLElement | undefined {
-  return Array.from(scroller.querySelectorAll<HTMLElement>("[data-page-filter-bar][data-sticky]")).find(_isVisible);
+  return Array.from(
+    scroller.querySelectorAll<HTMLElement>(
+      "[data-page-filter-bar][data-sticky]",
+    ),
+  ).find(_isVisible);
+}
+
+type TileCandidate = { tile: HTMLElement; pageTile: Element; place: PagePlace };
+
+function _getTileCandidates({
+  scroller,
+  visibleTop,
+}: Readonly<{ scroller: HTMLElement; visibleTop: number }>): {
+  candidates: TileCandidate[];
+  containingTiles: ReadonlySet<Element>;
+} {
+  const containingTiles = new Set<Element>();
+  const pageTiles = new Map<Element, Element>();
+  const candidates = _visibleTiles(scroller).flatMap(
+    (tile): TileCandidate[] => {
+      const parent = tile.parentElement?.closest(TILE_SELECTOR);
+      const parentPageTile = parent ? pageTiles.get(parent) : undefined;
+      if (parent && parentPageTile) {
+        containingTiles.add(parent);
+      }
+      // Parents precede their children in the scroller's DOM order.
+      const pageTile = parentPageTile ?? tile;
+      pageTiles.set(tile, pageTile);
+
+      const blockId = tile.dataset.tileId;
+      const bounds = tile.getBoundingClientRect();
+      if (
+        !blockId ||
+        bounds.bottom <= visibleTop ||
+        bounds.top >= bounds.bottom
+      ) {
+        return [];
+      }
+      return [
+        { tile, pageTile, place: { blockId, offset: bounds.top - visibleTop } },
+      ];
+    },
+  );
+  return { candidates, containingTiles };
 }
 
 /** Captures the first tile below the filter bar when switching page views. */
@@ -20,47 +65,39 @@ export function getPagePlace(scroller: HTMLElement): PagePlace | undefined {
   const viewport = scroller.getBoundingClientRect();
   const top = viewport.top + scroller.clientTop;
   const filter = _getFilterBar(scroller);
-  const visibleTop = Math.max(top, filter?.getBoundingClientRect().bottom ?? top);
-  const containingTiles = new Set<Element>();
-  const pageTiles = new Map<Element, Element>();
-  const candidates: Array<{ tile: HTMLElement; pageTile: Element; place: PagePlace }> = [];
-  for (const tile of _visibleTiles(scroller)) {
-    const parent = tile.parentElement?.closest(TILE_SELECTOR);
-    const parentPageTile = parent ? pageTiles.get(parent) : undefined;
-    if (parent && parentPageTile) {
-      containingTiles.add(parent);
-    }
-    // Parents precede their children in the scroller's DOM order.
-    const pageTile = parentPageTile ?? tile;
-    pageTiles.set(tile, pageTile);
+  const visibleTop = Math.max(
+    top,
+    filter?.getBoundingClientRect().bottom ?? top,
+  );
+  const { candidates, containingTiles } = _getTileCandidates({
+    scroller,
+    visibleTop,
+  });
+  const layoutsWithVisibleBlocks = new Set(
+    candidates
+      .filter(({ tile, pageTile, place }) => {
+        return (
+          tile !== pageTile &&
+          !containingTiles.has(tile) &&
+          place.offset < viewport.bottom - visibleTop
+        );
+      })
+      .map(({ pageTile }) => {
+        return pageTile;
+      }),
+  );
 
-    const blockId = tile.dataset.tileId;
-    const bounds = tile.getBoundingClientRect();
-    if (!blockId || bounds.bottom <= visibleTop || bounds.top >= bounds.bottom) {
-      continue;
-    }
-    candidates.push({ tile, pageTile, place: { blockId, offset: bounds.top - visibleTop } });
-  }
-
-  const layoutsWithVisibleBlocks = new Set<Element>();
-  for (const { tile, pageTile, place } of candidates) {
-    if (tile !== pageTile && !containingTiles.has(tile) && place.offset < viewport.bottom - visibleTop) {
-      layoutsWithVisibleBlocks.add(pageTile);
-    }
-  }
-
-  let first: PagePlace | undefined;
-  for (const { tile, pageTile, place } of candidates) {
-    // A stretched sibling column can be visible even when its contents are
-    // offscreen. In this layout, use the visible blocks as anchors.
-    if (containingTiles.has(tile) && layoutsWithVisibleBlocks.has(pageTile)) {
-      continue;
-    }
-    if (!first || place.offset < first.offset) {
-      first = place;
-    }
-  }
-  return first;
+  return candidates.reduce<PagePlace | undefined>(
+    (first, { tile, pageTile, place }) => {
+      // A stretched sibling column can be visible even when its contents are
+      // offscreen. In this layout, use the visible blocks as anchors.
+      if (containingTiles.has(tile) && layoutsWithVisibleBlocks.has(pageTile)) {
+        return first;
+      }
+      return !first || place.offset < first.offset ? place : first;
+    },
+    undefined,
+  );
 }
 
 /** Restores a captured tile's position after switching page views. */
@@ -73,7 +110,9 @@ export function showPagePlace(
     return;
   }
 
-  const tile = _visibleTiles(scroller).find((element) => element.dataset.tileId === place.blockId);
+  const tile = _visibleTiles(scroller).find((element) => {
+    return element.dataset.tileId === place.blockId;
+  });
   if (!tile) {
     return;
   }
@@ -88,13 +127,18 @@ export function showPagePlace(
 
   // At the destination the sticky bar sits at the top, even if it is still
   // below the header before the scroll.
-  const inset = filter ? Number.parseFloat(getComputedStyle(filter).insetBlockStart) || 0 : 0;
+  const inset = filter
+    ? Number.parseFloat(getComputedStyle(filter).insetBlockStart) || 0
+    : 0;
   const barHeight = bar?.height ?? 0;
   scroller.scrollBy({ top: tileTop - top - inset - barHeight - place.offset });
 }
 
 /** Finds the active scroll container for the page view. */
-export function getViewScroller(area: HTMLElement | null, isPhoneView: boolean): HTMLElement | null {
+export function getViewScroller(
+  area: HTMLElement | null,
+  isPhoneView: boolean,
+): HTMLElement | null {
   if (isPhoneView) {
     return area?.querySelector<HTMLElement>("[data-phone-view-scroll]") ?? null;
   }

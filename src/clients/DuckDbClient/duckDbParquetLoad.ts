@@ -3,7 +3,10 @@ import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { getDuckDbLoadOperations, TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
+import {
+  getDuckDbLoadOperations,
+  TRUSTED_INTERNAL_SQL,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
 import {
   getKeptEnumValuesQueries,
@@ -317,7 +320,9 @@ export async function loadParquetIntoDuckDb(
           datasetDuckDbLease: options.datasetDuckDbLease,
         });
       } finally {
-        DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(options.tableName);
+        DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(
+          options.tableName,
+        );
       }
       signal.throwIfAborted();
     }

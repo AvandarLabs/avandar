@@ -88,6 +88,17 @@ function _getLatLngPointSource(
   };
 }
 
+function _assertStructuredQueryAllowed(options: RunLatLngLayerOptions): void {
+  if (options.virtualDatasetSnapshot) {
+    throw new Error("Map queries with verified sources require compiled SQL.");
+  }
+  if (options.assertQueryRelations) {
+    throw new Error(
+      "Map queries with concept validation require compiled SQL.",
+    );
+  }
+}
+
 /**
  * Loads a lat/lng point layer's rows for `useMapLayersData`, letting DuckDB
  * aggregate the points when the row count would cost the browser more heap
@@ -127,14 +138,7 @@ export async function runLatLngLayer(
         : pointSource.rowCategoryValueName,
     };
   }
-  if (options.virtualDatasetSnapshot) {
-    throw new Error("Map queries with verified sources require compiled SQL.");
-  }
-  if (options.assertQueryRelations) {
-    throw new Error(
-      "Map queries with concept validation require compiled SQL.",
-    );
-  }
+  _assertStructuredQueryAllowed(options);
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({
     auth: "workspace",
     workspaceId: options.workspaceId,

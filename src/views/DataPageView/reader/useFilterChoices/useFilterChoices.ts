@@ -5,7 +5,7 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 /** Keeps one reader's filter choices, starting from the page's saved values. */
 export function useFilterChoices(document: DataPageDocument.T): {
   choices: FilterChoices;
-  setChoices: (next: FilterChoices) => void;
+  setChoices: (nextChoices: FilterChoices) => void;
   reset: () => void;
 } {
   const start = useMemo(() => {

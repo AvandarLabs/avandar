@@ -10,6 +10,24 @@ type DataFrameState = {
   retry: () => void;
 };
 
+function _makeFrameRetry({
+  retry,
+  retryScope,
+  hasScopeFailed,
+}: Readonly<{
+  retry: () => void;
+  retryScope?: () => void;
+  hasScopeFailed: boolean;
+}>): () => void {
+  return () => {
+    retryScope?.();
+    // Without its filters known there is nothing to load yet.
+    if (!hasScopeFailed) {
+      retry();
+    }
+  };
+}
+
 /**
  * A data block's result as its frame draws it: what is on screen, the state it
  * is in, and loading it again.
@@ -53,12 +71,6 @@ export function useDataFrameState({
   return {
     shown,
     state,
-    retry: () => {
-      retryScope?.();
-      // Without its filters known there is nothing to load yet.
-      if (!hasScopeFailed) {
-        retry();
-      }
-    },
+    retry: _makeFrameRetry({ retry, retryScope, hasScopeFailed }),
   };
 }

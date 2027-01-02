@@ -11,6 +11,53 @@ import { PageSetupPanel } from "./PageSetupPanel";
 import { usePageSetupEdits } from "./usePageSetupEdits";
 import type { ReactNode } from "react";
 
+function useCloseSetupForPreview(isReadingOnly: boolean) {
+  const [opened, setOpened] = useState(false);
+  useEffect(
+    function closeSetupForPreview() {
+      if (isReadingOnly) {
+        setOpened(false);
+      }
+    },
+    [isReadingOnly],
+  );
+  return [opened, setOpened] as const;
+}
+
+type TriggerOptions = {
+  label: string;
+  isReadingOnly: boolean;
+  opened: boolean;
+  canChange: () => boolean;
+  setOpened: (opened: boolean) => void;
+};
+
+function _renderSetupTrigger({
+  label,
+  isReadingOnly,
+  opened,
+  canChange,
+  setOpened,
+}: Readonly<TriggerOptions>): ReactNode {
+  return (
+    <Button
+      variant="subtle"
+      color="neutral"
+      size="compact-sm"
+      leftSection={<IconSettings size={16} />}
+      data-page-setup-trigger=""
+      disabled={isReadingOnly}
+      onClick={() => {
+        if (opened || canChange()) {
+          setOpened(!opened);
+        }
+      }}
+    >
+      {label}
+    </Button>
+  );
+}
+
 /** Opens the controls for a page's appearance and header. */
 export function PageSetupButton(): ReactNode {
   const { t } = useLingui();
@@ -18,12 +65,7 @@ export function PageSetupButton(): ReactNode {
   const { isReadingOnly } = usePageView();
   const header = useDataPageAttribute("header");
   const style = useDataPageAttribute("style");
-  const [opened, setOpened] = useState(false);
-  useEffect(function closeSetupForPreview() {
-    if (isReadingOnly) {
-      setOpened(false);
-    }
-  }, [isReadingOnly]);
+  const [opened, setOpened] = useCloseSetupForPreview(isReadingOnly);
   const { canChange, ...edits } = usePageSetupEdits(session);
   if (session.isReadOnly) {
     return null;
@@ -39,19 +81,13 @@ export function PageSetupButton(): ReactNode {
       returnFocus={!isReadingOnly}
     >
       <Popover.Target>
-        <Button
-          variant="subtle"
-          color="neutral"
-          size="compact-sm"
-          leftSection={<IconSettings size={16} />}
-          data-page-setup-trigger=""
-          disabled={isReadingOnly}
-          onClick={() => {
-            if (opened || canChange()) {
-              setOpened(!opened);
-            }
-          }}
-        >{t`Page setup`}</Button>
+        {_renderSetupTrigger({
+          label: t`Page setup`,
+          isReadingOnly,
+          opened,
+          canChange,
+          setOpened,
+        })}
       </Popover.Target>
       <Popover.Dropdown>
         <PageSetupPanel

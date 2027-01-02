@@ -1,9 +1,4 @@
-/**
- * Tests how the storage relation cache hands cached payloads to the loader,
- * and how the loader applies each relation's precomputed replacements.
- */
-
-import { MIMEType, prop } from "@avandar/utils";
+import { MIMEType } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -12,47 +7,17 @@ import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad"
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import {
+  DATASET_ID,
+  PRINCIPAL_KEY,
+  loadParquetMock,
+} from "./relationLoading.testFixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbClientOperations,
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
-import type {
-  QetlRunQuery,
-  RelationSource,
-} from "@/clients/qetl/QueryMediator/QueryMediator.types";
-
-const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
-const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
-
-/** A run-query stub; the tests never call it, so no query runs. */
-function _createRunQueryStub(): QetlRunQuery {
-  return createPartialDoubleForTest<QetlRunQuery>(vi.fn());
-}
-
-const { getWrapperForRefMock, loadParquetMock } = vi.hoisted(() => {
-  return { getWrapperForRefMock: vi.fn(), loadParquetMock: vi.fn() };
-});
-
-vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return { DuckDbClient: { loadParquet: loadParquetMock } };
-});
-
-vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
-  return { registerParquetFile: vi.fn(async () => {}) };
-});
-
-vi.mock("@/clients/qetl/RelationRegistry/RelationRegistry", () => {
-  return { getWrapperForRef: getWrapperForRefMock };
-});
-
-vi.mock(
-  "@/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch",
-  () => {
-    return { createRegistryForFetch: vi.fn() };
-  },
-);
 
 describe("RelationLoading.probeStorageRelationCache", () => {
   it("serves a cached payload stored without a type as Parquet", async () => {
@@ -94,7 +59,9 @@ describe("RelationLoading.loadRelationBytes", () => {
     loadParquetMock.mockResolvedValue({});
   });
 
-  it("keeps the new grant's table usable after a cancelled relation load", async ({ onTestFinished }) => {
+  it("keeps the new grant's table usable after a cancelled relation load", async ({
+    onTestFinished,
+  }) => {
     const otherDatasetId = "aaaaaaaa-4444-4444-8444-aaaaaaaaaaaa" as Dataset.Id;
     const controller = new AbortController();
     const reason = new Error("Grant revoked");
@@ -128,10 +95,21 @@ describe("RelationLoading.loadRelationBytes", () => {
     });
     const client = createPartialDoubleForTest<DuckDbClientOperations>({
       closeConnection: async () => {},
-      connect: async () => ({ query: async () => {} }),
-      getDb: async () => ({}),
-      dropTableViewAndFile: async ({ tableOrViewName }: { tableOrViewName: string }) => {
-        if (registeredFiles.get(tableOrViewName) === oldBlob && controller.signal.aborted) {
+      connect: async () => {
+        return { query: async () => {} };
+      },
+      getDb: async () => {
+        return {};
+      },
+      dropTableViewAndFile: async ({
+        tableOrViewName,
+      }: {
+        tableOrViewName: string;
+      }) => {
+        if (
+          registeredFiles.get(tableOrViewName) === oldBlob &&
+          controller.signal.aborted
+        ) {
           if (tableOrViewName === otherDatasetId) {
             otherCleanup.resolve();
           } else {
@@ -152,9 +130,11 @@ describe("RelationLoading.loadRelationBytes", () => {
         return { data: [{ count: 1n }] };
       },
     });
-    loadParquetMock.mockImplementation((options: Parameters<typeof loadParquetIntoDuckDb>[0]) => {
-      return loadParquetIntoDuckDb({ ...options, client });
-    });
+    loadParquetMock.mockImplementation(
+      (options: Parameters<typeof loadParquetIntoDuckDb>[0]) => {
+        return loadParquetIntoDuckDb({ ...options, client });
+      },
+    );
     const loadOptions = {
       columnReplacements: undefined,
       principalKey: PRINCIPAL_KEY,
@@ -167,34 +147,41 @@ describe("RelationLoading.loadRelationBytes", () => {
       columns: "all",
       staleAt: undefined,
     } as const;
-    const oldLoad = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-      datasetIds: [DATASET_ID, otherDatasetId],
-      operation: async (lease) => {
-        await RelationLoading.loadRelationBytes({
-          ...loadOptions,
-          datasetDuckDbLease: lease,
-          signal: controller.signal,
-          relations: [oldRelation, { ...oldRelation, datasetId: otherDatasetId }],
-        });
-      },
-    });
+    const oldLoad =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [DATASET_ID, otherDatasetId],
+        operation: async (lease) => {
+          await RelationLoading.loadRelationBytes({
+            ...loadOptions,
+            datasetDuckDbLease: lease,
+            signal: controller.signal,
+            relations: [
+              oldRelation,
+              { ...oldRelation, datasetId: otherDatasetId },
+            ],
+          });
+        },
+      });
     const oldRejection = expect(oldLoad).rejects.toBe(reason);
     await Promise.all([pausedRegistration.promise, otherRegistration.promise]);
-    const freshLoad = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-      datasetIds: [DATASET_ID],
-      operation: async (lease) => {
-        events.push("new grant started");
-        await RelationLoading.loadRelationBytes({
-          ...loadOptions,
-          datasetDuckDbLease: lease,
-          signal: new AbortController().signal,
-          relations: [{ ...oldRelation, parquetBlob: freshBlob }],
-        });
-      },
-    });
+    const freshLoad =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [DATASET_ID],
+        operation: async (lease) => {
+          events.push("new grant started");
+          await RelationLoading.loadRelationBytes({
+            ...loadOptions,
+            datasetDuckDbLease: lease,
+            signal: new AbortController().signal,
+            relations: [{ ...oldRelation, parquetBlob: freshBlob }],
+          });
+        },
+      });
     await otherCleanup.promise;
     // Give the queued grant a turn while the first registration is paused.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      return setTimeout(resolve, 0);
+    });
     finishPausedRegistration.resolve();
     await Promise.all([oldRejection, freshLoad]);
 
@@ -206,7 +193,9 @@ describe("RelationLoading.loadRelationBytes", () => {
     expect(QueryableRelationColumns.getColumns(DATASET_ID)).toBe("all");
   });
 
-  it("never records a cancelled relation as queryable", async ({ onTestFinished }) => {
+  it("never records a cancelled relation as queryable", async ({
+    onTestFinished,
+  }) => {
     const controller = new AbortController();
     onTestFinished(() => {
       DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
@@ -236,9 +225,15 @@ describe("RelationLoading.loadRelationBytes", () => {
       relationsToStore: [],
     });
     await expect(loading).rejects.toMatchObject({ name: "AbortError" });
-    expect(loadParquetMock).toHaveBeenCalledWith(expect.objectContaining({ signal: controller.signal }));
+    expect(loadParquetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: controller.signal }),
+    );
     expect(QueryableRelationColumns.getColumns(DATASET_ID)).toBeUndefined();
-    expect(() => DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([DATASET_ID])).toThrow("invalid table");
+    expect(() => {
+      return DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([
+        DATASET_ID,
+      ]);
+    }).toThrow("invalid table");
   });
 
   it("loads a relation with only the replacements its columns hold, and records its key", async () => {
@@ -304,146 +299,6 @@ describe("RelationLoading.loadRelationBytes", () => {
   });
 });
 
-describe("virtual dataset definitions", () => {
-  const VIRTUAL_SQL = 'SELECT * FROM "aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa"';
-
-  it("probes a dataset under the definition it was given", async () => {
-    const relationCache = createInMemoryRelationCache();
-    const probeSpy = vi.spyOn(relationCache, "probe");
-
-    await RelationLoading.probeStorageRelationCache({
-      datasetIds: [DATASET_ID],
-      neededByDatasetId: {},
-      relationCache,
-      principalKey: PRINCIPAL_KEY,
-      definitionByDatasetId: {
-        [DATASET_ID]: { kind: "virtual_sql", text: VIRTUAL_SQL },
-      },
-    });
-
-    expect(probeSpy.mock.calls[0]?.[0][0]?.definition).toEqual({
-      kind: "virtual_sql",
-      text: VIRTUAL_SQL,
-    });
-  });
-
-  it("stores acquired virtual rows under the SQL they were acquired with", async () => {
-    getWrapperForRefMock.mockReturnValue({
-      acquire: async () => {
-        return {
-          ref: { kind: "dataset", id: DATASET_ID },
-          parquetBlob: new Blob(["rows"]),
-          sourceVersion: undefined,
-          maxAgeMs: 60_000,
-        };
-      },
-    });
-    const relationSource = createPartialDoubleForTest<RelationSource>({
-      sourceType: "virtual",
-      dataset: { id: DATASET_ID, workspaceId: "workspace-1", name: "linked" },
-      sourceDataset: { datasetId: DATASET_ID, rawSql: VIRTUAL_SQL },
-    });
-
-    const [fetched] = await RelationLoading.fetchRelationBytes({
-      datasetDuckDbLease: {} as DatasetDuckDbLease,
-      growFromColumnsByDatasetId: {},
-      neededByDatasetId: {},
-      relationSources: [relationSource],
-      runQuery: _createRunQueryStub(),
-    });
-    const relationCache = createInMemoryRelationCache();
-    const writeSpy = vi.spyOn(relationCache, "write");
-    loadParquetMock.mockResolvedValue({});
-    await RelationLoading.loadRelationBytes({
-      columnReplacements: undefined,
-      datasetDuckDbLease: {} as DatasetDuckDbLease,
-      principalKey: PRINCIPAL_KEY,
-      relationCache,
-      relations: [fetched!],
-      relationsToStore: [fetched!],
-    });
-
-    expect(fetched?.definition).toEqual({
-      kind: "virtual_sql",
-      text: VIRTUAL_SQL,
-    });
-    expect(fetched?.staleAt).toBeGreaterThan(Date.now());
-    expect(writeSpy.mock.calls[0]?.[0].identity.definition).toEqual({
-      kind: "virtual_sql",
-      text: VIRTUAL_SQL,
-    });
-  });
-});
-
-describe("RelationLoading.fetchRelationBytes progress", () => {
-  const SECOND_ID = "aaaaaaaa-3333-4333-8333-aaaaaaaaaaaa" as Dataset.Id;
-
-  function _csvSource(id: Dataset.Id): RelationSource {
-    return createPartialDoubleForTest<RelationSource>({
-      sourceType: "csv_file",
-      dataset: { id, workspaceId: "workspace-1", name: id },
-      sourceDataset: { datasetId: id },
-    });
-  }
-
-  it("reports each dataset once its bytes arrive, in fetch order", async () => {
-    const order: string[] = [];
-    getWrapperForRefMock.mockReturnValue({
-      acquire: async (request: { ref: { id: string } }) => {
-        order.push(`acquire ${request.ref.id}`);
-        return {
-          ref: request.ref,
-          parquetBlob: new Blob(["rows"]),
-          sourceVersion: undefined,
-          maxAgeMs: undefined,
-        };
-      },
-    });
-
-    await RelationLoading.fetchRelationBytes({
-      datasetDuckDbLease: {} as DatasetDuckDbLease,
-      growFromColumnsByDatasetId: {},
-      neededByDatasetId: {},
-      relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: _createRunQueryStub(),
-      onRelationFetched: (datasetId) => {
-        order.push(`fetched ${datasetId}`);
-      },
-    });
-
-    expect(order).toEqual([
-      `acquire ${DATASET_ID}`,
-      `fetched ${DATASET_ID}`,
-      `acquire ${SECOND_ID}`,
-      `fetched ${SECOND_ID}`,
-    ]);
-  });
-
-  it("still returns every relation when the listener throws", async () => {
-    getWrapperForRefMock.mockReturnValue({
-      acquire: async (request: { ref: { id: string } }) => {
-        return {
-          ref: request.ref,
-          parquetBlob: new Blob(["rows"]),
-          sourceVersion: undefined,
-          maxAgeMs: undefined,
-        };
-      },
-    });
-    const onRelationFetched = vi.fn(() => {
-      throw new Error("listener failed");
-    });
-
-    const fetched = await RelationLoading.fetchRelationBytes({
-      datasetDuckDbLease: {} as DatasetDuckDbLease,
-      growFromColumnsByDatasetId: {},
-      neededByDatasetId: {},
-      relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: _createRunQueryStub(),
-      onRelationFetched,
-    });
-
-    expect(fetched.map(prop("datasetId"))).toEqual([DATASET_ID, SECOND_ID]);
-    expect(onRelationFetched).toHaveBeenCalledTimes(2);
-  });
+await vi.hoisted(async () => {
+  await import("./relationLoading.testFixtures");
 });

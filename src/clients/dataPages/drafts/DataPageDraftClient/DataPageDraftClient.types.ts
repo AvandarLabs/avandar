@@ -23,7 +23,10 @@ export type DataPageDraft = {
   pageType?: DataPageType;
 };
 
-/** Identifies the live page, draft, or exact draft version a preview must verify. */
+/**
+ * Identifies the live page, draft, or exact draft version a preview must
+ * verify.
+ */
 type LivePreviewRowOptions = {
   dataPageId: DataPage.Id;
   expectedAccountId: User.Id;
@@ -33,7 +36,10 @@ type LivePreviewRowOptions = {
   | { target: "draft"; version?: Pick<DataPageDraft, "revision" | "updatedAt"> }
 );
 
-/** Checks an account's current access to a preview row without reading its contents. */
+/**
+ * Checks an account's current access to a preview row without reading its
+ * contents.
+ */
 export type LivePreviewRowReader = (
   options: Readonly<LivePreviewRowOptions>,
 ) => Promise<boolean>;

@@ -7,8 +7,8 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
-import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
@@ -134,6 +134,41 @@ type WorkspaceCatalogReaders = {
   getConceptIds: () => Promise<Concept.Id[]>;
 };
 
+function _verifyReaderDatasets({
+  datasets,
+  snapshot,
+  workspaceId,
+}: Readonly<{
+  datasets: Dataset.T[];
+  snapshot: VirtualDatasetSnapshot;
+  workspaceId: Workspace.Id;
+}>): Dataset.T[] {
+  // A layer may use only one source, but the reader grant covers
+  // the whole map. Check every source before running any layer.
+  const readable = datasets.filter((dataset) => {
+    const checked = snapshot.datasetsById.get(dataset.id);
+    return (
+      dataset.workspaceId === workspaceId &&
+      checked?.sourceType === dataset.sourceType
+    );
+  });
+  const readableIds = new Set(readable.map(prop("id")));
+  const deniedDatasetIds = [...snapshot.datasetsById.keys()].filter((id) => {
+    return !readableIds.has(id);
+  });
+  if (deniedDatasetIds.length > 0) {
+    const denial = new WorkspaceRelationsDeniedError({
+      workspaceId,
+      deniedDatasetIds,
+    });
+    // A sibling may already have passed its own catalog check
+    // and be waiting for a DuckDB lease.
+    snapshot.revocation.abort(denial);
+    throw denial;
+  }
+  return readable;
+}
+
 function _createRebuildingCatalogReaders({
   workspaceId,
   snapshot,
@@ -148,30 +183,7 @@ function _createRebuildingCatalogReaders({
     getDatasets: () => {
       datasetsPromise ??= DatasetClient.getAll(inWorkspace).then((datasets) => {
         if (snapshot) {
-          // A layer may use only one source, but the reader grant covers
-          // the whole map. Check every source before running any layer.
-          const readable = datasets.filter((dataset) => {
-            const checked = snapshot.datasetsById.get(dataset.id);
-            return (
-              dataset.workspaceId === workspaceId &&
-              checked?.sourceType === dataset.sourceType
-            );
-          });
-          const readableIds = new Set(readable.map(prop("id")));
-          const deniedDatasetIds = [...snapshot.datasetsById.keys()].filter(
-            (id) => !readableIds.has(id),
-          );
-          if (deniedDatasetIds.length > 0) {
-            const denial = new WorkspaceRelationsDeniedError({
-              workspaceId,
-              deniedDatasetIds,
-            });
-            // A sibling may already have passed its own catalog check
-            // and be waiting for a DuckDB lease.
-            snapshot.revocation.abort(denial);
-            throw denial;
-          }
-          return readable;
+          return _verifyReaderDatasets({ datasets, snapshot, workspaceId });
         }
         if (DatasetClient.QueryKeys?.getAll) {
           AvaQueryClient.setQueryData(
@@ -347,7 +359,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           snapshot &&
           (snapshot.userId !== userId || snapshot.workspaceId !== workspaceId)
         ) {
-          throw new Error("The dataset snapshot belongs to a different session");
+          throw new Error(
+            "The dataset snapshot belongs to a different session",
+          );
         }
         const queryOptions = {
           ...query,

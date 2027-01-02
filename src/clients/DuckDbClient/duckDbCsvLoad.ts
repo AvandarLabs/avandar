@@ -4,12 +4,12 @@ import {
   getCsvParseUserHints,
   getCsvSniffResult,
 } from "@/clients/DuckDbClient/csvParse/csvSniff";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { getDuckDbLoadOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import {
   getParquetBlobFromStagingFiles,
   registerCsvFile,
 } from "@/clients/DuckDbClient/duckDbFileRegistry";
-import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { getDuckDbLoadOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { getLoadedDuckDbTableShape } from "@/clients/DuckDbClient/duckDbTableIntrospection";
 import { Logger } from "@/utils/Logger";
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
@@ -19,7 +19,10 @@ import type {
   CsvParseAttemptState,
 } from "@/clients/DuckDbClient/csvParse/csvSniff";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import type { DuckDbLoadCsvResult, DuckDbLoadParquetResult } from "@/clients/DuckDbClient/DuckDbClient.types";
+import type {
+  DuckDbLoadCsvResult,
+  DuckDbLoadParquetResult,
+} from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
 type BaseDuckDbLoadCsvOptions = CsvDialectHints & {
@@ -90,6 +93,149 @@ type LoadCsvIntoDuckDbOptions = DuckDbLoadCsvOptions & {
   datasetDuckDbLease: DatasetDuckDbLease;
 };
 
+type CsvStagingOptions = {
+  client: DuckDbClientOperations;
+  conn: Awaited<ReturnType<DuckDbClientOperations["connect"]>>;
+  db: Awaited<ReturnType<DuckDbClientOperations["getDb"]>>;
+  options: Readonly<LoadCsvIntoDuckDbOptions>;
+  csvStagingFile: string;
+  parquetStagingFile: string;
+};
+
+async function _clearCancelledCsvFiles({
+  db,
+  signal,
+  csvStagingFile,
+  parquetStagingFile,
+}: Readonly<
+  Pick<CsvStagingOptions, "db" | "csvStagingFile" | "parquetStagingFile"> & {
+    signal: AbortSignal | undefined;
+  }
+>): Promise<void> {
+  if (signal?.aborted) {
+    // A cancelled parse can leave either staging file behind.
+    await Promise.allSettled([
+      db.dropFile(csvStagingFile),
+      db.dropFile(parquetStagingFile),
+    ]);
+    signal.throwIfAborted();
+  }
+}
+
+function _registerCsvSource({
+  db,
+  csvStagingFile,
+  options,
+}: Readonly<
+  Pick<CsvStagingOptions, "db" | "csvStagingFile" | "options">
+>): ReturnType<typeof registerCsvFile> {
+  return registerCsvFile(
+    "file" in options
+      ? { db, tableName: csvStagingFile, file: options.file }
+      : { db, tableName: csvStagingFile, fileText: options.fileText },
+  );
+}
+
+async function _stageCsvAsParquet({
+  client,
+  conn,
+  db,
+  options,
+  csvStagingFile,
+  parquetStagingFile,
+}: Readonly<CsvStagingOptions>): Promise<{
+  parseState: CsvParseAttemptState;
+  parquetData: Blob;
+}> {
+  const { signal } = options;
+  let parseState: CsvParseAttemptState;
+  let parquetData: Blob;
+  try {
+    await _registerCsvSource({ db, csvStagingFile, options });
+    signal?.throwIfAborted();
+    parseState = await runCsvParseAttempts({
+      client,
+      conn,
+      csvStagingFile,
+      parquetStagingFile,
+      userHints: _getCsvParseUserHintsFromLoadOptions(options),
+      file: "file" in options ? options.file : undefined,
+    });
+    signal?.throwIfAborted();
+    parquetData = await getParquetBlobFromStagingFiles({
+      db,
+      sourceStagingFile: csvStagingFile,
+      parquetStagingFile,
+    });
+  } catch (error) {
+    await _clearCancelledCsvFiles({
+      db,
+      signal,
+      csvStagingFile,
+      parquetStagingFile,
+    });
+    throw error;
+  }
+  return { parseState, parquetData };
+}
+
+async function _discardCancelledCsvTable({
+  client,
+  options,
+}: Readonly<{
+  client: DuckDbClientOperations;
+  options: LoadCsvIntoDuckDbOptions;
+}>): Promise<void> {
+  try {
+    await client.dropTableViewAndFile({
+      tableOrViewName: options.tableName,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+    });
+  } finally {
+    DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(options.tableName);
+  }
+}
+
+async function _finishCsvLoad({
+  client,
+  conn,
+  options,
+  parquetLoaded,
+}: Readonly<
+  Pick<CsvStagingOptions, "client" | "conn" | "options"> & {
+    parquetLoaded: boolean;
+  }
+>): Promise<void> {
+  const { signal } = options;
+  try {
+    await client.closeConnection(conn);
+  } finally {
+    // A successful nested load has made the table readable. Cancellation
+    // can still arrive before the CSV connection finishes closing.
+    if (parquetLoaded && signal?.aborted) {
+      await _discardCancelledCsvTable({ client, options });
+    }
+  }
+}
+
+function _loadStagedParquet({
+  client,
+  options,
+  parquetData,
+}: Readonly<{
+  client: DuckDbClientOperations;
+  options: LoadCsvIntoDuckDbOptions;
+  parquetData: Blob;
+}>): Promise<DuckDbLoadParquetResult> {
+  const { signal } = options;
+  return client.loadParquet({
+    ...(signal ? { signal } : {}),
+    tableName: options.tableName,
+    blob: parquetData,
+    datasetDuckDbLease: options.datasetDuckDbLease,
+  });
+}
+
 /**
  * Transcodes a CSV to parquet and loads it as the dataset's bare table.
  *
@@ -114,75 +260,27 @@ export async function loadCsvIntoDuckDb(
     });
     const db = await client.getDb();
     signal?.throwIfAborted();
-    let parseState: CsvParseAttemptState;
-    let parquetData: Blob;
-    try {
-      await registerCsvFile(
-        "file" in options
-          ? { db, tableName: csvStagingFile, file: options.file }
-          : { db, tableName: csvStagingFile, fileText: options.fileText },
-      );
-      signal?.throwIfAborted();
-      parseState = await runCsvParseAttempts({
-        client,
-        conn,
-        csvStagingFile,
-        parquetStagingFile,
-        userHints: _getCsvParseUserHintsFromLoadOptions(options),
-        file: "file" in options ? options.file : undefined,
-      });
-      signal?.throwIfAborted();
-      parquetData = await getParquetBlobFromStagingFiles({
-        db,
-        sourceStagingFile: csvStagingFile,
-        parquetStagingFile,
-      });
-    } catch (error) {
-      if (signal?.aborted) {
-        // A cancelled parse can leave either staging file behind.
-        await Promise.allSettled([
-          db.dropFile(csvStagingFile),
-          db.dropFile(parquetStagingFile),
-        ]);
-        signal.throwIfAborted();
-      }
-      throw error;
-    }
-    signal?.throwIfAborted();
-    const parquet = await client.loadParquet({
-      ...(signal ? { signal } : {}),
-      tableName: options.tableName,
-      blob: parquetData,
-      datasetDuckDbLease: options.datasetDuckDbLease,
+    const { parseState, parquetData } = await _stageCsvAsParquet({
+      client,
+      conn,
+      db,
+      options,
+      csvStagingFile,
+      parquetStagingFile,
     });
+    signal?.throwIfAborted();
+    const parquet = await _loadStagedParquet({ client, options, parquetData });
     parquetLoaded = true;
     signal?.throwIfAborted();
     result = await _getCsvLoadResult({
+      ...options,
       ...parseState,
       parquet,
-      signal,
       client,
-      datasetDuckDbLease: options.datasetDuckDbLease,
       parquetData,
-      tableName: options.tableName,
     });
   } finally {
-    try {
-      await client.closeConnection(conn);
-    } finally {
-      // A successful nested load has made the table readable. Cancellation
-      // can still arrive before the CSV connection finishes closing.
-      if (parquetLoaded && signal?.aborted) {
-        try {
-          await client.dropTableViewAndFile({
-            tableOrViewName: options.tableName,
-            datasetDuckDbLease: options.datasetDuckDbLease,
-          });
-        } finally {
-          DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(options.tableName);
-        }
-      }
-    }
+    await _finishCsvLoad({ client, conn, options, parquetLoaded });
   }
   signal?.throwIfAborted();
   return result;

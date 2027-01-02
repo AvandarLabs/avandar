@@ -23,15 +23,10 @@ type Props = {
   renderFallback: (canEdit: boolean) => ReactNode;
 };
 
-/** Opens the saved draft for the account that reached the page's view address. */
-export function DraftReaderView({
+function useDraftRead({
   dataPageId,
   accountId,
-  name,
-  workspaceSlug,
-  tileId,
-  renderFallback,
-}: Readonly<Props>): ReactNode {
+}: Readonly<Pick<Props, "dataPageId" | "accountId">>) {
   const user = useCurrentUser();
   const query = useDataPageDraft({ dataPageId, expectedAccountId: accountId });
   const canRender =
@@ -44,6 +39,37 @@ export function DraftReaderView({
       : undefined;
   }, [draft]);
 
+  return { user, query, preview, read };
+}
+
+function _renderDraftProblem(onRetry: () => void): ReactNode {
+  return (
+    <Paper maw={720} mx="auto" p={0}>
+      <DataPageProblem onRetry={onRetry} />
+    </Paper>
+  );
+}
+
+function _renderBrokenPage(
+  options: Readonly<Pick<Props, "name" | "workspaceSlug">>,
+): ReactNode {
+  return (
+    <Paper maw={720} mx="auto" p={0}>
+      <BrokenPageNotice {...options} />
+    </Paper>
+  );
+}
+
+/**
+ * Opens the saved draft for the account that reached the page's view address.
+ */
+export function DraftReaderView(options: Readonly<Props>): ReactNode {
+  const { name, renderFallback, ...draftPageProps } = options;
+  const { dataPageId, accountId, workspaceSlug } = draftPageProps;
+  const { user, query, preview, read } = useDraftRead({
+    dataPageId,
+    accountId,
+  });
   if (user?.id !== accountId) {
     return null;
   }
@@ -51,15 +77,9 @@ export function DraftReaderView({
     return <DataPageSkeleton withToolbar={false} />;
   }
   if (query.isError) {
-    return (
-      <Paper maw={720} mx="auto" p={0}>
-        <DataPageProblem
-          onRetry={() => {
-            void query.refetch();
-          }}
-        />
-      </Paper>
-    );
+    return _renderDraftProblem(() => {
+      void query.refetch();
+    });
   }
   if (preview?.kind === "not-found") {
     throw notFound();
@@ -74,21 +94,14 @@ export function DraftReaderView({
     return <ReloadNotice dataPageId={dataPageId} withPaper />;
   }
   if (read.status === "invalid") {
-    return (
-      <Paper maw={720} mx="auto" p={0}>
-        <BrokenPageNotice name={name} workspaceSlug={workspaceSlug} />
-      </Paper>
-    );
+    return _renderBrokenPage({ name, workspaceSlug });
   }
 
   return (
     <DraftReaderPage
-      accountId={accountId}
+      {...draftPageProps}
       canEdit={preview.canEdit}
-      dataPageId={dataPageId}
       document={read.document}
-      tileId={tileId}
-      workspaceSlug={workspaceSlug}
     />
   );
 }

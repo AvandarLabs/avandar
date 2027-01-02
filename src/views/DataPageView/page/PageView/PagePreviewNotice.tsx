@@ -18,29 +18,13 @@ type Props = {
   onShowSpot: (blockId: string) => void;
 };
 
-/** Explains what PageReaderView leaves out and how the author can address it. */
-export function PagePreviewNotice({
-  document,
-  choices,
-  dataPageId,
-  onShowSpot,
-}: Readonly<Props>): ReactNode {
+function useUnsupportedPreview(
+  dataPageId: DataPage.Id | undefined,
+): () => ReactNode {
   const { t } = useLingui();
-  const { alreadyTried, isReloading, isOffline, onReload } = usePageReload(dataPageId);
-  const { hasUnknownBlock, spots, hasContent, defaults } = useMemo(() => {
-    const hasUnknownBlock = DataPageDocument.getBlocksInReadingOrder(document).some((block) => {
-      return block.type === "unknown";
-    });
-    const spots = getViewSpots(document);
-    return {
-      hasUnknownBlock,
-      spots,
-      hasContent: hasReadableContent(document),
-      defaults: FilterChoices.fromDocument(document),
-    };
-  }, [document]);
-
-  if (hasUnknownBlock) {
+  const { alreadyTried, isReloading, isOffline, onReload } =
+    usePageReload(dataPageId);
+  return () => {
     return (
       <>
         {t`One part can't be shown in this version of Avandar.`}{" "}
@@ -57,10 +41,48 @@ export function PagePreviewNotice({
           >{t`Reload`}</Anchor>
         )}
         {isOffline ? (
-          <> <span role="status">{t`No connection. Check your internet, then choose "Reload" again.`}</span></>
+          <>
+            {" "}
+            <span role="status">{t`No connection. Check your internet, then choose "Reload" again.`}</span>
+          </>
         ) : null}
       </>
     );
+  };
+}
+
+function usePreviewContent(document: DataPageDocument.T) {
+  return useMemo(() => {
+    const hasUnsupportedBlock = DataPageDocument.getBlocksInReadingOrder(
+      document,
+    ).some((block) => {
+      return block.type === "unknown";
+    });
+    return {
+      hasUnknownBlock: hasUnsupportedBlock,
+      spots: getViewSpots(document),
+      hasContent: hasReadableContent(document),
+      defaults: FilterChoices.fromDocument(document),
+    };
+  }, [document]);
+}
+
+/**
+ * Explains what PageReaderView leaves out and how the author can address it.
+ */
+export function PagePreviewNotice({
+  document,
+  choices,
+  dataPageId,
+  onShowSpot,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const renderUnsupported = useUnsupportedPreview(dataPageId);
+  const { hasUnknownBlock, spots, hasContent, defaults } =
+    usePreviewContent(document);
+
+  if (hasUnknownBlock) {
+    return renderUnsupported();
   }
 
   const first = spots[0];
@@ -71,7 +93,13 @@ export function PagePreviewNotice({
           one: "# empty spot is left out.",
           other: "# empty spots are left out.",
         })}{" "}
-        <Anchor component="button" type="button" onClick={() => { onShowSpot(first.blockId); }}>
+        <Anchor
+          component="button"
+          type="button"
+          onClick={() => {
+            onShowSpot(first.blockId);
+          }}
+        >
           {t`Show the first`}
         </Anchor>
       </>

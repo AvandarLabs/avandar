@@ -1,7 +1,7 @@
 /** Checks which authored blocks are omitted together. */
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
-import { getLeftOutBlocks } from "./getLeftOutBlocks.ts";
+import { getLeftOutBlocks } from "$/models/DataPage/reader/getLeftOutBlocks/getLeftOutBlocks.ts";
 
 describe("getLeftOutBlocks", () => {
   it("omits an empty box and canvas item without removing content in another item", () => {

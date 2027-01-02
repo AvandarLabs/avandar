@@ -25,12 +25,14 @@ it("lists a source once for each block that reads it", () => {
     },
   };
 
-  expect(getPageSources([
-    number,
-    { ...number, id: "other-total" },
-    map,
-    { ...map, id: "other-map" },
-  ])).toEqual({
+  expect(
+    getPageSources([
+      number,
+      { ...number, id: "other-total" },
+      map,
+      { ...map, id: "other-map" },
+    ]),
+  ).toEqual({
     datasetIds: [datasetId, datasetId],
     caseTypeIds: [],
     mapIds: [mapId, mapId],

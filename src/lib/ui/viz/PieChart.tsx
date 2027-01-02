@@ -1,8 +1,8 @@
 import { DonutChart, PieChart as MantinePieChart } from "@mantine/charts";
 import { useMemo } from "react";
 import { CHART_COLORS } from "@/lib/ui/viz/ChartConstants";
-import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import type { UnknownDataFrame } from "@avandar/utils";
 
 type Props = {
@@ -44,21 +44,9 @@ export function PieChart({
     });
   }, [data, nameKey, valueKey, seriesColors]);
 
-  if (isDonut) {
-    return (
-      <DonutChart
-        component={retainPlotSize ? MeasuredPlotRoot : undefined}
-        data={chartData}
-        size={size}
-        withLabels={withLabels}
-        labelsType={labelsType}
-        valueFormatter={formatChartNumber}
-      />
-    );
-  }
-
+  const Chart = isDonut ? DonutChart : MantinePieChart;
   return (
-    <MantinePieChart
+    <Chart
       component={retainPlotSize ? MeasuredPlotRoot : undefined}
       data={chartData}
       size={size}

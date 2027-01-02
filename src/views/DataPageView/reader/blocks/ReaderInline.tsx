@@ -3,7 +3,10 @@ import { isSafeLinkHref } from "$/models/RichTextDocument/RichTextDocument";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";
 
-function _applyMark(content: ReactNode, mark: DataPageDocument.Mark): ReactNode {
+function _applyMark(
+  content: ReactNode,
+  mark: DataPageDocument.Mark,
+): ReactNode {
   switch (mark.type) {
     case "bold":
       return <strong>{content}</strong>;
@@ -41,9 +44,11 @@ export function ReaderInline({
   }
   return content.map((node, index) => {
     const inline =
-      node.type === "hardBreak"
-        ? <br />
-        : (node.marks?.reduceRight<ReactNode>(_applyMark, node.text) ?? node.text);
+      node.type === "hardBreak" ? (
+        <br />
+      ) : (
+        (node.marks?.reduceRight<ReactNode>(_applyMark, node.text) ?? node.text)
+      );
     return <Fragment key={index}>{inline}</Fragment>;
   });
 }

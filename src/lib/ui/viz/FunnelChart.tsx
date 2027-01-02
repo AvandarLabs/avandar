@@ -1,8 +1,8 @@
 import { FunnelChart as MantineFunnelChart } from "@mantine/charts";
 import { useMemo } from "react";
 import { CHART_COLORS } from "@/lib/ui/viz/ChartConstants";
-import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
+import { MeasuredPlotRoot } from "@/lib/ui/viz/MeasuredPlotRoot";
 import type { UnknownDataFrame } from "@avandar/utils";
 
 type Props = {

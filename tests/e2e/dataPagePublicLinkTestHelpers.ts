@@ -9,15 +9,17 @@ import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
 import { stubTurnstileScript } from "./setup/stubTurnstileScript";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 
+type WithDataPageContextOptions<T> = {
+  browser: Browser;
+  baseURL: string | undefined;
+  hasTouch?: boolean;
+  deviceScaleFactor?: number;
+  run: (context: BrowserContext) => Promise<T>;
+};
+
 /** Supplies an isolated context with an IndexedDB Parquet cache. */
 export async function withDataPageContext<T>(
-  options: Readonly<{
-    browser: Browser;
-    baseURL: string | undefined;
-    hasTouch?: boolean;
-    deviceScaleFactor?: number;
-    run: (context: BrowserContext) => Promise<T>;
-  }>,
+  options: Readonly<WithDataPageContextOptions<T>>,
 ): Promise<T> {
   const { browser, baseURL, hasTouch, run } = options;
   const browserType = browser.browserType();
@@ -26,7 +28,12 @@ export async function withDataPageContext<T>(
     browserType.name() === "webkit"
       ? await mkdtemp(join(tmpdir(), "e2e-data-page-webkit-"))
       : undefined;
-  const contextOptions = { baseURL, hasTouch, deviceScaleFactor: options.deviceScaleFactor, reducedMotion: "reduce" as const };
+  const contextOptions = {
+    baseURL,
+    hasTouch,
+    deviceScaleFactor: options.deviceScaleFactor,
+    reducedMotion: "reduce" as const,
+  };
   try {
     const context = profileDirectory
       ? await browserType.launchPersistentContext(profileDirectory, {

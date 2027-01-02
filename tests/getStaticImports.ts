@@ -98,7 +98,9 @@ export function getStaticImports(entry: string): {
         COMPILER_OPTIONS,
         ts.sys,
       );
-      const importedFile = _getOwnedRuntimePath(resolvedModule?.resolvedFileName);
+      const importedFile = _getOwnedRuntimePath(
+        resolvedModule?.resolvedFileName,
+      );
       if (importedFile !== undefined) {
         if (!files.has(importedFile)) {
           files.set(importedFile, file);

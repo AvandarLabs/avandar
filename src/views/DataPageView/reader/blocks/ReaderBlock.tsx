@@ -30,7 +30,11 @@ export function ReaderBlock({
       return <ReaderContainer container={block} />;
     case "gadget":
       return (
-        <ReaderGadget block={block} isOnPage={isOnPage} numberPlace={numberPlace} />
+        <ReaderGadget
+          block={block}
+          isOnPage={isOnPage}
+          numberPlace={numberPlace}
+        />
       );
     case "image":
       return (

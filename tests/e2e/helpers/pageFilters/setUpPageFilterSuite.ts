@@ -45,7 +45,9 @@ type WithPageOptions = {
 
 /** Opens the page in a context that can keep the datasets' rows. */
 async function _withPage(
-  options: Readonly<WithPageOptions & { seeded: SeededPageFilterData; total: number }>,
+  options: Readonly<
+    WithPageOptions & { seeded: SeededPageFilterData; total: number }
+  >,
 ): Promise<void> {
   const { browser, baseURL, e2eWorkerDb, language, run, seeded } = options;
   await withDataPageContext({
@@ -63,7 +65,9 @@ async function _withPage(
         language,
       });
       await expect(
-        getPageFilterBlock({ page, name: "total" }).getByText(String(options.total)),
+        getPageFilterBlock({ page, name: "total" }).getByText(
+          String(options.total),
+        ),
       ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
@@ -73,10 +77,13 @@ async function _withPage(
 }
 
 /** Saves a map and imports the datasets before the specs of a suite run. */
-function _seedBeforeAll(
-  seeded: SeededPageFilterData,
-  caseRows: ReadonlyArray<Record<string, string | number>>,
-): void {
+function _seedBeforeAll({
+  seeded,
+  caseRows,
+}: Readonly<{
+  seeded: SeededPageFilterData;
+  caseRows: ReadonlyArray<Record<string, string | number>>;
+}>): void {
   test.beforeAll(async ({ e2eWorkerDb }) => {
     const admin = createSupabaseAdminClient();
     seeded.workspaceId = await getWorkspaceIdBySlug({
@@ -152,21 +159,25 @@ function _removeAfterAll(seeded: SeededPageFilterData): void {
  * Registers the hooks that seed and remove a suite's data. Call it inside a
  * `test.describe`, and open the page with what it returns.
  */
-export function setUpPageFilterSuite(options?: Readonly<{
-  caseRows?: ReadonlyArray<Record<string, string | number>>;
-}>): {
+export function setUpPageFilterSuite(
+  options?: Readonly<{
+    caseRows?: ReadonlyArray<Record<string, string | number>>;
+  }>,
+): {
   withPage: (options: Readonly<WithPageOptions>) => Promise<void>;
 } {
   const seeded: SeededPageFilterData = { datasetIds: {} };
   const suiteRows = options?.caseRows ?? CASE_ROWS;
-  _seedBeforeAll(seeded, suiteRows);
+  _seedBeforeAll({ seeded, caseRows: suiteRows });
   _removeAfterAll(seeded);
   return {
-    withPage: async (options) => {
+    withPage: async (pageOptions) => {
       await _withPage({
-        ...options,
+        ...pageOptions,
         seeded,
-        total: (suiteRows).reduce((sum, row) => sum + Number(row.cases), 0),
+        total: suiteRows.reduce((sum, row) => {
+          return sum + Number(row.cases);
+        }, 0),
       });
     },
   };

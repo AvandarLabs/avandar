@@ -1858,7 +1858,8 @@ msgstr "Onyesha kichwa"
 #: src/views/DataPageView/page/PageView/PagePreviewNotice.tsx
 msgid "{0, plural, one {# empty spot is left out.} other {# empty spots are "
 "left out.}}"
-msgstr "{0, plural, one {Nafasi # tupu imeachwa.} other {Nafasi # tupu zimeachwa.}}"
+msgstr "{0, plural, one {Nafasi # tupu imeachwa.} other {Nafasi # tupu "
+"zimeachwa.}}"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
@@ -13007,7 +13008,8 @@ msgstr "Ondoa kichujio cha safu"
 
 #: src/views/DataPageView/DraftReaderView/DraftReaderPage.tsx
 msgid "Draft. Only people who can edit this page can see it."
-msgstr "Rasimu. Watu wanaoweza kuhariri ukurasa huu pekee ndio wanaoweza kuuona."
+msgstr "Rasimu. Watu wanaoweza kuhariri ukurasa huu pekee ndio wanaoweza "
+"kuuona."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCardBody.tsx
 msgid "Let people create cases by hand too"

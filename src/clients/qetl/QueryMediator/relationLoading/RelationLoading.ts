@@ -206,6 +206,53 @@ function _getRecordedProjectionKey({
   );
 }
 
+async function _loadQueryableRelation({
+  options,
+  relation,
+}: Readonly<{
+  options: Readonly<LoadRelationBytesOptions>;
+  relation: LoadRelationBytesOptions["relations"][number];
+}>): Promise<void> {
+  options.signal?.throwIfAborted();
+  const replacements =
+    options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
+    [];
+  if (options.signal) {
+    QueryableRelationColumns.forget(relation.datasetId);
+  }
+  await DuckDbClient.loadParquet({
+    ...(options.signal ? { signal: options.signal } : {}),
+    tableName: relation.datasetId,
+    blob: relation.parquetBlob,
+    datasetDuckDbLease: options.datasetDuckDbLease,
+    filtersColumnReplacementsToFile:
+      relation.columns === "all" && relation.definition?.kind === "virtual_sql",
+    columnReplacements: makeIdLookupRecord(
+      replacements.filter((replacement) => {
+        return _isReplacementInLoadedRelation({
+          loadedColumns: relation.columns,
+          replacement,
+        });
+      }),
+      { key: "originalName" },
+    ),
+  });
+  // Cancellation can race a successful load's return to this caller.
+  if (options.signal?.aborted) {
+    DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(relation.datasetId);
+    options.signal.throwIfAborted();
+  }
+  QueryableRelationColumns.remember({
+    datasetId: relation.datasetId,
+    columns: relation.columns,
+    staleAt: relation.staleAt,
+    projectionKey: _getRecordedProjectionKey({
+      columnReplacements: options.columnReplacements,
+      datasetId: relation.datasetId,
+    }),
+  });
+}
+
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, each with its own replacements narrowed to the
@@ -215,46 +262,8 @@ async function _loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
 ): Promise<void> {
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
-  const loads = options.relations.map(async (relation) => {
-    options.signal?.throwIfAborted();
-    const replacements =
-      options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
-      [];
-    if (options.signal) {
-      QueryableRelationColumns.forget(relation.datasetId);
-    }
-    await DuckDbClient.loadParquet({
-      ...(options.signal ? { signal: options.signal } : {}),
-      tableName: relation.datasetId,
-      blob: relation.parquetBlob,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      filtersColumnReplacementsToFile:
-        relation.columns === "all" &&
-        relation.definition?.kind === "virtual_sql",
-      columnReplacements: makeIdLookupRecord(
-        replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation({
-            loadedColumns: relation.columns,
-            replacement,
-          });
-        }),
-        { key: "originalName" },
-      ),
-    });
-    // Cancellation can race a successful load's return to this caller.
-    if (options.signal?.aborted) {
-      DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(relation.datasetId);
-      options.signal.throwIfAborted();
-    }
-    QueryableRelationColumns.remember({
-      datasetId: relation.datasetId,
-      columns: relation.columns,
-      staleAt: relation.staleAt,
-      projectionKey: _getRecordedProjectionKey({
-        columnReplacements: options.columnReplacements,
-        datasetId: relation.datasetId,
-      }),
-    });
+  const loads = options.relations.map((relation) => {
+    return _loadQueryableRelation({ options, relation });
   });
   try {
     await Promise.all(loads);

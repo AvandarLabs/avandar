@@ -1,6 +1,6 @@
 /** Checks number pairing when row columns stack on a phone. */
 import { describe, expect, it } from "vitest";
-import { getNumberPlaces } from "./getNumberPlaces.ts";
+import { getNumberPlaces } from "$/models/DataPage/reader/getNumberPlaces/getNumberPlaces.ts";
 
 describe("getNumberPlaces", () => {
   it("four numbers make two pairs", () => {

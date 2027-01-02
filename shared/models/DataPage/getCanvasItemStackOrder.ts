@@ -9,7 +9,7 @@ const STACK_BAND_PX = 32;
  * edge within each line. The stored items retain their paint order.
  */
 export function getCanvasItemStackOrder(
-  boxes: readonly Readonly<{ x: number; y: number }>[],
+  boxes: ReadonlyArray<Readonly<{ x: number; y: number }>>,
 ): number[] {
   const byTop = boxes
     .map((box, index) => {

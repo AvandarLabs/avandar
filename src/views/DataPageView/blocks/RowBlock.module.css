@@ -91,14 +91,16 @@
     grid-column: 1 / -1;
   }
 
-  .rowBlock:has(> .rowBlockColumn[data-number-place]) > .rowBlockColumn[data-number-place="start"],
-  .rowBlock:has(> .rowBlockColumn[data-number-place]) > .rowBlockColumn[data-number-place="end"] {
-    grid-column: auto / span 1;
-  }
-
   /* The line that wide pages have between two numbers. */
   .rowBlock > .rowBlockColumn[data-number-place="end"] {
     --number-line: 1px;
+  }
+
+  .rowBlock:has(> .rowBlockColumn[data-number-place])
+    > .rowBlockColumn[data-number-place="start"],
+  .rowBlock:has(> .rowBlockColumn[data-number-place])
+    > .rowBlockColumn[data-number-place="end"] {
+    grid-column: auto / span 1;
   }
 
   .rowBlockStack:has(> [data-number-place]) {

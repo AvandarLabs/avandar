@@ -47,6 +47,123 @@ type SnapshotOptions = {
   conceptSources?: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
 };
 
+type SnapshotTraversal = {
+  workspaceId: Workspace.Id;
+  readable: ReadonlyMap<Dataset.Id, Dataset.T>;
+  datasetsById: Map<Dataset.Id, Dataset.T>;
+  definitionsById: Map<Dataset.Id, VirtualDataset.T>;
+  visiting: Set<Dataset.Id>;
+  checked: Set<Dataset.Id>;
+  sources: SnapshotOptions["conceptSources"];
+};
+
+async function _loadMissingDefinitions({
+  traversal,
+  missing,
+}: Readonly<{
+  traversal: SnapshotTraversal;
+  missing: Dataset.Id[];
+}>): Promise<boolean> {
+  const { workspaceId, definitionsById } = traversal;
+  const rows = await VirtualDatasetClient.getAll({
+    where: {
+      workspace_id: { eq: workspaceId },
+      dataset_id: { in: missing },
+    },
+  });
+  const matches = rows.filter((row) => {
+    return row.workspaceId === workspaceId && missing.includes(row.datasetId);
+  });
+  matches.forEach((row) => {
+    definitionsById.set(row.datasetId, row);
+  });
+  return (
+    matches.length === missing.length &&
+    missing.every((id) => {
+      return definitionsById.has(id);
+    })
+  );
+}
+
+async function _visitDatasetBranch({
+  id,
+  traversal,
+}: Readonly<{
+  id: Dataset.Id;
+  traversal: SnapshotTraversal;
+}>): Promise<boolean> {
+  const { workspaceId, definitionsById, visiting, checked } = traversal;
+  const dependencies = _getDependencies(definitionsById.get(id)?.rawSql);
+  if (!dependencies) {
+    return false;
+  }
+  const { datasetIds, conceptIds } = dependencies;
+  if (conceptIds.length > 0) {
+    traversal.sources ??= (await loadReaderMapConcepts(workspaceId)).sources;
+    const mapped = getDatasetIdsFromReaderMapConcepts({
+      conceptIds,
+      sources: traversal.sources,
+    });
+    if (!mapped) {
+      return false;
+    }
+    datasetIds.push(...mapped);
+  }
+  visiting.add(id);
+  const granted = await _visitDatasets({ ids: datasetIds, traversal });
+  visiting.delete(id);
+  if (granted) {
+    checked.add(id);
+  }
+  return granted;
+}
+
+async function _visitDatasets({
+  ids,
+  traversal,
+}: Readonly<{
+  ids: readonly Dataset.Id[];
+  traversal: SnapshotTraversal;
+}>): Promise<boolean> {
+  const { readable, datasetsById, definitionsById, visiting, checked } =
+    traversal;
+  const complete = ids.every((id) => {
+    const dataset = readable.get(id);
+    if (!dataset || visiting.has(id)) {
+      return false;
+    }
+    datasetsById.set(id, dataset);
+    return true;
+  });
+  if (!complete) {
+    return false;
+  }
+  const pending = [...new Set(ids)].filter((id) => {
+    return readable.get(id)?.sourceType === "virtual" && !checked.has(id);
+  });
+  const missing = pending.filter((id) => {
+    return !definitionsById.has(id);
+  });
+  if (
+    missing.length > 0 &&
+    !(await _loadMissingDefinitions({ traversal, missing }))
+  ) {
+    return false;
+  }
+
+  // Complete each branch before following a sibling that may reuse it.
+  return promiseReduce<Dataset.Id, boolean>(
+    pending,
+    async (allowed, id) => {
+      if (!allowed || checked.has(id)) {
+        return allowed;
+      }
+      return await _visitDatasetBranch({ id, traversal });
+    },
+    true,
+  );
+}
+
 /**
  * Returns the exact records useReaderMapGrant checks for a live reader map.
  * Missing or circular dependencies deny the map. A failed metadata request
@@ -59,77 +176,16 @@ export async function loadReaderMapVirtualSnapshot({
   datasets,
   conceptSources,
 }: Readonly<SnapshotOptions>): Promise<VirtualDatasetSnapshot | false> {
-  const readable = makeIdLookupMap(datasets);
-  const datasetsById = new Map<Dataset.Id, Dataset.T>();
-  const definitionsById = new Map<Dataset.Id, VirtualDataset.T>();
-  const visiting = new Set<Dataset.Id>();
-  const checked = new Set<Dataset.Id>();
-  let sources = conceptSources;
-
-  const visit = async (ids: readonly Dataset.Id[]): Promise<boolean> => {
-    const complete = ids.every((id) => {
-      const dataset = readable.get(id);
-      if (!dataset || visiting.has(id)) {
-        return false;
-      }
-      datasetsById.set(id, dataset);
-      return true;
-    });
-    if (!complete) {
-      return false;
-    }
-    const pending = [...new Set(ids)].filter((id) => {
-      return readable.get(id)?.sourceType === "virtual" && !checked.has(id);
-    });
-    const missing = pending.filter((id) => !definitionsById.has(id));
-    if (missing.length > 0) {
-      const rows = await VirtualDatasetClient.getAll({
-        where: { workspace_id: { eq: workspaceId }, dataset_id: { in: missing } },
-      });
-      const matches = rows.filter((row) => {
-        return row.workspaceId === workspaceId && missing.includes(row.datasetId);
-      });
-      matches.forEach((row) => {
-        definitionsById.set(row.datasetId, row);
-      });
-      if (
-        matches.length !== missing.length ||
-        missing.some((id) => !definitionsById.has(id))
-      ) {
-        return false;
-      }
-    }
-
-    // A sibling may share a dependency. Only ancestors of this branch
-    // indicate a cycle, so finish one branch before entering another.
-    return promiseReduce<Dataset.Id, boolean>(pending, async (allowed, id) => {
-      if (!allowed || checked.has(id)) {
-        return allowed;
-      }
-      const dependencies = _getDependencies(definitionsById.get(id)?.rawSql);
-      if (!dependencies) {
-        return false;
-      }
-      const { datasetIds, conceptIds } = dependencies;
-      if (conceptIds.length > 0) {
-        sources ??= (await loadReaderMapConcepts(workspaceId)).sources;
-        const mapped = getDatasetIdsFromReaderMapConcepts({ conceptIds, sources });
-        if (!mapped) {
-          return false;
-        }
-        datasetIds.push(...mapped);
-      }
-      visiting.add(id);
-      const granted = await visit(datasetIds);
-      visiting.delete(id);
-      if (granted) {
-        checked.add(id);
-      }
-      return granted;
-    }, true);
+  const traversal: SnapshotTraversal = {
+    workspaceId,
+    readable: makeIdLookupMap(datasets),
+    datasetsById: new Map(),
+    definitionsById: new Map(),
+    visiting: new Set(),
+    checked: new Set(),
+    sources: conceptSources,
   };
-
-  if (!(await visit(rootIds))) {
+  if (!(await _visitDatasets({ ids: rootIds, traversal }))) {
     return false;
   }
   return {
@@ -137,7 +193,7 @@ export async function loadReaderMapVirtualSnapshot({
     revocation: new AbortController(),
     userId,
     workspaceId,
-    datasetsById,
-    definitionsById,
+    datasetsById: traversal.datasetsById,
+    definitionsById: traversal.definitionsById,
   };
 }

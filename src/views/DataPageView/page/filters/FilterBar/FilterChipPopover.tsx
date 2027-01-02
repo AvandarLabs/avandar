@@ -1,8 +1,8 @@
 import { useMergedRef } from "@mantine/hooks";
 import { useRef } from "react";
-import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
 import { FilterPopover } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopover";
 import { FilterPopoverShell } from "@/views/DataPageView/page/filters/FilterEditors/FilterPopoverShell";
+import { useRoomierSide } from "@/views/DataPageView/page/filters/useRoomierSide/useRoomierSide";
 import { FilterChipButton } from "./FilterChipButton";
 import type { ComponentProps, ReactNode, Ref } from "react";
 

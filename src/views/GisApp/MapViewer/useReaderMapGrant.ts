@@ -1,20 +1,7 @@
-import { useQuery } from "@avandar/query-hooks";
-import { where } from "@avandar/utils";
-import { useQueryClient } from "@tanstack/react-query";
-import { useId, useMemo } from "react";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
-import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
-import { resolveRenderJitterSalt } from "@/views/GisApp/layers/resolveRenderJitterSalt/resolveRenderJitterSalt";
-import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
-import { loadReaderMapVirtualSnapshot } from "./loadReaderMapVirtualSnapshot";
 import {
-  getDatasetIdsFromReaderMapConcepts,
-  getReaderMapDependenciesFromConfig,
-  loadReaderMapConcepts,
-} from "./readerMapDependencyHelpers";
+  isReaderObservationSettled,
+  useReaderMapObservations,
+} from "./useReaderMapObservations";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { User } from "$/models/User/User";
 import type { VirtualDatasetSnapshot } from "@/clients/qetl/QueryMediator/QueryMediator.types";
@@ -31,174 +18,76 @@ type ReaderMapGrant =
       kind: "ready";
       avaMap: AvaMap.T;
       jitterSalt: string;
-      metadata: MapLayerMetadata & { virtualDatasetSnapshot: VirtualDatasetSnapshot };
+      metadata: MapLayerMetadata & {
+        virtualDatasetSnapshot: VirtualDatasetSnapshot;
+      };
     };
 
-const ACCESS_QUERY_OPTIONS = {
-  staleTime: 0,
-  gcTime: 0,
-  refetchOnMount: "always",
-  refetchOnReconnect: "always",
-  refetchOnWindowFocus: "always",
-  meta: { persist: false },
-} as const;
+type ReaderGrantObservation = ReturnType<typeof useReaderMapObservations>;
 
-function _isSettled(query: UseQueryResult): boolean {
-  return query.isFetchedAfterMount && !query.isFetching && !query.isPaused;
+function _getInputChecks({
+  concept,
+  dataset,
+  salt,
+  snapshot,
+  column,
+}: Readonly<
+  Omit<ReaderGrantObservation, "checkingRoles" | "map" | "queryClient">
+>): UseQueryResult[] {
+  const { saltQuery } = salt;
+  const { conceptIds, conceptQuery } = concept;
+  const { datasetIds, datasetQuery } = dataset;
+  const { needsSnapshot, virtualQuery } = snapshot;
+  const { needsColumns, columnQuery } = column;
+  const checks: UseQueryResult[] = [saltQuery];
+  if (conceptIds.length > 0) {
+    checks.push(conceptQuery);
+  }
+  if (datasetIds.length > 0) {
+    checks.push(datasetQuery);
+  }
+  if (needsSnapshot) {
+    checks.push(virtualQuery);
+  }
+  if (needsColumns) {
+    checks.push(columnQuery);
+  }
+  return checks;
 }
 
-/**
- * Checks the map and all its input datasets for ReaderMapViewerAccess.
- * Every observation is private to this reader and retains its client's
- * query key prefix, so workspace invalidation triggers a fresh check.
- */
-export function useReaderMapGrant({
-  source,
-  userId,
-  checkingRoles,
-}: Readonly<{
-  source: Extract<MapViewerSource, { type: "live" }>;
-  userId: User.Id;
-  checkingRoles: boolean;
-}>): ReaderMapGrant {
-  const { mapId, workspaceId } = source;
-  const readerId = useId();
-  const queryClient = useQueryClient();
-  const scope = ["data-page-map-reader", readerId, userId, workspaceId];
-  const [, , mapQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    // Leave the active key while roles refresh. Returning to it starts a
-    // fresh map check while preserving this reader's interaction state.
-    queryKey: [
-      ...AvaMapClient.QueryKeys.getById({ id: mapId }),
-      ...scope,
-      checkingRoles,
-    ],
-    enabled: !checkingRoles,
-    queryFn: async () => {
-      return { map: await AvaMapClient.getById({ id: mapId }) };
-    },
+function _getInputFailure(
+  checks: readonly UseQueryResult[],
+): ReaderMapGrant | undefined {
+  const failures = checks.filter((query) => {
+    return isReaderObservationSettled(query) && query.isError;
   });
-  const map =
-    _isSettled(mapQuery) && mapQuery.isSuccess ? mapQuery.data.map : undefined;
-  const readableMap =
-    map?.id === mapId && map.workspaceId === workspaceId ? map : undefined;
-  const dependencies = useMemo(() => {
-    return readableMap
-      ? getReaderMapDependenciesFromConfig(readableMap.config)
-      : undefined;
-  }, [readableMap]);
-  const inWorkspace = where("workspace_id", "eq", workspaceId);
-  const conceptIds = dependencies?.conceptIds ?? [];
-  const [, , conceptQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    queryKey: [
-      ...ConceptAttributeClient.QueryKeys.getAll(inWorkspace),
-      ...scope,
-      mapId,
-      mapQuery.dataUpdatedAt,
-      conceptIds,
-    ],
-    enabled: conceptIds.length > 0,
-    queryFn: async () => {
-      const { attributes, sources } = await loadReaderMapConcepts(workspaceId);
-      return {
-        attributes: attributes.filter((field) => conceptIds.includes(field.conceptId)),
-        sources,
-      };
-    },
-  });
-  const concepts =
-    _isSettled(conceptQuery) && conceptQuery.isSuccess
-      ? conceptQuery.data
-      : undefined;
-  const mappedIds = conceptIds.length === 0
-    ? []
-    : concepts && getDatasetIdsFromReaderMapConcepts({
-        conceptIds,
-        sources: concepts.sources,
-      });
-  const datasetIds = dependencies && mappedIds
-    ? [...new Set([...dependencies.datasetIds, ...mappedIds])]
-    : [];
-  const [, , datasetQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    queryKey: [
-      ...DatasetClient.QueryKeys.getAll(inWorkspace),
-      ...scope,
-      mapId,
-      mapQuery.dataUpdatedAt,
-      datasetIds,
-    ],
-    enabled: datasetIds.length > 0,
-    queryFn: () => {
-      return DatasetClient.getAll(inWorkspace);
-    },
-  });
-  const [, , saltQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    queryKey: [...AvaMapClient.QueryKeys.getJitterSalt({ mapId }), ...scope],
-    enabled: readableMap !== undefined,
-    queryFn: async () => {
-      return { salt: await AvaMapClient.getJitterSalt({ mapId }) };
-    },
-  });
+  return failures.length > 0
+    ? {
+        kind: "failed",
+        retry: () => {
+          failures.forEach((query) => {
+            void query.refetch();
+          });
+        },
+      }
+    : undefined;
+}
 
-  const mapSalt = saltQuery.data?.salt;
-  const jitterSalt = useMemo(() => {
-    return resolveRenderJitterSalt(mapSalt);
-  }, [mapSalt]);
-  const datasets = datasetIds.length === 0
-    ? []
-    : _isSettled(datasetQuery) && datasetQuery.isSuccess
-      ? datasetQuery.data
-      : undefined;
-  const granted = datasets && hasMapDatasetAccess(datasetIds, datasets);
-  // An empty set of virtual definitions also scopes execution. A changed
-  // case type mapping must not introduce an unchecked virtual source.
-  const needsSnapshot = Boolean(granted && dependencies && mappedIds);
-  const snapshotKey = [
-    ...VirtualDatasetClient.QueryKeys.getAll(inWorkspace),
-    ...scope,
-    mapId,
-    datasetQuery.dataUpdatedAt,
-    conceptQuery.dataUpdatedAt,
-    datasetIds,
-  ];
-  const [, , virtualQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    queryKey: snapshotKey,
-    enabled: needsSnapshot,
-    queryFn: () => {
-      return loadReaderMapVirtualSnapshot({
-        workspaceId,
-        userId,
-        rootIds: datasetIds,
-        datasets: datasets ?? [],
-        conceptSources: concepts?.sources,
-      });
-    },
+function _hasCompletedChecks(checks: readonly UseQueryResult[]): boolean {
+  return checks.every((query) => {
+    return isReaderObservationSettled(query) && query.isSuccess;
   });
-  const virtualDatasetSnapshot =
-    needsSnapshot && _isSettled(virtualQuery) && virtualQuery.isSuccess
-      ? virtualQuery.data
-      : undefined;
-  const needsColumns = Boolean(virtualDatasetSnapshot && datasetIds.length > 0);
-  const [, , columnQuery] = useQuery({
-    ...ACCESS_QUERY_OPTIONS,
-    queryKey: [
-      ...DatasetColumnClient.QueryKeys.getAll(inWorkspace),
-      ...scope,
-      mapId,
-      datasetQuery.dataUpdatedAt,
-    ],
-    enabled: needsColumns,
-    queryFn: () => {
-      return DatasetColumnClient.getAll(inWorkspace);
-    },
-  });
+}
 
-  if (checkingRoles || !_isSettled(mapQuery)) {
+function _readObservedAccess(
+  options: Readonly<ReaderGrantObservation>,
+): ReaderMapGrant {
+  const { checkingRoles, map, concept, dataset, snapshot } = options;
+  const { mapQuery, readableMap, dependencies } = map;
+  const { concepts, mappedIds } = concept;
+  const { datasets, granted } = dataset;
+  const { virtualDatasetSnapshot } = snapshot;
+  if (checkingRoles || !isReaderObservationSettled(mapQuery)) {
     return { kind: "loading" };
   }
   if (mapQuery.isError) {
@@ -219,38 +108,39 @@ export function useReaderMapGrant({
     return { kind: "noAccess" };
   }
 
-  const checks: UseQueryResult[] = [saltQuery];
-  if (conceptIds.length > 0) {
-    checks.push(conceptQuery);
+  const checks = _getInputChecks(options);
+  const failure = _getInputFailure(checks);
+  if (failure) {
+    return failure;
   }
-  if (datasetIds.length > 0) {
-    checks.push(datasetQuery);
-  }
-  if (needsSnapshot) {
-    checks.push(virtualQuery);
-  }
-  if (needsColumns) {
-    checks.push(columnQuery);
-  }
-  const failures = checks.filter((query) => {
-    return _isSettled(query) && query.isError;
-  });
-  if (failures.length > 0) {
-    return {
-      kind: "failed",
-      retry: () => {
-        failures.forEach((query) => {
-          void query.refetch();
-        });
-      },
-    };
-  }
-  const ready = checks.every((query) => {
-    return _isSettled(query) && query.isSuccess;
-  });
-  if (!datasets || !virtualDatasetSnapshot || !ready) {
+
+  if (!datasets || !virtualDatasetSnapshot || !_hasCompletedChecks(checks)) {
     return { kind: "loading" };
   }
+  return _createReaderGrant({
+    ...options,
+    readableMap,
+    datasets,
+    virtualDatasetSnapshot,
+  });
+}
+
+type ReadyGrant = Pick<
+  ReaderGrantObservation,
+  "concept" | "salt" | "snapshot" | "column" | "queryClient"
+> & {
+  readableMap: AvaMap.T;
+  datasets: NonNullable<ReaderGrantObservation["dataset"]["datasets"]>;
+  virtualDatasetSnapshot: VirtualDatasetSnapshot;
+};
+
+function _createReaderGrant(options: Readonly<ReadyGrant>): ReaderMapGrant {
+  const { readableMap, datasets, virtualDatasetSnapshot, queryClient } =
+    options;
+  const { jitterSalt } = options.salt;
+  const { snapshotQuery } = options.snapshot;
+  const { columnQuery, needsColumns } = options.column;
+  const { concepts } = options.concept;
   return {
     kind: "ready",
     avaMap: readableMap,
@@ -262,12 +152,29 @@ export function useReaderMapGrant({
         // A previous zoom can finish after a fresh grant under this key.
         // Only withdraw the exact snapshot the failing layer used.
         queryClient.setQueryData<VirtualDatasetSnapshot | false>(
-          snapshotKey,
-          (current) => current && current.grantId === grantId ? false : undefined,
+          snapshotQuery.queryKey,
+          (current) => {
+            return current && current.grantId === grantId ? false : undefined;
+          },
         );
       },
       datasetColumns: needsColumns ? columnQuery.data : [],
       conceptAttributes: concepts?.attributes,
     },
   };
+}
+
+/**
+ * Checks the map and all its input datasets for ReaderMapViewerAccess.
+ * Every observation is private to this reader and retains its client's
+ * query key prefix, so workspace invalidation triggers a fresh check.
+ */
+export function useReaderMapGrant(
+  options: Readonly<{
+    source: Extract<MapViewerSource, { type: "live" }>;
+    userId: User.Id;
+    checkingRoles: boolean;
+  }>,
+): ReaderMapGrant {
+  return _readObservedAccess(useReaderMapObservations(options));
 }

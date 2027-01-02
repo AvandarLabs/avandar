@@ -12,7 +12,9 @@ type Props = {
   display: MapViewerDisplay;
 };
 
-/** Draws the map authorized by LiveMapViewerContent or ReaderMapViewerAccess. */
+/**
+ * Draws the map authorized by LiveMapViewerContent or ReaderMapViewerAccess.
+ */
 export function LiveMapViewerCanvas({
   avaMap,
   jitterSalt,

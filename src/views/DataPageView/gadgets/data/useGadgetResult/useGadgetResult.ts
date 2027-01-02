@@ -101,6 +101,28 @@ type UseGadgetResultOptions = {
   isReleased?: boolean;
 };
 
+type GadgetResult = {
+  load: GadgetLoad | undefined;
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  retry: () => void;
+};
+
+function _makeGadgetRequest({
+  block,
+  checkMapAccessInViewer,
+}: Readonly<{
+  block: DataPageDocument.GadgetBlock;
+  checkMapAccessInViewer: boolean;
+}>): GadgetDataRequest {
+  return {
+    ...makeGadgetDataRequestFromBlock(block),
+    ...(checkMapAccessInViewer
+      ? { checkMapAccessInViewer: true as const }
+      : {}),
+  };
+}
+
 /** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
@@ -109,18 +131,10 @@ export function useGadgetResult({
   isReady,
   checkMapAccessInViewer = false,
   isReleased = false,
-}: Readonly<UseGadgetResultOptions>): {
-  load: GadgetLoad | undefined;
-  isLoading: boolean;
-  isPlaceholderData: boolean;
-  retry: () => void;
-} {
+}: Readonly<UseGadgetResultOptions>): GadgetResult {
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
-  const request = {
-    ...makeGadgetDataRequestFromBlock(block),
-    ...(checkMapAccessInViewer ? { checkMapAccessInViewer: true as const } : {}),
-  };
+  const request = _makeGadgetRequest({ block, checkMapAccessInViewer });
   const [load, , query] = useQuery({
     enabled: isReady,
     /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --

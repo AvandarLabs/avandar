@@ -37,6 +37,13 @@ function _closeOnEscape({
   }
 }
 
+const FILTER_POPOVER_MIDDLEWARES = {
+  flip: true,
+  shift: { padding: 16 },
+  // Against the window, scrolling the page brings nothing into reach.
+  size: { padding: 16 },
+};
+
 /** The popover that a filter's chip and "Add page filter" open. */
 export function FilterPopoverShell({
   isOpen,
@@ -56,12 +63,7 @@ export function FilterPopoverShell({
       onChange={onOpenChange}
       position={position}
       width="var(--filter-popover-width)"
-      middlewares={{
-        flip: true,
-        shift: { padding: 16 },
-        // Against the window, scrolling the page brings nothing into reach.
-        size: { padding: 16 },
-      }}
+      middlewares={FILTER_POPOVER_MIDDLEWARES}
       preventPositionChangeWhenVisible={false}
       trapFocus
       dismissMode="legacy"

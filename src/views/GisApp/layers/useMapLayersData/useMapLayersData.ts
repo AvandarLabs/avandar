@@ -221,6 +221,27 @@ function _toLayerQueryStateMap({
   );
 }
 
+type LastLayerState = Parameters<
+  typeof _makeLastDataByLayerIdFromResults
+>[0] & {
+  lastDataByLayerIdRef: { current: ReadonlyMap<MapLayer.Id, LastLayerData> };
+};
+
+function useRememberLastLayerData({
+  hashedLayers,
+  results,
+  lastDataByLayerIdRef,
+}: Readonly<LastLayerState>): void {
+  // Runs after every commit: the `useQueries` result is a new array on each
+  // render, so it cannot serve as a dependency.
+  useEffect(function rememberLastLayerData() {
+    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults({
+      hashedLayers,
+      results,
+    });
+  });
+}
+
 /**
  * Runs the independent structured query for every configured map layer.
  *
@@ -264,14 +285,7 @@ export function useMapLayersData({
       return createLayerQuery({ layer, context, viewFreeKeyHash });
     }),
   });
-  // Runs after every commit: the `useQueries` result is a new array on each
-  // render, so it cannot serve as a dependency.
-  useEffect(function rememberLastLayerData() {
-    lastDataByLayerIdRef.current = _makeLastDataByLayerIdFromResults({
-      hashedLayers,
-      results,
-    });
-  });
+  useRememberLastLayerData({ hashedLayers, results, lastDataByLayerIdRef });
   return _toLayerQueryStateMap({
     layers,
     overlay,

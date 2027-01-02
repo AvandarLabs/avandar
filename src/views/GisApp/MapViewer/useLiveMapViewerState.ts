@@ -4,8 +4,8 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import { VirtualPlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
-import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
 import { useMapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering";
+import { hasMapDatasetAccess } from "@/views/GisApp/MapViewer/hasMapDatasetAccess";
 import { mapViewerCameraToViewState } from "@/views/GisApp/MapViewer/mapViewerCameraToViewState/mapViewerCameraToViewState";
 import { useHydratedMapConfig } from "@/views/GisApp/useGisApp/MapSourceHydration/useHydratedMapSources/useHydratedMapConfig";
 import { useRequestSpatialExtension } from "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension";
@@ -13,7 +13,10 @@ import { ReaderMapInteractionContext } from "./ReaderMapInteractionContext";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { MapLayerMetadata, MapLayerRendering } from "@/views/GisApp/layers/useMapLayerRendering";
+import type {
+  MapLayerMetadata,
+  MapLayerRendering,
+} from "@/views/GisApp/layers/useMapLayerRendering";
 import type { MapViewerCamera } from "@/views/GisApp/MapViewer/MapViewer.types";
 
 /** Whether the viewer can read every dataset the map's layers read. */
@@ -40,9 +43,36 @@ export function useMapDatasetAccess(avaMap: AvaMap.T): MapDatasetAccess {
   if (isLoading || !datasets) {
     return "loading";
   }
-  return hasMapDatasetAccess(getDatasetIdsFromMapConfig(avaMap.config), datasets)
+  return hasMapDatasetAccess(
+    getDatasetIdsFromMapConfig(avaMap.config),
+    datasets,
+  )
     ? "granted"
     : "denied";
+}
+
+function useViewerLegends({
+  mapConfig,
+  legendUpdates,
+}: Readonly<{
+  mapConfig: ReturnType<typeof useHydratedMapConfig>["config"];
+  legendUpdates: ReturnType<typeof useMapLayerRendering>["legendUpdates"];
+}>) {
+  return useMemo(() => {
+    return PersistedLayerLegends.withLegendUpdates({
+      mapConfig,
+      legendUpdates,
+    });
+  }, [mapConfig, legendUpdates]);
+}
+
+function useInitialMapView({
+  avaMap,
+  camera,
+}: Readonly<{ avaMap: AvaMap.T; camera: MapViewerCamera }>) {
+  return useMemo(() => {
+    return mapViewerCameraToViewState({ camera, config: avaMap.config });
+  }, [camera, avaMap.config]);
 }
 
 /**
@@ -60,9 +90,7 @@ export function useLiveMapViewerState(
 ): LiveMapViewerState {
   const { avaMap, camera } = options;
   useRequestSpatialExtension();
-  const initialView = useMemo(() => {
-    return mapViewerCameraToViewState({ camera, config: avaMap.config });
-  }, [camera, avaMap.config]);
+  const initialView = useInitialMapView({ avaMap, camera });
   const reader = useContext(ReaderMapInteractionContext);
   const [currentView, setCurrentView] = useState(initialView);
   const hydration = useHydratedMapConfig({
@@ -78,23 +106,19 @@ export function useLiveMapViewerState(
     jitterSalt: options.jitterSalt,
     metadata: options.metadata,
   });
-  const config = useMemo(() => {
-    return PersistedLayerLegends.withLegendUpdates({
-      mapConfig: hydration.config,
-      legendUpdates: rendering.legendUpdates,
-    });
-  }, [hydration.config, rendering.legendUpdates]);
+  const config = useViewerLegends({
+    mapConfig: hydration.config,
+    legendUpdates: rendering.legendUpdates,
+  });
   return {
     config,
     rendering,
     initialView: reader?.interaction.view ?? initialView,
-    onViewChange: (view) => {
-      if (reader) {
-        reader.update({ view });
-      } else {
-        setCurrentView(view);
-      }
-    },
+    onViewChange: reader
+      ? (view) => {
+          reader.update({ view });
+        }
+      : setCurrentView,
     placesDatasetIds: VirtualPlacesStore.usePlacesDatasetIds(
       avaMap.workspaceId,
     ),

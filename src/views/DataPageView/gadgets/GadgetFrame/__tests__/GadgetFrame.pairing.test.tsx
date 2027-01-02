@@ -243,7 +243,15 @@ it("keeps a number's title with its number", async () => {
   expect(test.data.load).toHaveBeenCalledTimes(2);
 });
 
-it("keeps a chart's title, axis and series with its rows", async () => {
+it("keeps a chart's title, axis and series with its rows", async ({
+  onTestFinished,
+}) => {
+  const plotBounds = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, 0, 320, 180));
+  onTestFinished(() => {
+    plotBounds.mockRestore();
+  });
   const test = _setup({
     block: _chart({ measure: "cases", field: "county" }),
     first: _rows({ county: "Kern", cases: 1 }),

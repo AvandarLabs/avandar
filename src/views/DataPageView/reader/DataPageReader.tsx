@@ -1,4 +1,4 @@
-import { useElementSize } from "@mantine/hooks";
+import { useElementSize, useMergedRef } from "@mantine/hooks";
 import cx from "clsx";
 import { useId, useMemo, useRef } from "react";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -17,27 +17,14 @@ import type { ReactNode } from "react";
 
 type Props = Pick<Reader, "data" | "mode" | "choices"> & {
   document: DataPageDocument.T;
-  onChoicesChange: (next: FilterChoices) => void;
+  onChoicesChange: (nextChoices: FilterChoices) => void;
   tileId?: string;
   notice?: ReactNode;
   footer?: ReactNode;
 };
 
-/** Renders a saved data page for reading or printing with supplied data. */
-export function DataPageReader({
-  document,
-  data,
-  mode,
-  choices,
-  onChoicesChange,
-  tileId,
-  notice,
-  footer,
-}: Readonly<Props>): ReactNode {
-  const titleId = useId();
-  const articleRef = useRef<HTMLElement>(null);
-  const { ref: pageRef, width: pageWidth } = useElementSize<HTMLElement>();
-  const { blocks, header, filters, style, gadgets, start } = useMemo(() => {
+function useReaderDocument(document: DataPageDocument.T) {
+  return useMemo(() => {
     const readerDocument = makeReaderDocument(document);
     return {
       ...readerDocument,
@@ -45,55 +32,119 @@ export function DataPageReader({
       start: FilterChoices.fromDocument(document),
     };
   }, [document]);
-  // The measured width determines how many lines the filter bar takes.
-  useHighlightTile(filters.length === 0 || pageWidth > 0 ? tileId : undefined, {
-    place: "top",
-    root: articleRef,
-  });
-  const reader = useMemo<Reader>(() => {
+}
+
+type ReaderValueOptions = Pick<
+  Reader,
+  "data" | "mode" | "choices" | "filters"
+> &
+  Pick<Props, "onChoicesChange">;
+
+function useReaderValue({
+  data,
+  mode,
+  choices,
+  filters,
+  onChoicesChange,
+}: Readonly<ReaderValueOptions>): Reader {
+  return useMemo<Reader>(() => {
     return {
       data,
       mode,
       choices,
       filters,
       onChoose: (filterId, test) => {
-        const next = { ...choices };
+        const nextChoices = { ...choices };
         if (test === undefined) {
-          delete next[filterId];
+          delete nextChoices[filterId];
         } else {
-          next[filterId] = test;
+          nextChoices[filterId] = test;
         }
-        onChoicesChange(next);
+        onChoicesChange(nextChoices);
       },
     };
   }, [choices, data, filters, mode, onChoicesChange]);
+}
+
+type ReaderPageOptions = Pick<Props, "onChoicesChange" | "footer"> & {
+  reader: Reader;
+  titleId: string;
+  pageWidth: number;
+  readerDocument: ReturnType<typeof useReaderDocument>;
+};
+
+function _renderReaderPage({
+  reader,
+  titleId,
+  pageWidth,
+  readerDocument,
+  onChoicesChange,
+  footer,
+}: Readonly<ReaderPageOptions>): ReactNode {
+  const { data, choices } = reader;
+  const { blocks, header, filters, style, gadgets, start } = readerDocument;
+  return (
+    <DataPageFrame style={style}>
+      <ReaderHeader header={header} titleId={titleId} />
+      <ReaderFilterBar
+        {...{ data, filters, choices, onChoose: reader.onChoose }}
+        blocks={gadgets}
+        pageWidth={pageWidth}
+        start={start}
+        onChoicesChange={onChoicesChange}
+      />
+      <div className={cx(classes.part, textClasses.textBlocks)}>
+        <ReaderBlocks blocks={blocks} isOnPage />
+      </div>
+      {footer != null ? (
+        <footer className={classes.part}>{footer}</footer>
+      ) : null}
+    </DataPageFrame>
+  );
+}
+
+/** Renders a saved data page for reading or printing with supplied data. */
+export function DataPageReader(options: Readonly<Props>): ReactNode {
+  const {
+    document,
+    data,
+    mode,
+    choices,
+    onChoicesChange,
+    tileId,
+    notice,
+    footer,
+  } = options;
+  const titleId = useId();
+  const articleRef = useRef<HTMLElement>(null);
+  const { ref: pageRef, width: pageWidth } = useElementSize<HTMLElement>();
+  const article = useMergedRef(articleRef, pageRef);
+  const readerDocument = useReaderDocument(document);
+  const { filters } = readerDocument;
+  // The measured width determines how many lines the filter bar takes.
+  useHighlightTile(filters.length === 0 || pageWidth > 0 ? tileId : undefined, {
+    place: "top",
+    root: articleRef,
+  });
+  const reader = useReaderValue({
+    data,
+    mode,
+    choices,
+    filters,
+    onChoicesChange,
+  });
   return (
     <ReaderContext.Provider value={reader}>
       {notice}
-      <article
-        ref={(element) => {
-          articleRef.current = element;
-          pageRef(element);
-        }}
-        className={classes.page}
-        aria-labelledby={titleId}
-      >
-        <DataPageFrame style={style}>
-          <ReaderHeader header={header} titleId={titleId} />
-          <ReaderFilterBar
-            {...{ data, filters, choices, onChoose: reader.onChoose }}
-            blocks={gadgets}
-            pageWidth={pageWidth}
-            start={start}
-            onChoicesChange={onChoicesChange}
-          />
-          <div className={cx(classes.part, textClasses.textBlocks)}>
-            <ReaderBlocks blocks={blocks} isOnPage />
-          </div>
-          {footer != null ? (
-            <footer className={classes.part}>{footer}</footer>
-          ) : null}
-        </DataPageFrame>
+      <article ref={article} className={classes.page} aria-labelledby={titleId}>
+        {_renderReaderPage({
+          reader,
+          titleId,
+          pageWidth,
+          readerDocument,
+          onChoicesChange,
+          footer,
+        })}
       </article>
     </ReaderContext.Provider>
   );

@@ -156,7 +156,11 @@ export function ChartResult({
   return (
     <Stack h="100%" gap="xs">
       <ChartResultPeriod {...{ period, periodField, filters }} />
-      <Box component={usesTileSize ? MeasuredPlotRoot : "div"} flex={1} mih={0}>
+      <Box<"div" | typeof MeasuredPlotRoot>
+        component={usesTileSize ? MeasuredPlotRoot : "div"}
+        flex={1}
+        mih={0}
+      >
         <VisualizationContainer
           columns={input.columns}
           rawColumns={result.columns}

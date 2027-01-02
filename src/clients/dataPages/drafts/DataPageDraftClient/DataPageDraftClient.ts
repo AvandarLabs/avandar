@@ -65,6 +65,18 @@ async function _getReadyTransport(
   return request;
 }
 
+function _getWebPreviewRowReader(
+  getTransport: () => ReturnType<typeof _getReadyTransport>,
+): LivePreviewRowReader {
+  return async (options) => {
+    const request = await getTransport();
+    if (request.hasLivePreviewRow === undefined) {
+      throw new Error("Live preview row checks require the web transport");
+    }
+    return request.hasLivePreviewRow(options);
+  };
+}
+
 /** Builds a draft client with platform boundaries injectable for tests. */
 export function createDataPageDraftClient(
   dependencies: Readonly<DataPageDraftClientDependencies>,
@@ -86,13 +98,7 @@ export function createDataPageDraftClient(
     hasDraft: async (options) => {
       return (await getTransport()).hasDraft(options);
     },
-    hasLivePreviewRow: async (options) => {
-      const request = await getTransport();
-      if (request.hasLivePreviewRow === undefined) {
-        throw new Error("Live preview row checks require the web transport");
-      }
-      return request.hasLivePreviewRow(options);
-    },
+    hasLivePreviewRow: _getWebPreviewRowReader(getTransport),
     getDraftSummaries: async (options) => {
       return (await getTransport()).getDraftSummaries(options);
     },

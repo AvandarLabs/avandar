@@ -162,10 +162,13 @@ function _createConflictRouter(options: Readonly<ConflictRouterOptions>) {
   return router;
 }
 
-function _createConflictStore(
-  save: DataPageStore["save"] | undefined,
+function _createConflictStore({
+  save,
   document = { ...DataPageDocument.makeEmpty(), header: { title: "Meals" } },
-) {
+}: Readonly<{
+  save: DataPageStore["save"] | undefined;
+  document?: DataPageDocument.T;
+}>) {
   const store = {
     load: vi.fn<DataPageStore["load"]>(async () => {
       return {
@@ -184,16 +187,19 @@ function _createConflictStore(
   return store;
 }
 
-async function _open(
-  options: {
-    dev?: boolean;
-    save?: DataPageStore["save"];
-    browser?: boolean;
-    withPortals?: boolean;
-    document?: DataPageDocument.T;
-  } = {},
-) {
-  const store = _createConflictStore(options.save, options.document);
+type OpenOptions = {
+  dev?: boolean;
+  save?: DataPageStore["save"];
+  browser?: boolean;
+  withPortals?: boolean;
+  document?: DataPageDocument.T;
+};
+
+async function _open(options: OpenOptions = {}) {
+  const store = _createConflictStore({
+    save: options.save,
+    document: options.document,
+  });
   const onOpenCopy = vi.fn();
   const onCopiesSaved = vi.fn();
   const router = _createConflictRouter({

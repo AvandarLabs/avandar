@@ -38,11 +38,7 @@ export function FilterBar({
     >
       <FilterBarItems
         {...itemsProps}
-        filters={filters}
-        choices={choices}
-        editing={editing}
-        maxLines={maxLines}
-        countUnfollowed={countUnfollowed}
+        {...{ filters, choices, editing, maxLines, countUnfollowed }}
         canAdd={canAdd}
         isExpanded={isExpanded}
         isFocused={isFocused}

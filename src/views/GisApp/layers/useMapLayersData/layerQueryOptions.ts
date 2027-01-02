@@ -142,6 +142,46 @@ function _isLayerQueryEnabled({
   );
 }
 
+async function _runLayerQueryWithAccess({
+  layer,
+  context,
+  signal,
+}: Readonly<{
+  layer: MapLayer.T;
+  context: LayerQueryContext;
+  signal: AbortSignal;
+}>): Promise<MapLayerDataResult> {
+  try {
+    return await runMapLayerQuery({
+      layer,
+      context: {
+        stack: context.layers,
+        virtualDatasetSnapshot: context.virtualDatasetSnapshot,
+        workspaceId: context.workspaceId,
+        zoomBand: context.zoomBand,
+        simplificationReferenceLatitude:
+          context.simplificationReferenceLatitude,
+        datasets: context.datasets,
+        datasetColumns: context.datasetColumns,
+        overlay: context.overlay,
+        jitterSalt: context.jitterSalt,
+      },
+      signal,
+    });
+  } catch (error) {
+    if (
+      context.virtualDatasetSnapshot &&
+      (error instanceof WorkspaceMembershipDeniedError ||
+        error instanceof WorkspaceRelationsDeniedError ||
+        error instanceof ConceptRelationDeniedError)
+    ) {
+      context.virtualDatasetSnapshot.revocation.abort(error);
+      context.onGrantDenied?.(context.virtualDatasetSnapshot.grantId);
+    }
+    throw error;
+  }
+}
+
 /** Builds one layer's query options from the render context. */
 export function createLayerQuery({
   layer,
@@ -176,36 +216,8 @@ export function createLayerQuery({
       isEnabled,
       viewFreeKeyHash,
     }),
-    queryFn: async ({ signal }): Promise<MapLayerDataResult> => {
-      try {
-        return await runMapLayerQuery({
-          layer,
-          context: {
-            stack: context.layers,
-            virtualDatasetSnapshot: context.virtualDatasetSnapshot,
-            workspaceId: context.workspaceId,
-            zoomBand: context.zoomBand,
-            simplificationReferenceLatitude:
-              context.simplificationReferenceLatitude,
-            datasets: context.datasets,
-            datasetColumns: context.datasetColumns,
-            overlay: context.overlay,
-            jitterSalt: context.jitterSalt,
-          },
-          signal,
-        });
-      } catch (error) {
-        if (
-          context.virtualDatasetSnapshot &&
-          (error instanceof WorkspaceMembershipDeniedError ||
-            error instanceof WorkspaceRelationsDeniedError ||
-            error instanceof ConceptRelationDeniedError)
-        ) {
-          context.virtualDatasetSnapshot.revocation.abort(error);
-          context.onGrantDenied?.(context.virtualDatasetSnapshot.grantId);
-        }
-        throw error;
-      }
+    queryFn: ({ signal }) => {
+      return _runLayerQueryWithAccess({ layer, context, signal });
     },
   };
 }

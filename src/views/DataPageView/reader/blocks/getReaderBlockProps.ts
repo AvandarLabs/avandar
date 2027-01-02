@@ -15,21 +15,32 @@ function _pixels(length: number | undefined): string | undefined {
   return length === undefined ? undefined : `${length}px`;
 }
 
-/** Sets the shared page styles and tile identity on a reader's block element. */
+type BlockProps = ReturnType<typeof getNumberPlaceAttributes> & {
+  className: string | undefined;
+  "data-tile-id": string;
+  "data-page-wide": "" | undefined;
+  "data-page-gadget": DataPageDocument.GadgetBlock["kind"] | undefined;
+  "data-page-align": string | undefined;
+  style: CSSProperties | undefined;
+};
+
+/** Sets the reader block's shared page styles and tile identity. */
 export function getReaderBlockProps({
   block,
   isOnPage,
   numberPlace,
   usualHeight,
   className,
-}: Readonly<Options>) {
+}: Readonly<Options>): BlockProps {
   const height =
     block.type === "canvas" || block.type === "gadget"
       ? block.height
       : undefined;
   const spaceAbove = _pixels(block.spaceAbove);
   const style =
-    spaceAbove !== undefined || height !== undefined || usualHeight !== undefined
+    spaceAbove !== undefined ||
+    height !== undefined ||
+    usualHeight !== undefined
       ? ({
           "--block-space-above": spaceAbove,
           "--block-height": _pixels(height),
@@ -42,7 +53,8 @@ export function getReaderBlockProps({
     "data-page-wide":
       isOnPage && "wide" in block && block.wide ? "" : undefined,
     "data-page-gadget": block.type === "gadget" ? block.kind : undefined,
-    "data-page-align": "align" in block ? JSON.stringify(block.align) : undefined,
+    "data-page-align":
+      "align" in block ? JSON.stringify(block.align) : undefined,
     ...getNumberPlaceAttributes(numberPlace),
     style,
   };

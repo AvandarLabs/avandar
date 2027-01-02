@@ -26,7 +26,10 @@ export function MapGadgetWidget({
       {drawMap ? (
         drawMap(display)
       ) : settings.mapId ? (
-        <MapViewer source={data.getMapSource(settings.mapId)} display={display} />
+        <MapViewer
+          source={data.getMapSource(settings.mapId)}
+          display={display}
+        />
       ) : null}
     </Box>
   );
