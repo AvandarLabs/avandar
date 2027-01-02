@@ -12,6 +12,9 @@ copied here from its JSON output.
 
 | Label | Cold ms | Warm 1 | Warm 2 | Warm 3 | Warm 4 | Warm 5 | Warm median ms | Exit codes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| phase-4-before-ui-test-diagnostics | 14569 | 13192 | 13419 | 13367 | 15456 | 17812 | 13419 | 0, 0, 0, 0, 0, 0 |
+| phase-4-ui-test-diagnostics | 25532 | 27863 | 27772 | 24110 | 18404 | 16327 | 24110 | 0, 0, 0, 0, 0, 0 |
+| phase-4-ui-test-diagnostics-repeat | 15172 | 14867 | 15364 | 14815 | 15126 | 14909 | 14909 | 0, 0, 0, 0, 0, 0 |
 | phase-4-diagnostic-contract-first | 10677 | 9636 | 9484 | 9639 | 9815 | 9962 | 9639 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-diagnostic-contract | 13546 | 11025 | 10217 | 10098 | 10260 | 10202 | 10217 | 0, 0, 0, 0, 0, 0 |
 | phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
@@ -186,3 +189,26 @@ cleared or carry a reasoned disable. The row records one cold `pnpm lint` run
 agents, and includes React Doctor. It is not comparable to the quieter rows
 above, and no warm samples were taken, so it does not feed the stop rule. The
 rule adds one AST visit per `TSAsExpression` and `TSTypeAssertion`.
+
+## UI and test diagnostics batch
+
+On avandarmini with Node 24.15.0 and pnpm 10.30.3, base revision
+`33b72233b126d6dc84d54c8b131fd3716c2b9734`, the warm median increased
+10,691 ms (79.7 percent), exceeding both performance thresholds. All six
+samples in each run exited zero. Profiling on the same source measured Oxlint
+with debug timings at 25.29 seconds and a control with the seven new Oxlint
+rules disabled at 22.82 seconds. Stylelint measured 2.46 seconds enabled and
+2.48 seconds with the new CSS rule disabled. These are single measurements,
+with debug timings only in the enabled Oxlint run, so they do not establish
+attribution. React Doctor scanned 199 files in 6.2 seconds, but reported its
+maintainability checks incomplete. The initial measurement breached the gate.
+
+The optimized rules reject ineligible syntax before binding proofs, reuse the
+resolved lexical variable, and avoid scanning references of ordinary local
+bindings. The repeat warm median is 14,909 ms, 1,490 ms (11.1 percent) above
+the 13,419 ms baseline, within the gate. All six repeat samples exited zero.
+Matched interleaved Oxlint profiling before optimization measured enabled
+20.00, 13.92 and 13.79 seconds versus disabled 14.36, 13.71 and 12.99
+seconds. The medians differed by 0.21 seconds; elevated host load and the
+absence of per-rule timing output limit attribution. React Doctor reported
+maintainability checks incomplete without a diagnostic cause.
