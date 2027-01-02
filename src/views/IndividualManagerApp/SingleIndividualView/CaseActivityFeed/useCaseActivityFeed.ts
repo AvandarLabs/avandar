@@ -130,7 +130,7 @@ function useSeekLinkedComment(options: {
   const isSeeking =
     canSeek && currentSeek.attemptCount < MAX_PAGES_FOR_LINKED_COMMENT - 1;
 
-  useEffect(() => {
+  useEffect(function seekNextFeedPage() {
     if (!isSeeking || currentSeek.isInFlight || isFetchingNextPage) {
       return;
     }

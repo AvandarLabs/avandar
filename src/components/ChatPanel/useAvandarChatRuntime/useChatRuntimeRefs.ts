@@ -187,7 +187,7 @@ export function useChatRuntimeRefs(
     return _createInitialRefs(deps);
   });
 
-  useEffect(() => {
+  useEffect(function syncRuntimeRefs() {
     _syncRefs({ refs, deps });
   });
 

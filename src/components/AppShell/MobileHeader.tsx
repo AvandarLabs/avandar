@@ -1,5 +1,6 @@
 import { Burger, Group, Title } from "@mantine/core";
 import { APP_NAME } from "$/config/GlobalAppConfig";
+import css from "@/components/AppShell/AppShell.module.css";
 import { Logo } from "@/components/AppShell/Logo";
 
 type Props = {
@@ -15,7 +16,7 @@ export function MobileHeader({
   onToggleMobileNavbar,
 }: Props): JSX.Element {
   return (
-    <Group h="100%" px="md" className="transition-colors" gap="sm">
+    <Group h="100%" px="md" className={css.mobileHeader} gap="sm">
       <Burger
         color="white"
         opened={isMobileNavbarOpened}

@@ -1,5 +1,6 @@
+/* stylelint-disable-next-line avandar/no-tailwind-directives -- Preflight resets native button borders and backgrounds, headings, and list markers. */
 @tailwind base;
-@tailwind components;
+/* stylelint-disable-next-line avandar/no-tailwind-directives -- Identifier select labels and inputs use text-sm, text-neutral-500, text-center and font-semibold. */
 @tailwind utilities;
 
 /*

@@ -27,7 +27,7 @@ function useRestoreFocusAfterRun(
 ): RefObject<HTMLButtonElement | null> {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wasRunningRef = useRef(false);
-  useEffect(() => {
+  useEffect(function restoreConfirmFocus() {
     const hasJustFinished = wasRunningRef.current && !isRunning;
     wasRunningRef.current = isRunning;
     if (hasJustFinished && document.activeElement === document.body) {

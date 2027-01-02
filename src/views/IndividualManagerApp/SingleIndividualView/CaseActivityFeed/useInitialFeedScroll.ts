@@ -17,7 +17,7 @@ export function useInitialFeedScroll(options: {
   const scrolledKeyRef = useRef<string | undefined>(undefined);
   const scrollKey = `${individualId}:${highlightedCommentId ?? ""}`;
 
-  useEffect(() => {
+  useEffect(function scrollInitialFeed() {
     if (!isReady || scrolledKeyRef.current === scrollKey) {
       return;
     }

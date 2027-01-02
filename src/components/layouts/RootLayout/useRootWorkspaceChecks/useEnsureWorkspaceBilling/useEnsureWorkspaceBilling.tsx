@@ -59,7 +59,7 @@ export function useEnsureWorkspaceBilling(): void {
     isEnabled: shouldOpenBillingModal,
   });
 
-  useEffect(() => {
+  useEffect(function syncBillingModal() {
     // we use queue microtask to ensure that the Mantine ModalsProvider is
     // ready before opening a modal
     queueMicrotask(() => {

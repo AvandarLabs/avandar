@@ -217,7 +217,7 @@ function useOpenWithDefaults(
   options: Readonly<UseOpenWithDefaultsOptions>,
 ): void {
   const { data, matchesByColumnName, isReady, dispatch, targets } = options;
-  useEffect(() => {
+  useEffect(function dispatchInitialMatches() {
     if (!isReady || !targets) {
       return;
     }

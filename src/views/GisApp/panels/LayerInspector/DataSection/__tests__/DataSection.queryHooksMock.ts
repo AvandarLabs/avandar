@@ -21,7 +21,7 @@ export function useMockDataSectionQuery(options: {
     isError: false,
   });
   const queryKey = JSON.stringify(options.queryKey);
-  useEffect(() => {
+  useEffect(function readQueryResult() {
     if (!enabled) {
       return undefined;
     }

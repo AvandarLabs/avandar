@@ -70,7 +70,7 @@ function useScrollActiveIntoView({
     scrollToLayout?: (layoutId: CrosswalkLayout.Id) => void;
   }>;
 }>): void {
-  useEffect(() => {
+  useEffect(function scrollActiveLayout() {
     if (!activeLayoutId) {
       return;
     }

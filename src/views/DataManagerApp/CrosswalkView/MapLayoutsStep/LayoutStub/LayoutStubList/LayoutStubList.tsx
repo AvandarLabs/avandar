@@ -3,11 +3,11 @@ import { useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
 import css from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStub.module.css";
-import { LayoutStubRow } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStubRow";
 import { useLayoutListKeyboard } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/useLayoutListKeyboard";
+import { LayoutStubRows } from "./LayoutStubRows";
+import type { LayoutStubRowOptions } from "./LayoutStubListRow";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-import type { LayoutListKeyboard } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/useLayoutListKeyboard";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { ReactNode, RefObject } from "react";
 
@@ -26,12 +26,6 @@ export type LayoutStubListProps = {
   selectedLayoutId: CrosswalkLayout.Id | undefined;
   /** Called on click, Enter, or Space; the caller saves a dirty draft first. */
   onSelectLayout: (layoutId: CrosswalkLayout.Id) => void;
-};
-
-type RowOptions = {
-  props: Readonly<LayoutStubListProps>;
-  keyboard: LayoutListKeyboard;
-  getOptionId: (layoutId: CrosswalkLayout.Id) => string;
 };
 
 /** The virtualizer for a long list, or undefined for a short one. */
@@ -79,31 +73,6 @@ function _makeScrollToLayout({
   };
 }
 
-/** One row, as the stub has always rendered it. */
-function _renderRow(
-  options: RowOptions & {
-    layout: CrosswalkDraft.Layout;
-    positionInList?: { position: number; count: number };
-  },
-): ReactNode {
-  const { props, keyboard, layout } = options;
-  return (
-    <LayoutStubRow
-      key={layout.id}
-      layout={layout}
-      datasetsById={props.datasetsById}
-      optionId={options.getOptionId(layout.id)}
-      isSelected={layout.id === props.selectedLayoutId}
-      isActive={layout.id === keyboard.activeLayoutId}
-      positionInList={options.positionInList}
-      onSelect={() => {
-        keyboard.setActiveLayoutId(layout.id);
-        props.onSelectLayout(layout.id);
-      }}
-    />
-  );
-}
-
 /**
  * The id the listbox points at: the active row's, unless a long list has
  * scrolled it out of the rendered window. An id with no element behind it
@@ -133,44 +102,6 @@ function _getActiveDescendantId(
   return isRendered ? options.getOptionId(activeLayoutId) : undefined;
 }
 
-/** The rows in view, each in a wrapper the virtualizer measures and places. */
-function _renderVirtualRows(
-  options: RowOptions & { virtualizer: LayoutVirtualizer },
-): ReactNode {
-  const { props, virtualizer } = options;
-  return (
-    <div
-      role="presentation"
-      className={css.layoutStubListSizer}
-      style={{ height: virtualizer.getTotalSize() }}
-    >
-      {virtualizer.getVirtualItems().map((item) => {
-        const layout = props.layouts[item.index];
-        return layout ? (
-          <div
-            key={layout.id}
-            ref={virtualizer.measureElement}
-            role="presentation"
-            data-index={item.index}
-            className={css.layoutStubVirtualRow}
-            // Computed: each rendered row sits at its own measured offset.
-            style={{ transform: `translateY(${item.start}px)` }}
-          >
-            {_renderRow({
-              ...options,
-              layout,
-              positionInList: {
-                position: item.index + 1,
-                count: props.layouts.length,
-              },
-            })}
-          </div>
-        ) : null;
-      })}
-    </div>
-  );
-}
-
 /**
  * The stub's layouts as a single-select listbox that keeps focus itself and
  * points at its active row with `aria-activedescendant`, since a row out of
@@ -198,7 +129,7 @@ export function LayoutStubList(
     onSelectLayout: props.onSelectLayout,
     scrollToLayout: _makeScrollToLayout({ virtualizer, layoutIds }),
   });
-  const rowOptions: RowOptions = { props, keyboard, getOptionId };
+  const rowOptions: LayoutStubRowOptions = { props, keyboard, getOptionId };
   return (
     <div
       ref={scrollerRef}
@@ -214,11 +145,7 @@ export function LayoutStubList(
       className={css.layoutStubList}
       onKeyDown={keyboard.onKeyDown}
     >
-      {virtualizer
-        ? _renderVirtualRows({ ...rowOptions, virtualizer })
-        : layouts.map((layout) => {
-            return _renderRow({ ...rowOptions, layout });
-          })}
+      <LayoutStubRows {...rowOptions} virtualizer={virtualizer} />
     </div>
   );
 }

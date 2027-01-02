@@ -59,7 +59,7 @@ function useNotifyConfigChange({
   const onConfigChangeRef = useRef(onConfigChange);
   onConfigChangeRef.current = onConfigChange;
   const isFirstRef = useRef(true);
-  useEffect(() => {
+  useEffect(function reportConfigChange() {
     if (isFirstRef.current) {
       isFirstRef.current = false;
       return;

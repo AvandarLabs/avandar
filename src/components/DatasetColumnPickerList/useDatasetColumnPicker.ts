@@ -161,7 +161,7 @@ function useAdvanceExcludedSelection({
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
 }): void {
   const prevColumnItems = usePrevious(datasetColumnItems);
-  useEffect(() => {
+  useEffect(function selectReplacementColumn() {
     if (excludeColumns?.includes(controlledValue) && prevColumnItems) {
       const nextColumnId = _findReplacementColumn({
         prevColumnItems,

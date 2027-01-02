@@ -52,7 +52,7 @@ export function useCurrentWorkspace(): Workspace.WithSubscription {
   // $workspaceSlug components are still mounted. Without this guard, the
   // effect would fire and race the intentional navigation to
   // /invalid-workspace.
-  useEffect(() => {
+  useEffect(function redirectMissingWorkspace() {
     if (!isSuccess || isFetching || workspaceFromCache || isNavigating) {
       return;
     }

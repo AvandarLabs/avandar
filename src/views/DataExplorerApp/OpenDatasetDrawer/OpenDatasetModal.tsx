@@ -1,6 +1,7 @@
 import { Modal } from "@avandar/ui";
+import { clsx } from "clsx";
 import { useState } from "react";
-import { MODAL_ROOT_Z_INDEX } from "@/config/Theme";
+import { MODAL_ROOT_Z_INDEX, PRODUCT_MODAL_ROOT_CLASSNAME } from "@/config/Theme";
 import { buildSelectAllPreviewSql } from "@/views/DataExplorerApp/OpenDatasetDrawer/buildSelectAllPreviewSql";
 import css from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal.module.css";
 import { OpenDatasetModalHeader } from "@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModalHeader";
@@ -88,17 +89,14 @@ export function OpenDatasetModal({
       onClose={onClose}
       size={state.isShowingCatalog ? "100%" : "xl"}
       zIndex={MODAL_ROOT_Z_INDEX}
-      classNames={
-        state.isShowingCatalog
-          ? { content: css.contentFill, body: css.bodyFill }
-          : undefined
-      }
+      classNames={{
+        root: state.isShowingCatalog ? undefined : PRODUCT_MODAL_ROOT_CLASSNAME,
+        title: css.modalTitle,
+        body: clsx(css.modalBody, state.isShowingCatalog && css.bodyFill),
+        content: state.isShowingCatalog ? css.contentFill : undefined,
+      }}
       transitionProps={{ onEntered: state.bumpIndicatorRemountKey }}
       title={<OpenDatasetModalHeader />}
-      styles={{
-        title: { width: "100%" },
-        body: { paddingTop: "var(--mantine-spacing-sm)" },
-      }}
     >
       <OpenDatasetModalTabs
         indicatorRemountKey={state.indicatorRemountKey}

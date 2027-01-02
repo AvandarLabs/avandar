@@ -1,4 +1,5 @@
 import { Box, Group, Text } from "@mantine/core";
+import css from "./ColumnVisuals.module.css";
 import type { ReactElement } from "react";
 
 type Props = {
@@ -23,11 +24,12 @@ export function TextFrequencyBar({
           size="sm"
           ff="monospace"
           truncate
-          style={{ flex: 1, minWidth: 0 }}
+          flex={1}
+          miw={0}
         >
           {label}
         </Text>
-        <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+        <Text size="xs" c="dimmed" className={css.frequencyCount}>
           {count.toLocaleString()} · {shareLabel}
         </Text>
       </Group>
@@ -35,12 +37,12 @@ export function TextFrequencyBar({
         The track has to be visible for the fill to read as a proportion of
         it, so it takes `neutral.1` rather than the ground's `neutral.0`.
       */}
-      <Box h={6} bg="neutral.1" style={{ borderRadius: 3, overflow: "hidden" }}>
+      <Box h={6} bg="neutral.1" className={css.frequencyTrack}>
         <Box
           h="100%"
           w={`${widthPercent}%`}
           bg="primary.5"
-          style={{ borderRadius: 3 }}
+          className={css.frequencyFill}
         />
       </Box>
     </Box>

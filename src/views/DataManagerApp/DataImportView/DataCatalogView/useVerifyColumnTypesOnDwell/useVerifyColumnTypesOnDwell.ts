@@ -32,7 +32,7 @@ export function useVerifyColumnTypesOnDwell(options: {
   const isDue = listing !== undefined && isColumnTypeVerificationDue(listing);
   const listingId = listing?.id;
 
-  useEffect(() => {
+  useEffect(function verifyColumnTypesAfterDwell() {
     if (!isDue || listingId === undefined) {
       return undefined;
     }

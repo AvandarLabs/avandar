@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Box, Group, Stack, Text } from "@mantine/core";
 import { TimelineEndpoint } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/TimelineEndpoint";
+import css from "./ColumnVisuals.module.css";
 import type { ColumnSummary } from "@/clients/datasets/DatasetQueryClient";
 import type { ReactNode } from "react";
 
@@ -21,7 +22,7 @@ export function DateColumnSummary({ summary }: Props): ReactNode {
   return (
     <Stack gap="xs">
       <Box pos="relative" px={6}>
-        <Box h={4} bg="neutral.1" style={{ borderRadius: 2 }} />
+        <Box h={4} bg="neutral.1" className={css.dateTrack} />
         <Box pos="absolute" top={-3} left={0}>
           <TimelineEndpoint />
         </Box>

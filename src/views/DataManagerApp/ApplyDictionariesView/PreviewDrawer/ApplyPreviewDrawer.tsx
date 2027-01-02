@@ -56,7 +56,7 @@ function useFocusRegionOnOpen({
   takesFocusOnOpen: boolean;
   onFocused: () => void;
 }): void {
-  useEffect(() => {
+  useEffect(function focusOpenedPreview() {
     if (takesFocusOnOpen) {
       regionRef.current?.focus();
       onFocused();

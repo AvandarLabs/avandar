@@ -189,7 +189,7 @@ function useLatestStateRef(
   state: NewDictionaryState,
 ): RefObject<NewDictionaryState> {
   const latestStateRef = useRef(state);
-  useEffect(() => {
+  useEffect(function syncLatestState() {
     latestStateRef.current = state;
   }, [state]);
   return latestStateRef;
@@ -261,7 +261,7 @@ function useReadOriginDataset(
   const { t } = useLingui();
   const hasStarted = useRef(false);
   const { originDatasetId, proposal } = state;
-  useEffect(() => {
+  useEffect(function readOriginDataset() {
     if (
       hasStarted.current ||
       !originDatasetId ||
@@ -329,7 +329,7 @@ function useCreateDictionaryAction({
   const [create, isCreating] = useCreateDictionary();
   const applyTargets = _getApplyTargets({ state, sources });
   const isCreatingRef = useRef(false);
-  useEffect(() => {
+  useEffect(function resetCreatingGuard() {
     if (!isCreating) {
       isCreatingRef.current = false;
     }

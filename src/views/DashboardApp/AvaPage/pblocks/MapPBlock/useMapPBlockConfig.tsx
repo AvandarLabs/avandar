@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { MapPBlock } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlock";
@@ -8,35 +9,36 @@ import {
 import { MapPickerPField } from "@/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField";
 import { MapViewPField } from "@/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField";
 import type { Props as MapPBlockProps } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlock";
+import type { I18n } from "@lingui/core";
 import type { ComponentConfig } from "@puckeditor/core";
 
 /** The Map block's editor fields, labelled in the reader's language. */
 function _buildMapPBlockFields(
-  t: ReturnType<typeof useLingui>["t"],
+  i18n: I18n,
 ): ComponentConfig<MapPBlockProps>["fields"] {
   return {
-    mapId: { label: t`Map`, type: "custom", render: MapPickerPField },
-    view: { label: t`Opens on`, type: "custom", render: MapViewPField },
+    mapId: { label: i18n._(msg`Map`), type: "custom", render: MapPickerPField },
+    view: { label: i18n._(msg`Opens on`), type: "custom", render: MapViewPField },
     heightPx: {
-      label: t`Height in pixels`,
+      label: i18n._(msg`Height in pixels`),
       type: "number",
       min: MAP_PBLOCK_HEIGHT_RANGE.min,
       max: MAP_PBLOCK_HEIGHT_RANGE.max,
     },
     showLegend: {
-      label: t`Legend`,
+      label: i18n._(msg`Legend`),
       type: "radio",
       options: [
-        { label: t`Show`, value: true },
-        { label: t`Hide`, value: false },
+        { label: i18n._(msg`Show`), value: true },
+        { label: i18n._(msg`Hide`), value: false },
       ],
     },
     isInteractive: {
-      label: t`Interaction`,
+      label: i18n._(msg`Interaction`),
       type: "radio",
       options: [
-        { label: t`Pan, zoom, and popups`, value: true },
-        { label: t`Fixed picture`, value: false },
+        { label: i18n._(msg`Pan, zoom, and popups`), value: true },
+        { label: i18n._(msg`Fixed picture`), value: false },
       ],
     },
   };
@@ -49,11 +51,11 @@ function _buildMapPBlockFields(
  * changing the map resets the camera to the new map's saved view.
  */
 export function useMapPBlockConfig(): ComponentConfig<MapPBlockProps> {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
   return useMemo(() => {
     return {
-      label: t`Map`,
-      fields: _buildMapPBlockFields(t),
+      label: i18n._(msg`Map`),
+      fields: _buildMapPBlockFields(i18n),
       defaultProps: DEFAULT_MAP_PBLOCK_SETTINGS,
       resolveFields: (data, { fields }) => {
         return {
@@ -73,5 +75,5 @@ export function useMapPBlockConfig(): ComponentConfig<MapPBlockProps> {
       // strings.
       render: MapPBlock as ComponentConfig<MapPBlockProps>["render"],
     };
-  }, [t]);
+  }, [i18n]);
 }

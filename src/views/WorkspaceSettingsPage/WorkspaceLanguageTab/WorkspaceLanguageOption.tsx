@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { Group, Radio, Text } from "@mantine/core";
 import { LOCALE_META } from "@/i18n/locales";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -21,7 +22,7 @@ export function WorkspaceLanguageOption({ code }: Props): ReactNode {
           </Text>
           {meta.direction === "rtl" ? (
             <Text c="dimmed" size="xs">
-              RTL
+              <Trans>RTL</Trans>
             </Text>
           ) : null}
         </Group>

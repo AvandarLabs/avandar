@@ -31,7 +31,7 @@ export function ExportSheetHeaderLineField({
         label={label}
         placeholder={placeholder}
         value={headerLine.text}
-        style={{ flex: 1 }}
+        flex={1}
         onChange={(event) => {
           onChange({ ...headerLine, text: event.currentTarget.value });
         }}

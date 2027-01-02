@@ -131,3 +131,12 @@
 .importPanelFill {
   height: 100%;
 }
+
+.modalTitle {
+  width: 100%;
+}
+
+.modalBody {
+  /* The Modal wrapper and theme set this padding inline. */
+  padding-top: var(--mantine-spacing-sm) !important;
+}

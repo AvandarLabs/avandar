@@ -1,3 +1,4 @@
+import { I18nAvaUiProvider } from "@ui/i18n/I18nAvaUiProvider";
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -50,5 +51,18 @@ describe("PrimitiveValueItem", () => {
       </MantineProvider>,
     );
     expect(screen.getByText("Invalid date")).toBeInTheDocument();
+  });
+
+  it("shows the configured data-type message when a string is not a date", () => {
+    render(
+      <MantineProvider>
+        <I18nAvaUiProvider
+          i18nMessages={{ unsupportedDataType: "Tipo de dato no compatible" }}
+        >
+          <PrimitiveValueItem value="not a date" renderAsType="date" />
+        </I18nAvaUiProvider>
+      </MantineProvider>,
+    );
+    expect(screen.getByText("Tipo de dato no compatible")).toBeInTheDocument();
   });
 });

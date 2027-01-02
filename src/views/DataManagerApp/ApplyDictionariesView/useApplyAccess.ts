@@ -64,7 +64,7 @@ export function useApplyAccess(dataset: Dataset.T | undefined): ApplyAccess {
   const workspace = useCurrentWorkspace();
   const access = useApplyPermission(dataset);
   const hasRedirectedRef = useRef(false);
-  useEffect(() => {
+  useEffect(function redirectDeniedAccess() {
     const isDenied =
       access === "denied_edit" || access === "denied_dictionaries";
     if (!isDenied || !dataset || hasRedirectedRef.current) {

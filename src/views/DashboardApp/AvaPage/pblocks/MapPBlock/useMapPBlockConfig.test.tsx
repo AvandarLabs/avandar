@@ -1,9 +1,13 @@
+import { setupI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { I18nProvider } from "@lingui/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderHook, TestProviders } from "@/test-utils";
+import { act, renderHook, TestProviders } from "@/test-utils";
 import { useMapPBlockConfig } from "@/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { ComponentConfig } from "@puckeditor/core";
+import type { ReactNode } from "react";
 
 vi.mock("@/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlock", () => {
   return {
@@ -75,5 +79,27 @@ describe("useMapPBlockConfig", () => {
 
   it("keeps a saved block's view when the page loads", () => {
     expect(_resolveData("load")).toEqual({ props: {} });
+  });
+
+  it("updates editor field labels after the active locale changes", () => {
+    const localized = setupI18n({
+      locale: "en",
+      messages: {
+        en: {},
+        es: { [msg`Height in pixels`.id]: "Altura en píxeles" },
+      },
+    });
+    const { result } = renderHook(useMapPBlockConfig, {
+      wrapper: ({ children }: { children: ReactNode }) => {
+        return <I18nProvider i18n={localized}>{children}</I18nProvider>;
+      },
+    });
+    expect(result.current.fields?.heightPx?.label).toBe("Height in pixels");
+
+    act(() => {
+      localized.activate("es");
+    });
+
+    expect(result.current.fields?.heightPx?.label).toBe("Altura en píxeles");
   });
 });

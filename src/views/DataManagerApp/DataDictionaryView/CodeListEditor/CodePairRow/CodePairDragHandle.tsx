@@ -55,7 +55,7 @@ export function CodePairDragHandle({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const mergedRef = useMergedRef(buttonRef, dragHandleRef);
 
-  useEffect(() => {
+  useEffect(function focusDragHandle() {
     if (shouldFocus) {
       buttonRef.current?.focus();
       onFocused();

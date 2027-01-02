@@ -648,6 +648,10 @@ msgstr "從 PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+msgid "with a standard deviation of <0>{stdDev}</0>."
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
 msgstr "無法讀取這些圖表設定。"
@@ -708,6 +712,11 @@ msgstr "搜尋逾時。請加入城市或國家/地區，或重試。"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
 msgstr "有爭議的值"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.test.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.tsx
+msgid "RTL"
+msgstr ""
 
 #: src/views/ProfileView/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1030,7 +1039,7 @@ msgstr "新增一個顯示 {datasetName} 隨時間變化的趨勢的折線圖"
 msgid "Show legend"
 msgstr "顯示圖例"
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Pan and select"
 msgstr "平移並選取"
 
@@ -1838,6 +1847,10 @@ msgstr "已保存的數據集"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Could not load"
 msgstr "無法載入"
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables and views have been printed to the console."
+msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -2822,6 +2835,7 @@ msgstr "Y 軸刻度間隔"
 msgid "No records have these statuses"
 msgstr "沒有記錄具有這些狀態"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "顯示"
@@ -3948,7 +3962,7 @@ msgstr "沒有格式"
 msgid "Offline models removed"
 msgstr "已移除離線模型"
 
-#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} with a standard deviation of{" "} <SummaryTag>{_formatHeadlineNumber(summary.stdDev)}</SummaryTag>. </> ) : ( "." )
+#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of{" "} <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
 msgid "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
 "<2>{avg}</2>{0}"
@@ -4020,7 +4034,7 @@ msgid "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 msgstr "SELECT 中不支援彙總函式「{funcName}」；已略過。"
 
 #: src/views/GisApp/panels/LayerPanel/AnnotationLayerRow/AnnotationLayerRow.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Annotations"
 msgstr "註記"
 
@@ -4727,7 +4741,7 @@ msgstr "您的儀表板已建立，但其他人目前還無法開啟。請選擇
 msgid "{0, plural, one {of # column} other {of # columns}}"
 msgstr "{0, plural, one {共 # 個欄位} other {共 # 個欄位}}"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layer settings"
 msgstr "返回圖層設定"
 
@@ -5002,6 +5016,10 @@ msgstr "正在列出資料表…"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "具有相同欄位的資料集會一起對應一次。"
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables have been printed to the console."
+msgstr ""
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -5627,6 +5645,7 @@ msgstr "只有工作區管理員可以新增資料集，因此未建立連結的
 msgid "Type a value"
 msgstr "輸入值"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "開啟於"
@@ -6440,6 +6459,10 @@ msgstr "角色"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a second labelled tick on the y-axis."
 msgstr "在 Y 軸上按一下第二個有標籤的刻度。"
+
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+msgid "Version: {value}"
+msgstr ""
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -7950,6 +7973,10 @@ msgstr "更多動作"
 msgid "Horizontal gridlines"
 msgstr "水平網格線"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Local data deleted"
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
 "dataset list."
@@ -9211,6 +9238,10 @@ msgstr "尚未支援"
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "請向工作區設置管理員請求更新您的角色。"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Pan, zoom, and popups"
+msgstr ""
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -9485,6 +9516,7 @@ msgid "Maximum"
 msgstr "最大值"
 
 #: shared/copy/vizSettingGroupLabel.ts
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -9947,6 +9979,10 @@ msgstr "you@example.com"
 msgid "Dashboard share settings updated."
 msgstr "儀表板分享設定已更新。"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "All local Avandar data has been deleted. Please refresh the page."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
 msgstr "草圖"
@@ -10243,6 +10279,10 @@ msgstr "請再試一次。您的儀表板尚未發布。"
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "Encoding"
 msgstr "編碼"
+
+#: src/components/providers/AvandarAppProvider.tsx
+msgid "Unsupported data type"
+msgstr ""
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -10617,6 +10657,10 @@ msgstr "不允許"
 msgid "Member"
 msgstr "成員"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Check the console"
+msgstr ""
+
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
 msgstr "找不到任何內容"
@@ -10747,6 +10791,10 @@ msgstr "部分離線"
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Downloading offline models: {percent}%"
 msgstr "正在下載離線模型：{percent}%"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Fixed picture"
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -10982,7 +11030,7 @@ msgstr "工作區"
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerInspector.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Layer"
 msgstr "圖層"
 
@@ -13403,7 +13451,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 msgstr "此資料表的資料列超過 Avandar 一次可匯入的數量。請嘗試使用較小的資料表或檢視。"
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Map tools"
 msgstr "地圖工具"
 
@@ -13984,6 +14032,10 @@ msgstr "每"
 msgid "DISTINCT is not supported in the form."
 msgstr "表單不支援 DISTINCT。"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Hide"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
 msgstr "來源資料"
@@ -14137,7 +14189,7 @@ msgstr "置中"
 msgid "Missing"
 msgstr "缺少"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "返回圖層"
 
@@ -14532,6 +14584,11 @@ msgstr "建立索引者"
 msgid "Select all"
 msgstr "全選"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.test.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Height in pixels"
+msgstr ""
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
 msgstr "自行編寫項目和代碼清單"
@@ -14869,6 +14926,10 @@ msgstr "沒有指派給您的項目。"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Interaction"
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16012,6 +16073,10 @@ msgstr "無效的日期"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"
 msgstr "開始使用"
+
+#: src/utils/notifications/notifyDevAlert.tsx
+msgid "Alert"
+msgstr ""
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

@@ -34,6 +34,7 @@ export function ColumnHeadlineSentence({
     const numericLow = _formatHeadlineNumber(summary.minValue);
     const numericHigh = _formatHeadlineNumber(summary.maxValue);
     const avg = _formatHeadlineNumber(summary.averageValue);
+    const stdDev = _formatHeadlineNumber(summary.stdDev);
     return (
       <Trans>
         Ranges from <SummaryTag>{numericLow}</SummaryTag> to{" "}
@@ -42,8 +43,10 @@ export function ColumnHeadlineSentence({
         {Number.isFinite(summary.stdDev) ? (
           <>
             {" "}
-            with a standard deviation of{" "}
-            <SummaryTag>{_formatHeadlineNumber(summary.stdDev)}</SummaryTag>.
+            <Trans>
+              with a standard deviation of{" "}
+              <SummaryTag>{stdDev}</SummaryTag>.
+            </Trans>
           </>
         ) : (
           "."

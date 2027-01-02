@@ -1,6 +1,5 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { IconPointer } from "@tabler/icons-react";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { AnnotateMapTool } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapTool";
 import { AreaMapTool } from "@/views/GisApp/shell/MapToolCluster/AreaMapTool";
@@ -10,9 +9,9 @@ import { GoToMapTool } from "@/views/GisApp/shell/MapToolCluster/GoToMapTool/GoT
 import { IsochroneMapTool } from "@/views/GisApp/shell/MapToolCluster/IsochroneMapTool";
 import css from "@/views/GisApp/shell/MapToolCluster/MapToolCluster.module.css";
 import { MeasureMapTool } from "@/views/GisApp/shell/MapToolCluster/MeasureMapTool";
-import { PanMapTool } from "@/views/GisApp/shell/MapToolCluster/PanMapTool";
 import { PlaceMapTool } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool";
 import { GIS_SKIP_TARGET_IDS } from "@/views/GisApp/shell/SkipLinks/SkipLinks.constants";
+import { PanToolButton } from "./PanToolButton";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapBounds } from "@/views/GisApp/layers/getBoundsFromFeatureCollection/getBoundsFromFeatureCollection";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
@@ -37,25 +36,6 @@ type Props = {
   placeTool?: PlaceToolController;
 };
 
-function _renderPanTool({
-  props,
-  label,
-}: {
-  props: Readonly<Props>;
-  label: string;
-}): ReactNode {
-  return (
-    <PanMapTool
-      label={label}
-      icon={<IconPointer size={17} stroke={1.6} />}
-      isPressed={props.mapToolMode.type === "pan"}
-      onClick={() => {
-        props.onMapToolModeChange({ type: "pan" });
-      }}
-    />
-  );
-}
-
 /** Renders the ordered map tool buttons and unavailable slots. */
 export function MapToolClusterToolbar(props: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
@@ -72,7 +52,7 @@ export function MapToolClusterToolbar(props: Readonly<Props>): ReactNode {
       aria-label={i18n._(msg`Map tools`)}
       tabIndex={-1}
     >
-      {_renderPanTool({ props, label: i18n._(msg`Pan and select`) })}
+      <PanToolButton {...modeProps} label={i18n._(msg`Pan and select`)} />
       <span className={css.mapToolClusterSeparator} aria-hidden />
       <AreaMapTool {...modeProps} />
       <MeasureMapTool {...modeProps} />

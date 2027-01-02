@@ -25,7 +25,7 @@ export function WorkspaceI18nProvider({ locale, children }: Props): ReactNode {
     null,
   );
 
-  useEffect(() => {
+  useEffect(function loadWorkspaceLocale() {
     let cancelled = false;
     const activateRequestedLocale = async () => {
       try {

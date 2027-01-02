@@ -17,7 +17,7 @@ export function AgentDashboardStatusRegion({
   const regionRef = useRef<HTMLDivElement>(null);
   const outcome = status?.status;
   const shownOutcome = useRef(outcome);
-  useEffect(() => {
+  useEffect(function focusUpdatedStatus() {
     if (shownOutcome.current === outcome) {
       return;
     }

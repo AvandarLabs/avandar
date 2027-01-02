@@ -39,7 +39,6 @@ export function NavLinkListItem({
   const { label, className, key: _key, ...restOfLinkProps } = link;
   const navLinkClassName = clsx(
     css.navLink,
-    "transition-colors",
     "[&:not(.active)]:text-neutral-700",
     "[&:not(.active)]:hover:text-black",
     className,

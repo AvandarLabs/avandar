@@ -99,7 +99,7 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   const pendingRedirectRef = useRef<string | null>(null);
   const hadUserRef = useRef(false);
 
-  useEffect(() => {
+  useEffect(function subscribeToAuthSession() {
     return _subscribeToAuthSession({
       router,
       pendingRedirectRef,
@@ -107,7 +107,7 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
     });
   }, [router]);
 
-  useEffect(() => {
+  useEffect(function syncRouterOnUserChange() {
     _syncRouterOnUserChange({ user, router, hadUserRef, pendingRedirectRef });
   }, [user, router]);
 

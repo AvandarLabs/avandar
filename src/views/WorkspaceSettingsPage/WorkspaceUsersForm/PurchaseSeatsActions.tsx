@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Divider, Group, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { goToBillingPortal } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal";
+import css from "./PurchaseSeatsActions.module.css";
 import type { UserId } from "$/models/User/User.types";
 import type { ReactNode } from "react";
 
@@ -45,7 +46,7 @@ export function PurchaseSeatsActions({
       <Text
         size="sm"
         c="blue"
-        style={{ cursor: "pointer" }}
+        className={css.billingPortalLink}
         onClick={() => {
           modals.closeAll();
           goToBillingPortal({ userId });

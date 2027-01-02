@@ -28,3 +28,28 @@ a[data-status="active"]:hover .navbarLinkPill {
 button[aria-expanded="true"]:hover .navbarLinkPill {
   background-color: var(--mantine-navbar-active-hover-background);
 }
+
+.navbarLink {
+  transition-duration: 150ms;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.workspaceMenuDropdown {
+  min-width: 200px;
+}
+
+.workspaceMenuLogo {
+  flex-shrink: 0;
+}
+
+.workspaceMenuTitle {
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.workspaceMenuChevron {
+  flex-shrink: 0;
+  min-height: 1rem;
+  min-width: 1rem;
+}

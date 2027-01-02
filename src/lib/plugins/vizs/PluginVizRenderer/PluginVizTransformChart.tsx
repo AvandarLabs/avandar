@@ -40,7 +40,7 @@ function useTransformChartOutcome({
     });
   }, [runtime, definition, vizId, input, messages, locale]);
 
-  useEffect(() => {
+  useEffect(function logChartFailure() {
     if (outcome.status === "failed") {
       Logger.error("Plugin chart failed to render", {
         pluginId,

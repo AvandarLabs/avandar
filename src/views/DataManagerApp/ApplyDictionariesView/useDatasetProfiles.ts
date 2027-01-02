@@ -163,7 +163,7 @@ export function useDatasetProfiles(
     key: undefined,
     profiles: { status: "reading" },
   });
-  useEffect(() => {
+  useEffect(function loadDatasetProfiles() {
     if (!dataset || !profileColumns || key === undefined) {
       return;
     }

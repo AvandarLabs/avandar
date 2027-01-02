@@ -1,4 +1,5 @@
 import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
 import { DashboardRootPage } from "./DashboardRootPage";
 import type {
@@ -103,7 +104,7 @@ function _createRootFields(
       type: "custom",
       label: i18n._(msg`Schema version`),
       render: ({ value }) => {
-        return <>Version: {value}</>;
+        return <Trans>Version: {value}</Trans>;
       },
     },
     theme: {

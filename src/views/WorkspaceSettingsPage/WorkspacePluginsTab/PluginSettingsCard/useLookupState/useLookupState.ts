@@ -21,7 +21,7 @@ export function useLookupState(options: {
 }): LookupState {
   const { hasFailed, isLoading } = options;
   const [hasFailedBefore, setHasFailedBefore] = useState(false);
-  useEffect(() => {
+  useEffect(function trackLookupFailure() {
     if (hasFailed) {
       setHasFailedBefore(true);
     } else if (!isLoading) {

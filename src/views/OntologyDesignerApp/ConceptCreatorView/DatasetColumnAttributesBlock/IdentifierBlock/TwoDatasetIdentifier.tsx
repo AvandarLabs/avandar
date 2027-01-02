@@ -1,6 +1,7 @@
 import { Select } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Box, Group, Stack, Text } from "@mantine/core";
+import css from "./TwoDatasetIdentifier.module.css";
 import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { ComboboxItem } from "@mantine/core";
 
@@ -32,7 +33,7 @@ export function TwoDatasetIdentifier(props: Readonly<Props>): JSX.Element {
         <Trans>We should join data into the same {conceptName} when…</Trans>
       </Text>
       <Group justify="center" gap="xl" wrap="nowrap">
-        <Box ta="center" style={{ minWidth: 240 }}>
+        <Box ta="center" className={css.dataset}>
           <Select
             required
             label={props.leftDatasetName}
@@ -48,7 +49,7 @@ export function TwoDatasetIdentifier(props: Readonly<Props>): JSX.Element {
         <Text fw={700} size="lg" aria-hidden>
           =
         </Text>
-        <Box ta="center" style={{ minWidth: 240 }}>
+        <Box ta="center" className={css.dataset}>
           <Select
             required
             label={props.rightDatasetName}

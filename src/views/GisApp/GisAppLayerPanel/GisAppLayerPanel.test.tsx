@@ -3,7 +3,7 @@ import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen, within } from "@/test-utils";
-import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel";
+import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel/GisAppLayerPanel";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 import type { GisAppLayerActions } from "@/views/GisApp/useGisAppLayerActions";

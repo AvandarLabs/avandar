@@ -76,3 +76,7 @@
     transition: none;
   }
 }
+
+.slate .content {
+  overflow: auto;
+}

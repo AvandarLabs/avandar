@@ -19,7 +19,7 @@ export function useEditingAreaComboboxAria(
   listboxId: string,
   activeOptionId: string | undefined,
 ): void {
-  useEffect(() => {
+  useEffect(function setComboboxAria() {
     if (!editingArea) {
       return undefined;
     }
@@ -40,7 +40,7 @@ export function useEditingAreaComboboxAria(
     };
   }, [editingArea, listboxId]);
 
-  useEffect(() => {
+  useEffect(function syncActiveDescendant() {
     if (!editingArea) {
       return;
     }

@@ -1,6 +1,7 @@
 import { TextareaForm } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
+import css from "./NLQueryPField.module.css";
 import type { ReactElement } from "react";
 
 type Props = {
@@ -27,7 +28,7 @@ export function PromptTabPanel({
         autosize
         isSubmitting={isRunningQuery}
         submitButtonLabel={t`Generate Query`}
-        styles={{ input: { fontFamily: "monospace" } }}
+        classNames={{ input: css.promptInput }}
         onSubmit={(promptString) => {
           onSubmitPrompt(promptString.trim());
         }}

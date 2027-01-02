@@ -9,3 +9,7 @@
   height: 0;
   pointer-events: auto;
 }
+
+.dropdown {
+  min-width: 220px;
+}

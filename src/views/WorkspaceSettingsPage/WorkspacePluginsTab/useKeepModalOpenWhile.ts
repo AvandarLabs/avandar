@@ -10,7 +10,7 @@ export function useKeepModalOpenWhile(
   isRunning: boolean,
   modalId: string | undefined,
 ): void {
-  useEffect(() => {
+  useEffect(function syncModalDismissal() {
     if (modalId !== undefined) {
       modals.updateModal({
         modalId,

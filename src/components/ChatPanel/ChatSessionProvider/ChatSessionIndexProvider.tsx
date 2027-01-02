@@ -144,7 +144,7 @@ export function ChatSessionIndexProvider({
   const identity = { workspaceId, userId };
   const [loaded, setLoaded] = useState<LoadedIndex>();
 
-  useEffect(() => {
+  useEffect(function loadSessionIndex() {
     if (workspaceId.length === 0 || userId.length === 0) {
       setLoaded(undefined);
       return;

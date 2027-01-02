@@ -239,7 +239,7 @@ function useClearInvalidColumnSelection(params: {
   // Drop the selection only once the source's columns rule it out. Dropping
   // it sooner, such as while they load, would erase a saved choice like a map
   // layer's coordinate columns the moment the select mounts.
-  useEffect(() => {
+  useEffect(function clearUnavailableColumn() {
     if (!isReady || !currentSelectedColumn) {
       return;
     }

@@ -77,7 +77,7 @@ export function useCaseSlotRows(): Readonly<{
   const [state, setState] = useState<CaseSlotState>({ kind: "loading" });
   const [readCount, setReadCount] = useState(0);
 
-  useEffect(() => {
+  useEffect(function loadCaseSlots() {
     // A read that finishes after a newer one started, or after the modal
     // closed, must not overwrite what is shown.
     let isCurrentRead = true;

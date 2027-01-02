@@ -39,6 +39,8 @@ export function XlsxFormatControls({
       <TextInput
         label={t`Date format`}
         value={parseOptions.dateFormat ?? ""}
+        /* oxlint-disable-next-line avandar/translated-display-copy --
+           Date format tokens are literal parser syntax in every locale. */
         placeholder="%Y-%m-%d"
         onChange={(event) => {
           updateOptions({ dateFormat: event.currentTarget.value || null });
@@ -47,6 +49,8 @@ export function XlsxFormatControls({
       <TextInput
         label={t`Timestamp format`}
         value={parseOptions.timestampFormat ?? ""}
+        /* oxlint-disable-next-line avandar/translated-display-copy --
+           Timestamp format tokens must retain their exact parser syntax. */
         placeholder="%Y-%m-%d %H:%M:%S"
         onChange={(event) => {
           updateOptions({

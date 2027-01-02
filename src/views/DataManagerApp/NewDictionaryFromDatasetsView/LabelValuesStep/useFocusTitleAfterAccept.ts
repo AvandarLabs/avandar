@@ -17,7 +17,7 @@ export function useFocusTitleAfterAccept(
 } {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const isFocusPendingRef = useRef(false);
-  useEffect(() => {
+  useEffect(function focusAcceptedTitle() {
     if (isFocusPendingRef.current) {
       isFocusPendingRef.current = false;
       titleRef.current?.focus();

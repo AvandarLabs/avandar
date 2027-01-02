@@ -29,11 +29,11 @@ export function NavbarWorkspaceMenuPill({ title }: Readonly<Props>): ReactNode {
         miw={0}
       >
         <Group gap="xs" wrap="nowrap" align="center" flex={1} miw={0}>
-          <Box className="shrink-0">
+          <Box className={css.workspaceMenuLogo}>
             <Logo size="small" />
           </Box>
           <Text
-            className="font-medium leading-tight"
+            className={css.workspaceMenuTitle}
             flex={1}
             miw={0}
             size="sm"
@@ -42,7 +42,7 @@ export function NavbarWorkspaceMenuPill({ title }: Readonly<Props>): ReactNode {
             {title ?? APP_NAME}
           </Text>
         </Group>
-        <IconChevronDown size={18} className="min-h-4 min-w-4 shrink-0" />
+        <IconChevronDown size={18} className={css.workspaceMenuChevron} />
       </Group>
     </Flex>
   );

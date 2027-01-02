@@ -30,7 +30,7 @@ export function useIsDesktopPlatform(): boolean {
     return isDesktop();
   });
 
-  useEffect(() => {
+  useEffect(function observeDesktopPlatform() {
     if (isDesktopPlatform) {
       return;
     }

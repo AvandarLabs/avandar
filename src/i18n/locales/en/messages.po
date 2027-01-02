@@ -671,6 +671,10 @@ msgstr "From PDF"
 msgid "Avandar {appVersion}"
 msgstr "Avandar {appVersion}"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
+msgid "with a standard deviation of <0>{stdDev}</0>."
+msgstr "with a standard deviation of <0>{stdDev}</0>."
+
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
 msgstr "These chart settings can't be read."
@@ -731,6 +735,11 @@ msgstr "Search took too long. Add the city or country, or try again."
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
 msgstr "Disputed values"
+
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.test.tsx
+#: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption.tsx
+msgid "RTL"
+msgstr "RTL"
 
 #: src/views/ProfileView/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1061,7 +1070,7 @@ msgstr "Add a line chart showing trends in {datasetName} over time"
 msgid "Show legend"
 msgstr "Show legend"
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Pan and select"
 msgstr "Pan and select"
 
@@ -1899,6 +1908,10 @@ msgstr "Saved datasets"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "Could not load"
 msgstr "Could not load"
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables and views have been printed to the console."
+msgstr "DuckDB tables and views have been printed to the console."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -2912,6 +2925,7 @@ msgstr "Y axis tick interval"
 msgid "No records have these statuses"
 msgstr "No records have these statuses"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "Show"
@@ -4071,7 +4085,7 @@ msgstr "No formats"
 msgid "Offline models removed"
 msgstr "Offline models removed"
 
-#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} with a standard deviation of{" "} <SummaryTag>{_formatHeadlineNumber(summary.stdDev)}</SummaryTag>. </> ) : ( "." )
+#. placeholder {0}: Number.isFinite(summary.stdDev) ? ( <> {" "} <Trans> with a standard deviation of{" "} <SummaryTag>{stdDev}</SummaryTag>. </Trans> </> ) : ( "." )
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence.tsx
 msgid "Ranges from <0>{numericLow}</0> to <1>{numericHigh}</1>, averaging "
 "<2>{avg}</2>{0}"
@@ -4146,7 +4160,7 @@ msgid "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 msgstr "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 
 #: src/views/GisApp/panels/LayerPanel/AnnotationLayerRow/AnnotationLayerRow.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Annotations"
 msgstr "Annotations"
 
@@ -4876,7 +4890,7 @@ msgstr "Your dashboard exists, but nobody else can open it yet. Let's choose "
 msgid "{0, plural, one {of # column} other {of # columns}}"
 msgstr "{0, plural, one {of # column} other {of # columns}}"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layer settings"
 msgstr "Back to layer settings"
 
@@ -5157,6 +5171,10 @@ msgstr "Listing tables..."
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "Datasets with the same columns are mapped once, together."
+
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "DuckDB tables have been printed to the console."
+msgstr "DuckDB tables have been printed to the console."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -5809,6 +5827,7 @@ msgstr "Only workspace admins can add datasets, so the linked dataset was not "
 msgid "Type a value"
 msgstr "Type a value"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "Opens on"
@@ -6651,6 +6670,10 @@ msgstr "Role"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a second labelled tick on the y-axis."
 msgstr "Click a second labelled tick on the y-axis."
+
+#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+msgid "Version: {value}"
+msgstr "Version: {value}"
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -8205,6 +8228,10 @@ msgstr "More actions"
 msgid "Horizontal gridlines"
 msgstr "Horizontal gridlines"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Local data deleted"
+msgstr "Local data deleted"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
 "dataset list."
@@ -9506,6 +9533,10 @@ msgstr "Not supported yet"
 msgid "Ask a workspace settings administrator to update your roles."
 msgstr "Ask a workspace settings administrator to update your roles."
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Pan, zoom, and popups"
+msgstr "Pan, zoom, and popups"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -9787,6 +9818,7 @@ msgid "Maximum"
 msgstr "Maximum"
 
 #: shared/copy/vizSettingGroupLabel.ts
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -10263,6 +10295,10 @@ msgstr "you@example.com"
 msgid "Dashboard share settings updated."
 msgstr "Dashboard share settings updated."
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "All local Avandar data has been deleted. Please refresh the page."
+msgstr "All local Avandar data has been deleted. Please refresh the page."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
 msgstr "Sketch"
@@ -10569,6 +10605,10 @@ msgstr "Please try again. Your dashboard has not been published."
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "Encoding"
 msgstr "Encoding"
+
+#: src/components/providers/AvandarAppProvider.tsx
+msgid "Unsupported data type"
+msgstr "Unsupported data type"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -10951,6 +10991,10 @@ msgstr "Not allowed"
 msgid "Member"
 msgstr "Member"
 
+#: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
+msgid "Check the console"
+msgstr "Check the console"
+
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
 msgstr "Nothing found"
@@ -11083,6 +11127,10 @@ msgstr "Partially offline"
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Downloading offline models: {percent}%"
 msgstr "Downloading offline models: {percent}%"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Fixed picture"
+msgstr "Fixed picture"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -11326,7 +11374,7 @@ msgstr "Workspace"
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/LayerInspector.tsx
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Layer"
 msgstr "Layer"
 
@@ -13831,7 +13879,7 @@ msgid "This table has more rows than Avandar can import at once. Try a smaller "
 msgstr "This table has more rows than Avandar can import at once. Try a smaller "
 "table or view."
 
-#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar.tsx
+#: src/views/GisApp/shell/MapToolCluster/MapToolClusterToolbar/MapToolClusterToolbar.tsx
 msgid "Map tools"
 msgstr "Map tools"
 
@@ -14434,6 +14482,10 @@ msgstr "Per"
 msgid "DISTINCT is not supported in the form."
 msgstr "DISTINCT is not supported in the form."
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Hide"
+msgstr "Hide"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
 msgstr "Source data"
@@ -14591,7 +14643,7 @@ msgstr "Center"
 msgid "Missing"
 msgstr "Missing"
 
-#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
+#: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "Back to layers"
 
@@ -14998,6 +15050,11 @@ msgstr "Indexed by"
 msgid "Select all"
 msgstr "Select all"
 
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.test.tsx
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Height in pixels"
+msgstr "Height in pixels"
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
 msgstr "Write the entries and code lists yourself"
@@ -15348,6 +15405,10 @@ msgstr "Nothing is assigned to you."
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "Row {rowNum} / Col {colNum}"
+
+#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+msgid "Interaction"
+msgstr "Interaction"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16531,6 +16592,10 @@ msgstr "Invalid date"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Get started"
 msgstr "Get started"
+
+#: src/utils/notifications/notifyDevAlert.tsx
+msgid "Alert"
+msgstr "Alert"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

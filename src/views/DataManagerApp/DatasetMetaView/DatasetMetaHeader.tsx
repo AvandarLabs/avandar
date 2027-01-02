@@ -65,7 +65,7 @@ function useEditableDatasetName({
 }: Readonly<Pick<Props, "dataset" | "updateDataset">>) {
   const { t } = useLingui();
   const [datasetName, setDatasetName] = useState(dataset.name);
-  useEffect(() => {
+  useEffect(function syncDatasetName() {
     setDatasetName(dataset.name);
   }, [dataset.id, dataset.name]);
 

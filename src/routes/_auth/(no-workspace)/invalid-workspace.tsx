@@ -37,7 +37,7 @@ function InvalidWorkspacePage() {
   const { redirectReason } = Route.useSearch();
   const navigate = useNavigate();
 
-  useEffect(() => {
+  useEffect(function logInvalidWorkspace() {
     Logger.log("Invalid workspace", {
       redirectReason,
     });

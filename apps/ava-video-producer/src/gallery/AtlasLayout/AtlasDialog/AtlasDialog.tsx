@@ -57,7 +57,7 @@ function _trapDialogFocus(event: KeyboardEvent) {
 function useModalDialog(onClose: () => void) {
   const dialog = useRef<HTMLDialogElement>(null);
   const latestOnClose = useRef(onClose);
-  useEffect(() => {
+  useEffect(function syncLatestOnClose() {
     latestOnClose.current = onClose;
   });
   useEffect(function lockPageAndOpenDialog() {

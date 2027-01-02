@@ -129,7 +129,7 @@ function useFetchNextPageOnScrollEnd(
     fetchNextPage,
   } = options;
 
-  useEffect(() => {
+  useEffect(function fetchMoreIndividualLinks() {
     const lastItem = virtualRows[virtualRows.length - 1];
     if (
       lastItem &&

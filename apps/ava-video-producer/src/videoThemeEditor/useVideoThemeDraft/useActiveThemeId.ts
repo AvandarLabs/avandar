@@ -68,7 +68,7 @@ export function useActiveThemeId(
       rememberable: rememberableKey.split(","),
     });
   });
-  useEffect(() => {
+  useEffect(function restoreActiveTheme() {
     if (chosen.current === undefined) {
       setThemeId(
         ThemeDraftStorage.getActiveThemeIdFromLocation({

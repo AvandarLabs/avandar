@@ -1,6 +1,7 @@
 import { Paper } from "@avandar/ui";
 import { msg } from "@lingui/core/macro";
 import { Stack, Text } from "@mantine/core";
+import css from "./useDashboardPuckConfig.module.css";
 import type {
   AvaPageConfig,
   CodeBlockProps,
@@ -45,7 +46,7 @@ export function createCodeBlockConfig({
                 {title}
               </Text>
             ) : null}
-            <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+            <pre className={css.codeBlock}>
               <code>{props.code}</code>
             </pre>
           </Stack>

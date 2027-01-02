@@ -6,6 +6,7 @@ import {
   isValidDateValue,
 } from "@avandar/utils";
 import { Text } from "@mantine/core";
+import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { NullOrUndefinedValueItem } from "./NullOrUndefinedValueItem";
 import type { FormattableTimezone } from "@avandar/utils";
 import type { ReactNode } from "react";
@@ -42,6 +43,7 @@ export function DateValueItem({
   dateFormat,
   dateTimeZone,
 }: Props): JSX.Element {
+  const i18n = useI18nMessages();
   if (editMode) {
     throw new Error("DateValueItem does not support edit mode yet");
   }
@@ -64,12 +66,9 @@ export function DateValueItem({
     );
   }
 
-  // The value did not parse as a date. This is a developer-facing signal that
-  // the wrong renderer was chosen for this field, not user copy, so it is
-  // deliberately an untranslated literal rather than an `I18nMessages` key.
   return (
     <Text span c="red">
-      Unsupported data type
+      {i18n.unsupportedDataType}
     </Text>
   );
 }

@@ -40,6 +40,8 @@ export function SaveDashboardButton({ onSave }: Props): ReactElement {
           {isMac ? "⌘" : "Ctrl"}
         </Kbd>
         <Kbd unstyled className={classes.saveDashboardButtonKbdKey}>
+          {/* oxlint-disable-next-line avandar/translated-display-copy --
+              This is the literal key in the registered mod+S shortcut. */}
           S
         </Kbd>
       </span>

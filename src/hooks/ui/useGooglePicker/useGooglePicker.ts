@@ -245,7 +245,7 @@ function useGoogleAuthState(): {
   // for now we use the first token, but the user should be able to select one
   // TODO(jpsyx): this should soon be removed and instead a
   // `selectGoogleAccount` function should be added to this hook
-  useEffect(() => {
+  useEffect(function selectFirstAccount() {
     if (tokens) {
       setSelectedAccount(tokens[0]);
     }

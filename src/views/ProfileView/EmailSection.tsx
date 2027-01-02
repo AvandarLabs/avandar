@@ -5,6 +5,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import css from "./EmailSection.module.css";
 
 type Props = {
   email: string;
@@ -77,7 +78,7 @@ export function EmailSection({ email }: Props): JSX.Element {
         />
       ) : (
         <Group justify="space-between" wrap="nowrap" gap="md">
-          <Text size="sm" style={{ wordBreak: "break-all" }}>
+          <Text size="sm" className={css.emailAddress}>
             {email}
           </Text>
           <Button variant="default" onClick={toggleEditing}>

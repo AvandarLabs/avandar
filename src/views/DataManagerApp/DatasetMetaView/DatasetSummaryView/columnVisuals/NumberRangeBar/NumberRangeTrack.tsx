@@ -1,4 +1,5 @@
 import { Box } from "@mantine/core";
+import css from "./NumberRangeTrack.module.css";
 import type { ReactNode } from "react";
 
 /** Renders the background range track inside `NumberRangeBar`. */
@@ -11,7 +12,7 @@ export function NumberRangeTrack(): ReactNode {
       right={0}
       h={4}
       bg="neutral.1"
-      style={{ borderRadius: 2 }}
+      className={css.track}
     />
   );
 }

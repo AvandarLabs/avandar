@@ -1,6 +1,7 @@
 import { Box } from "@mantine/core";
 import { Render as PuckPageRender } from "@puckeditor/core";
 import { DashboardFilterStateManager } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
+import css from "./HiddenDashboardRender.module.css";
 import type { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import type { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
@@ -30,14 +31,7 @@ export function HiddenDashboardRender({
   return (
     <Box
       ref={renderContainerRef}
-      style={{
-        position: "fixed",
-        top: 0,
-        left: "-10000px",
-        width: 1100,
-        background: "white",
-        zIndex: -1,
-      }}
+      className={css.renderContainer}
       aria-hidden
     >
       <DashboardFilterStateManager.Provider>

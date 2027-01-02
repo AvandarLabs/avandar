@@ -188,7 +188,7 @@ function useEntrySuggestionStatuses(isMountedRef: RefObject<boolean>): {
 
 function useLatestSuggestOptionsRef(options: SuggestOptions): Latest {
   const latestRef = useRef(options);
-  useEffect(() => {
+  useEffect(function syncLatestOptions() {
     latestRef.current = options;
   });
   return latestRef;

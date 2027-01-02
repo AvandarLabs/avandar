@@ -152,7 +152,7 @@ function useUsedTokensReport({
   usedTokens: readonly string[];
 }>): void {
   const lastSentPaths = useRef<string[]>([]);
-  useEffect(() => {
+  useEffect(function reportUsedThemeTokens() {
     const message = FilmThemeMessages.makeTokensUsedMessageFromTokens({
       id,
       paths: usedTokens,
@@ -206,15 +206,15 @@ function _onSettings({
  */
 export function useFilmControl(options: FilmControlOptions): void {
   const latestOptions = useRef(options);
-  useEffect(() => {
+  useEffect(function syncLatestOptions() {
     latestOptions.current = options;
   });
   const { isContinuity, appearance, captions, speed, loop } = options;
   const { usedTokens, id } = options;
-  useEffect(() => {
+  useEffect(function sendCurrentOptions() {
     _sendOptions(latestOptions.current);
   }, [isContinuity, appearance, captions, speed, loop]);
-  useEffect(() => {
+  useEffect(function listenForFilmControl() {
     const receive = (event: MessageEvent<unknown>) => {
       if (event.origin !== location.origin || event.source !== window.parent) {
         return;

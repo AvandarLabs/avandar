@@ -37,7 +37,7 @@ function useReactionPickerTimer(): PickerTimer {
   const clear = () => {
     window.clearTimeout(timerRef.current);
   };
-  useEffect(() => {
+  useEffect(function clearReactionTimerOnUnmount() {
     return () => {
       window.clearTimeout(timerRef.current);
     };

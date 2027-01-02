@@ -12,7 +12,7 @@ function StaleFrame({ frame }: { frame: number }) {
 /** Draws its frame a moment late, through an effect. */
 function LateFrame({ frame }: { frame: number }) {
   const [drawn, setDrawn] = useState(-1);
-  useEffect(() => {
+  useEffect(function drawFrame() {
     setDrawn(frame);
   }, [frame]);
   return createElement("text", {}, drawn);

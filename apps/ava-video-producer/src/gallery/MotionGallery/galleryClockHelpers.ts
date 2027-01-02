@@ -52,7 +52,7 @@ export function useFrames({
     },
     [length],
   );
-  useEffect(() => {
+  useEffect(function advanceGalleryClock() {
     if (!active) {
       return;
     }
@@ -78,7 +78,7 @@ export function useVisible(): readonly [
 ] {
   const element = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(false);
-  useEffect(() => {
+  useEffect(function observeGalleryVisibility() {
     if (!element.current) {
       return;
     }

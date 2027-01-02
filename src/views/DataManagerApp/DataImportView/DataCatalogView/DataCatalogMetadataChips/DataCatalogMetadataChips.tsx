@@ -94,7 +94,7 @@ export function DataCatalogMetadataChips({
   const firstRevealedChipRef = useRef<HTMLButtonElement>(null);
 
   // The clicked more button is gone, so focus the first chip it revealed.
-  useEffect(() => {
+  useEffect(function focusFirstRevealedChip() {
     if (isShowingAll) {
       firstRevealedChipRef.current?.focus();
     }

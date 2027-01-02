@@ -54,7 +54,7 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [measureCount, setMeasureCount] = useState(0);
 
-  useEffect(() => {
+  useEffect(function measureAfterAncestorTransition() {
     if (root === null) {
       return undefined;
     }

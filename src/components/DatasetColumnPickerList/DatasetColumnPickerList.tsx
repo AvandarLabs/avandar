@@ -45,7 +45,7 @@ export function DatasetColumnPickerList({
   });
 
   return (
-    <Group align="flex-start" style={{ position: "relative" }}>
+    <Group align="flex-start" pos="relative">
       <DatasetColumnPickerToc
         datasets={picker.datasets}
         activeDatasetHeading={picker.activeDatasetHeading}

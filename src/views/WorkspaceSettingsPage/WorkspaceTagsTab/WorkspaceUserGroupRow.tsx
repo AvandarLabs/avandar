@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Group, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { IconEdit, IconTrash } from "@tabler/icons-react";
+import css from "./WorkspaceUserGroupRow.module.css";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
 import type { ReactNode } from "react";
 
@@ -52,7 +53,7 @@ export function WorkspaceUserGroupRow({
       <Group gap="xs">
         <IconEdit
           size={18}
-          style={{ cursor: "pointer" }}
+          className={css.action}
           aria-label={t`Edit user group`}
           onClick={() => {
             onEdit(userGroupRow);
@@ -60,7 +61,7 @@ export function WorkspaceUserGroupRow({
         />
         <IconTrash
           size={18}
-          style={{ cursor: "pointer" }}
+          className={css.action}
           aria-label={t`Delete user group`}
           onClick={() => {
             confirmDelete(userGroupRow.id);

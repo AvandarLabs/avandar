@@ -42,7 +42,7 @@ function _waitForElement(options: {
  * nothing.
  */
 export function useHighlightTile(tileId: string | undefined): void {
-  useEffect(() => {
+  useEffect(function highlightRequestedTile() {
     if (!tileId) {
       return undefined;
     }

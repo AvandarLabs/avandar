@@ -4,6 +4,7 @@ import { Box, LoadingOverlay, Stack, Text } from "@mantine/core";
 import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
 import { DataVizLocalFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters";
 import { QueryResultsError } from "@/views/DataExplorerApp/QueryResultsError/QueryResultsError";
+import css from "./DataVizContent.module.css";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {
@@ -93,10 +94,8 @@ export function DataVizContent(props: Readonly<Props>): ReactElement {
       withBorder
       p="lg"
       radius="md"
-      style={{
-        boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
-        backgroundColor: "var(--mantine-color-white)",
-      }}
+      bg="white"
+      className={css.content}
     >
       <Stack gap="sm">
         <QueryResultsError

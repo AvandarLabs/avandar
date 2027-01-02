@@ -258,10 +258,10 @@ function useDispatchValuesRead(options: DispatchOptions): void {
   // A new read has not been dispatched yet, whatever the last one was. This
   // also covers a dispatch the reducer recorded and forgot in one batch,
   // which `readLayoutIds` never shows.
-  useEffect(() => {
+  useEffect(function clearPendingLayouts() {
     pendingLayoutIdsRef.current.clear();
   }, [read]);
-  useEffect(() => {
+  useEffect(function dispatchUnreadLayout() {
     // The ref holds layouts dispatched but not yet recorded, so a render
     // before the state catches up never dispatches twice. Once recorded
     // they leave the ref, so a layout the reducer later forgets is

@@ -181,7 +181,7 @@ export function PillEditPopover(props: Props): JSX.Element | null {
         </Combobox.Target>
         <Combobox.Dropdown
           data-testid="ava-sql-pill-options"
-          style={{ minWidth: 220 }}
+          className={css.dropdown}
         >
           <PillEditPopoverOptions ungrouped={ungrouped} grouped={grouped} />
         </Combobox.Dropdown>

@@ -34,7 +34,7 @@ export function FeatureInspectorSingleView(props: Readonly<Props>): ReactNode {
           size="xs"
           leftSection={<IconArrowLeft size={14} />}
           onClick={props.onBackToTable}
-          style={{ alignSelf: "flex-start" }}
+          className={css.featureInspectorBackButton}
         >
           {t`Back to results`}
         </Button>

@@ -52,13 +52,13 @@ function useColumnSectionVisibility(columnName: string): {
     readingLineRef(element);
   };
 
-  useEffect(() => {
+  useEffect(function markColumnIntersected() {
     if (loadEntry?.isIntersecting) {
       setHasIntersected(true);
     }
   }, [loadEntry?.isIntersecting]);
 
-  useEffect(() => {
+  useEffect(function trackActiveColumn() {
     if (readingLineEntry?.isIntersecting) {
       setActiveColumn(columnName);
     }

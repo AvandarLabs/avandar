@@ -61,7 +61,7 @@ function useLoadMoreOnScrollEnd(options: UseLoadMoreOnScrollEndOptions): void {
     isFetchingNextPage,
     fetchNextPage,
   } = options;
-  useEffect(() => {
+  useEffect(function fetchMoreListings() {
     if (
       lastRenderedIndex !== undefined &&
       lastRenderedIndex >= numListings - 1 &&

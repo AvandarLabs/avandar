@@ -42,7 +42,7 @@ function useSyncWorkspaceSubscription(): void {
     enabled: !!user,
   });
 
-  useEffect(() => {
+  useEffect(function navigateAfterCheckout() {
     if (!subscriptions) {
       return;
     }

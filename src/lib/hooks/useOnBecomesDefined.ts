@@ -13,7 +13,7 @@ export function useOnBecomesDefined<T>(
 ): void {
   const prevValue = usePrevious(value);
 
-  useEffect(() => {
+  useEffect(function notifyWhenDefined() {
     if (prevValue === undefined && isDefined(value)) {
       callback(value);
     }

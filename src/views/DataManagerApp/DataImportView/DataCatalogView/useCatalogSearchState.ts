@@ -58,7 +58,7 @@ function useCatalogFacetsAndKeywords(options: {
   });
   const isCatalogEmpty =
     facets !== undefined && facets.numCatalogListings === 0;
-  useEffect(() => {
+  useEffect(function reportCatalogEmptyState() {
     onCatalogEmptyChange?.(isCatalogEmpty);
   }, [isCatalogEmpty, onCatalogEmptyChange]);
   const keywordState = useDataCatalogKeywordOptions({

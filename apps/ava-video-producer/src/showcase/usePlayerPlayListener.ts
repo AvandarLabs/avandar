@@ -13,7 +13,7 @@ export function usePlayerPlayListener({
   onPlay?: () => void;
 }>): void {
   const onPlayRef = useRef(onPlay);
-  useEffect(() => {
+  useEffect(function syncOnPlay() {
     onPlayRef.current = onPlay;
   }, [onPlay]);
   const hasPlayHandler = Boolean(onPlay);

@@ -3,6 +3,7 @@ import { Button, Fieldset, Group, Stack } from "@mantine/core";
 import { useState } from "react";
 import { SqlSyncWarningAlert } from "./SqlSyncWarningAlert";
 import { SqlTabContent } from "./SqlTabContent";
+import css from "./NLQueryPField.module.css";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
 import type { ReactElement } from "react";
 
@@ -24,7 +25,7 @@ export function SqlTabPanel(props: Props): ReactElement {
       ) : null}
       <Fieldset
         legend={
-          <Group justify="space-between" style={{ width: "100%" }}>
+          <Group justify="space-between" w="100%">
             <span>
               <Trans>Generated SQL</Trans>
             </span>
@@ -41,7 +42,7 @@ export function SqlTabPanel(props: Props): ReactElement {
             ) : null}
           </Group>
         }
-        style={{ backgroundColor: "rgba(255, 255, 255, 0.4)" }}
+        className={css.sqlFieldset}
       >
         <Stack gap="sm">
           <SqlTabContent

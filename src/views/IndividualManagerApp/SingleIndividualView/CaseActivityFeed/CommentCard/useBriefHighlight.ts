@@ -10,7 +10,7 @@ const HIGHLIGHT_DURATION_MS = 2400;
  */
 export function useBriefHighlight(isHighlighted: boolean): boolean {
   const [isVisible, setIsVisible] = useState(isHighlighted);
-  useEffect(() => {
+  useEffect(function showTemporaryHighlight() {
     setIsVisible(isHighlighted);
     if (!isHighlighted) {
       return undefined;

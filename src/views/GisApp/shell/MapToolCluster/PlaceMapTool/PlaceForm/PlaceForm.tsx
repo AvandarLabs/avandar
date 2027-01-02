@@ -2,10 +2,11 @@ import { useForm } from "@avandar/ui/hooks";
 import { matchLiteral } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { validatePlaceInput } from "@/clients/places/validatePlaceInput/validatePlaceInput";
 import { PlaceFormFields } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceFormFields";
+import { PlaceLocationHeader } from "./PlaceLocationHeader";
 import type {
   PlaceCoordinate,
   PlaceInput,
@@ -70,28 +71,6 @@ function _submitPlaceValues(options: SubmitPlaceValuesOptions): void {
   options.onSubmit(result.input);
 }
 
-function _renderLocationHeader(options: {
-  label: string;
-  actionLabel: string;
-  onChangeLocation: () => void;
-}): ReactNode {
-  return (
-    <Group justify="space-between" gap="xs" wrap="nowrap">
-      <Text size="xs" c="dimmed">
-        {options.label}
-      </Text>
-      <Button
-        size="compact-xs"
-        variant="subtle"
-        color="neutral"
-        onClick={options.onChangeLocation}
-      >
-        {options.actionLabel}
-      </Button>
-    </Group>
-  );
-}
-
 /**
  * Names and dates one place at a picked location, then hands a validated
  * `PlaceInput` to `onSubmit`. Shown by the place tool once a location is set.
@@ -109,13 +88,13 @@ export function PlaceForm(props: Readonly<Props>): ReactNode {
   return (
     <form onSubmit={onFormSubmit}>
       <Stack gap="xs">
-        {_renderLocationHeader({
-          label: t`Location: ${latitude}, ${longitude}`,
-          actionLabel: t`Change location`,
-          onChangeLocation: () => {
+        <PlaceLocationHeader
+          label={t`Location: ${latitude}, ${longitude}`}
+          actionLabel={t`Change location`}
+          onChangeLocation={() => {
             onChangeLocation(form.getValues());
-          },
-        })}
+          }}
+        />
         <PlaceFormFields
           form={form}
           isAddressFromSearch={draft.isAddressFromSearch}

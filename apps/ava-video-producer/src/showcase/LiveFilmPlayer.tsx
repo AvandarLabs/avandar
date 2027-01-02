@@ -125,7 +125,7 @@ function useSavedPlayback({
   }>;
 }>) {
   const { captions, speed, loop } = state;
-  useEffect(() => {
+  useEffect(function registerPlaybackSaver() {
     savePlayback = () => {
       return sessionStorage.setItem(
         `film:${LIVE_FILM_ID}`,

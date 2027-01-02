@@ -58,7 +58,7 @@ export function useVizDataLimit<TRow>(
   }, [data, max, isSampled]);
 
   const prevExceededRef = useRef(false);
-  useEffect(() => {
+  useEffect(function warnWhenDataExceedsLimit() {
     const exceeded = limit !== undefined && data.length > limit.max;
     if (exceeded && !prevExceededRef.current) {
       notifyWarning({

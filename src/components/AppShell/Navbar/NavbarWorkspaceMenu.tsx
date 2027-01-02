@@ -3,6 +3,7 @@ import { Loader, Menu, UnstyledButton } from "@mantine/core";
 import { IconLogout } from "@tabler/icons-react";
 import { NavbarWorkspaceMenuPill } from "@/components/AppShell/Navbar/NavbarWorkspaceMenuPill";
 import { NavbarWorkspaceProfileItems } from "@/components/AppShell/Navbar/NavbarWorkspaceProfileItems";
+import css from "@/components/AppShell/Navbar/Navbar.module.css";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AppLink } from "@/config/AppLinks/AppLinks";
 import type { ReactNode } from "react";
@@ -21,13 +22,13 @@ type Props = {
 /** Renders the navbar header dropdown for profile, workspaces, and sign-out. */
 export function NavbarWorkspaceMenu(props: Readonly<Props>): ReactNode {
   return (
-    <Menu shadow="md" width={200}>
+    <Menu shadow="md" width="max-content">
       <Menu.Target>
-        <UnstyledButton className="w-full text-left">
+        <UnstyledButton w="100%" ta="left">
           <NavbarWorkspaceMenuPill title={props.title} />
         </UnstyledButton>
       </Menu.Target>
-      <Menu.Dropdown style={{ width: "max-content", minWidth: 200 }}>
+      <Menu.Dropdown className={css.workspaceMenuDropdown}>
         {props.profileLink ? (
           <NavbarWorkspaceProfileItems
             profileLink={props.profileLink}

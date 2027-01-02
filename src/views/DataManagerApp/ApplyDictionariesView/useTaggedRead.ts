@@ -25,7 +25,7 @@ export function useTaggedRead<Result>(
     key: string | undefined;
     read: TaggedRead<Result>;
   }>({ key: undefined, read: { status: "reading" } });
-  useEffect(() => {
+  useEffect(function readTaggedResult() {
     if (key === undefined) {
       return;
     }

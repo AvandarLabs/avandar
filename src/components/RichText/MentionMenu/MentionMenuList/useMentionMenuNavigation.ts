@@ -176,7 +176,7 @@ function useHighlightedItem(items: readonly MentionMenuItem[]) {
   const isHighlightedIdShown = items.some((item) => {
     return item.id === highlightedId;
   });
-  useEffect(() => {
+  useEffect(function highlightFirstVisibleItem() {
     if (firstItemId !== undefined && !isHighlightedIdShown) {
       highlightId(firstItemId);
     }
@@ -216,7 +216,7 @@ function useScrollHighlightedRow({
   // The editor keeps focus, so the browser never scrolls to the highlight.
   // Rerun on `items` too: groups arriving above the pinned row push it out
   // of view without the highlight itself changing.
-  useEffect(() => {
+  useEffect(function scrollHighlightedItem() {
     const list = document.getElementById(listboxId);
     const row =
       highlightedOptionId === undefined

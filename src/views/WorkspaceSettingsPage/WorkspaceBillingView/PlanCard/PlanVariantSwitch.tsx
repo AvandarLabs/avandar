@@ -5,6 +5,7 @@ import {
   useFreeChoices,
   usePaidChoices,
 } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/planUtils";
+import css from "./PlanCard.module.css";
 import type {
   FreePlanVariants,
   PaidPlanVariants,
@@ -58,12 +59,7 @@ export function PlanSwitch({
     return (
       <Box
         p="sm"
-        style={{
-          border: "2px solid",
-          borderColor: "var(--mantine-color-blue-3)",
-          borderRadius: "var(--mantine-radius-md)",
-          backgroundColor: "var(--mantine-color-blue-0)",
-        }}
+        className={css.highlightedVariant}
       >
         {segmentedControl}
       </Box>

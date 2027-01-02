@@ -3,6 +3,7 @@ import { ActionIcon, Box, Group, SegmentedControl, Text } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { PublishSliceRowFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput";
+import css from "./PublishSliceRowFilter.module.css";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { ReactNode } from "react";
 
@@ -66,11 +67,7 @@ export function PublishSliceRowFilter(props: Readonly<Props>): ReactNode {
   return (
     <Box
       p="xs"
-      style={{
-        borderRadius: 6,
-        border: "1px solid var(--ava-border-default)",
-        background: "var(--ava-surface-body)",
-      }}
+      className={css.rowFilter}
     >
       <Group justify="space-between" mb={4}>
         <Group gap={6}>

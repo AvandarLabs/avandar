@@ -25,7 +25,7 @@ function useLayerEditorMotion({
   const [isShown, setIsShown] = useState(isOpen);
   const [isMounted, setIsMounted] = useState(isOpen);
 
-  useEffect(() => {
+  useEffect(function syncEditorVisibility() {
     if (isOpen) {
       setIsMounted(true);
       const frame = requestAnimationFrame(() => {

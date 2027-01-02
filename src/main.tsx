@@ -36,7 +36,7 @@ function MainWrapper() {
     return { user, queryClient: AvaQueryClient };
   }, [user]);
 
-  useEffect(() => {
+  useEffect(function syncDatabaseVersion() {
     AvaDexie.syncDBVersion(user);
   }, [user]);
 
