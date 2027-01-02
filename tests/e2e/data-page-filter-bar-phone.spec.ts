@@ -166,6 +166,44 @@ test.describe("page filter lists", () => {
     });
   });
 
+  test("a phone reader folds expanded filters after choosing and pressing the page", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      emptyDefaults: true,
+      run: async (page) => {
+        const bar = page.getByRole("group", { name: "Page filters" });
+        const initialHeight = (await bar.boundingBox())!.height;
+        await bar.getByRole("button", { name: /more/ }).tap();
+        const label = `County 7 ${"x".repeat(48)}`;
+        const chip = bar.getByRole("button", { name: `${label}, All` });
+        await chip.tap();
+        const list = page.getByRole("dialog", { name: label, exact: true });
+        await list.getByRole("option", { name: "Kern", exact: true }).tap();
+        await expect(list).toBeVisible();
+        await page.getByRole("heading", { name: "Test page" }).tap();
+        await expect(list).toBeHidden();
+        await expect(
+          bar.getByRole("button", { name: `${label}, Kern` }),
+        ).toBeVisible();
+        await expect
+          .poll(async () => {
+            return (await bar.boundingBox())!.height;
+          })
+          .toBeLessThanOrEqual(initialHeight + 1);
+        await expect(bar.locator("[data-filter-chip]").first()).toHaveAccessibleName(
+          `${label}, Kern`,
+        );
+      },
+    });
+  });
+
   test("phone touch outside closes the value list", async ({
     browser,
     baseURL,

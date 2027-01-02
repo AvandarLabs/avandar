@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FilterBarFrame } from "./FilterBarFrame";
 import { FilterBarItems } from "./FilterBarItems";
 import { useAnnouncement } from "./useAnnouncement";
@@ -19,6 +19,9 @@ export function FilterBar({
 }: FilterBarProps): ReactNode {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const onLeave = useCallback(() => {
+    setIsExpanded(false);
+  }, []);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
     filters,
     choices,
@@ -35,6 +38,7 @@ export function FilterBar({
       isLimited={!!maxLines && !isExpanded}
       announcement={announcement}
       onFocusChange={maxLines ? setIsFocused : undefined}
+      onLeave={isExpanded ? onLeave : undefined}
     >
       <FilterBarItems
         {...itemsProps}

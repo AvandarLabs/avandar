@@ -19,6 +19,7 @@ type WithPage = ReturnType<typeof setUpPageFilterSuite>["withPage"];
 type PhoneOptions = Omit<Parameters<WithPage>[0], "run" | "hasTouch"> & {
   withPage: WithPage;
   count?: number;
+  emptyDefaults?: boolean;
   run: (page: Page) => Promise<void>;
 };
 
@@ -38,7 +39,10 @@ async function _seedPhoneFilters({
       id: crypto.randomUUID(),
       label:
         index === 0 ? PHONE_LONG_NAME : `County ${index + 1} ${"x".repeat(48)}`,
-      defaults: [0, count - 2, count - 1].includes(index) ? ["Kern"] : [],
+      defaults:
+        !options.emptyDefaults && [0, count - 2, count - 1].includes(index)
+          ? ["Kern"]
+          : [],
     };
   });
   const admin = createSupabaseAdminClient();

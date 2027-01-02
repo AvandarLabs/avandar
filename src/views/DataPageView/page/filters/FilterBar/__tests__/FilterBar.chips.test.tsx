@@ -81,6 +81,23 @@ it("keeps filters in use on screen when the bar may show only two lines", async 
   );
 });
 
+it("folds expanded filters after a press outside the bar", () => {
+  renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  fireEvent.click(screen.getByRole("button", { name: "6 more" }));
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(9);
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(3);
+});
+
+it("folds expanded filters when keyboard focus leaves the bar", () => {
+  renderStatefulBar({ initialFilters: NINE_FILTERS, maxLines: 2 });
+  fireEvent.click(screen.getByRole("button", { name: "6 more" }));
+  act(() => {
+    screen.getByRole("button", { name: "Undo" }).focus();
+  });
+  expect(screen.getAllByRole("button", { name: /^Filter \d, / })).toHaveLength(3);
+});
+
 it("keeps the cleared late filter in place while focus is in the bar", () => {
   renderStatefulBar({
     initialFilters: NINE_FILTERS,
