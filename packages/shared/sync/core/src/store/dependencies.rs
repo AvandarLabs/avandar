@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::overlay::{is_on_server, is_visible};
 use super::queue::{RecordKey, load_later_unsent_seqs};
-use super::{Catalog, SyncError, ValidatedChange};
+use super::{Catalog, ChangeKind, SyncError, ValidatedChange};
 
 /// Records that the changes create or edit.
 pub(super) fn find_changed_records(changes: &[ValidatedChange]) -> BTreeSet<RecordKey> {
@@ -162,7 +162,7 @@ fn exists_without(
         .optional()?;
     last_kind.map_or_else(
         || is_on_server(conn, catalog, record),
-        |kind| Ok(kind == "insert"),
+        |kind| Ok(kind == ChangeKind::Insert.as_str()),
     )
 }
 

@@ -12,7 +12,7 @@ use super::{OperationRecord, OperationState, SyncError, WireApplyRequest};
 pub(crate) fn decode_request<Data: DeserializeOwned>(
     seq: i64,
     request_bytes: &[u8],
-) -> Result<WireApplyRequest<Data>, SyncError> {
+) -> Result<WireApplyRequest<'static, Data>, SyncError> {
     // The serde message can repeat saved values, so only its place is kept.
     serde_json::from_slice(request_bytes).map_err(|error| SyncError::CorruptState {
         detail: format!(

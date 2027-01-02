@@ -78,35 +78,41 @@ pub fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncE
             });
         }
 
-        if let Some(ws_col_name) = &table.workspace_column {
-            let ws_col = table
-                .column(ws_col_name)
-                .ok_or_else(|| SyncError::InvalidCatalog {
-                    detail: format!(
-                        "table {} missing workspace column {ws_col_name}",
-                        table.name
-                    ),
-                })?;
-            // The server may keep rows that belong to no workspace. A pull refuses them.
-            if ws_col.column_type != ColumnType::Uuid {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} must be a UUID",
-                        table.name
-                    ),
-                });
-            }
-            if ws_col.write_policy.is_writable_on_update() {
-                return Err(SyncError::InvalidCatalog {
-                    detail: format!(
-                        "workspace column {}.{ws_col_name} cannot be writable on update",
-                        table.name
-                    ),
-                });
-            }
-        }
+        validate_workspace_column(table)?;
     }
 
+    Ok(())
+}
+
+/// Checks the column that names the workspace of a row, if the table has one.
+fn validate_workspace_column(table: &TableSpec) -> Result<(), SyncError> {
+    if let Some(ws_col_name) = &table.workspace_column {
+        let ws_col = table
+            .column(ws_col_name)
+            .ok_or_else(|| SyncError::InvalidCatalog {
+                detail: format!(
+                    "table {} missing workspace column {ws_col_name}",
+                    table.name
+                ),
+            })?;
+        // The server may keep rows that belong to no workspace. A pull refuses them.
+        if ws_col.column_type != ColumnType::Uuid {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "workspace column {}.{ws_col_name} must be a UUID",
+                    table.name
+                ),
+            });
+        }
+        if ws_col.write_policy.is_writable_on_update() {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "workspace column {}.{ws_col_name} cannot be writable on update",
+                    table.name
+                ),
+            });
+        }
+    }
     Ok(())
 }
 

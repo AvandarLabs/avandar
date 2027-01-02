@@ -48,22 +48,9 @@ pub(in crate::pull) fn install(
     }
 
     let accepted = load_accepted_records(tx, catalog, accepted_seqs)?;
-    let mut settled = retire_operations(tx, accepted_seqs)?;
+    let settled = retire_operations(tx, accepted_seqs)?;
     let edited = edited_keys(tx)?;
-    let mut changed: BTreeSet<String> = BTreeSet::new();
-    for table in &catalog.tables {
-        let settled = settled.remove(&table.name).unwrap_or_default();
-        let install = TableInstall {
-            tx,
-            catalog,
-            table,
-            edited: edited.get(&table.name),
-            accepted: &accepted,
-        };
-        if install.run(settled)? {
-            changed.insert(table.name.clone());
-        }
-    }
+    let mut changed = install_tables(tx, catalog, &edited, settled, &accepted)?;
     record_installed_versions(tx)?;
     clear(tx)?;
     let released = release_blocked(tx, catalog)?;
@@ -75,18 +62,51 @@ pub(in crate::pull) fn install(
         // workspace holds no rows.
         changed.extend(catalog.tables.iter().map(|table| table.name.clone()));
     }
-    let event = if changed.is_empty() {
-        None
-    } else {
-        Some(ChangeEvent {
-            seq: bump_state_change_seq(tx)?,
-            tables: changed.into_iter().collect(),
-        })
-    };
+    let event = number_change(tx, changed)?;
     Ok(Installed {
         event,
         new_seqs: released.new_seqs,
     })
+}
+
+/// Applies the staged comparison to every table and returns those whose visible
+/// rows changed.
+fn install_tables(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    edited: &KeysByTable,
+    mut settled: KeysByTable,
+    accepted: &BTreeMap<RecordKey, Row>,
+) -> Result<BTreeSet<String>, SyncError> {
+    let mut changed = BTreeSet::new();
+    for table in &catalog.tables {
+        let settled = settled.remove(&table.name).unwrap_or_default();
+        let install = TableInstall {
+            tx,
+            catalog,
+            table,
+            edited: edited.get(&table.name),
+            accepted,
+        };
+        if install.run(settled)? {
+            changed.insert(table.name.clone());
+        }
+    }
+    Ok(changed)
+}
+
+/// Numbers the change of these tables, if any, so that it can be announced.
+fn number_change(
+    tx: &Transaction<'_>,
+    changed: BTreeSet<String>,
+) -> Result<Option<ChangeEvent>, SyncError> {
+    if changed.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(ChangeEvent {
+        seq: bump_state_change_seq(tx)?,
+        tables: changed.into_iter().collect(),
+    }))
 }
 
 /// Moves the staged versions into the installed ones and drops the base rows
