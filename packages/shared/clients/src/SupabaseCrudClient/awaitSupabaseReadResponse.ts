@@ -1,5 +1,9 @@
 import { PostgrestError } from "@supabase/postgrest-js";
 
+// Every runtime this package supports has this global. Declared here because
+// the package is built without browser or Node types.
+declare const DOMException: new (message?: string, name?: string) => Error;
+
 const FETCH_NETWORK_TYPE_ERROR_PATTERN =
   /^(failed to fetch|fetch failed|load failed|networkerror when attempting to fetch resource\.?|network request failed)(?:$|[:\s.(])/i;
 
