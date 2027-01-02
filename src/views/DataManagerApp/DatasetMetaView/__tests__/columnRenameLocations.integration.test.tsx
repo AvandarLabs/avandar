@@ -21,7 +21,9 @@ import {
 } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/__tests__/DatasetLocationsSection.fixtures";
 import { DatasetLocationsSection } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSection";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import type { ComponentProps } from "react";
 
@@ -54,12 +56,18 @@ function _getColumns(): DatasetColumn.T[] {
   return ALL_COLUMNS.map((column, columnIdx) => {
     return Model.make("DatasetColumn", {
       ...column,
+      id: column.id as DatasetColumn.Id,
+      datasetId: column.datasetId as Dataset.Id,
+      workspaceId: column.workspaceId as Workspace.Id,
       name: column.id === STREET_COLUMN.id ? streetName : column.name,
+      createdAt: "",
+      updatedAt: "",
+      originalDataType: "varchar",
       dataType: "varchar",
-      detectedDataType: "varchar",
+      detectedDataType: "VARCHAR",
       description: undefined,
       columnIdx,
-    } as unknown as DatasetColumn.T);
+    });
   });
 }
 
@@ -90,11 +98,7 @@ function ColumnsTable(): JSX.Element {
   const dataset = { id: DATASET_ID, columns, source: undefined };
   return (
     <DatasetMetadataList
-      dataset={
-        dataset as unknown as ComponentProps<
-          typeof DatasetMetadataList
-        >["dataset"]
-      }
+      dataset={dataset as ComponentProps<typeof DatasetMetadataList>["dataset"]}
       columnCodesByName={new Map()}
     />
   );
@@ -132,7 +136,7 @@ describe("renaming an address column in the columns table", () => {
       id: STREET_COLUMN.id,
       data: {
         description: undefined,
-        dataType: undefined,
+        dataType: "varchar",
         name: "Home address",
       },
     });

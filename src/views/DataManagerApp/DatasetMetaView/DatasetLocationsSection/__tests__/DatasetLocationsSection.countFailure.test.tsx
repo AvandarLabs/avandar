@@ -10,8 +10,8 @@ import {
   settle,
   WORKSPACE_ID,
 } from "@/hooks/datasets/useMissingLocationCount/__tests__/useMissingLocationCount.fixtures";
-import { Logger } from "@/utils/Logger";
 import { fireEvent, screen, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
 import {
   renderSection,
   sectionMocks,

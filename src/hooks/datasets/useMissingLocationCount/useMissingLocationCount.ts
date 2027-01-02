@@ -313,16 +313,8 @@ export function useMissingLocationCount(
   return { missingAddressCount, isLoading };
 }
 
-/**
- * `useMissingLocationCount` for the Locations section, which also says when
- * the count failed and offers to count again.
- */
-export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
-  Readonly<{
-    /** Whether the last count of what is current ended without a number. */
-    hasFailed: boolean;
-    countAgain: () => void;
-  }> {
+/** A dataset's count query, and what tells whether its count is current. */
+function useCountQuery(datasetId: Dataset.Id) {
   const workspaceId = useCurrentWorkspace().id;
   const queryClient = useQueryClient();
   const inputs = useCountInputs({ datasetId, workspaceId });
@@ -345,6 +337,38 @@ export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
     }),
     enabled: canCount,
   });
+  return {
+    areInputsLoading: inputs.isLoading,
+    canCount,
+    counted,
+    error,
+    fetchStatus,
+    foundEpoch,
+    isError,
+    refetch,
+  };
+}
+
+/**
+ * `useMissingLocationCount` for the Locations section, which also says when
+ * the count failed and offers to count again.
+ */
+export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
+  Readonly<{
+    /** Whether the last count of what is current ended without a number. */
+    hasFailed: boolean;
+    countAgain: () => void;
+  }> {
+  const {
+    areInputsLoading,
+    canCount,
+    counted,
+    error,
+    fetchStatus,
+    foundEpoch,
+    isError,
+    refetch,
+  } = useCountQuery(datasetId);
   // Counting again pauses while the device is offline or the page is hidden.
   const isCounting = canCount && fetchStatus !== "idle";
   // A failed count has no version, so a change never restarts one.
@@ -371,6 +395,6 @@ export function useLocationCount(datasetId: Dataset.Id): MissingLocationCount &
       void refetch();
     },
     missingAddressCount: isCountShown ? (counted?.missingAddressCount ?? 0) : 0,
-    isLoading: inputs.isLoading || isCounting || isOutdated,
+    isLoading: areInputsLoading || isCounting || isOutdated,
   };
 }

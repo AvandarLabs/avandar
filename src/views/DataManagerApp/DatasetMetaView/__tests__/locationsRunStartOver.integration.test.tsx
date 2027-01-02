@@ -4,13 +4,17 @@ import {
   advanceTimers,
   resetAllJobTestSingletons,
 } from "@/hooks/jobs/useBackgroundJob/__tests__/useBackgroundJob.fixtures";
-import { act, cleanup, screen } from "@/test-utils";
+import { cleanup, screen } from "@/test-utils";
 import {
+  acceptStarts,
   advanceToNextRead,
+  countReads,
+  countSends,
   discoverInShell,
   doublePressFindLocations,
   endWindowSession,
   getFollowedTestJobId,
+  holdFirstStart,
   LAUNCH_PATHS,
   openIdOnlyWindow,
   openTestPage,
@@ -28,10 +32,8 @@ import {
   resetTestWindow,
 } from "@/views/DataManagerApp/FindLocationsModal/__tests__/FindLocationsModal.window.fixtures";
 import { StartedLocationsRunStore } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/StartedLocationsRunStore";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { createFindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/createFindLocationsServices/createFindLocationsServices";
 import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
-import type { Mock } from "vitest";
 
 const { createServices, renderNothing } = vi.hoisted(() => {
   return {
@@ -176,50 +178,6 @@ function _provideServices(
   return services;
 }
 
-/**
- * Starts the server answers at once, with the first run and then the second.
- */
-function _acceptStarts(): Mock<FindLocationsServices["startRun"]> {
-  return vi
-    .fn<FindLocationsServices["startRun"]>()
-    .mockResolvedValueOnce(serverRuns.firstId)
-    .mockResolvedValue(serverRuns.secondId);
-}
-
-/** A first start that stays unanswered until `accept`. */
-function _holdFirstStart(): {
-  startRun: Mock<FindLocationsServices["startRun"]>;
-  accept: () => Promise<void>;
-} {
-  const start = Promise.withResolvers<BackgroundJob.Id>();
-  return {
-    startRun: vi
-      .fn<FindLocationsServices["startRun"]>()
-      .mockReturnValueOnce(start.promise)
-      .mockResolvedValue(serverRuns.secondId),
-    accept: () => {
-      return act(async () => {
-        start.resolve(serverRuns.firstId);
-        await start.promise;
-      });
-    },
-  };
-}
-
-function _countReads(services: FindLocationsServices): number[] {
-  const { collectAddressChains, getDatasetColumns } = services;
-  return [collectAddressChains, getDatasetColumns].map((read) => {
-    return vi.mocked(read).mock.calls.length;
-  });
-}
-
-function _countSends(services: FindLocationsServices): number[] {
-  const { recordConsent, saveSettings, searchAddress, startRun } = services;
-  return [recordConsent, saveSettings, searchAddress, startRun].map((send) => {
-    return vi.mocked<(...args: never[]) => unknown>(send).mock.calls.length;
-  });
-}
-
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   createServices.mockReset();
@@ -243,12 +201,12 @@ describe.each(LAUNCH_PATHS)(
       async ({ endSession }) => {
         await signInToTestPage();
         openTestPage();
-        const services = _provideServices(_acceptStarts());
+        const services = _provideServices(acceptStarts());
         await openWindow();
         await goToCheckPage();
         await goToStartPage();
-        const readsBefore = _countReads(services);
-        const sendsBefore = _countSends(services);
+        const readsBefore = countReads(services);
+        const sendsBefore = countSends(services);
         await endWindowSession(endSession);
 
         startOver();
@@ -257,10 +215,10 @@ describe.each(LAUNCH_PATHS)(
         expect(
           await screen.findByRole("button", { name: "Agree and preview" }),
         ).toBeEnabled();
-        _countReads(services).forEach((readCount, index) => {
+        countReads(services).forEach((readCount, index) => {
           expect(readCount).toBeGreaterThan(readsBefore[index] ?? 0);
         });
-        expect(_countSends(services)).toEqual(sendsBefore);
+        expect(countSends(services)).toEqual(sendsBefore);
         expect(getFollowedTestJobId()).toBe("");
       },
     );
@@ -270,7 +228,7 @@ describe.each(LAUNCH_PATHS)(
       async ({ endSession }) => {
         await signInToTestPage();
         const { queryFn } = openTestPage();
-        const services = _provideServices(_acceptStarts());
+        const services = _provideServices(acceptStarts());
         const { firstId, reads } = serverRuns;
         await openWindow();
         await goToCheckPage();
@@ -311,7 +269,7 @@ describe.each(LAUNCH_PATHS)(
       async ({ endSession }) => {
         await signInToTestPage();
         const { queryFn } = openTestPage();
-        const { accept, startRun } = _holdFirstStart();
+        const { accept, startRun } = holdFirstStart();
         const services = _provideServices(startRun);
         await openWindow();
         await goToCheckPage();
@@ -340,7 +298,7 @@ describe.each(LAUNCH_PATHS)(
     it("keeps following the new run when the prior opening's result comes after it", async () => {
       await signInToTestPage();
       const { queryFn } = openTestPage();
-      const { accept, startRun } = _holdFirstStart();
+      const { accept, startRun } = holdFirstStart();
       _provideServices(startRun);
       const { secondId } = serverRuns;
       await openWindow();
@@ -373,7 +331,7 @@ describe("a window whose listener takes only the run's ID", () => {
   it("has its run followed", async () => {
     await signInToTestPage();
     openTestPage();
-    _provideServices(_acceptStarts());
+    _provideServices(acceptStarts());
     await openIdOnlyWindow();
     await goToStartPage();
 
@@ -386,7 +344,7 @@ describe("a window whose listener takes only the run's ID", () => {
   it("has its run followed when the connection came back before it was accepted", async () => {
     await signInToTestPage();
     openTestPage();
-    const { accept, startRun } = _holdFirstStart();
+    const { accept, startRun } = holdFirstStart();
     _provideServices(startRun);
     await openIdOnlyWindow();
     await goToStartPage();
@@ -405,7 +363,7 @@ describe("the offer to find the new addresses during a followed run", () => {
     async (ending) => {
       await signInToTestPage();
       openTestPage();
-      _provideServices(_acceptStarts());
+      _provideServices(acceptStarts());
       const queryOffer = () => {
         return screen.queryByRole("button", { name: "Find 37 new locations" });
       };

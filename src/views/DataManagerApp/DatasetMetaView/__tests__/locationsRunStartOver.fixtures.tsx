@@ -46,7 +46,9 @@ import { openFindLocationsModal } from "@/views/DataManagerApp/FindLocationsModa
 import { useStartedLocationsRun } from "@/views/DataManagerApp/FindLocationsModal/StartedLocationsRunStore/useStartedLocationsRun";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { User } from "$/models/User/User";
+import type { FindLocationsServices } from "@/views/DataManagerApp/FindLocationsModal/findLocations.types";
 import type { ReactNode } from "react";
+import type { Mock } from "vitest";
 
 const TEST_PAGE_DATASET = {
   ...ACTIONS_MENU_TEST_DATASET,
@@ -350,4 +352,48 @@ export async function waitUntilWindowClosed(): Promise<void> {
 /** The run that the page of the test dataset follows now, or "" for none. */
 export function getFollowedTestJobId(): string | null {
   return screen.getByLabelText("Followed run").textContent;
+}
+
+/** Starts the server answers at once: the first run, then the second. */
+export function acceptStarts(): Mock<FindLocationsServices["startRun"]> {
+  return vi
+    .fn<FindLocationsServices["startRun"]>()
+    .mockResolvedValueOnce(serverRuns.firstId)
+    .mockResolvedValue(serverRuns.secondId);
+}
+
+/** A first start that stays unanswered until `accept`. */
+export function holdFirstStart(): {
+  startRun: Mock<FindLocationsServices["startRun"]>;
+  accept: () => Promise<void>;
+} {
+  const start = Promise.withResolvers<BackgroundJob.Id>();
+  return {
+    startRun: vi
+      .fn<FindLocationsServices["startRun"]>()
+      .mockReturnValueOnce(start.promise)
+      .mockResolvedValue(serverRuns.secondId),
+    accept: () => {
+      return act(async () => {
+        start.resolve(serverRuns.firstId);
+        await start.promise;
+      });
+    },
+  };
+}
+
+/** How often each read of the services was called. */
+export function countReads(services: FindLocationsServices): number[] {
+  const { collectAddressChains, getDatasetColumns } = services;
+  return [collectAddressChains, getDatasetColumns].map((read) => {
+    return vi.mocked(read).mock.calls.length;
+  });
+}
+
+/** How often each call that sends or saves something was made. */
+export function countSends(services: FindLocationsServices): number[] {
+  const { recordConsent, saveSettings, searchAddress, startRun } = services;
+  return [recordConsent, saveSettings, searchAddress, startRun].map((send) => {
+    return vi.mocked<(...args: never[]) => unknown>(send).mock.calls.length;
+  });
 }
