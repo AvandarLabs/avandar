@@ -18,14 +18,16 @@ export function LocationSettingsFacts({ summary }: Readonly<Props>): ReactNode {
   const setUpByName = summary.setUpByName;
   return (
     <dl className={css.locationSettingsFacts}>
-      <Text component="dt" size="sm" c="dimmed">
-        <Trans>Address columns</Trans>
-      </Text>
-      <Text component="dd" size="sm">
-        {summary.addressColumnNames.length > 0
-          ? summary.addressColumnNames.join(", ")
-          : t`None`}
-      </Text>
+      {summary.addressColumnNames.length > 0 ? (
+        <>
+          <Text component="dt" size="sm" c="dimmed">
+            <Trans>Address columns</Trans>
+          </Text>
+          <Text component="dd" size="sm">
+            {summary.addressColumnNames.join(", ")}
+          </Text>
+        </>
+      ) : null}
       <Text component="dt" size="sm" c="dimmed">
         <Trans>Country</Trans>
       </Text>

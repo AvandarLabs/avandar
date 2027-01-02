@@ -11,7 +11,11 @@ type Props = {
   /** Whether the person may change the settings and start a run. */
   canEdit: boolean;
   isOnline: boolean;
-  /** Rendered beside "Change settings". */
+  /**
+   * The action that opens the review, beside "Change settings". It is rendered
+   * as given and the section never remounts it, so it must block its own entry
+   * offline.
+   */
   reviewAction?: ReactNode;
   onChangeSettings: () => void;
   onFindMissingLocations: () => void;
@@ -30,11 +34,13 @@ export function DatasetLocationsSectionBody(props: Readonly<Props>): ReactNode {
     <AppViewSection
       title={<Trans>Locations</Trans>}
       meta={
-        <Plural
-          value={summary.addressCount}
-          one="# address"
-          other="# addresses"
-        />
+        summary.addressCount > 0 ? (
+          <Plural
+            value={summary.addressCount}
+            one="# address"
+            other="# addresses"
+          />
+        ) : undefined
       }
       actions={
         props.reviewAction || canChangeSettings ? (

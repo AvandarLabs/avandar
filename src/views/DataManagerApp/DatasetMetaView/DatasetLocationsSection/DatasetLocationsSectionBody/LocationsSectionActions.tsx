@@ -4,6 +4,10 @@ import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
 import type { ReactNode } from "react";
 
 type Props = {
+  /**
+   * The action that opens the review. It is rendered as given and the section
+   * never remounts it, so it must block its own entry offline.
+   */
   reviewAction: ReactNode;
   canChangeSettings: boolean;
   isOnline: boolean;
@@ -23,13 +27,7 @@ export function LocationsSectionActions({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {reviewAction ? (
-        // Reviewing saves to the database. The span gives the gate one
-        // element to block, whatever the action is.
-        <OfflineGated isBlocked={!isOnline}>
-          <span>{reviewAction}</span>
-        </OfflineGated>
-      ) : null}
+      {reviewAction}
       {canChangeSettings ? (
         <OfflineGated isBlocked={!isOnline}>
           <Button variant="default" size="compact-sm" onClick={onChangeSettings}>

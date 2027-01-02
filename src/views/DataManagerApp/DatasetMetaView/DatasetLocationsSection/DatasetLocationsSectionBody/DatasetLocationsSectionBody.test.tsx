@@ -1,10 +1,12 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { LOCATION_MATCH_NOT_FOUND } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import { DatasetLocationsSectionBody } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/DatasetLocationsSectionBody";
 import { MissingAddressColumnsCallout } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/MissingAddressColumnsCallout";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import type { DatasetLocationsSummary } from "@/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/createDatasetLocationsSummary/createDatasetLocationsSummary";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const SUMMARY: DatasetLocationsSummary = {
   matchCounts: [
@@ -22,8 +24,8 @@ const SUMMARY: DatasetLocationsSummary = {
 
 type BodyProps = ComponentProps<typeof DatasetLocationsSectionBody>;
 
-function _renderBody(changes: Partial<BodyProps> = {}): BodyProps {
-  const props: BodyProps = {
+function _renderProps(changes: Partial<BodyProps> = {}): BodyProps {
+  return {
     summary: SUMMARY,
     missingAddressCount: 0,
     canEdit: true,
@@ -33,8 +35,45 @@ function _renderBody(changes: Partial<BodyProps> = {}): BodyProps {
     onFindMissingLocations: vi.fn(),
     ...changes,
   };
+}
+
+function _renderBody(changes: Partial<BodyProps> = {}): BodyProps {
+  const props = _renderProps(changes);
   render(<DatasetLocationsSectionBody {...props} />);
   return props;
+}
+
+/** A review action that blocks its own entry offline and opens a panel. */
+function ReviewActionDouble({
+  isOnline,
+}: Readonly<{ isOnline: boolean }>): ReactNode {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-disabled={!isOnline}
+        onClick={() => {
+          setIsOpen(isOnline);
+        }}
+      >
+        Review locations
+      </button>
+      {isOpen
+        ? createPortal(
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+              }}
+            >
+              Close review
+            </button>,
+            document.body,
+          )
+        : null}
+    </>
+  );
 }
 
 function _matchCountTexts(): Array<string | null> {
@@ -59,6 +98,7 @@ describe("DatasetLocationsSectionBody", () => {
     _renderBody({ summary: { ...SUMMARY, matchCounts: [], addressCount: 0 } });
 
     expect(screen.getByText("No locations found yet.")).toBeInTheDocument();
+    expect(screen.queryByText("0 addresses")).not.toBeInTheDocument();
   });
 
   it("shows the address columns, the country, and who set it up and when", () => {
@@ -73,6 +113,19 @@ describe("DatasetLocationsSectionBody", () => {
     _renderBody({ summary: { ...SUMMARY, setUpByName: undefined } });
 
     expect(screen.getByText("Dec 20, 2026")).toBeInTheDocument();
+  });
+
+  it("leaves out the address columns when none are left", () => {
+    _renderBody({
+      summary: {
+        ...SUMMARY,
+        addressColumnNames: [],
+        missingAddressColumnCount: 2,
+      },
+    });
+
+    expect(screen.queryByText("Address columns")).not.toBeInTheDocument();
+    expect(screen.queryByText("None")).not.toBeInTheDocument();
   });
 
   it("offers to find locations for addresses not located yet", () => {
@@ -157,20 +210,31 @@ describe("DatasetLocationsSectionBody", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("blocks the review action offline", () => {
-    const onReview = vi.fn();
-    _renderBody({
-      isOnline: false,
-      reviewAction: (
-        <button type="button" onClick={onReview}>
-          Review locations
-        </button>
-      ),
-    });
-
+  it("leaves the review action mounted and usable when the connection drops", () => {
+    const props = _renderProps();
+    const { rerender } = render(
+      <DatasetLocationsSectionBody
+        {...props}
+        reviewAction={<ReviewActionDouble isOnline />}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Review locations" }));
 
-    expect(onReview).not.toHaveBeenCalled();
+    rerender(
+      <DatasetLocationsSectionBody
+        {...props}
+        isOnline={false}
+        reviewAction={<ReviewActionDouble isOnline={false} />}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Review locations" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Close review" }));
+    expect(
+      screen.queryByRole("button", { name: "Close review" }),
+    ).not.toBeInTheDocument();
   });
 });
 

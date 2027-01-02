@@ -36,15 +36,18 @@ export function MissingLocationsPrompt({
         />
       </Text>
       {canEdit ? (
-        <OfflineGated isBlocked={!isOnline}>
-          <Button variant="default" size="compact-sm" onClick={onFindLocations}>
-            <Plural
-              value={missingAddressCount}
-              one="Find # new location"
-              other="Find # new locations"
-            />
-          </Button>
-        </OfflineGated>
+        // Keeps the blocked wrapper, which is full width, on the text's line.
+        <div>
+          <OfflineGated isBlocked={!isOnline}>
+            <Button variant="default" size="compact-sm" onClick={onFindLocations}>
+              <Plural
+                value={missingAddressCount}
+                one="Find # new location"
+                other="Find # new locations"
+              />
+            </Button>
+          </OfflineGated>
+        </div>
       ) : null}
     </Group>
   );
