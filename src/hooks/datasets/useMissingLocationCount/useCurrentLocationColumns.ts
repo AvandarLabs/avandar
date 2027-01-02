@@ -48,6 +48,31 @@ function useIsQueryOutdated(queryKey: QueryKey): boolean {
   return useSyncExternalStore(subscribe, getIsOutdated, getIsOutdated);
 }
 
+/** Records each verification of the settings, and makes the read it owes. */
+function useVerifyColumnsEffect(
+  options: Readonly<{
+    settingsVersion: string | undefined;
+    isReadDue: boolean;
+    refetch: (options: Readonly<{ cancelRefetch: boolean }>) => unknown;
+    onVerified: (settingsVersion: string) => void;
+  }>,
+): void {
+  const { settingsVersion, isReadDue, refetch, onVerified } = options;
+  useEffect(
+    function verifyCurrentLocationColumns() {
+      // Verified settings show that the person can still read the dataset.
+      if (settingsVersion === undefined) {
+        return;
+      }
+      onVerified(settingsVersion);
+      if (isReadDue) {
+        void refetch({ cancelRefetch: false });
+      }
+    },
+    [isReadDue, onVerified, refetch, settingsVersion],
+  );
+}
+
 /**
  * Matches the configured address and output columns against the dataset's
  * current columns. `useCountInputs` uses the match to decide what to count.
@@ -85,19 +110,12 @@ export function useCurrentLocationColumns(
   // read or an incomplete list once per verification of the settings.
   const isReadDue =
     (isOutdated && !isError) || (isNewlyVerified && (isError || isIncomplete));
-  useEffect(
-    function verifyCurrentLocationColumns() {
-      // Verified settings show that the person can still read the dataset.
-      if (settingsVersion === undefined) {
-        return;
-      }
-      setCheckedVersion(settingsVersion);
-      if (isReadDue) {
-        void refetch({ cancelRefetch: false });
-      }
-    },
-    [isReadDue, refetch, settingsVersion],
-  );
+  useVerifyColumnsEffect({
+    settingsVersion,
+    isReadDue,
+    refetch,
+    onVerified: setCheckedVersion,
+  });
   // A routine read of a list that can be trusted, such as one that only
   // expired, leaves it in use. Its answer replaces the list if it differs.
   // An outdated list is not trusted either, and makes a read due above.

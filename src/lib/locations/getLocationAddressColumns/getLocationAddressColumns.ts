@@ -29,6 +29,9 @@ export function getLocationAddressColumns<Column extends { id: string }>(
     keyFn: (column) => {
       return column.id;
     },
+    valueFn: (column) => {
+      return column;
+    },
   });
   const addressColumns = addressColumnIds
     .map((columnId) => {

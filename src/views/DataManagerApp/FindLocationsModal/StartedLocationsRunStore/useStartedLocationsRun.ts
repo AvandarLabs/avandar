@@ -55,7 +55,10 @@ type PageSession = {
 
 /** Who the page follows a run for when a window says whose run it is. */
 function _getReportedOwner(
-  options: Readonly<{ page: Readonly<PageSession>; reported: LocationsRunOwner }>,
+  options: Readonly<{
+    page: Readonly<PageSession>;
+    reported: LocationsRunOwner;
+  }>,
 ): RunOwner | undefined {
   const { page, reported } = options;
   const { accessToken, datasetId, ticket, workspaceId } = reported;

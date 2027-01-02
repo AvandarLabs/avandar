@@ -33,13 +33,11 @@ type Props = {
  */
 export function DatasetLocationsSectionBody({
   summary,
-  missingAddressCount,
-  onCountAgain,
   canEdit,
   isOnline,
   reviewAction,
   onChangeSettings,
-  onFindMissingLocations,
+  ...contentProps
 }: Readonly<Props>): ReactNode {
   const isBroken = summary.missingAddressColumnCount > 0;
   const canChangeSettings = canEdit && !isBroken;
@@ -67,13 +65,11 @@ export function DatasetLocationsSectionBody({
       }
     >
       <LocationsSectionContent
+        {...contentProps}
         summary={summary}
-        missingAddressCount={missingAddressCount}
-        onCountAgain={onCountAgain}
         canEdit={canEdit}
         isOnline={isOnline}
         onChangeSettings={onChangeSettings}
-        onFindMissingLocations={onFindMissingLocations}
       />
     </AppViewSection>
   );

@@ -1,6 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
-import { notifyManager, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -10,6 +10,7 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { useDatasetGeocodingBinding } from "@/hooks/datasets/useDatasetGeocodingBinding/useDatasetGeocodingBinding";
 import { useLocationScopeToken } from "@/hooks/datasets/useLocationScopeToken/useLocationScopeToken";
 import { useCurrentLocationColumns } from "@/hooks/datasets/useMissingLocationCount/useCurrentLocationColumns";
+import { useFoundEpoch } from "@/hooks/datasets/useMissingLocationCount/useFoundEpoch";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { isLocationAccessRefusal } from "@/lib/datasetLocations/isLocationAccessRefusal/isLocationAccessRefusal";
 import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
@@ -277,24 +278,6 @@ function _getCountQuery(
     refetchOnMount: _shouldCountOnMount,
     meta: { persist: false },
   };
-}
-
-/** The version of the found locations the cache vouches for. Never reads. */
-function useFoundEpoch(datasetId: Dataset.Id): number | undefined {
-  const cache = useQueryClient().getQueryCache();
-  return useSyncExternalStore(
-    // Batched, so that it changes in the same render as what shows the rows.
-    (onChange) => {
-      return cache.subscribe(notifyManager.batchCalls(onChange));
-    },
-    () => {
-      const query = cache.find(CatalogReads.getFoundLocationsQuery(datasetId));
-      const proof = query && LocationSnapshots.getProof(query);
-      return proof && LocationSnapshots.isConsumptionProofCurrent(proof)
-        ? proof.foundEpoch
-        : undefined;
-    },
-  );
 }
 
 /**
