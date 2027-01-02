@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box, VisuallyHidden } from "@mantine/core";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import css from "./FilterBarFrame.module.css";
 import { useStickyBar } from "./useStickyBar";
-import type { ReactNode } from "react";
 
 type Props = {
   hasFilters: boolean;
@@ -16,6 +16,23 @@ type Props = {
   children: ReactNode;
 };
 
+/** Tracks pointer focus until keyboard input resumes in FilterBarFrame. */
+function usePointerFocus(onFocusChange: Props["onFocusChange"]) {
+  const pressed = useRef(false);
+  const captureHandlers = {
+    onPointerDownCapture(event: PointerEvent<HTMLElement>) {
+      pressed.current ||= event.currentTarget.contains(event.target as Node);
+    },
+    onKeyDownCapture() {
+      pressed.current = false;
+    },
+    onFocusCapture() {
+      onFocusChange?.(true);
+    },
+  };
+  return { pressed, captureHandlers };
+}
+
 /** The bar itself, which stays in sight while its page scrolls. */
 export function FilterBarFrame({
   hasFilters,
@@ -25,6 +42,7 @@ export function FilterBarFrame({
   children,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const { pressed, captureHandlers } = usePointerFocus(onFocusChange);
   const { markRef, barRef, isStuck } = useStickyBar({ isEnabled: hasFilters });
   return (
     <>
@@ -38,9 +56,7 @@ export function FilterBarFrame({
         data-stuck={(hasFilters && isStuck) || undefined}
         data-page-filter-bar
         data-limited={isLimited || undefined}
-        onFocusCapture={() => {
-          onFocusChange?.(true);
-        }}
+        {...captureHandlers}
         onBlurCapture={(event) => {
           const nextTarget = event.relatedTarget;
           if (
@@ -50,7 +66,9 @@ export function FilterBarFrame({
           ) {
             return;
           }
-          onFocusChange?.(false);
+          if (nextTarget || !pressed.current) {
+            onFocusChange?.(false);
+          }
         }}
       >
         {children}

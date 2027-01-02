@@ -90,3 +90,18 @@ export async function countPhoneFilterRows(bar: Locator): Promise<number> {
     return centers.length;
   });
 }
+
+/** Checks switching while the previous filter's search has focus. */
+export async function checkDirectFilterSwitch(page: Page): Promise<void> {
+  const second = `County 2 ${"x".repeat(48)}`;
+  await page.getByRole("button", { name: `${second}, All` }).tap();
+  const list = page.getByRole("dialog", { name: second, exact: true });
+  await list.getByRole("option", { name: "Kern", exact: true }).tap();
+  await expect(
+    list.getByRole("combobox", { name: `Search ${second}` }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: `${PHONE_LONG_NAME}, All` }).tap();
+  await expect(
+    page.getByRole("dialog", { name: PHONE_LONG_NAME, exact: true }),
+  ).toBeVisible();
+}

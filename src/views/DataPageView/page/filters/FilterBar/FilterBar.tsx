@@ -81,7 +81,7 @@ export function FilterBar({
     setIsFocused(false);
     setIsExpanded(false);
   }, []);
-  useFoldOnLeave(isExpanded ? onLeave : undefined);
+  useFoldOnLeave(isExpanded || isFocused ? onLeave : undefined);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
     filters,
     choices,

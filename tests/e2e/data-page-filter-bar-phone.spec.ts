@@ -1,6 +1,7 @@
 /** Filter lists remain reachable and dismissible in the editor and reader. */
 import {
   checkClearControlTouchTarget,
+  checkDirectFilterSwitch,
   checkFourFiltersWithReset,
   checkOrderAndFocusAfterClearing,
   countPhoneFilterRows,
@@ -377,6 +378,21 @@ test.describe("page filter lists", () => {
       baseURL,
       e2eWorkerDb,
       run: checkOrderAndFocusAfterClearing,
+    });
+  });
+
+  test("a phone reader switches directly from an open filter to another", async ({
+    browser,
+    baseURL,
+    e2eWorkerDb,
+  }) => {
+    await withPhoneFilters({
+      withPage,
+      browser,
+      baseURL,
+      e2eWorkerDb,
+      emptyDefaults: true,
+      run: checkDirectFilterSwitch,
     });
   });
 });
