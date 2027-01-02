@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
@@ -89,6 +89,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
+  onlineManager.setOnline(true);
   await teardownCatalogReadsTestHarness(harness.queryClient);
 });
 
@@ -115,6 +116,32 @@ describe("useDatasetGeocodingBinding while reading", () => {
 
     expect(result.current).toEqual({ binding: undefined, isLoading: true });
     firstRead.resolve(createGeocodingBindingFixture());
+    await waitFor(() => {
+      expect(result.current.binding).toBeDefined();
+    });
+  });
+
+  it("reports loading while trying again waits for a connection", async () => {
+    harness.queryClient.setQueryDefaults(_getQueryKey(), {
+      retry: 1,
+      retryDelay: 0,
+    });
+    harness.getBindingMock.mockRejectedValueOnce(new Error("unavailable"));
+    onlineManager.setOnline(false);
+
+    const { result } = _renderBinding();
+    await waitFor(() => {
+      expect(
+        harness.queryClient.getQueryState(_getQueryKey())?.fetchStatus,
+      ).toBe("paused");
+    });
+    await waitFor(() => {
+      expect(result.current).toEqual({ binding: undefined, isLoading: true });
+    });
+
+    act(() => {
+      onlineManager.setOnline(true);
+    });
     await waitFor(() => {
       expect(result.current.binding).toBeDefined();
     });

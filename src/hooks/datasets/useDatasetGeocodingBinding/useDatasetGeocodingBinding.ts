@@ -45,7 +45,7 @@ export function useDatasetGeocodingBinding(
     getScopeToken,
   );
   const settingsQuery = CatalogReads.getGeocodingBindingQuery(datasetId);
-  const [data, , { isError, isFetching }] = useQuery({
+  const [data, , { fetchStatus, isError }] = useQuery({
     ...settingsQuery,
     // Signing in again turns a reader that stayed mounted back on.
     enabled: scopeToken !== undefined,
@@ -65,6 +65,7 @@ export function useDatasetGeocodingBinding(
       : settingsQuery.select(data);
   return {
     binding: verifiedSettings ?? undefined,
-    isLoading: isFetching && verifiedSettings === undefined,
+    // A read paused offline or while the page is hidden goes on by itself.
+    isLoading: fetchStatus !== "idle" && verifiedSettings === undefined,
   };
 }
