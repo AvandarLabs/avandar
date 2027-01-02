@@ -14,16 +14,16 @@ import type { User } from "$/models/User/User";
 import type { DataPageDraft } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import type { ReactNode } from "react";
 
-const { getDraft, hasLivePreviewRow, download, useCurrentUser } = vi.hoisted(
-  () => {
+const { canEdit, getDraft, hasLivePreviewRow, download, useCurrentUser } =
+  vi.hoisted(() => {
     return {
+      canEdit: vi.fn(),
       getDraft: vi.fn(),
       hasLivePreviewRow: vi.fn(),
       download: vi.fn(),
       useCurrentUser: vi.fn(),
     };
-  },
-);
+  });
 
 vi.mock("$/platform/isDesktop", () => {
   return {
@@ -45,9 +45,7 @@ vi.mock(
 vi.mock("@/clients/UserClient", () => {
   return {
     UserClient: {
-      canAccessResource: async () => {
-        return false;
-      },
+      canAccessResource: canEdit,
     },
   };
 });
@@ -82,6 +80,9 @@ vi.mock(
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+    Link: ({ children }: Readonly<{ children: ReactNode }>) => {
+      return <a href={`/acme/dashboards/edit/${PAGE_ID}`}>{children}</a>;
+    },
     getRouteApi: () => {
       return {
         useRouteContext: () => {
@@ -137,6 +138,7 @@ function _renderDraft(
 }
 
 beforeEach(() => {
+  canEdit.mockReset().mockResolvedValue(false);
   getDraft.mockReset().mockResolvedValue(DRAFT);
   hasLivePreviewRow.mockReset().mockResolvedValue(true);
   download.mockReset().mockResolvedValue(new Blob());
@@ -227,9 +229,27 @@ it("shows the legacy content if the full draft read returns no row", async () =>
   expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
 });
 
-it("removes the open draft when the active account changes", async () => {
+it("withholds the draft until the returning account is authorized again", async () => {
+  const body = "Only the draft includes these figures";
+  canEdit.mockResolvedValue(true);
+  getDraft.mockResolvedValue({
+    ...DRAFT,
+    document: {
+      ...DataPageDocument.makeEmpty(),
+      header: { title: TITLE },
+      blocks: [
+        {
+          id: "figures",
+          type: "paragraph",
+          content: [{ type: "text", text: body }],
+        },
+      ],
+    },
+  });
   const view = _renderDraft();
   expect(await screen.findByRole("heading", { name: TITLE })).toBeVisible();
+  expect(screen.getByText(body)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Edit" })).toBeVisible();
 
   useCurrentUser.mockReturnValue({ id: "another-account" });
   await act(async () => {
@@ -237,7 +257,35 @@ it("removes the open draft when the active account changes", async () => {
   });
 
   expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  expect(screen.queryByText(body)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
   expect(screen.queryByText("Published content")).not.toBeInTheDocument();
+
+  const authorization = Promise.withResolvers<boolean>();
+  hasLivePreviewRow.mockClear().mockReturnValueOnce(authorization.promise);
+  canEdit.mockResolvedValue(false);
+  useCurrentUser.mockReturnValue({ id: ACCOUNT_ID });
+  await act(async () => {
+    view.refresh();
+  });
+
+  expect(hasLivePreviewRow).toHaveBeenCalledOnce();
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  expect(screen.queryByText(body)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("status", { name: "Loading the page" }),
+  ).toBeVisible();
+
+  await act(async () => {
+    authorization.resolve(false);
+  });
+
+  expect(await screen.findByText("Published content")).toBeVisible();
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  expect(screen.queryByText(body)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  expect(getDraft).toHaveBeenCalledOnce();
 });
 
 it("downloads a draft picture with the opening account", async () => {

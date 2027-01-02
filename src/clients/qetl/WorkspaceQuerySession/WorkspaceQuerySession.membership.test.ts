@@ -237,6 +237,26 @@ describe("WorkspaceQuerySession membership authorization", () => {
     expect(getCurrentSessionMock).toHaveBeenCalledTimes(1);
   });
 
+  it("denies a snapshot from another workspace before running the query", async () => {
+    await expect(
+      getDenialCode(
+        WorkspaceQuerySession.runQuery({
+          rawSql: `SELECT * FROM "${DATASET_ID}"`,
+          workspaceId: MEMBER_WORKSPACE_ID,
+          virtualDatasetSnapshot: {
+            grantId: "foreign-workspace-grant",
+            revocation: new AbortController(),
+            userId: USER_ID,
+            workspaceId: FOREIGN_WORKSPACE_ID,
+            datasetsById: new Map(),
+            definitionsById: new Map(),
+          },
+        }),
+      ),
+    ).resolves.toBe("workspace-mismatch");
+    expect(innerRunQueryMock).not.toHaveBeenCalled();
+  });
+
   it("runs a js query for a member", async () => {
     await expect(
       WorkspaceQuerySession.runQuery({

@@ -35,10 +35,13 @@ export function useDataPageDraft(
   const user = useCurrentUser();
   const { t } = useLingui();
   const loadErrorMessage = t`This page couldn't be loaded.`;
+  const isOpeningAccount = user?.id === expectedAccountId;
   const [, , result] = useQuery({
+    // Leave the draft key while the account differs so returning requires a
+    // fresh authorization read before the observer can render the draft.
     queryKey: [
       ...dataPageDraftKeys.draft(dataPageId),
-      expectedAccountId,
+      isOpeningAccount ? expectedAccountId : null,
       "reader",
     ],
     queryFn: async ({ signal }) => {
@@ -53,7 +56,7 @@ export function useDataPageDraft(
         throw new Error(loadErrorMessage);
       }
     },
-    enabled: user?.id === expectedAccountId,
+    enabled: isOpeningAccount,
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: "always",

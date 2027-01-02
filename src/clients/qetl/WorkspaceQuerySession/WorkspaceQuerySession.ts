@@ -7,6 +7,7 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
@@ -333,6 +334,24 @@ type RunQueryOptions = {
   onRelationFetched?: RelationFetchedListener;
 };
 
+function _assertSnapshotScope(
+  options: Readonly<
+    WorkspaceQetlClientOptions & { snapshot?: VirtualDatasetSnapshot }
+  >,
+): void {
+  const { snapshot, userId, workspaceId } = options;
+  if (!snapshot) {
+    return;
+  }
+  const principalMismatch = snapshot.userId !== userId;
+  if (principalMismatch || snapshot.workspaceId !== workspaceId) {
+    const code = principalMismatch
+      ? "principal-mismatch"
+      : "workspace-mismatch";
+    throw new WorkspaceMembershipDeniedError({ code, workspaceId });
+  }
+}
+
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
   builder: () => {
@@ -355,14 +374,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         const userId = await assertWorkspaceMembership({ workspaceId });
 
         const snapshot = query.virtualDatasetSnapshot;
-        if (
-          snapshot &&
-          (snapshot.userId !== userId || snapshot.workspaceId !== workspaceId)
-        ) {
-          throw new Error(
-            "The dataset snapshot belongs to a different session",
-          );
-        }
+        _assertSnapshotScope({ snapshot, userId, workspaceId });
         const queryOptions = {
           ...query,
           ...(assertQueryRelations
