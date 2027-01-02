@@ -3,7 +3,7 @@
   "compilerOptions": {
     "baseUrl": "../../../",
     "ignoreDeprecations": "6.0",
-    "lib": ["ESNext"],
+    "lib": ["DOM", "ESNext"],
     "noEmit": false,
     "declaration": true
   },
