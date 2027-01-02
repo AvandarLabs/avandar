@@ -11,7 +11,7 @@ import {
   makeVersion,
   readLabel,
   refuseEdit,
-  useConflictTest,
+  setUpConflictTest,
 } from "@sync/src/conflicts/__tests__/createConflictActions.fixtures.ts";
 import { getCopyDraftFromKeptVersion } from "@sync/src/conflicts/getCopyDraftFromKeptVersion.ts";
 import { describe, expect, it, vi } from "vitest";
@@ -29,7 +29,7 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/;
 
-const test = useConflictTest();
+const test = setUpConflictTest();
 
 describe("copyAsNew", () => {
   const deletedReply = {

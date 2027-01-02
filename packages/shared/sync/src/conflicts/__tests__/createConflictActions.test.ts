@@ -7,7 +7,7 @@ import {
   makeVersion,
   readLabel,
   refuseEdit,
-  useConflictTest,
+  setUpConflictTest,
 } from "@sync/src/conflicts/__tests__/createConflictActions.fixtures.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
@@ -26,7 +26,7 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   };
 });
 
-const test = useConflictTest();
+const test = setUpConflictTest();
 
 describe("a refused edit", () => {
   const refusedActions = async (

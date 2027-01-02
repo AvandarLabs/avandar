@@ -19,7 +19,7 @@ type Host = StandardHostControls & { close: () => Promise<void> };
 type ConflictTest = Readonly<{ catalog: Catalog; host: Host }>;
 
 /** Opens a new host for each test. Read it only inside a test or a hook. */
-export function useConflictTest(): ConflictTest {
+export function setUpConflictTest(): ConflictTest {
   let catalog: Catalog;
   let host: Host;
   beforeAll(() => {
