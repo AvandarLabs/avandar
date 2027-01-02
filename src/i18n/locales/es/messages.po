@@ -9407,6 +9407,7 @@ msgstr "Crear espacio de trabajo"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/CountFailedCallout.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/LocationsUnavailableCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/ReloadFailureCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/FindLocationsFlow/SetupFailureCallout.tsx
@@ -9528,6 +9529,7 @@ msgstr "Descargar PDF"
 msgid "Enter a name."
 msgstr "Ingrese un nombre."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/CountFailedCallout.tsx
 #: src/views/DataManagerApp/FindLocationsModal/CheckAndAgreeStep/RunSummaryDetails.tsx
 msgid "The addresses could not be counted"
 msgstr "No se pudieron contar las direcciones"
@@ -12197,6 +12199,7 @@ msgstr "Origen → Destino"
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId.tsx
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/route.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/$conceptId.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetLocationsSection/DatasetLocationsSectionBody/CountFailedCallout.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
