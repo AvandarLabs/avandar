@@ -6,13 +6,6 @@ type Block = DataPageDocument.Block;
 /** What was found in one or more lists of blocks. */
 type Findings = { hasContent: boolean; hasLeftOut: boolean };
 
-/** Whether no entry of a list, at any depth, has something to read. */
-function _isBlankList(list: Readonly<DataPageDocument.List>): boolean {
-  return list.items.every(({ content, lists = [] }) => {
-    return EmptySpots.isBlankLine(content) && lists.every(_isBlankList);
-  });
-}
-
 /** Whether a block only makes room, so nothing would be missed without it. */
 function _isSpacing(block: Readonly<Block>): boolean {
   switch (block.type) {
@@ -24,7 +17,7 @@ function _isSpacing(block: Readonly<Block>): boolean {
     case "quote":
       return EmptySpots.isBlankLine(block.content) && !block.cite?.trim();
     case "list":
-      return _isBlankList(block.list);
+      return EmptySpots.isBlankList(block.list);
     default:
       return false;
   }

@@ -14,6 +14,12 @@ function _isBlankLine(content: readonly DataPageDocument.Inline[]): boolean {
   });
 }
 
+function _isBlankList(list: Readonly<DataPageDocument.List>): boolean {
+  return list.items.every(({ content, lists = [] }) => {
+    return _isBlankLine(content) && lists.every(_isBlankList);
+  });
+}
+
 function _getListForReaders(list: Readonly<DataPageDocument.List>): {
   list: DataPageDocument.List | undefined;
   hasOmittedEntries: boolean;
@@ -118,4 +124,6 @@ export const EmptySpots = {
   getListForReaders: _getListForReaders,
   /** Whether a line has nothing on it to read. */
   isBlankLine: _isBlankLine,
+  /** Whether every entry and nested list has nothing to read. */
+  isBlankList: _isBlankList,
 };

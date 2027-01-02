@@ -106,6 +106,78 @@ it("pairs numbers across a blank-only column when the row stacks", () => {
   expect(last).toHaveAttribute("data-first-line");
 });
 
+it.each([
+  ["cleared list", { ordered: false, items: [{ content: [] }] }, true],
+  [
+    "empty nested list",
+    {
+      ordered: false,
+      items: [
+        { content: [], lists: [{ ordered: false, items: [{ content: [] }] }] },
+      ],
+    },
+    true,
+  ],
+  [
+    "nested list with text",
+    {
+      ordered: false,
+      items: [{
+        content: [],
+        lists: [{
+          ordered: false,
+          items: [{ content: [{ type: "text" as const, text: "Here" }] }],
+        }],
+      }],
+    },
+    false,
+  ],
+])("handles %s between numbers", (_name, list, isBlank) => {
+  const { container } = renderReader({
+    blocks: [
+      {
+        type: "row",
+        id: "row",
+        columns: [
+          { id: "first", width: 400, blocks: [READY_NUMBER] },
+          {
+            id: "middle",
+            width: 400,
+            blocks: [{ type: "list", id: "list", list }],
+          },
+          {
+            id: "last",
+            width: 400,
+            blocks: [{ ...READY_NUMBER, id: "last-number" }],
+          },
+        ],
+      },
+    ],
+  });
+  const middle = container.querySelector('[data-tile-id="middle"]');
+  expect(middle?.hasAttribute("data-blank")).toBe(isBlank);
+  expect(container.querySelector('[data-tile-id="number"]')).toHaveAttribute(
+    "data-number-place",
+    isBlank ? "start" : "alone",
+  );
+});
+
+it("keeps a divider column visible", () => {
+  const { container } = renderReader({
+    blocks: [{
+      type: "row",
+      id: "row",
+      columns: [{
+        id: "divider-column",
+        width: 1200,
+        blocks: [{ type: "divider", id: "divider" }],
+      }],
+    }],
+  });
+  expect(container.querySelector('[data-tile-id="divider-column"]'))
+    .not.toHaveAttribute("data-blank");
+});
+
 it("lets text in the row interrupt a pair of numbers", () => {
   const { container } = renderReader({
     blocks: [

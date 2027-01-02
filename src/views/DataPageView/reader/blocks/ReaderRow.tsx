@@ -12,10 +12,11 @@ type Props = { row: DataPageDocument.RowBlock; isOnPage?: boolean };
 
 function _isBlankLine(block: DataPageDocument.Block): boolean {
   return (
-    (block.type === "paragraph" ||
+    (block.type === "list" && EmptySpots.isBlankList(block.list)) ||
+    ((block.type === "paragraph" ||
       block.type === "heading" ||
       (block.type === "quote" && !block.cite?.trim())) &&
-    EmptySpots.isBlankLine(block.content)
+      EmptySpots.isBlankLine(block.content))
   );
 }
 
