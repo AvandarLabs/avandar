@@ -669,7 +669,7 @@ msgstr "Avandar {appVersion}"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
-msgstr ""
+msgstr "بانحراف معياري قدره <0>{stdDev}</0>."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -738,7 +738,7 @@ msgstr "القيم المتنازع عليها"
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
-msgstr ""
+msgstr "RTL"
 
 #: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1905,7 +1905,7 @@ msgstr "تعذر التحميل"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables and views have been printed to the console."
-msgstr ""
+msgstr "تمت طباعة جداول وطرق عرض DuckDB في وحدة التحكم."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -5173,7 +5173,7 @@ msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة ن�
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables have been printed to the console."
-msgstr ""
+msgstr "تمت طباعة جداول DuckDB في وحدة التحكم."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -6667,7 +6667,7 @@ msgstr "انقر على تدريج مُسمّى ثانٍ على المحور ص.
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Version: {value}"
-msgstr ""
+msgstr "الإصدار: {value}"
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -8230,7 +8230,7 @@ msgstr "خطوط الشبكة الأفقية"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Local data deleted"
-msgstr ""
+msgstr "تم حذف البيانات المحلية"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -9529,7 +9529,7 @@ msgstr "اطلب من مسؤول إعدادات مساحة العمل تحديث
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
-msgstr ""
+msgstr "التحريك والتكبير والنوافذ المنبثقة"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10292,7 +10292,7 @@ msgstr "تم تحديث إعدادات مشاركة لوحة التحكم."
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "All local Avandar data has been deleted. Please refresh the page."
-msgstr ""
+msgstr "تم حذف جميع بيانات Avandar المحلية. يُرجى تحديث الصفحة."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
@@ -10601,7 +10601,7 @@ msgstr "الترميز"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Unsupported data type"
-msgstr ""
+msgstr "نوع بيانات غير مدعوم"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -10984,7 +10984,7 @@ msgstr "العضو"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Check the console"
-msgstr ""
+msgstr "تحقق من وحدة التحكم"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
@@ -11121,7 +11121,7 @@ msgstr "جارٍ تنزيل النماذج غير المتصلة: {percent}%"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
-msgstr ""
+msgstr "صورة ثابتة"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -14463,7 +14463,7 @@ msgstr "لا يدعم النموذج DISTINCT."
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
-msgstr ""
+msgstr "إخفاء"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
@@ -15030,7 +15030,7 @@ msgstr "تحديد الكل"
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
-msgstr ""
+msgstr "الارتفاع بالبكسل"
 
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
@@ -15388,7 +15388,7 @@ msgstr "الصف {rowNum} / العمود {colNum}"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
-msgstr ""
+msgstr "التفاعل"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16573,7 +16573,7 @@ msgstr "ابدأ الآن"
 
 #: src/utils/notifications/notifyDevAlert.tsx
 msgid "Alert"
-msgstr ""
+msgstr "تنبيه"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

@@ -687,7 +687,7 @@ msgstr "Avandar {appVersion}"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
-msgstr ""
+msgstr "com um desvio padrão de <0>{stdDev}</0>."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -757,7 +757,7 @@ msgstr "Valores contestados"
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
-msgstr ""
+msgstr "RTL"
 
 #: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1946,7 +1946,7 @@ msgstr "Não foi possível carregar"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables and views have been printed to the console."
-msgstr ""
+msgstr "As tabelas e exibições do DuckDB foram exibidas no console."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -5263,7 +5263,7 @@ msgstr "Conjuntos de dados com as mesmas colunas são mapeados uma única vez, e
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables have been printed to the console."
-msgstr ""
+msgstr "As tabelas do DuckDB foram exibidas no console."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -6784,7 +6784,7 @@ msgstr "Clique em uma segunda marca rotulada no eixo Y."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Version: {value}"
-msgstr ""
+msgstr "Versão: {value}"
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -8364,7 +8364,7 @@ msgstr "Linhas de grade horizontais"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Local data deleted"
-msgstr ""
+msgstr "Dados locais excluídos"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -9687,7 +9687,7 @@ msgstr "Peça a um administrador de configurações do espaço de trabalho para 
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
-msgstr ""
+msgstr "Panorâmica, zoom e pop-ups"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10460,7 +10460,7 @@ msgstr "Configurações de compartilhamento do painel atualizadas."
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "All local Avandar data has been deleted. Please refresh the page."
-msgstr ""
+msgstr "Todos os dados locais do Avandar foram excluídos. Atualize a página."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
@@ -10773,7 +10773,7 @@ msgstr "Codificação"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Unsupported data type"
-msgstr ""
+msgstr "Tipo de dados não compatível"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -11160,7 +11160,7 @@ msgstr "Membro"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Check the console"
-msgstr ""
+msgstr "Verifique o console"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
@@ -11300,7 +11300,7 @@ msgstr "Baixando modelos offline: {percent}%"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
-msgstr ""
+msgstr "Imagem fixa"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -14706,7 +14706,7 @@ msgstr "DISTINCT não é compatível com o formulário."
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
-msgstr ""
+msgstr "Ocultar"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
@@ -15283,7 +15283,7 @@ msgstr "Selecionar tudo"
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
-msgstr ""
+msgstr "Altura em pixels"
 
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
@@ -15640,7 +15640,7 @@ msgstr "Linha {rowNum} / Coluna {colNum}"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
-msgstr ""
+msgstr "Interação"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16848,7 +16848,7 @@ msgstr "Começar"
 
 #: src/utils/notifications/notifyDevAlert.tsx
 msgid "Alert"
-msgstr ""
+msgstr "Alerta"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

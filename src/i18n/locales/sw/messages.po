@@ -687,7 +687,7 @@ msgstr "Avandar {appVersion}"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
-msgstr ""
+msgstr "yenye mkengeuko wa kawaida wa <0>{stdDev}</0>."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -756,7 +756,7 @@ msgstr "Thamani zinazobishaniwa"
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
-msgstr ""
+msgstr "RTL"
 
 #: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1940,7 +1940,7 @@ msgstr "Haikuweza kupakia"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables and views have been printed to the console."
-msgstr ""
+msgstr "Majedwali na mionekano ya DuckDB yamechapishwa kwenye konsoli."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -5251,7 +5251,7 @@ msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables have been printed to the console."
-msgstr ""
+msgstr "Majedwali ya DuckDB yamechapishwa kwenye konsoli."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -6765,7 +6765,7 @@ msgstr "Bofya tiki ya pili iliyo na lebo kwenye mhimili wa Y."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Version: {value}"
-msgstr ""
+msgstr "Toleo: {value}"
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -8339,7 +8339,7 @@ msgstr "Mistari mlalo ya gridi"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Local data deleted"
-msgstr ""
+msgstr "Data ya ndani imefutwa"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -9657,7 +9657,7 @@ msgstr "Muulize msimamizi wa mipangilio ya ofisi yako kuboresha majukumu yako."
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
-msgstr ""
+msgstr "Sogeza, vuta kukuza, na madirisha ibukizi"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -10430,7 +10430,7 @@ msgstr "Mipangilio ya kushiriki dashibodi imeboreshwa."
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "All local Avandar data has been deleted. Please refresh the page."
-msgstr ""
+msgstr "Data yote ya ndani ya Avandar imefutwa. Tafadhali pakia upya ukurasa."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
@@ -10742,7 +10742,7 @@ msgstr "Usimbaji"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Unsupported data type"
-msgstr ""
+msgstr "Aina ya data isiyotumika"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -11130,7 +11130,7 @@ msgstr "Mwanachama"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Check the console"
-msgstr ""
+msgstr "Angalia konsoli"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
@@ -11270,7 +11270,7 @@ msgstr "Inapakua modeli za nje ya mtandao: {percent}%"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
-msgstr ""
+msgstr "Picha isiyobadilika"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -14659,7 +14659,7 @@ msgstr "DISTINCT haitumiki katika fomu."
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
-msgstr ""
+msgstr "Ficha"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
@@ -15233,7 +15233,7 @@ msgstr "Chagua yote"
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
-msgstr ""
+msgstr "Urefu kwa pikseli"
 
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
@@ -15591,7 +15591,7 @@ msgstr "Safu {rowNum} / Safu wima {colNum}"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
-msgstr ""
+msgstr "Mwingiliano"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16792,7 +16792,7 @@ msgstr "Anza"
 
 #: src/utils/notifications/notifyDevAlert.tsx
 msgid "Alert"
-msgstr ""
+msgstr "Tahadhari"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"

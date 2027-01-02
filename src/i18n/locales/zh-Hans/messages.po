@@ -650,7 +650,7 @@ msgstr "Avandar {appVersion}"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ColumnSummaryBody/ColumnHeadlineSentence/ColumnHeadlineSentence.tsx
 msgid "with a standard deviation of <0>{stdDev}</0>."
-msgstr ""
+msgstr "标准差为 <0>{stdDev}</0>。"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/UnreadablePluginVizSettings.tsx
 msgid "These chart settings can't be read."
@@ -716,7 +716,7 @@ msgstr "有争议的值"
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.test.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageOption/WorkspaceLanguageOption.tsx
 msgid "RTL"
-msgstr ""
+msgstr "RTL"
 
 #: src/views/ProfileView/EmailSection/EmailSection.tsx
 msgid "Please check your email for a confirmation link."
@@ -1850,7 +1850,7 @@ msgstr "无法加载"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables and views have been printed to the console."
-msgstr ""
+msgstr "DuckDB 表和视图已输出到控制台。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The source file is empty."
@@ -5020,7 +5020,7 @@ msgstr "具有相同列的数据集将一起映射一次。"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "DuckDB tables have been printed to the console."
-msgstr ""
+msgstr "DuckDB 表已输出到控制台。"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
@@ -6464,7 +6464,7 @@ msgstr "在 Y 轴上点击第二个带标签的刻度。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Version: {value}"
-msgstr ""
+msgstr "版本：{value}"
 
 #. placeholder {0}: props.columnIndex + 1
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfReviewGrid/PdfReviewGridCell.tsx
@@ -7977,7 +7977,7 @@ msgstr "水平网格线"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Local data deleted"
-msgstr ""
+msgstr "本地数据已删除"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but it could not be opened. Open it from the "
@@ -9242,7 +9242,7 @@ msgstr "请向工作区设置管理员请求更新您的角色。"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Pan, zoom, and popups"
-msgstr ""
+msgstr "平移、缩放和弹出窗口"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 #: src/components/permissions/ShareResourceModal/useShareRoleOptions.ts
@@ -9982,7 +9982,7 @@ msgstr "仪表板共享设置已更新。"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "All local Avandar data has been deleted. Please refresh the page."
-msgstr ""
+msgstr "所有本地 Avandar 数据已删除。请刷新页面。"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
@@ -10283,7 +10283,7 @@ msgstr "编码"
 
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Unsupported data type"
-msgstr ""
+msgstr "不支持的数据类型"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Loading dashboard tile"
@@ -10660,7 +10660,7 @@ msgstr "成员"
 
 #: src/components/layouts/RootLayout/useSpotlightActions/buildDevSpotlightActions.tsx
 msgid "Check the console"
-msgstr ""
+msgstr "检查控制台"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 msgid "Nothing found"
@@ -10795,7 +10795,7 @@ msgstr "正在下载离线模型：{percent}%"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Fixed picture"
-msgstr ""
+msgstr "固定图片"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "The comment is removed from the case for everyone."
@@ -14036,7 +14036,7 @@ msgstr "表单不支持 DISTINCT。"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Hide"
-msgstr ""
+msgstr "隐藏"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Source data"
@@ -14589,7 +14589,7 @@ msgstr "全选"
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.test.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Height in pixels"
-msgstr ""
+msgstr "像素高度"
 
 #: src/views/DataManagerApp/DataManagerToolbarActions/NewDictionaryMenu.tsx
 msgid "Write the entries and code lists yourself"
@@ -14931,7 +14931,7 @@ msgstr "第 {rowNum} 行 / 第 {colNum} 列"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig/useMapPBlockConfig.tsx
 msgid "Interaction"
-msgstr ""
+msgstr "交互"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "We could not check for datasets this plugin imported."
@@ -16078,7 +16078,7 @@ msgstr "开始使用"
 
 #: src/utils/notifications/notifyDevAlert.tsx
 msgid "Alert"
-msgstr ""
+msgstr "警告"
 
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 msgid "Delete place"
