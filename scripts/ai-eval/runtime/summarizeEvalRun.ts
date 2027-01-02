@@ -10,6 +10,8 @@ export type EvalRunSummary = {
   /** Try again answers whose second attempt repeated the first. */
   repeatCount: number;
   consentPrompts: number;
+  /** Times a user was asked to share labels. Unset in runs older than it. */
+  sharingPrompts?: number;
   modelCalls: number;
   promptTokens: number;
   cachedPromptTokens: number;
@@ -111,6 +113,7 @@ type CountOutcomesResult = {
   missedQuestions: number;
   repeatCount: number;
   consentPrompts: number;
+  sharingPrompts: number;
 };
 
 /** Counts a run's graded answers by outcome and adds up its consent prompts. */
@@ -144,6 +147,12 @@ function _countOutcomes(answers: readonly GradedAnswer[]): CountOutcomesResult {
       answers,
       pick: (answer) => {
         return answer.answer.consentPrompts;
+      },
+    }),
+    sharingPrompts: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.sharingPrompts ?? 0;
       },
     }),
   };
@@ -183,6 +192,7 @@ export function formatSummaryRow(summary: EvalRunSummary): string {
     `${summary.passCount}/${summary.questionCount}`,
     String(summary.needlessQuestions),
     String(summary.missedQuestions),
+    String(summary.sharingPrompts ?? 0),
     (summary.modelCalls / Math.max(summary.questionCount, 1)).toFixed(2),
     Math.round(
       summary.promptTokens / Math.max(summary.modelCalls, 1),
@@ -194,5 +204,5 @@ export function formatSummaryRow(summary: EvalRunSummary): string {
 }
 
 /** The header for `formatSummaryRow`'s table. */
-export const SUMMARY_TABLE_HEADER = `| Harness and model | Correct | Needless questions | Missed questions | Calls per question | Input tokens per call | Cost per question | Latency p50 / p90 | Wrong or failed |
-|---|---|---|---|---|---|---|---|---|`;
+export const SUMMARY_TABLE_HEADER = `| Harness and model | Correct | Needless questions | Missed questions | Sharing prompts | Calls per question | Input tokens per call | Cost per question | Latency p50 / p90 | Wrong or failed |
+|---|---|---|---|---|---|---|---|---|---|`;

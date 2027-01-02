@@ -37,7 +37,12 @@ export function createStoppableHost(
   if (!signal) {
     return host;
   }
-  const { addDashboardBlock, checkQuery } = host;
+  const {
+    addDashboardBlock,
+    approveColumnLabels,
+    checkQuery,
+    readColumnDetails,
+  } = host;
   const wrapRequest = <Request extends { signal?: AbortSignal }, Result>(
     operation: (request: Request) => Promise<Result>,
   ) => {
@@ -61,5 +66,8 @@ export function createStoppableHost(
       signal,
     }),
     checkQuery: checkQuery && _wrapSqlQuery({ query: checkQuery, signal }),
+    readColumnDetails: readColumnDetails && wrapRequest(readColumnDetails),
+    approveColumnLabels:
+      approveColumnLabels && wrapRequest(approveColumnLabels),
   };
 }

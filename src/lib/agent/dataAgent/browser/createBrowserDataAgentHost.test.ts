@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { createBrowserDataAgentHost } from "./createBrowserDataAgentHost";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -129,5 +130,21 @@ describe("createBrowserDataAgentHost askUser", () => {
     expect(decideIfDataCanCrossBoundary).toHaveBeenCalledWith(
       expect.objectContaining({ signal: controller.signal }),
     );
+  });
+});
+
+describe("createBrowserDataAgentHost readColumnDetails", () => {
+  it("reports why a dataset could not be read", async () => {
+    vi.mocked(WorkspaceQuerySession.runQuery).mockRejectedValueOnce(
+      new Error("no such table"),
+    );
+
+    await expect(
+      _host(vi.fn()).readColumnDetails?.({
+        tableName: "requests",
+        columns: [{ name: "Estado", dataType: "varchar" }],
+        includesLabels: false,
+      }),
+    ).resolves.toEqual({ error: "no such table" });
   });
 });

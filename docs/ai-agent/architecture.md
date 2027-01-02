@@ -56,7 +56,7 @@ Browser                                                   Edge (Supabase)       
   does to the user.
 - **The server is a thin proxy that owns the prompt.**
   `POST /chat/:workspaceId/agent/:promptId/api/stream` (currently
-  `data-agent-v7`, while serving older versions `v1` through `v6` for tabs
+  `data-agent-v8`, while serving older versions `v1` through `v7` for tabs
   opened before a deploy) holds the OpenRouter key, checks that the caller
   can use the Data Explorer in that workspace, builds the system prompt from
   the workspace's datasets and the tool list from `shared/agent/dataAgent`
@@ -65,7 +65,7 @@ Browser                                                   Edge (Supabase)       
   up in its own catalog (never trusting the client's model object, whose
   `baseUrl` could redirect our key), refuses models outside the roster, caps
   output tokens and context size, and streams Pi's proxy events back. For
-  `data-agent-v7`, the proxy also performs caller-scoped,
+  `data-agent-v7` and later, the proxy also performs caller-scoped,
   workspace-filtered reads of the workspace slug and saved maps
   (`fetchDashboardMapCatalog`), in parallel with the dataset and plugin tool
   reads. `makeDashboardMapContextFromCatalog` then joins that catalog with
@@ -96,6 +96,7 @@ Code: `src/lib/agent/dataAgent/`.
 | Prompt | `buildDataAgentSystemPrompt/buildDataAgentSystemPrompt.ts` | About 1,200 tokens: fixed rules, then the datasets with column types, then today's date (today's harness sends about 3,400 tokens of rules alone). The fixed part is identical across turns, so providers cache it. |
 | `run_query` | `createDataAgentTools/runQueryTool.ts` | Runs one query and hands it to the host, which shows it in the Data Explorer or in the chat (D38). The model gets back only the row count and column names. A clean result ends the turn, so a typical answer is one model call. An error (with literals stripped) or an empty result goes back to the model for a fix, at most 3 runs per answer. |
 | `lookup_values` | `createDataAgentTools/lookupValuesTool.ts` | Finds how named values are stored. Exact matches (ignoring case and spaces) run locally and answer on their own; anything else shows the user a card of stored values. Only matched or picked values reach the model, through the privacy check. |
+| `describe_columns` | `createDataAgentTools/DescribeColumnsTool/DescribeColumnsTool.ts` | From `data-agent-v8`. Tells the model what named columns hold: row count, empty share, number of different values, and how dates or numbers are stored. With `labels`, also every value of a short category column, after the safety check in `columnLabels/isLabelListSafe/` and the person's agreement (D46). A list the person stops sharing is taken out of earlier results before the next model call. |
 | `ask_user` | `createDataAgentTools/askUserTool.ts` | One question card with 2 to 5 options, at most 2 per answer. Built-in options ("Something else") are filtered. |
 | `add_dashboard_block` | `createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool.ts` | Adds one chart, text block, or (from `data-agent-v7`) saved workspace map (`kind: "Map"`, UUID `mapId`) to the open dashboard editor (unsaved) or to a named editable dashboard via a confirmation card. Map placement runs no SQL, re-verifies caller-scoped workspace map access via `readChatMap` at placement, preview, and immediately before every conditional save write, fails closed on stale or inaccessible targets, and renders localized browser copy instead of model-supplied text. |
 | Page block | `shared/agent/pageContext/buildAgentPageContextBlock.ts` | The `<current_page>` block that starts each turn's message: the app, the open dataset, dashboard tiles (at most 12), explorer SQL, map, case type, and for a case only its case type. Page text is escaped and marked as data. An "unchanged" line replaces it when the page has not changed. Prompt v2 (`data-agent-v2`) tells the model how to read it (D35). |
@@ -191,12 +192,17 @@ what the model sees.
 | Metadata (dataset and column names, types) | Sent freely, in the prompt | None |
 | Values the user named, matched exactly on the device | The matched stored value, labeled as an automatic match | Prompt only when the PII check flags it |
 | Values the user picked from a card | The picked values | Same |
+| What a column holds: empty share, number of different values, stored format | Those facts | None |
+| The labels of a short category column (`describe_columns`) | The whole list, when it passes the safety check | For selected columns in a dataset, scoped to the workspace, user, and browser. The prompt shows every label. The person can stop sharing from the chat header. |
 | Aggregates (not used yet) | The smallest summary computed locally | Always ask, explain what is sent |
 | Records (not used yet) | Capped rows after a local PII scan | Always ask |
 
 - Query errors are passed through `sanitizeQueryError`, which keeps the
   error kind and identifiers and replaces quoted literals (which can hold row
   values) with `<value>`.
+- After a readable filter narrows a shared column, the app names omitted
+  counted labels. On the second unreadable filter, it instead names the
+  shared values the SQL references, which may be excluded rather than counted.
 - A declined consent returns a tool result telling the model to explain how
   to do the step in the UI instead.
 - Local models are the planned answer for steps that must read rows without

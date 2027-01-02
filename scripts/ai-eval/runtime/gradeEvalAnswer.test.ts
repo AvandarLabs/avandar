@@ -266,14 +266,18 @@ describe("gradeEvalAnswer on a follow-up and a Try again", () => {
     };
   }
 
-  it("passes the parent's result to the grader", () => {
+  it("passes the reply and the parent's result to the grader", () => {
     const grade = vi.fn(() => {
       return { pass: true, detail: "ok" };
     });
 
     gradeEvalAnswer(
       _createQueryQuestion(grade),
-      _createAnswer({ result: RESULT, error: undefined }),
+      _createAnswer({
+        result: RESULT,
+        error: undefined,
+        assistantText: "There are 42.",
+      }),
       {},
       PARENT_RESULT,
     );
@@ -282,6 +286,7 @@ describe("gradeEvalAnswer on a follow-up and a Try again", () => {
       result: RESULT,
       truth: {},
       parentResult: PARENT_RESULT,
+      replyText: "There are 42.",
     });
   });
 
@@ -324,4 +329,51 @@ describe("gradeEvalAnswer on a follow-up and a Try again", () => {
 
     expect(graded).not.toHaveProperty("isRepeat");
   });
+});
+
+describe("gradeEvalAnswer when the user refuses to share labels", () => {
+  const REFUSED_QUESTION: EvalQuestion = {
+    id: "W03",
+    category: "everyday_words",
+    prompt: "who has the most pending?",
+    clarification: "allowed",
+    truth: {},
+    withheldLabels: ["Recibida", "Cerrada"],
+    grade: () => {
+      return { pass: false, detail: "unused" };
+    },
+  };
+
+  it.each([
+    ["the model was told no refused label", "Labels not available.", 1, true],
+    ["the model was told one", 'Labels: "Recibida".', 1, false],
+    [
+      "the model was told another column's labels",
+      'Región: Labels: "Costa Clara".',
+      1,
+      false,
+    ],
+    ["the user was never asked", "Labels not available.", 0, false],
+  ])("when %s", (_case, description, sharingPrompts, isPass) => {
+    const graded = gradeEvalAnswer(
+      REFUSED_QUESTION,
+      _createAnswer({ columnDescriptions: [description], sharingPrompts }),
+      {},
+    );
+
+    expect(graded.pass).toBe(isPass);
+  });
+
+  it.each([undefined, [], [""]])(
+    "fails without captured descriptions: %s",
+    (columnDescriptions) => {
+      const graded = gradeEvalAnswer(
+        REFUSED_QUESTION,
+        _createAnswer({ columnDescriptions, sharingPrompts: 1 }),
+        {},
+      );
+
+      expect(graded.pass).toBe(false);
+    },
+  );
 });

@@ -1,0 +1,19 @@
+{
+  "label": "column-profiles:other-T",
+  "questionCount": 6,
+  "passCount": 5,
+  "needlessQuestions": 0,
+  "missedQuestions": 0,
+  "repeatCount": 1,
+  "consentPrompts": 0,
+  "sharingPrompts": 0,
+  "modelCalls": 12,
+  "promptTokens": 97490,
+  "cachedPromptTokens": 93704,
+  "completionTokens": 3763,
+  "totalCost": 0.0032906399999999996,
+  "costPerQuestion": 0.00054844,
+  "latencyMedianMs": 1864.5557500000004,
+  "latencyP90Ms": 3765.552834,
+  "failedIds": ["T02"]
+}

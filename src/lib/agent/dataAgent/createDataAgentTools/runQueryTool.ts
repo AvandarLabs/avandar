@@ -1,6 +1,6 @@
 import { RUN_QUERY_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import { approveQueryFilter } from "@/lib/agent/dataAgent/createDataAgentTools/checkCountedLabels/approveQueryFilter";
 import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
@@ -144,11 +144,11 @@ function _schemaAnswerResult(
 }
 
 /**
- * Runs SQL written over the dataset aliases for the user: asks consent for
- * the filter values when they call for it, shows the result, records it,
- * and returns what the model should read next. Every query tool ends here.
- * A question about columns is answered from the schema instead, and the
- * explorer is left unchanged.
+ * Runs SQL written over the dataset aliases for the user: works out which
+ * shared labels it counts, asks consent for the other filter values when
+ * they call for it, shows the result, records it, and returns what the model
+ * should read next. Every query tool ends here. A question about columns is
+ * answered from the schema instead, and the explorer is left unchanged.
  */
 export async function runQueryForUser(
   context: QueryToolContext,
@@ -157,35 +157,36 @@ export async function runQueryForUser(
   if (isSchemaAnswerTurn(context.state.userTexts)) {
     return _schemaAnswerResult(request.aliasSql);
   }
+  const { host, state } = context;
   const sql = SqlTableAlias.applyToSql(request.aliasSql, context.aliases);
-  const isApproved = await context.host.approveValuesForModel({
-    values: extractSingleQuotedSqlLiterals(sql),
-    reason: "query_filter",
+  const approval = await approveQueryFilter({
+    sql,
+    host,
+    state,
+    declinedText:
+      "The user declined the filter values in this query. Explain how to run it in the Data Explorer instead.",
   });
-  if (!isApproved) {
+  if (approval.kind === "stopped") {
     return {
-      content: [
-        {
-          type: "text",
-          text: "The user declined the filter values in this query. Explain how to run it in the Data Explorer instead.",
-        },
-      ],
-      details: { sql, outcome: "declined" },
+      content: [{ type: "text", text: approval.text }],
+      details: { sql, outcome: approval.outcome },
     };
   }
-  context.state.queryRuns += 1;
+  state.queryRuns += 1;
   const { summary, chart } = request;
-  const outcome = await context.host.showQuery({
+  const outcome = await host.showQuery({
     sql,
     summary,
     chart,
     previewRowCount: context.previewRowCount,
   });
-  context.state.lastQuery = { sql, summary, chart, outcome };
+  const { countedColumns, unreadLabels } = approval.labelUse;
+  state.lastQuery = { sql, summary, chart, outcome, countedColumns };
+  state.unreadLabelUse = outcome.kind === "failed" ? undefined : unreadLabels;
   return _toToolResult({
     sql,
     outcome,
-    state: context.state,
+    state,
     previewRowCount: context.previewRowCount,
   });
 }

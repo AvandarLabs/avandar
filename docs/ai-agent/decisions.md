@@ -53,6 +53,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 | D43 | Several chat sessions, stored in the browser | Approved |
 | D44 | Dashboard blocks from any page, online and offline | Approved |
 | D45 | Try again keeps the first attempt, and cards and analytics share today's code | Built |
+| D46 | The hosted agent may read what short category columns hold, once the person agrees | Built |
 
 ---
 
@@ -968,3 +969,45 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 - **Cost.** About 130 uncached input tokens on a hosted retry turn. The
   transcript holds both attempts, as cached prefix. Each agent card waits
   for one local Dexie insert, as today's chat's cards do.
+
+## D46. The hosted agent may read what short category columns hold, once the person agrees (built)
+
+- **Decision (Pablo, 2026-12-29 and 2026-12-30).** `describe_columns` tells
+  the hosted agent two things about a dataset's columns:
+  - **Facts, with no prompt:** the row count, and for each column the share
+    of empty cells, the number of different values, whether it is completely
+    empty, and how its dates or numbers are stored.
+  - **Labels, only after the person agrees:** the distinct values of a short
+    text category column, whole lists only, at most 30 labels of 60
+    characters. An agreement covers selected columns in one dataset, scoped
+    to the workspace, user, and browser, and can be withdrawn. The policy
+    prohibits sharing lists that could hold names of people, contact details,
+    addresses, health data, or free text. Checks of name, content, and shape withhold matching
+    lists, but are heuristic and have known limits described in the spec's
+    section 5.
+
+  With the full list, the agent chooses the labels an ordinary word means
+  and does not ask. After a readable filter, the app names omitted counted
+  labels. On the second unreadable filter, it instead names the shared values
+  the SQL references, which may be excluded rather than counted. Rows,
+  samples, lowest and highest values, and how many rows have each label never
+  reach the model. Spec:
+  [2026-12-29-chat-column-profiles-design.md](../specs/2026-12-29-chat-column-profiles-design.md).
+- **Amends.** D05 still holds for query results. D26 gains one exception:
+  these facts and labels are no longer help that only the offline agent
+  gets. D33 (ask every time) still governs interpreting results. D08 is
+  unchanged: exact matches and picked values already reached the model, and
+  what is new is labels the person neither typed nor picked.
+- **Why.** Types alone cannot tell the agent that "pendientes" is three
+  different statuses, or that a date column holds Excel serial numbers. It
+  asked questions the data already answers.
+- **Alternatives.** Send the lowest and highest values and 3 samples too
+  (the likeliest way for a name to slip out). Ask in every conversation, or
+  every time (more interruptions). Let a workspace admin agree for everyone
+  (needs a database change, and people are not told). Read every dataset up
+  front (slower, and sends more). Ask whenever a word has more than one
+  reading (the behavior this replaces).
+- **Costs.** An answer that needs labels takes one more model call. Some
+  harmless columns are withheld, such as a region list with a place named
+  like a person. Labels added later to an agreed column are sent without a
+  new prompt. The check runs only in the browser.

@@ -7,6 +7,8 @@ import { DATA_AGENT_MODEL_ROSTER } from "$/agent/DataAgentModelRoster";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
+import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
+import { approveColumnLabels } from "@/components/ChatPanel/useAvandarChatRuntime/approveColumnLabels/approveColumnLabels";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
@@ -29,6 +31,7 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentModelPolicy } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { RunPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
+import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 
@@ -136,6 +139,50 @@ async function _runConversationPluginAiTool(options: {
   });
 }
 
+/**
+ * What an agent whose model runs on a server must ask before data leaves
+ * this device. Each call reads the current turn, so a follow-up sent by
+ * another user or in another workspace is asked for them.
+ */
+function _createHostedConsent(
+  turnRef: AgentConversationState["turnRef"],
+): Pick<
+  DataAgentHost,
+  "approveValuesForModel" | "approveColumnLabels" | "isColumnShared"
+> {
+  // Refusals belong to a chat session. A chat without one still needs an id.
+  const fallbackConversationId = crypto.randomUUID();
+  return {
+    approveValuesForModel: (request) => {
+      const { workspaceId, currentUser } = turnRef.current;
+      return approveValuesForHostedModel({
+        request,
+        workspaceId,
+        userId: currentUser?.id,
+      });
+    },
+    approveColumnLabels: (request) => {
+      const { workspaceId, currentUser, sessionId } = turnRef.current;
+      return approveColumnLabels({
+        request,
+        workspaceId,
+        userId: currentUser?.id,
+        conversationId: sessionId ?? fallbackConversationId,
+      });
+    },
+    isColumnShared: (column) => {
+      const { workspaceId, currentUser } = turnRef.current;
+      return (
+        currentUser !== undefined &&
+        ColumnSharingStore.isShared(
+          { workspaceId, userId: currentUser.id },
+          column,
+        )
+      );
+    },
+  };
+}
+
 function _createConversation(options: {
   turnRef: AgentConversationState["turnRef"];
   datasets: readonly DataAgentDataset[];
@@ -150,17 +197,7 @@ function _createConversation(options: {
     createDataAgent: (host) => {
       return createDataAgent({
         datasets,
-        host: {
-          ...host,
-          approveValuesForModel: (request) => {
-            const { workspaceId, currentUser } = turnRef.current;
-            return approveValuesForHostedModel({
-              request,
-              workspaceId,
-              userId: currentUser?.id,
-            });
-          },
-        },
+        host: { ...host, ..._createHostedConsent(turnRef) },
         policy: _createModelPolicy(),
         streamFn: _createProxyStreamFn({
           workspaceId: turnRef.current.workspaceId,

@@ -40,6 +40,39 @@ describe("beginDataAgentRun", () => {
     expect(merged.lastQuery).toBeUndefined();
   });
 
+  it("keeps the columns the model was told about", () => {
+    const previous = createDataAgentRunState();
+    previous.describedColumns = [
+      {
+        toolCallId: "call-1",
+        datasetId: "requests",
+        tableName: "requests",
+        description: {
+          alias: "t0",
+          details: { rowCount: 90, columns: [] },
+          asksForLabels: true,
+          sharedLists: [{ columnName: "Estado", labels: ["Recibida"] }],
+          droppedColumnNames: [],
+        },
+      },
+    ];
+
+    const merged = { ...previous, ...beginDataAgentRun(previous, "Again") };
+
+    expect(merged.describedColumns).toBe(previous.describedColumns);
+  });
+
+  it("starts over on filters the app could not read", () => {
+    const previous = createDataAgentRunState();
+    previous.hasAskedForPlainFilter = true;
+    previous.unreadLabelUse = [{ columnName: "Estado", labels: ["Recibida"] }];
+
+    const merged = { ...previous, ...beginDataAgentRun(previous, "Again") };
+
+    expect(merged.hasAskedForPlainFilter).toBeUndefined();
+    expect(merged.unreadLabelUse).toBeUndefined();
+  });
+
   it("clears the dashboard block the previous answer added", () => {
     const previous = createDataAgentRunState();
     previous.dashboardBlock = { summary: "Added a heading to COVID 2022." };

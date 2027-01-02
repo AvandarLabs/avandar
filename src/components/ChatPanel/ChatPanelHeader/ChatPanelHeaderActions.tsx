@@ -11,17 +11,24 @@ import type { ReactNode } from "react";
 type Props = {
   onNewChatClick: () => void;
   onClose: () => void;
+  /** Shown before the New chat and Close controls. */
+  extraActions?: ReactNode;
 };
 
-/** New-chat and collapse-panel icon actions in the chat panel header. */
+/**
+ * New-chat and collapse-panel icon actions in the chat panel header, after
+ * any the panel adds.
+ */
 export function ChatPanelHeaderActions({
   onNewChatClick,
   onClose,
+  extraActions,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
 
   return (
     <Group gap="xxs" wrap="nowrap">
+      {extraActions}
       <Tooltip label={t`New chat`}>
         <ActionIcon
           variant="subtle"

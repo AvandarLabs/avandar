@@ -1,6 +1,7 @@
 /**
  * Verifies that Pi proxy context loading fetches datasets, plugin tools, and
- * v7 map catalogs concurrently and skips map queries for older prompt versions.
+ * saved map catalogs concurrently, and skips map queries for prompt versions
+ * that do not describe saved maps.
  */
 import { loadAgentStreamContext } from "@sbfn/chat/PostAgentStream/loadAgentStreamContext/loadAgentStreamContext.ts";
 import { describe, expect, it } from "vitest";
@@ -73,39 +74,45 @@ function _createQueryChain(resolveRows: () => Promise<{ data: unknown }>) {
 }
 
 describe("loadAgentStreamContext", () => {
-  it("includes the saved map after dataset, plugin, map, and workspace queries start", async () => {
-    const datasetsGate = _deferred<void>();
-    const startedTables: string[] = [];
+  it.each(["data-agent-v7", "data-agent-v8"] as const)(
+    "includes the saved map in %s after dataset, plugin, map, and workspace queries start",
+    async (promptId) => {
+      const datasetsGate = _deferred<void>();
+      const startedTables: string[] = [];
 
-    const client = createPartialDoubleForTest<AvaSupabaseClient>({
-      from: (table: string) => {
-        startedTables.push(table);
-        return _createQueryChain(() => {
-          return _buildTableRows({ table, datasetsGate: datasetsGate.promise });
-        });
-      },
-    });
+      const client = createPartialDoubleForTest<AvaSupabaseClient>({
+        from: (table: string) => {
+          startedTables.push(table);
+          return _createQueryChain(() => {
+            return _buildTableRows({
+              table,
+              datasetsGate: datasetsGate.promise,
+            });
+          });
+        },
+      });
 
-    const pending = loadAgentStreamContext({
-      supabaseClient: client,
-      workspaceId: WORKSPACE_ID,
-      promptId: "data-agent-v7",
-      clientMessages: [{ role: "user", content: "Show origins map" }],
-      today: "2026-12-21",
-    });
+      const pending = loadAgentStreamContext({
+        supabaseClient: client,
+        workspaceId: WORKSPACE_ID,
+        promptId,
+        clientMessages: [{ role: "user", content: "Show origins map" }],
+        today: "2026-12-21",
+      });
 
-    await Promise.resolve();
-    expect(startedTables).toContain("datasets");
-    expect(startedTables).toContain("plugin_installations");
-    expect(startedTables).toContain("maps");
-    expect(startedTables).toContain("workspaces");
+      await Promise.resolve();
+      expect(startedTables).toContain("datasets");
+      expect(startedTables).toContain("plugin_installations");
+      expect(startedTables).toContain("maps");
+      expect(startedTables).toContain("workspaces");
 
-    datasetsGate.resolve();
-    const context = await pending;
+      datasetsGate.resolve();
+      const context = await pending;
 
-    expect(context.systemPrompt).toContain(MAP_ID);
-    expect(context.systemPrompt).toContain("Origins");
-  });
+      expect(context.systemPrompt).toContain(MAP_ID);
+      expect(context.systemPrompt).toContain("Origins");
+    },
+  );
 
   it("skips map queries for v6 prompt requests", async () => {
     const queriedTables: string[] = [];

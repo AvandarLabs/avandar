@@ -3,8 +3,9 @@
  * take, so the model never sees two tools it could mistake for each other.
  * It holds the tools of both agents: the online and SQL agent's `run_query`,
  * `lookup_values`, and `ask_user`, `plan_query`, which only the on-device
- * plan agent offers, and `add_dashboard_block`, which both offer from prompt
- * `data-agent-v6`. The plan agent drops plugin tools, but its names stay
+ * plan agent offers, `add_dashboard_block`, which both offer from prompt
+ * `data-agent-v6`, and `describe_columns`, which the online agent offers from
+ * `data-agent-v8`. The plan agent drops plugin tools, but its names stay
  * reserved so a plugin cannot shadow them if that changes. Keep it in step
  * with the built-in tools: tests beside `DATA_AGENT_TOOLS` and the tool
  * factories fail when a built-in tool is missing here.
@@ -15,6 +16,7 @@ export const RESERVED_AI_TOOL_NAMES = [
   "ask_user",
   "plan_query",
   "add_dashboard_block",
+  "describe_columns",
 ] as const;
 
 /**

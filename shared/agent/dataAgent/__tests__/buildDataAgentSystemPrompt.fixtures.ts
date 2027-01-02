@@ -44,6 +44,13 @@ export const V5_INSTRUCTIONS_SHA256 =
 export const V6_INSTRUCTIONS_SHA256 =
   "79f4b8e176be540bea46c67ad736697587cab841f6c168a1175af54b55713975";
 
+/**
+ * SHA-256 of prompt v7's instructions (everything before DATASETS), as
+ * shipped. Tabs opened before a deploy still request v7.
+ */
+export const V7_INSTRUCTIONS_SHA256 =
+  "28a5bb95ab5f0847ba351ee8e93c9d599e4b8bfd9f769a5037e2dfb916781fd1";
+
 /** Standard two-dataset fixture shared across system prompt tests. */
 export const DATASETS: DataAgentDataset[] = [
   {

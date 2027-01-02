@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 type Props = {
   onNewChatClick: () => void;
   onClose: () => void;
+  /** Shown before the New chat and Close controls. */
+  extraActions?: ReactNode;
   children?: ReactNode;
 };
 
@@ -16,6 +18,7 @@ type Props = {
 export function ChatPanelHeader({
   onNewChatClick,
   onClose,
+  extraActions,
   children,
 }: Readonly<Props>): React.ReactNode {
   return (
@@ -34,6 +37,7 @@ export function ChatPanelHeader({
         <ChatPanelHeaderActions
           onNewChatClick={onNewChatClick}
           onClose={onClose}
+          extraActions={extraActions}
         />
       </Group>
       {children}

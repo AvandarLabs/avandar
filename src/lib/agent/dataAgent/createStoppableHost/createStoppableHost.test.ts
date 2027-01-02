@@ -17,6 +17,8 @@ function _createHost(overrides: Partial<DataAgentHost> = {}): DataAgentHost {
     approveValuesForModel: vi.fn(_waitForever),
     checkQuery: vi.fn(_waitForever),
     addDashboardBlock: vi.fn(_waitForever),
+    readColumnDetails: vi.fn(_waitForever),
+    approveColumnLabels: vi.fn(_waitForever),
     ...overrides,
   };
 }
@@ -102,6 +104,26 @@ describe("createStoppableHost", () => {
         });
       },
     ],
+    [
+      "readColumnDetails",
+      (host: DataAgentHost) => {
+        return host.readColumnDetails!({
+          tableName: "requests",
+          columns: [{ name: "Estado", dataType: "varchar" }],
+          includesLabels: true,
+        });
+      },
+    ],
+    [
+      "approveColumnLabels",
+      (host: DataAgentHost) => {
+        return host.approveColumnLabels!({
+          datasetId: "requests",
+          datasetName: "Requests",
+          lists: [{ columnName: "Estado", labels: ["Recibida"] }],
+        });
+      },
+    ],
   ] as const)(
     "rejects a pending %s at once when the run stops",
     async (_name, callHost) => {
@@ -137,5 +159,18 @@ describe("createStoppableHost", () => {
     });
 
     expect(stoppableHost.checkQuery).toBeUndefined();
+  });
+
+  it("leaves out the column methods a host does not have", () => {
+    const stoppableHost = createStoppableHost({
+      host: _createHost({
+        readColumnDetails: undefined,
+        approveColumnLabels: undefined,
+      }),
+      signal: new AbortController().signal,
+    });
+
+    expect(stoppableHost.readColumnDetails).toBeUndefined();
+    expect(stoppableHost.approveColumnLabels).toBeUndefined();
   });
 });

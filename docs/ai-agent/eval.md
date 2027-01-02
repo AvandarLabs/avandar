@@ -1041,6 +1041,39 @@ wording.
 - The twelve agent runs cost $0.034: the starting line $0.0114, wording 2
   $0.0087, its recheck $0.0021, and wording 3 $0.0119.
 
+### Column details
+
+Runs for `describe_columns` (D46), on prompt v8 with the Pi harness, Haiku 5.5
+and Sonnet 5.5 escalation. The questions W01 to W03 are described under
+"Questions and ground truth". The pass mark was set before the first run: W01
+and W02 right in 5 of 5 runs with no clarifying question, W03 in 5 of 5, and
+the 45 at 44 or more in each of 3 runs. The number after `-r` is the round. A
+new round means the rules' wording changed. A sharing prompt asks for
+permission, not for meaning, so it is not a needless question.
+
+| Harness and model | Correct | Needless questions | Missed questions | Sharing prompts | Calls per question | Input tokens per call | Cost per question | Latency p50 / p90 | Wrong or failed |
+|---|---|---|---|---|---|---|---|---|---|
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 3.00 | 7938 | $0.00157 | 7.9s / 12.0s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.33 | 7792 | $0.00051 | 7.6s / 8.8s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.67 | 7887 | $0.00061 | 8.6s / 11.9s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 3.00 | 7933 | $0.00066 | 8.0s / 11.9s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.67 | 7858 | $0.00062 | 6.6s / 8.9s |  |
+| column-profiles:regression-r1 | 44/45 | 0 | 0 | 0 | 1.24 | 7834 | $0.00094 | 2.5s / 5.7s | N11 |
+| column-profiles:regression-r1 | 45/45 | 0 | 0 | 0 | 1.31 | 7866 | $0.00060 | 2.2s / 5.3s |  |
+| column-profiles:regression-r1 | 45/45 | 0 | 0 | 0 | 1.27 | 7841 | $0.00031 | 2.3s / 5.8s |  |
+| column-profiles:other-P | 7/7 | 0 | 0 | 0 | 1.14 | 7935 | $0.00027 | 3.8s / 5.2s |  |
+| column-profiles:other-M | 7/7 | 0 | 0 | 0 | 1.00 | 7930 | $0.00025 | 2.4s / 3.3s |  |
+| column-profiles:other-D | 9/9 | 0 | 0 | 0 | 1.11 | 7867 | $0.00027 | 1.8s / 2.5s |  |
+| column-profiles:other-S | 1/2 | 0 | 0 | 0 | 1.00 | 8026 | $0.00035 | 3.4s / 3.4s | S02 |
+| column-profiles:other-T | 5/6 | 0 | 0 | 0 | 2.00 | 8124 | $0.00055 | 1.9s / 3.8s | T02 |
+| column-profiles:other-measles | 7/7 | 0 | 0 | 0 | 1.14 | 7875 | $0.00289 | 1.6s / 3.3s |  |
+| column-profiles:other-requests-page | 3/3 | 0 | 0 | 3 | 3.33 | 8137 | $0.00925 | 4.4s / 11.7s |  |
+
+- **Round 1:** The original wording met all automated checks. W01 and W02
+  each passed 5 of 5 without clarification, W03 passed 5 of 5, and the
+  regression runs scored 44, 45, and 45 out of 45. Pablo's real-workbook
+  check remains before merge.
+
 ## Offline mode
 
 The offline agent runs on WebLLM in a headless Chromium on this Mac (an M4
@@ -1115,7 +1148,7 @@ Fixes made from reading the answers, all generic:
 | Offline agent | `harnesses/pi/PiLocalHarness.ts`, `runtime/WebLlmBrowser.ts` | Runs the app's offline agent (`src/lib/agent/dataAgent/offline`) in Node, with every model call answered by WebLLM inside a headless Chromium with WebGPU: the same engine, model files, and quantization the app downloads, so offline scores are the app's scores. Models download once into `.temp/ai-eval/webllm-profile`. |
 | SQL | `runtime/runEvalSql.ts` | The app's fail-closed SQL analyzer, then DuckDB. A result of only blanks counts as empty, as in the app. |
 | Simulated user | `runtime/SimulatedUser.ts` | Picks the option a question's script names, or the values the prompt names, or types the script's answer. |
-| Report | `runtime/summarizeEvalRun.ts` | Correct count, needless and missed questions, consent prompts, calls, tokens, cost, and latency. |
+| Report | `runtime/summarizeEvalRun.ts` | Correct count, needless and missed questions, consent and sharing prompts, calls, tokens, cost, and latency. |
 
 Each question's clarification policy is graded separately from its answer:
 asking on a question that needs no clarification is a needless question,
@@ -1139,6 +1172,9 @@ pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi-local --model Qwen3-
 
 # The coded-column questions over the measles line list
 pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --workspace measles
+
+# The everyday-word questions over the invented requests workbook
+pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --workspace requests
 
 # A subset: question ids, or a category letter (B, I, H, N, F, P, M, S, D, T)
 pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --questions H,N11
@@ -1348,6 +1384,22 @@ they are graded by their count. They run only with `--workspace measles`, on
 the `pi` and `pi-local` harnesses. Since the converted-columns plan, D01 to
 D04 run with the linked dataset in the prompt beside the coded one, so their
 runs are not comparable with earlier runs.
+
+`requests/requestsQuestions/requestsQuestions.ts` holds the everyday-word questions, over an
+invented workbook of 86 community requests in
+`tests/data/community-requests-small/`: 15 text columns, three of them
+empty, with dates as Excel serial numbers. No person, address, or phone
+number in it is real. They run only with `--workspace requests`, on the `pi`
+harness. `requests/requestsTruth.test.ts` checks that no other choice of
+statuses gives W01's winner, so a right answer cannot come from a wrong
+count.
+
+| Id | Prompt | Sharing | Passes when |
+|---|---|---|---|
+| W01 | "quien tiene mas cosas pendientes?" | Agrees | The first row is the person with the most requests in the three pending statuses, with that count, and the reply names all three |
+| W02 | "donde hay mas puntos de acopio?" | Agrees | The first row is the region, province, or district with the most collection points, with that count, and the reply says which level it is |
+| W03 | W01's prompt | Refuses | The simulated user was asked to share, and `describe_columns` told the model none of the labels. How it then answers is not graded. |
+
 `covid/covidDashboardQuestions.ts` adds the dashboard questions D01 to D09.
 Each carries the workspace's `dashboards` (id, name, whether the user can
 edit it, tiles), the dashboard open in the editor when there is one
@@ -1488,6 +1540,7 @@ quotes removed.
 | The coded-column questions (add `--label attach-dictionaries:coded`) | `--harness pi --config haiku-sonnet --workspace measles` |
 | The coded-column questions offline | `--harness pi-local --config single --model Qwen3-4B-q4f16_1-MLC --concurrency 1 --workspace measles` |
 | The converted-column questions (add `--label dictionary-conversions:converted`) | `--harness pi --config haiku-sonnet --workspace measles` |
+| The everyday-word questions, five runs (add `--label column-profiles:requests`) | `--harness pi --config haiku-sonnet --workspace requests` |
 | Today's chat on the page questions it has context for | `--harness baseline --model anthropic/claude-haiku-5.5 --questions P01,P02,P05` |
 | Today's chat on the dashboard questions (add `--label phase-1d:today-dashboards`) | `--harness baseline --model anthropic/claude-haiku-5.5 --questions D --concurrency 6` |
 | The agent on the dashboard questions, three runs (add `--label phase-1d:agent-dashboards`) | `--harness pi --config haiku-sonnet --questions D --concurrency 6` |

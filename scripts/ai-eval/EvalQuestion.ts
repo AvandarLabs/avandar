@@ -48,6 +48,8 @@ export type GradeContext = {
    * no result or there is no parent.
    */
   parentResult?: EvalQueryResult;
+  /** The reply the user reads. Unset when a dashboard block is graded. */
+  replyText?: string;
 };
 
 /** One question in the eval, with its ground truth and grader. */
@@ -64,7 +66,8 @@ export type EvalQuestion = {
     | "schema"
     | "coded"
     | "dashboards"
-    | "try_again";
+    | "try_again"
+    | "everyday_words";
   prompt: string;
   /** The question this one follows in the same conversation. */
   followsId?: string;
@@ -76,7 +79,8 @@ export type EvalQuestion = {
   user?: SimulatedUserScript;
   /**
    * Ground-truth SQL by name, over the workspace's truth views: `us_deaths`,
-   * `us_cases`, and `global_deaths`, or `line_list` for coded questions.
+   * `us_cases`, and `global_deaths`, `line_list` for coded questions, or
+   * `requests` for questions in everyday words.
    */
   truth: Readonly<Record<string, string>>;
   grade: (context: GradeContext) => Verdict;
@@ -92,6 +96,13 @@ export type EvalQuestion = {
    * page SQL reaches the model only as a placeholder.
    */
   personalColumns?: readonly string[];
+  /**
+   * Set when the user refuses to share column labels. The answer passes when
+   * the model was asked to do without them and `describe_columns` told it
+   * none of these. How it then answers is not graded, and `grade` is not
+   * called. Unset, the user agrees to share.
+   */
+  withheldLabels?: readonly string[];
   /** The user asked for a chart, so a table alone is a miss. */
   expectsChart?: boolean;
   /**

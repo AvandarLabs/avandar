@@ -163,7 +163,7 @@ test.describe("agent context in the chat", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v8/api/stream",
       async (route) => {
         proxyBodies.push(route.request().postData() ?? "");
         await route.fulfill({
@@ -240,7 +240,16 @@ test.describe("agent context in the chat", () => {
       ].at(-1);
       expect(attachedBlock?.[0]).toContain(`\\"${dashboardName}\\"`);
       expect(body).not.toContain("@{");
-      expect(body).not.toContain(datasetId);
+      const parsedBody = JSON.parse(body) as {
+        context: { conversationDatasetIds: string[]; [key: string]: unknown };
+        [key: string]: unknown;
+      };
+      const { conversationDatasetIds, ...remainingContext } =
+        parsedBody.context;
+      expect(conversationDatasetIds).toEqual([datasetId]);
+      expect(
+        JSON.stringify({ ...parsedBody, context: remainingContext }),
+      ).not.toContain(datasetId);
       // The recap of earlier messages still carries the chat's view change
       // events, whose route holds the open dashboard's id. Everything else
       // in the request must be free of it.

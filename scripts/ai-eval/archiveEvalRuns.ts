@@ -141,6 +141,7 @@ function _formatRow(run: ArchivedRun): string {
     `${summary.passCount}/${summary.questionCount}`,
     String(summary.needlessQuestions),
     String(summary.missedQuestions),
+    String(summary.sharingPrompts ?? 0),
     `$${summary.costPerQuestion.toFixed(5)}`,
     `${_formatSeconds(summary.latencyMedianMs)} / ${_formatSeconds(summary.latencyP90Ms)}`,
     misses,
@@ -164,8 +165,8 @@ Runs with fewer than 45 questions are screens, reruns of single questions,
 or smoke checks; the label says which. Times are UTC. The PDF table
 assistant's runs are in [pdf/](pdf/README.md).
 
-| Run (UTC) | Label | Correct | Needless | Missed | Cost per question | Latency p50 / p90 | Misses |
-|---|---|---|---|---|---|---|---|
+| Run (UTC) | Label | Correct | Needless | Missed | Sharing prompts | Cost per question | Latency p50 / p90 | Misses |
+|---|---|---|---|---|---|---|---|---|
 ${rows.join("\n")}
 `;
 }

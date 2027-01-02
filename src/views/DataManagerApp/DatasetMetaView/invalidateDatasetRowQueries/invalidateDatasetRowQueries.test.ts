@@ -5,6 +5,7 @@ import {
   COLUMN_CARDINALITIES_QUERY_KEY,
   COLUMN_DISTINCT_VALUES_QUERY_KEY,
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
+import { COLUMN_DETAILS_QUERY_KEY } from "@/lib/agent/dataAgent/browser/ColumnDetailsCache/ColumnDetailsCache.constants";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -67,7 +68,21 @@ describe("invalidateDatasetRowQueries", () => {
     expect(queryClient.getQueryState(cardinalityKey)?.isInvalidated).toBe(true);
   });
 
-  it.each([COLUMN_DISTINCT_VALUES_QUERY_KEY, COLUMN_CARDINALITIES_QUERY_KEY])(
+  it("marks the column details the chat agent read stale", async () => {
+    const queryClient = new QueryClient();
+    const queryKey = [COLUMN_DETAILS_QUERY_KEY, "ws-1", "user-1", "ds-1"];
+    queryClient.setQueryData(queryKey, { rowCount: 1, columns: [] });
+
+    await invalidateDatasetRowQueries(queryClient);
+
+    expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it.each([
+    COLUMN_DISTINCT_VALUES_QUERY_KEY,
+    COLUMN_CARDINALITIES_QUERY_KEY,
+    COLUMN_DETAILS_QUERY_KEY,
+  ])(
     "re-runs a first %s request still in flight, ignoring its late answer",
     async (queryKeyPrefix) => {
       const queryClient = new QueryClient();

@@ -8,6 +8,7 @@ import {
   parseChatSessionIndex,
 } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import type { ChatSessionIndex } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 
 type ChatSessionIdentity = {
@@ -66,6 +67,7 @@ function _clearSession({
   ChatThreadStore.clear({ ...identity, sessionId });
   ChatContextTrayStore.clear({ ...identity, sessionId });
   AgentDashboardCardStore.clear({ ...identity, sessionId });
+  ColumnSharingStore.clearConversation(identity, sessionId);
 }
 
 function _migrateLegacyChat(

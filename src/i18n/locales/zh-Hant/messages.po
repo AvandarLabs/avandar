@@ -4019,6 +4019,10 @@ msgstr "來自類似的版面配置"
 msgid "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 msgstr "SELECT 中不支援彙總函式「{funcName}」；已略過。"
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedDatasetItem.tsx
+msgid "Stop sharing {datasetName}"
+msgstr "停止分享 {datasetName}"
+
 #: src/views/GisApp/panels/LayerPanel/AnnotationLayerRow/AnnotationLayerRow.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Annotations"
@@ -5128,6 +5132,11 @@ msgstr "{0, plural, one {# 個資料集} other {# 個資料集}}"
 msgid "Review matches"
 msgstr "檢閱相符項目"
 
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt.tsx
+msgid "To answer your question, the AI needs to read the values used in these "
+"columns of <0>{datasetName}</0>. It will not see any rows."
+msgstr "為了回答您的問題，AI 需要讀取 <0>{datasetName}</0> 中這些欄位所使用的值。AI 不會看到任何資料列。"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "合併的資料集"
@@ -5317,6 +5326,10 @@ msgstr "已停用"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at most"
 msgstr "小於或等於"
+
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingChoices.tsx
+msgid "Columns to share"
+msgstr "要分享的欄位"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
@@ -7380,6 +7393,10 @@ msgstr "新增您的第一個資料集"
 msgid "Wide"
 msgstr "寬"
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu.tsx
+msgid "The AI can read the values used in these columns."
+msgstr "AI 可以讀取這些欄位所使用的值。"
+
 #: src/views/GisApp/MapViewer/MapViewerState.tsx
 msgid "Loading the map"
 msgstr "正在載入地圖"
@@ -7396,6 +7413,10 @@ msgstr "在下面輸入或粘貼電子郵件。"
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableToolbar.tsx
 msgid "Zoom to cluster"
 msgstr "縮放至群組"
+
+#: src/components/privacy/privacy-helpers/openColumnSharingPrompt/openColumnSharingPrompt.tsx
+msgid "Share these values with the AI?"
+msgstr "要與 AI 分享這些值嗎？"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
 msgid "No datasets match your search and filters. Try fewer filters or "
@@ -8660,6 +8681,11 @@ msgstr "這將永久刪除 <0>{0}</0> 及其所有資料。此動作無法復原
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Unable to open the billing portal. Please try again later."
 msgstr "無法開啟帳單入口網站。請稍後再試。"
+
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt.tsx
+msgid "This browser remembers your choice for this dataset. You can stop "
+"sharing from the top of the chat."
+msgstr "此瀏覽器會記住您對此資料集的選擇。您可以從聊天頂端停止分享。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
@@ -10905,6 +10931,10 @@ msgstr "在此輸入您的段落…"
 msgid "Send message"
 msgstr "發送消息"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "This answer uses these values of {columnName}: {labelNames}."
+msgstr "此回答使用了 {columnName} 的以下值：{labelNames}。"
+
 #: src/views/GisApp/shell/ClearAoiButton/ClearAoiButton.tsx
 msgid "Clear area filter"
 msgstr "清除區域篩選條件"
@@ -11200,6 +11230,10 @@ msgstr "來自 {dictionaryName} › {entryName}。值已轉換為這些來源值
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "立即更新"
+
+#: src/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu.tsx
+msgid "Shared with the AI"
+msgstr "已與 AI 分享"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -15057,6 +15091,10 @@ msgstr "儲存資料集"
 msgid "Sidebar position"
 msgstr "側邊欄位置"
 
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingActions.tsx
+msgid "Don't share"
+msgstr "不要分享"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "You don't have permission to search for an address."
 msgstr "您沒有搜尋地址的權限。"
@@ -15430,6 +15468,10 @@ msgstr "無法使用的資料集"
 msgid "Change URL"
 msgstr "變更網址"
 
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Column values"
+msgstr "欄位值"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
 msgid "Ochre"
 msgstr "赭色"
@@ -15738,6 +15780,10 @@ msgstr "限制"
 msgid "Fix these issues before saving"
 msgstr "在保存之前修正這些問題"
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedDatasetItem.tsx
+msgid "Stop sharing"
+msgstr "停止分享"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
 msgid "Clear {label}"
 msgstr "清除 {label}"
@@ -15948,6 +15994,7 @@ msgstr "核准"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share"

@@ -8,8 +8,14 @@ import {
   V4_INSTRUCTIONS_SHA256,
   V5_INSTRUCTIONS_SHA256,
   V6_INSTRUCTIONS_SHA256,
+  V7_INSTRUCTIONS_SHA256,
 } from "$/agent/dataAgent/__tests__/buildDataAgentSystemPrompt.fixtures.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
+import {
+  DESCRIBE_COLUMNS_RULES,
+  DESCRIBE_COLUMNS_TOOL_BULLET,
+} from "$/agent/dataAgent/describeColumnsRules.constants.ts";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 
 const PLUGIN_TOOL_SENTENCE =
   "A plugin tool, when one is listed with the others, runs on the user's device against the result already on screen. Follow that tool's description. You may state the numbers it returns, and the call leaves your turn open so you can explain them.";
@@ -240,6 +246,20 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
       V6_INSTRUCTIONS_SHA256,
     );
   });
+
+  it("keeps every character of v7's instructions", () => {
+    const prompt = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-12-30",
+      promptId: "data-agent-v7",
+    });
+    const instructions = prompt.slice(0, prompt.indexOf("\n\nDATASETS\n"));
+
+    expect(instructions.length).toBe(13480);
+    expect(createHash("sha256").update(instructions).digest("hex")).toBe(
+      V7_INSTRUCTIONS_SHA256,
+    );
+  });
 });
 
 describe("buildDataAgentSystemPrompt v4", () => {
@@ -273,5 +293,36 @@ describe("buildDataAgentSystemPrompt v4", () => {
     expect(createHash("sha256").update(instructions).digest("hex")).toBe(
       V4_INSTRUCTIONS_SHA256,
     );
+  });
+});
+
+describe("buildDataAgentSystemPrompt v8", () => {
+  const build = (promptId: DataAgentPromptId): string => {
+    return buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-12-30",
+      promptId,
+    });
+  };
+
+  it("is v7 plus the column details bullet and section, and nothing else", () => {
+    const v8 = build("data-agent-v8");
+
+    expect(
+      v8
+        .replace(DESCRIBE_COLUMNS_TOOL_BULLET, "")
+        .replace(DESCRIBE_COLUMNS_RULES, ""),
+    ).toBe(build("data-agent-v7"));
+  });
+
+  it("puts the new bullet last in TOOLS and the section right before DATASETS", () => {
+    const v8 = build("data-agent-v8");
+
+    expect(v8).toContain(`${DESCRIBE_COLUMNS_TOOL_BULLET}\n\nSQL\n`);
+    expect(v8).toContain(`${DESCRIBE_COLUMNS_RULES}\n\nDATASETS\n`);
+  });
+
+  it("does not mention column details to v7", () => {
+    expect(build("data-agent-v7")).not.toContain("describe_columns");
   });
 });

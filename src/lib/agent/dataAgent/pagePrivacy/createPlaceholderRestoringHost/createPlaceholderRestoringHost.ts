@@ -134,6 +134,33 @@ function _restoringAskUser({
 }
 
 /**
+ * The host's column details without any label list that holds a hidden
+ * value. The rest of such a list would tell the model which value the
+ * placeholder stands for, so the whole list goes.
+ */
+function _maskingReadColumnDetails({
+  readColumnDetails,
+  vault,
+}: {
+  readColumnDetails: NonNullable<DataAgentHost["readColumnDetails"]>;
+  vault: SqlPlaceholderVault;
+}): NonNullable<DataAgentHost["readColumnDetails"]> {
+  return async (request) => {
+    const details = await readColumnDetails(request);
+    if ("error" in details) {
+      return details;
+    }
+    const columns = details.columns.map((column) => {
+      const hasHiddenLabel = column.labels?.some((label) => {
+        return vault.getPlaceholder(label) !== undefined;
+      });
+      return hasHiddenLabel ? { ...column, labels: undefined } : column;
+    });
+    return { ...details, columns };
+  };
+}
+
+/**
  * Wraps a data agent host so SQL the model writes with page placeholders
  * (`'<value 1>'`) runs with the values the vault holds. `showQuery` and
  * `readColumnValues` restore before running, so the explorer, the chat
@@ -148,7 +175,8 @@ function _restoringAskUser({
  *
  * Nothing the model reads back carries a restored value: a query's column
  * names, preview cells, and error are masked, and a lookup that ran with
- * placeholders returns each held value as its placeholder.
+ * placeholders returns each held value as its placeholder. A column's label
+ * list that holds a hidden value is left out whole.
  *
  * Use it for any host whose model is hosted, for example the browser's
  * conversation host or an eval host that mirrors it.
@@ -178,6 +206,12 @@ export function createPlaceholderRestoringHost(
           });
     },
     isHeldPlaceholder: vault.isHeldPlaceholder,
+    readColumnDetails: host.readColumnDetails
+      ? _maskingReadColumnDetails({
+          readColumnDetails: host.readColumnDetails,
+          vault,
+        })
+      : undefined,
     checkQuery: host.checkQuery
       ? _restoringCheckQuery({ checkQuery: host.checkQuery, vault })
       : undefined,
