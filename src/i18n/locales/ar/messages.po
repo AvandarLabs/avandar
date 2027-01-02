@@ -4709,11 +4709,6 @@ msgstr "حذف"
 msgid "Nothing was added."
 msgstr "لم تتم إضافة أي شيء."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "فشل في حفظ مجموعة البيانات: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -7999,10 +7994,6 @@ msgstr "{0, plural, one {تم تخطي مجموعة بيانات واحدة.} ot
 msgid "Anyone in {app}"
 msgstr "أي شخص في {app}"
 
-#: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-#~ msgid "Failed to delete dataset"
-#~ msgstr "فشل في حذف مجموعة البيانات"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
 "nothing was saved. Choose another way to handle those values."
@@ -9560,10 +9551,6 @@ msgstr "ليس لديك أي لوحات تحكم بعد."
 msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 "questions."
 msgstr "لا توجد توضيحات بعد. يتم ملء السجل مع طرح الدردشة لأسئلة توضيحية."
-
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "An unexpected error occurred"
-#~ msgstr "حدث خطأ غير متوقع"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -12006,11 +11993,6 @@ msgstr "الترجيح حسب"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Gray"
 msgstr "رمادي"
-
-#. placeholder {0}: err.message
-#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-#~ msgid "There was an error on update: {0}"
-#~ msgstr "حدث خطأ أثناء التحديث: {0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -15551,10 +15533,6 @@ msgstr "لا يمكنك الانتقال إلى هذه الخطوة حتى تن�
 msgid "Source values become target values in the linked dataset"
 msgstr "تصبح قيم المصدر قيمًا هدفية في مجموعة البيانات المرتبطة"
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "Please contact support for assistance."
-#~ msgstr "يرجى التواصل مع الدعم للحصول على المساعدة."
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "No columns have been added yet."
@@ -17085,12 +17063,6 @@ msgstr "يتم عرض {shownText} من أصل {countText} صفًا و{shownColum
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Pick a case type"
 msgstr "اختر نوع حالة"
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-#~ msgid "Failed to delete dataset: {0}"
-#~ msgstr "فشل حذف مجموعة البيانات: {0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

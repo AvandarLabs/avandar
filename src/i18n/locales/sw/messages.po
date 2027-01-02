@@ -4785,11 +4785,6 @@ msgstr "Futa"
 msgid "Nothing was added."
 msgstr "Hakuna kilichoongezwa."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "Imeshindikana kuhifadhi dataset: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -8109,10 +8104,6 @@ msgstr "{0, plural, one {Seti ya data # imerukwa.} other {Seti za data # "
 msgid "Anyone in {app}"
 msgstr "Mtu yeyote katika {app}"
 
-#: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-#~ msgid "Failed to delete dataset"
-#~ msgstr "Imeshindwa kufuta seti ya data"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
 "nothing was saved. Choose another way to handle those values."
@@ -9693,10 +9684,6 @@ msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 "questions."
 msgstr "Hakuna mwelekeo bado. Kumbukumbu inajaza kadri mazungumzo yanavyouliza "
 "maswali ya ufafanuzi."
-
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "An unexpected error occurred"
-#~ msgstr "Hitilafu isiyotarajiwa imetokea"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -12179,11 +12166,6 @@ msgstr "Pima kwa"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Gray"
 msgstr "Kijivu"
-
-#. placeholder {0}: err.message
-#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-#~ msgid "There was an error on update: {0}"
-#~ msgstr "Kulikuwa na hitilafu kwenye sasisho: {0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -15763,10 +15745,6 @@ msgid "Source values become target values in the linked dataset"
 msgstr "Thamani za chanzo huwa thamani lengwa katika seti ya data "
 "iliyounganishwa"
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "Please contact support for assistance."
-#~ msgstr "Tafadhali wasiliana na timu ya usaidizi ili upate msaada."
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "No columns have been added yet."
@@ -17322,12 +17300,6 @@ msgstr "Inaonyesha safu {shownText} kati ya {countText} na safu wima "
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Pick a case type"
 msgstr "Chagua aina ya kesi"
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-#~ msgid "Failed to delete dataset: {0}"
-#~ msgstr "Imeshindwa kufuta dataset: {0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

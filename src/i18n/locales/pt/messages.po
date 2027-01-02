@@ -4796,11 +4796,6 @@ msgstr "Excluir"
 msgid "Nothing was added."
 msgstr "Nada foi adicionado."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "Falha ao salvar o conjunto de dados: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -8133,10 +8128,6 @@ msgstr "{0, plural, one {# conjunto de dados será ignorado.} other {# conjuntos
 msgid "Anyone in {app}"
 msgstr "Qualquer um no {app}"
 
-#: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-#~ msgid "Failed to delete dataset"
-#~ msgstr "Falha ao excluir o conjunto de dados"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
 "nothing was saved. Choose another way to handle those values."
@@ -9723,10 +9714,6 @@ msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 "questions."
 msgstr "Ainda não há esclarecimentos. O registro se preenche à medida que o "
 "chat faz perguntas esclarecedoras."
-
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "An unexpected error occurred"
-#~ msgstr "Ocorreu um erro inesperado"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -12214,11 +12201,6 @@ msgstr "Ponderar por"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Gray"
 msgstr "Cinza"
-
-#. placeholder {0}: err.message
-#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-#~ msgid "There was an error on update: {0}"
-#~ msgstr "Houve um erro na atualização: {0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -15815,10 +15797,6 @@ msgid "Source values become target values in the linked dataset"
 msgstr "Os valores de origem tornam-se valores de destino no conjunto de dados "
 "vinculado"
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "Please contact support for assistance."
-#~ msgstr "Entre em contato com o suporte para obter ajuda."
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "No columns have been added yet."
@@ -17383,12 +17361,6 @@ msgstr "Exibindo {shownText} de {countText} linhas e {shownColumnsText} de "
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Pick a case type"
 msgstr "Escolha um tipo de caso"
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-#~ msgid "Failed to delete dataset: {0}"
-#~ msgstr "Falha ao excluir o conjunto de dados: {0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"

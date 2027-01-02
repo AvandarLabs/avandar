@@ -4565,11 +4565,6 @@ msgstr "刪除"
 msgid "Nothing was added."
 msgstr "未新增任何內容。"
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "無法保存數據集：{0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -7749,10 +7744,6 @@ msgstr "{0, plural, one {已略過 # 個資料集。} other {已略過 # 個資�
 msgid "Anyone in {app}"
 msgstr "在 {app} 中的任何人"
 
-#: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
-#~ msgid "Failed to delete dataset"
-#~ msgstr "刪除資料集失敗"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyErrorMessage.ts
 msgid "Adding values to a code list needs edit access to dictionaries, so "
 "nothing was saved. Choose another way to handle those values."
@@ -9263,10 +9254,6 @@ msgstr "您尚未擁有任何儀表板。"
 msgid "No clarifications yet. The log fills in as the chat asks clarifying "
 "questions."
 msgstr "尚無澄清。當聊天提出澄清問題時，日誌會填寫。"
-
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "An unexpected error occurred"
-#~ msgstr "發生未預期的錯誤"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
@@ -11643,11 +11630,6 @@ msgstr "加權依據"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Gray"
 msgstr "灰色"
-
-#. placeholder {0}: err.message
-#: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
-#~ msgid "There was an error on update: {0}"
-#~ msgstr "更新時發生錯誤：{0}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AppliedFromSummary.tsx
 msgid "Applying"
@@ -15071,10 +15053,6 @@ msgstr "您必須先建立新的儀表板，才能前往此步驟。"
 msgid "Source values become target values in the linked dataset"
 msgstr "來源值會變成連結資料集中的目標值"
 
-#: src/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError.ts
-#~ msgid "Please contact support for assistance."
-#~ msgstr "請聯絡支援團隊以取得協助。"
-
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetJoinSection.tsx
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList.tsx
 msgid "No columns have been added yet."
@@ -16559,12 +16537,6 @@ msgstr "顯示 {shownText} 列，共 {countText} 列；顯示 {shownColumnsText}
 #: src/routes/_auth/$workspaceSlug/individual-manager/index.tsx
 msgid "Pick a case type"
 msgstr "選擇案件類型"
-
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
-#: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
-#~ msgid "Failed to delete dataset: {0}"
-#~ msgstr "刪除數據集失敗：{0}"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "Second tick value"
