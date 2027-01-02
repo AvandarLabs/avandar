@@ -11,7 +11,7 @@ export type LocationAddressColumns<Column> = {
 /**
  * Matches a dataset's location settings against its current columns. For
  * example, the dataset page lists the columns still read and warns when a
- * refresh removed one, and the new-address count waits for every one of them.
+ * refresh removed one.
  *
  * Pass only a complete list of the dataset's columns. Anything less, such as
  * a list still loading, counts columns as missing that are not.

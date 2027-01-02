@@ -4,6 +4,7 @@
  * they ask the server and the query engine is faked.
  */
 
+import { isDefined } from "@avandar/utils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { expect, vi } from "vitest";
 import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
@@ -16,6 +17,7 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import { useMissingLocationCount } from "@/hooks/datasets/useMissingLocationCount/useMissingLocationCount";
 import { act, cleanup, renderHook, waitFor } from "@/test-utils";
 import {
@@ -49,20 +51,35 @@ const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002" as User.Id;
 /** A column no location settings name. */
 export const OTHER_COLUMN_ID = "4c5d6e7f-8091-4a02-8d3e-5f6071829304";
 
+const OWNER_IDS = {
+  datasetId: DATASET_ID as string,
+  workspaceId: WORKSPACE_ID as string,
+};
+
 /** The most specific address column. */
 export const STREET_COLUMN = {
-  datasetId: DATASET_ID as string,
+  ...OWNER_IDS,
   id: IDS.streetColumnId as string,
   name: "Street address",
   originalName: "street_address",
 };
 /** The less specific address column. */
 export const DISTRICT_COLUMN = {
-  datasetId: DATASET_ID as string,
+  ...OWNER_IDS,
   id: IDS.districtColumnId as string,
   name: "District",
   originalName: "district",
 };
+/** The columns that found locations are shown in, added with the settings. */
+export const OUTPUT_COLUMNS = [
+  { ...OWNER_IDS, id: IDS.latitudeColumnId as string, name: "Latitude" },
+  { ...OWNER_IDS, id: IDS.longitudeColumnId as string, name: "Longitude" },
+  { ...OWNER_IDS, id: IDS.matchColumnId as string, name: "Location match" },
+].map((column) => {
+  return { ...column, originalName: column.name };
+});
+/** Every column of a dataset whose locations were set up. */
+export const ALL_COLUMNS = [DISTRICT_COLUMN, STREET_COLUMN, ...OUTPUT_COLUMNS];
 
 /** What every cached column list is under. */
 export const COLUMNS_KEY = ["DatasetColumnClient"];
@@ -247,6 +264,33 @@ export async function readLocations(): Promise<void> {
   await CatalogReads.readFoundLocationsWithProof(ticket, binding);
 }
 
+/**
+ * Counts from the column list the query engine caches, by its own rule: it
+ * calls all 93 addresses missing when the list lacks a column the settings
+ * name, and 37 otherwise.
+ */
+export async function collectFromCachedColumns(): Promise<CollectAddressChainsResult> {
+  const columns = await CatalogReads.readDatasetColumns([DATASET_ID], {
+    allowStaleFallback: false,
+  });
+  const binding = createGeocodingBindingFixture();
+  const areLocationsReadable =
+    getDatasetLocationColumns({ binding, columns: columns ?? [] }) !==
+    undefined;
+  return makeCollected(areLocationsReadable ? 37 : 93);
+}
+
+/** Every count in the cache, whether or not anything can still show it. */
+export function getCachedCounts(): unknown[] {
+  return harness.queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ["DatasetQueryClient", "locationCounts"] })
+    .map(({ state }) => {
+      return state.data;
+    })
+    .filter(isDefined);
+}
+
 /** Lets everything already answered, and what it starts, reach the hook. */
 export async function settle(): Promise<void> {
   await act(async () => {
@@ -286,7 +330,7 @@ export async function waitForSettings(): Promise<void> {
 export function setUpCountTest(): CatalogReadsTestHarness {
   mocks.workspaceId = WORKSPACE_ID;
   mocks.getColumns.mockReset();
-  mocks.getColumns.mockResolvedValue([DISTRICT_COLUMN, STREET_COLUMN]);
+  mocks.getColumns.mockResolvedValue(ALL_COLUMNS);
   mocks.collectAddressChains.mockReset();
   mocks.collectAddressChains.mockResolvedValue(makeCollected(37));
   harness = createCatalogReadsTestHarness();
@@ -295,6 +339,7 @@ export function setUpCountTest(): CatalogReadsTestHarness {
   );
   harness.getBindingMock.mockResolvedValue(createGeocodingBindingFixture());
   harness.getFoundMock.mockResolvedValue([]);
+  CatalogReads.setDependenciesForTest({ getDatasetColumns: mocks.getColumns });
   return harness;
 }
 

@@ -8,7 +8,9 @@ import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogR
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
+  ALL_COLUMNS,
   DATASET_ID,
+  DISTRICT_COLUMN,
   getSettingsProof,
   getSettingsState,
   IDS,
@@ -164,6 +166,11 @@ describe("useMissingLocationCount after the settings change", () => {
       harness.getBindingMock.mockResolvedValue(
         createGeocodingBindingFixture(overrides),
       );
+      // The list cached until now does not have the replacement column.
+      mocks.getColumns.mockResolvedValue([
+        ...ALL_COLUMNS,
+        { ...DISTRICT_COLUMN, id: OTHER_COLUMN_ID, originalName: "Latitude 2" },
+      ]);
 
       await act(async () => {
         await harness.queryClient.invalidateQueries({

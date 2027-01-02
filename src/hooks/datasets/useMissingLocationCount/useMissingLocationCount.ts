@@ -1,41 +1,35 @@
 import { useQuery } from "@avandar/query-hooks";
-import { prop, where } from "@avandar/utils";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { getRefusedReadStatusFromError } from "@/clients/datasets/GeocodedAddressClient/LocationAuthDeniedError";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { getDatasetFoundEpoch } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { useDatasetGeocodingBinding } from "@/hooks/datasets/useDatasetGeocodingBinding/useDatasetGeocodingBinding";
+import { useLocationScopeToken } from "@/hooks/datasets/useLocationScopeToken/useLocationScopeToken";
+import { useCurrentLocationColumns } from "@/hooks/datasets/useMissingLocationCount/useCurrentLocationColumns";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
-import { getLocationAddressColumns } from "@/lib/locations/getLocationAddressColumns/getLocationAddressColumns";
 import { LOCATION_COUNTS_QUERY_KEY } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { getCountryNameFromCodeAndLanguage } from "@/views/DataManagerApp/FindLocationsModal/countryOptions/countryOptionHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { CollectAddressChainsOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 
 /** How many of a located dataset's addresses have no found location yet. */
 export type MissingLocationCount = {
   /**
    * 0 whenever there is no current count: before the first one, while
    * counting again, after a failed one, for a dataset with no location
-   * settings, and while an address column is missing. So 0 is a reason to
-   * offer nothing, and never proof that every address was located.
+   * settings, and while a column the settings name is missing. So 0 is a
+   * reason to offer nothing, and never proof that every address was located.
    */
   missingAddressCount: number;
   /** Whether a count, or something it needs, is still being read. */
@@ -180,95 +174,6 @@ function _shouldCountAgain(failureCount: number, error: Error): boolean {
   );
 }
 
-/** Whether a cached answer was marked outdated and not read again since. */
-function useIsQueryOutdated(queryKey: QueryKey): boolean {
-  const queryClient = useQueryClient();
-  const getIsOutdated = () => {
-    return queryClient.getQueryState(queryKey)?.isInvalidated ?? false;
-  };
-  return useSyncExternalStore(
-    queryClient.getQueryCache().subscribe,
-    getIsOutdated,
-    getIsOutdated,
-  );
-}
-
-/**
- * The dataset's columns, once they are known to be its current ones.
- *
- * A reconnect or a new session only marks cached columns outdated. This reads
- * them again, but not before the settings are verified, since that shows the
- * person can still read the dataset. A failed read is not repeated.
- */
-function useCurrentDatasetColumns(
-  options: Readonly<{ datasetId: Dataset.Id; areSettingsVerified: boolean }>,
-): { columns: DatasetColumn.T[] | undefined; isLoading: boolean } {
-  const { datasetId, areSettingsVerified } = options;
-  const columnsOfDataset = where("dataset_id", "eq", datasetId);
-  const [columns, , { fetchStatus, isError, refetch }] =
-    DatasetColumnClient.useGetAll(columnsOfDataset);
-  const isOutdated = useIsQueryOutdated(
-    DatasetColumnClient.QueryKeys.getAll(columnsOfDataset),
-  );
-  const isReadDue = isOutdated && !isError;
-  const shouldReadAgain = areSettingsVerified && isReadDue;
-  useEffect(() => {
-    if (shouldReadAgain) {
-      void refetch({ cancelRefetch: false });
-    }
-  }, [shouldReadAgain, refetch]);
-  // A paused read has not answered yet either, and goes on by itself.
-  const isLoading = fetchStatus !== "idle" || isReadDue;
-  const areColumnsCurrent =
-    !isLoading &&
-    !isError &&
-    columns?.every((column) => {
-      return column.datasetId === datasetId;
-    });
-  return { columns: areColumnsCurrent ? columns : undefined, isLoading };
-}
-
-/**
- * The stored names of the settings' address columns, most specific first.
- * Undefined unless the dataset's current columns hold all of them, so nothing
- * is ever counted from only some of an address's columns.
- */
-function _getStoredAddressColumnNames(
-  options: Readonly<{
-    binding: DatasetGeocodingBinding.T;
-    columns: readonly DatasetColumn.T[];
-  }>,
-): string[] | undefined {
-  const { binding, columns } = options;
-  const { addressColumns, missingColumnCount } = getLocationAddressColumns({
-    addressColumnIds: binding.addressColumnIds,
-    columns,
-  });
-  return missingColumnCount === 0 && addressColumns.length > 0
-    ? addressColumns.map(prop("originalName"))
-    : undefined;
-}
-
-/** The access the person has now, and a check of whether it still holds. */
-function useAccessScope(
-  options: Readonly<{ datasetId: Dataset.Id; workspaceId: Workspace.Id }>,
-): { scopeToken: string | undefined; isScopeCurrent: () => boolean } {
-  const getScopeToken = () => {
-    return LocationReadScopeGuard.getToken(options);
-  };
-  const scopeToken = useSyncExternalStore(
-    LocationReadScope.subscribe,
-    getScopeToken,
-    getScopeToken,
-  );
-  return {
-    scopeToken,
-    isScopeCurrent: () => {
-      return getScopeToken() === scopeToken;
-    },
-  };
-}
-
 function useCountInputs(
   options: Readonly<{ datasetId: Dataset.Id; workspaceId: Workspace.Id }>,
 ): CountInputs {
@@ -276,29 +181,25 @@ function useCountInputs(
   const queryClient = useQueryClient();
   const { binding, isLoading: isBindingLoading } =
     useDatasetGeocodingBinding(datasetId);
-  const { columns, isLoading: areColumnsLoading } = useCurrentDatasetColumns({
-    datasetId,
-    areSettingsVerified: binding !== undefined,
-  });
-  const storedNames =
-    binding === undefined || columns === undefined
+  const settingsEpoch =
+    binding === undefined
       ? undefined
-      : _getStoredAddressColumnNames({ binding, columns });
+      : _getBindingProof({ datasetId, queryClient })?.snapshotEpoch;
+  const { locationColumns, isLoading: areColumnsLoading } =
+    useCurrentLocationColumns({ binding, datasetId, settingsEpoch });
   return {
     addresses:
-      binding === undefined || storedNames === undefined
+      binding === undefined || locationColumns === undefined
         ? undefined
         : {
             workspaceId,
             datasetId,
-            addressColumnOriginalNames: storedNames,
+            addressColumnOriginalNames:
+              locationColumns.addressColumnOriginalNames,
             countryName: getCountryNameFromCodeAndLanguage(binding),
           },
     bindingRevision: LocationSnapshots.getBindingRevision(binding),
-    settingsEpoch:
-      binding === undefined
-        ? undefined
-        : _getBindingProof({ datasetId, queryClient })?.snapshotEpoch,
+    settingsEpoch,
     isLoading: isBindingLoading || (binding !== undefined && areColumnsLoading),
   };
 }
@@ -364,16 +265,18 @@ export function useMissingLocationCount(
   const workspaceId = useCurrentWorkspace().id;
   const queryClient = useQueryClient();
   const inputs = useCountInputs({ datasetId, workspaceId });
-  const { scopeToken, isScopeCurrent } = useAccessScope({
-    datasetId,
-    workspaceId,
-  });
+  const scopeToken = useLocationScopeToken({ datasetId, workspaceId });
   const canCount = scopeToken !== undefined && inputs.addresses !== undefined;
   const [counted, , { fetchStatus, isError }] = useQuery({
     ..._getCountQuery({
       datasetId,
       inputs,
-      isScopeCurrent,
+      isScopeCurrent: () => {
+        return (
+          LocationReadScopeGuard.getToken({ datasetId, workspaceId }) ===
+          scopeToken
+        );
+      },
       queryClient,
       scopeToken,
       workspaceId,

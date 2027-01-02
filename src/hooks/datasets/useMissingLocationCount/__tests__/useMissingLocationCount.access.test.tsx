@@ -9,6 +9,7 @@ import {
 import {
   ACCESS_ENDINGS,
   DATASET_ID,
+  getCachedCounts,
   makeCollected,
   mocks,
   OTHER_WORKSPACE_ID,
@@ -183,6 +184,7 @@ describe("useMissingLocationCount while mounted across access changes", () => {
     });
 
     expect(shownCounts).toEqual([0, 5]);
+    expect(getCachedCounts()).toEqual([{ missingAddressCount: 5 }]);
     expect(mocks.collectAddressChains).toHaveBeenLastCalledWith(
       expect.objectContaining({ countryName: "Ecuador" }),
     );

@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import {
+  ALL_COLUMNS,
   COLUMNS_KEY,
   DATASET_ID,
   DISTRICT_COLUMN,
   makeCollected,
   mocks,
   OTHER_COLUMN_ID,
+  OUTPUT_COLUMNS,
   renderCount,
   renderCounted,
   settle,
@@ -86,6 +88,7 @@ describe("what useMissingLocationCount counts", () => {
     mocks.getColumns.mockResolvedValue([
       DISTRICT_COLUMN,
       { ...STREET_COLUMN, name: "Home address" },
+      ...OUTPUT_COLUMNS,
     ]);
 
     await act(async () => {
@@ -95,6 +98,29 @@ describe("what useMissingLocationCount counts", () => {
 
     expect(result.current.missingAddressCount).toBe(37);
     expect(mocks.collectAddressChains).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts again when a column's stored name changes", async () => {
+    const { result } = await renderCounted();
+    mocks.collectAddressChains.mockResolvedValue(makeCollected(5));
+    mocks.getColumns.mockResolvedValue([
+      DISTRICT_COLUMN,
+      { ...STREET_COLUMN, originalName: "calle" },
+      ...OUTPUT_COLUMNS,
+    ]);
+
+    await act(async () => {
+      await harness.queryClient.invalidateQueries({ queryKey: COLUMNS_KEY });
+    });
+    await waitFor(() => {
+      expect(result.current.missingAddressCount).toBe(5);
+    });
+
+    expect(mocks.collectAddressChains).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        addressColumnOriginalNames: ["calle", "district"],
+      }),
+    );
   });
 });
 
@@ -113,15 +139,19 @@ describe("when useMissingLocationCount cannot count", () => {
   });
 
   it.each([
-    ["one address column is gone", [DISTRICT_COLUMN]],
-    ["both address columns are gone", []],
+    ["one address column is gone", [DISTRICT_COLUMN, ...OUTPUT_COLUMNS]],
+    ["both address columns are gone", OUTPUT_COLUMNS],
     [
       "an address column came back under another ID",
-      [DISTRICT_COLUMN, { ...STREET_COLUMN, id: OTHER_COLUMN_ID }],
+      [
+        DISTRICT_COLUMN,
+        { ...STREET_COLUMN, id: OTHER_COLUMN_ID },
+        ...OUTPUT_COLUMNS,
+      ],
     ],
     [
       "the columns are another dataset's",
-      [DISTRICT_COLUMN, STREET_COLUMN].map((column) => {
+      ALL_COLUMNS.map((column) => {
         return { ...column, datasetId: OTHER_COLUMN_ID };
       }),
     ],
@@ -147,7 +177,7 @@ describe("when useMissingLocationCount cannot count", () => {
     expect(result.current).toEqual({ missingAddressCount: 0, isLoading: true });
     expect(mocks.collectAddressChains).not.toHaveBeenCalled();
 
-    firstColumns.resolve([DISTRICT_COLUMN, STREET_COLUMN]);
+    firstColumns.resolve(ALL_COLUMNS);
     await waitFor(() => {
       expect(result.current.missingAddressCount).toBe(37);
     });
@@ -164,24 +194,10 @@ describe("when useMissingLocationCount cannot count", () => {
     await settle();
     expect(result.current).toEqual({ missingAddressCount: 0, isLoading: true });
 
-    newColumns.resolve([DISTRICT_COLUMN, STREET_COLUMN]);
+    newColumns.resolve(ALL_COLUMNS);
     await waitFor(() => {
       expect(result.current.missingAddressCount).toBe(37);
     });
-  });
-
-  it("reads nothing when the columns could not be read", async () => {
-    mocks.getColumns.mockRejectedValue(new Error("unavailable"));
-
-    const { result } = renderCount();
-    await waitForSettings();
-
-    expect(result.current).toEqual({
-      missingAddressCount: 0,
-      isLoading: false,
-    });
-    expect(mocks.getColumns).toHaveBeenCalledTimes(1);
-    expect(mocks.collectAddressChains).not.toHaveBeenCalled();
   });
 
   it("shows nothing, and does not try again, when the count fails", async () => {

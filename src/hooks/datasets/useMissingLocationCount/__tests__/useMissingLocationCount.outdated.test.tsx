@@ -1,14 +1,8 @@
 import { focusManager, onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   COLUMNS_KEY,
-  DISTRICT_COLUMN,
   makeCollected,
   mocks,
   readLocations,
@@ -16,14 +10,11 @@ import {
   SETTINGS_RETIREMENTS,
   settle,
   setUpCountTest,
-  STREET_COLUMN,
   tearDownCountTest,
   waitForCollections,
 } from "@/hooks/datasets/useMissingLocationCount/__tests__/useMissingLocationCount.fixtures";
 import { act, waitFor } from "@/test-utils";
-import { createGeocodingBindingFixture } from "@/test-utils/createGeocodingBindingFixture";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
-import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 
 /** What can stop a retry before it starts, and what lets it go on. */
@@ -91,101 +82,6 @@ describe("useMissingLocationCount after a finished count is outdated", () => {
       missingAddressCount: 37,
       isLoading: false,
     });
-    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("useMissingLocationCount while the columns are outdated", () => {
-  it.each([
-    [
-      "the connection comes back",
-      () => {
-        LocationReadScope.onReconnect();
-      },
-    ],
-    [
-      "the same person signs in again",
-      () => {
-        LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
-      },
-    ],
-  ])("waits for columns read again after %s", async (_change, outdate) => {
-    const { result, shownCounts } = await renderCounted();
-    const newColumns = createDeferred<unknown[]>();
-    mocks.getColumns.mockReturnValueOnce(newColumns.promise);
-    mocks.collectAddressChains.mockResolvedValue(makeCollected(5));
-
-    act(outdate);
-    await settle();
-    expect(result.current).toEqual({ missingAddressCount: 0, isLoading: true });
-    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(1);
-
-    newColumns.resolve([
-      DISTRICT_COLUMN,
-      { ...STREET_COLUMN, originalName: "calle" },
-    ]);
-    await waitFor(() => {
-      expect(result.current.missingAddressCount).toBe(5);
-    });
-    expect(shownCounts).toEqual([0, 5]);
-    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(2);
-    expect(mocks.collectAddressChains).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        addressColumnOriginalNames: ["calle", "district"],
-      }),
-    );
-  });
-
-  it("asks for no columns until the settings show the person still has access", async () => {
-    await renderCounted();
-    const newSettings = createDeferred<DatasetGeocodingBinding.T>();
-    harness.getBindingMock.mockReturnValueOnce(newSettings.promise);
-
-    act(() => {
-      LocationReadScope.onReconnect();
-    });
-    await settle();
-    expect(mocks.getColumns).toHaveBeenCalledTimes(1);
-
-    newSettings.resolve(createGeocodingBindingFixture());
-    await waitFor(() => {
-      expect(mocks.getColumns).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  it("reads columns again that were only marked outdated", async () => {
-    const { result } = await renderCounted();
-
-    await act(async () => {
-      await harness.queryClient.invalidateQueries({
-        queryKey: COLUMNS_KEY,
-        refetchType: "none",
-      });
-    });
-    await settle();
-
-    expect(mocks.getColumns).toHaveBeenCalledTimes(2);
-    expect(result.current).toEqual({
-      missingAddressCount: 37,
-      isLoading: false,
-    });
-  });
-
-  it("shows nothing, and does not keep asking, when reading them again fails", async () => {
-    const { result } = await renderCounted();
-    mocks.getColumns.mockRejectedValue(new Error("unavailable"));
-
-    act(() => {
-      LocationReadScope.onReconnect();
-    });
-    await settle();
-    await settle();
-
-    expect(result.current).toEqual({
-      missingAddressCount: 0,
-      isLoading: false,
-    });
-    expect(mocks.getColumns).toHaveBeenCalledTimes(2);
     expect(mocks.collectAddressChains).toHaveBeenCalledTimes(1);
   });
 });
