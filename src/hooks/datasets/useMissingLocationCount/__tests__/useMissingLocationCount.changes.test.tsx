@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
-import { LOCATED_USER_ID } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
+  LOCATED_USER_ID,
+  makeFoundLocationForTest,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { createDeferred } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
   ALL_COLUMNS,
+  collectFromFoundLocations,
   DATASET_ID,
   DISTRICT_COLUMN,
   getSettingsProof,
@@ -33,6 +37,7 @@ import { act, waitFor } from "@/test-utils";
 import { createGeocodingBindingFixture } from "@/test-utils/createGeocodingBindingFixture";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { signInForJobs } from "@/views/DataManagerApp/FindLocationsModal/__tests__/locatedDatasetRefresh.fixtures";
+import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import type { CollectAddressChainsResult } from "@/clients/qetl/QueryMediator/QueryMediator.types";
@@ -142,6 +147,121 @@ describe("useMissingLocationCount after the dataset's rows change", () => {
       isLoading: false,
     });
     // At most one more for the settings read again, and one for the rows.
+    expect(mocks.collectAddressChains.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("useMissingLocationCount after the found locations change", () => {
+  /** This many found locations of the dataset. */
+  function _makeFound(count: number) {
+    return Array.from({ length: count }, (_, index) => {
+      return makeFoundLocationForTest({
+        id: `5f6a7b8c-9d0e-4f1a-8b2c-${String(index).padStart(12, "0")}` as GeocodedAddress.Id,
+        datasetId: DATASET_ID,
+        workspaceId: WORKSPACE_ID,
+        addressKey: `made-up address ${index}`,
+      });
+    });
+  }
+
+  beforeEach(() => {
+    harness.getFoundMock.mockResolvedValue(_makeFound(3));
+    mocks.collectAddressChains.mockImplementation(async () => {
+      return await collectFromFoundLocations();
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("does not repeat a count that read the newer locations itself", async () => {
+    const { result } = await renderCounted();
+    harness.getFoundMock.mockResolvedValue(_makeFound(10));
+
+    await act(async () => {
+      await harness.queryClient.invalidateQueries({
+        queryKey: CatalogReads.getFoundLocationsQuery(DATASET_ID).queryKey,
+      });
+      await invalidateDatasetRowQueries(harness.queryClient);
+    });
+    await settle();
+
+    expect(result.current.missingAddressCount).toBe(30);
+    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(2);
+  });
+
+  it("replaces a count on return when the locations changed meanwhile", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { unmount } = await renderCounted();
+    vi.setSystemTime(Date.now() + 5 * 60 * 1000);
+    await act(async () => {
+      await invalidateDatasetRowQueries(harness.queryClient);
+    });
+    await settle();
+    unmount();
+    harness.getFoundMock.mockResolvedValue(_makeFound(40));
+    vi.setSystemTime(Date.now() + 2 * 60 * 1000);
+    await act(readLocations);
+
+    const { result } = renderCount();
+    await settle();
+
+    expect(result.current).toEqual({
+      missingAddressCount: 0,
+      isLoading: false,
+    });
+    expect(mocks.collectAddressChains).toHaveBeenCalledTimes(3);
+  });
+
+  it("starts one count from a finished run's row step", async () => {
+    const ticket = await signInForJobs(LOCATED_USER_ID);
+    vi.spyOn(LocationReadScope, "authorizeDatasetRead").mockImplementation(
+      async () => {
+        return LocationReadScope.capture({
+          userId: LOCATED_USER_ID,
+          workspaceId: WORKSPACE_ID,
+          datasetId: DATASET_ID,
+          platform: "web",
+        });
+      },
+    );
+    const { result } = await renderCounted();
+    harness.getFoundMock.mockResolvedValue(_makeFound(10));
+    const startedByRowStep: number[] = [];
+    const invalidate = harness.queryClient.invalidateQueries.bind(
+      harness.queryClient,
+    );
+    vi.spyOn(harness.queryClient, "invalidateQueries").mockImplementation(
+      async (filters, options) => {
+        const countBefore = mocks.collectAddressChains.mock.calls.length;
+        const invalidated = invalidate(filters, options);
+        // The row step is what invalidates everything under the dataset client.
+        if (
+          filters?.queryKey?.length === 1 &&
+          filters.queryKey[0] === "DatasetQueryClient"
+        ) {
+          startedByRowStep.push(
+            mocks.collectAddressChains.mock.calls.length - countBefore,
+          );
+        }
+        await invalidated;
+      },
+    );
+
+    await act(async () => {
+      await refreshLocatedDataset(harness.queryClient, {
+        datasetId: DATASET_ID,
+        workspaceId: WORKSPACE_ID,
+        ticket,
+        jobId: JOB_ID,
+      });
+    });
+    await settle();
+
+    expect(result.current.missingAddressCount).toBe(30);
+    expect(startedByRowStep).toEqual([1]);
     expect(mocks.collectAddressChains.mock.calls.length).toBeLessThanOrEqual(3);
   });
 });

@@ -276,6 +276,34 @@ export async function readLocations(): Promise<void> {
 type Collected = CollectAddressChainsResult;
 
 /**
+ * Collects as the real collector does for a source of this many addresses: it
+ * reads the found locations, subtracts them, and says which read it used.
+ */
+export async function collectFromFoundLocations(
+  sourceAddressCount = 40,
+): Promise<Collected> {
+  // The real collector authorizes the read before it asks for the settings.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  const ticket = LocationReadScope.capture({
+    userId: LOCATED_USER_ID,
+    workspaceId: WORKSPACE_ID,
+    datasetId: DATASET_ID,
+    platform: "web",
+  });
+  const binding = await CatalogReads.readGeocodingBinding(ticket);
+  const { rows, proof } = await CatalogReads.readFoundLocationsWithProof(
+    ticket,
+    binding,
+  );
+  return {
+    ...makeCollected(sourceAddressCount - rows.length),
+    foundEpoch: proof?.foundEpoch,
+  };
+}
+
+/**
  * Counts from the column list the query engine caches, by its own rule: it
  * calls all 93 addresses missing when the list lacks a column the settings
  * name, and 37 otherwise.

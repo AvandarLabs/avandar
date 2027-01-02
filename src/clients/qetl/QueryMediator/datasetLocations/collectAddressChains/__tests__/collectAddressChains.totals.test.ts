@@ -164,6 +164,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCount: 11,
       distinctAddressCount: 5,
       missingAddressCount: 2,
+      foundEpoch: expect.any(Number),
     });
 
     const unfilteredLimitOne = await _collect({ onlyMissing: false, limit: 1 });
@@ -204,6 +205,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCount: 11,
       distinctAddressCount: 5,
       missingAddressCount: 2,
+      foundEpoch: first.proof!.foundEpoch,
     });
     expect(getFoundMock).toHaveBeenCalledTimes(2);
     expect(LocationSnapshots.isConsumptionProofCurrent(first.proof!)).toBe(
@@ -222,6 +224,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCount: 4,
       distinctAddressCount: 0,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
 
     readDistinctAddressesMock.mockResolvedValueOnce({
@@ -234,6 +237,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCount: 0,
       distinctAddressCount: 0,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
 
     getFoundMock.mockResolvedValue([
@@ -257,6 +261,7 @@ describe("collectAddressChains totals and chain selection", () => {
       rowCount: 11,
       distinctAddressCount: 5,
       missingAddressCount: 0,
+      foundEpoch: expect.any(Number),
     });
   });
 
